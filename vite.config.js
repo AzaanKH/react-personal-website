@@ -163,10 +163,15 @@ export default defineConfig({
     cssCodeSplit: true,
     // React and Motion change far less often than the site does, so they get their own
     // file: a content edit then leaves it cached in returning visitors' browsers.
+    // three.js is left out: only the room's cards import it (lazily), so it stays in
+    // that chunk instead of loading on every page.
     rolldownOptions: {
-      output: { codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] } },
+      output: { codeSplitting: { groups: [{ name: 'vendor', test: /node_modules[\\/](?!three[\\/])/ }] } },
     },
     assetsInlineLimit: 4096,
+    // The room's 3D viewer chunk (three.js, ~150 KB gzipped) is over Vite's default 500 KB
+    // warning, but it only loads when a room card with a 3D object opens.
+    chunkSizeWarningLimit: 650,
   },
   resolve: {
     alias: {

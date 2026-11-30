@@ -1,0 +1,245 @@
+// The 3D stage on the room's cards. Loaded with import() only when a card that needs it
+// opens, so three.js never reaches the main bundle (vite.config.js keeps it out of the
+// vendor chunk too). Everything here runs in the browser only.
+import {
+  ACESFilmicToneMapping,
+  Box3,
+  Color,
+  DirectionalLight,
+  Group,
+  HemisphereLight,
+  MathUtils,
+  PerspectiveCamera,
+  PMREMGenerator,
+  PointLight,
+  Scene,
+  SRGBColorSpace,
+  Vector3,
+  WebGLRenderer,
+} from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { buildPc } from './pcScene.js'
+
+const FULL_TURN = Math.PI * 2
+const PITCH_LIMIT = 0.6
+const IDLE_SPIN = 0.18 // radians per second while nobody is touching it
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+
+// Fits any model into a 2-unit box centred on the origin.
+function normalize(object) {
+  const box = new Box3().setFromObject(object)
+  const size = box.getSize(new Vector3())
+  const center = box.getCenter(new Vector3())
+  const scale = 2 / Math.max(size.x, size.y, size.z)
+  object.position.sub(center.multiplyScalar(scale))
+  object.scale.setScalar(scale)
+  const wrapper = new Group()
+  wrapper.add(object)
+  return wrapper
+}
+
+// Coloured light that stands in for each object's own lighting.
+function addGlow(scene, glow) {
+  if (!glow) return () => {}
+  const light = new PointLight('#ffffff', 0, 6, 1.6)
+  light.position.set(0, -0.2, 1.4)
+  scene.add(light)
+  const fixed = { ring: '#7ee0a1', bar: '#4a8fd6', screens: '#7fb2ff' }[glow]
+  if (fixed) {
+    light.color.set(fixed)
+    light.intensity = 2.2
+    return () => {}
+  }
+  // 'rgb': the keyboard's auto mode, a slow cycle around the colour wheel.
+  light.intensity = 3
+  const color = new Color()
+  return (time) => light.color.copy(color.setHSL((time / 6000) % 1, 0.9, 0.55))
+}
+
+// Creates the viewer on `canvas`. Options:
+//   src          a .glb URL, or
+//   scene: 'pc'  the PC built in code (then setExploded() pulls it apart)
+//   glow         'rgb' | 'ring' | 'bar' | 'screens'
+//   onSpin       called once, when it has been turned a full 360° by hand
+//   reducedMotion  no idle spin, no tweened explode
+// Returns { ready: Promise, setExploded(bool), rotateBy(radians), dispose() }.
+export function createViewer(canvas, { src, scene: sceneName, glow, onSpin, reducedMotion = false } = {}) {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.outputColorSpace = SRGBColorSpace
+  renderer.toneMapping = ACESFilmicToneMapping
+
+  const scene = new Scene()
+  const pmrem = new PMREMGenerator(renderer)
+  const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  scene.environment = environment
+  scene.add(new HemisphereLight('#fff4e0', '#2a2018', 0.6))
+  const key = new DirectionalLight('#ffe2bf', 1.6)
+  key.position.set(2.5, 3, 2)
+  scene.add(key)
+
+  const camera = new PerspectiveCamera(32, 1, 0.1, 50)
+  camera.position.set(0, 0.35, 5.2)
+  camera.lookAt(0, 0, 0)
+
+  const pivot = new Group()
+  scene.add(pivot)
+  const tickGlow = addGlow(scene, glow)
+
+  let pc = null
+  let disposed = false
+  const ready = (async () => {
+    if (sceneName === 'pc') {
+      pc = buildPc()
+      pivot.add(pc.group)
+      return
+    }
+    const gltf = await loader.loadAsync(src)
+    if (!disposed) pivot.add(normalize(gltf.scene))
+  })()
+
+  // Orbit state: yaw/pitch with a little momentum.
+  // The PC's glass side faces +x, so it starts turned to show it.
+  let yaw = sceneName === 'pc' ? -1.05 : -0.5
+  let pitch = 0.12
+  let velocity = 0
+  let turned = 0
+  let spun = false
+  let dragging = null
+  let lastInput = -Infinity
+
+  const noteTurn = (delta) => {
+    turned += Math.abs(delta)
+    if (!spun && turned >= FULL_TURN) {
+      spun = true
+      onSpin?.()
+    }
+  }
+
+  const onPointerDown = (event) => {
+    if (event.button !== 0) return
+    dragging = { id: event.pointerId, x: event.clientX, y: event.clientY, t: performance.now() }
+    canvas.setPointerCapture(event.pointerId)
+    velocity = 0
+  }
+  const onPointerMove = (event) => {
+    if (!dragging || event.pointerId !== dragging.id) return
+    const now = performance.now()
+    const dx = (event.clientX - dragging.x) * 0.01
+    const dy = (event.clientY - dragging.y) * 0.006
+    yaw += dx
+    pitch = MathUtils.clamp(pitch + dy, -PITCH_LIMIT, PITCH_LIMIT)
+    velocity = dx / Math.max(now - dragging.t, 1)
+    noteTurn(dx)
+    dragging = { ...dragging, x: event.clientX, y: event.clientY, t: now }
+    lastInput = now
+    wake()
+  }
+  const onPointerUp = (event) => {
+    if (dragging?.id === event.pointerId) dragging = null
+  }
+  canvas.addEventListener('pointerdown', onPointerDown)
+  canvas.addEventListener('pointermove', onPointerMove)
+  canvas.addEventListener('pointerup', onPointerUp)
+  canvas.addEventListener('pointercancel', onPointerUp)
+
+  // Explode tween for the PC (0 = assembled, 1 = apart).
+  let explode = 0
+  let explodeTarget = 0
+
+  const resize = () => {
+    const { clientWidth: width, clientHeight: height } = canvas
+    if (!width || !height) return
+    renderer.setSize(width, height, false)
+    camera.aspect = width / height
+    camera.updateProjectionMatrix()
+    wake()
+  }
+  const resizeObserver = new ResizeObserver(resize)
+  resizeObserver.observe(canvas)
+
+  // Renders only while something moves, and not at all while offscreen.
+  let frame = 0
+  let visible = true
+  let last = performance.now()
+  const loop = (now) => {
+    frame = 0
+    const dt = Math.min((now - last) / 1000, 0.05)
+    last = now
+    let moving = Boolean(dragging) || Math.abs(velocity) > 0.00002 || Math.abs(explode - explodeTarget) > 0.001 || glow === 'rgb'
+
+    if (!dragging && Math.abs(velocity) > 0.00002) {
+      const delta = velocity * dt * 1000
+      yaw += delta
+      noteTurn(delta)
+      velocity *= Math.pow(0.04, dt)
+    }
+    if (!dragging && !reducedMotion && now - lastInput > 2500) {
+      yaw += IDLE_SPIN * dt
+      moving = true
+    }
+    if (pc) {
+      explode = reducedMotion ? explodeTarget : MathUtils.damp(explode, explodeTarget, 7, dt)
+      pc.setExplode(explode)
+    }
+    tickGlow(now)
+    pivot.rotation.set(pitch, yaw, 0)
+    renderer.render(scene, camera)
+    if (moving && visible && !disposed) frame = requestAnimationFrame(loop)
+  }
+  function wake() {
+    if (!frame && visible && !disposed) {
+      last = performance.now()
+      frame = requestAnimationFrame(loop)
+    }
+  }
+  const intersection = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    if (visible) wake()
+  })
+  intersection.observe(canvas)
+  ready.then(() => {
+    resize()
+    wake()
+  }, () => {})
+
+  return {
+    ready,
+    setExploded(next) {
+      explodeTarget = next ? 1 : 0
+      lastInput = performance.now()
+      wake()
+    },
+    rotateBy(delta) {
+      yaw += delta
+      noteTurn(delta)
+      lastInput = performance.now()
+      wake()
+    },
+    dispose() {
+      disposed = true
+      cancelAnimationFrame(frame)
+      resizeObserver.disconnect()
+      intersection.disconnect()
+      canvas.removeEventListener('pointerdown', onPointerDown)
+      canvas.removeEventListener('pointermove', onPointerMove)
+      canvas.removeEventListener('pointerup', onPointerUp)
+      canvas.removeEventListener('pointercancel', onPointerUp)
+      scene.traverse((object) => {
+        object.geometry?.dispose()
+        const materials = Array.isArray(object.material) ? object.material : [object.material]
+        for (const material of materials) {
+          if (!material) continue
+          for (const value of Object.values(material)) if (value?.isTexture) value.dispose()
+          material.dispose()
+        }
+      })
+      environment.dispose()
+      pmrem.dispose()
+      renderer.dispose()
+    },
+  }
+}

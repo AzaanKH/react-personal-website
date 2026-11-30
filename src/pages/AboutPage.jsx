@@ -10,9 +10,10 @@ const experience = [
     place: 'Redmond, WA',
     dates: 'Oct 2024 – Jan 2025',
     points: [
-      'Built C#/.NET Azure Function Apps that connect two enterprise systems, processing Service Bus messages asynchronously and syncing application data with Microsoft Dataverse.',
-      'Added REST API integrations and production observability with structured logging and Application Insights telemetry.',
-      'Secured service-to-service calls with Azure Managed Identities, and wrote unit, integration, and end-to-end tests covering more than 90% of the core integration workflows.',
+      'Built C#/.NET Azure Function Apps integrating two enterprise systems, processing Service Bus messages asynchronously and syncing application data with Microsoft Dataverse.',
+      'Added REST API integrations and two layers of production observability, structured logging and Application Insights telemetry, to make monitoring and troubleshooting easier.',
+      'Secured service-to-service calls with Azure Managed Identities, and structured components with dependency injection so they were easier to maintain and test.',
+      'Wrote unit, integration, and end-to-end tests, three layers in all, covering more than 90% of the core integration workflows.',
     ],
   },
   {
@@ -21,22 +22,22 @@ const experience = [
     place: 'Seattle, WA',
     dates: 'Apr 2024 – Jun 2024',
     points: [
-      'Led weekly sections for 24+ students on browser engineering and web architecture.',
-      'Wrote 8+ sets of learning materials and reviewed 200+ assignments for correctness, code quality, and design.',
+      'Led weekly sections for 24+ students on browser engineering, web architecture, and software implementation.',
+      'Wrote 8+ sets of learning materials and evaluated 200+ assignments for correctness, code quality, and architectural design.',
     ],
   },
 ]
 
 const education = [
-  { degree: 'Master of Computer Science', school: 'Arizona State University', dates: 'Expected 2028' },
+  { degree: 'Master of Computer Science', school: 'Arizona State University', dates: 'Expected 2027' },
   { degree: 'B.S. in Computer Science', school: 'University of Washington', dates: 'June 2024' },
 ]
 
 const skills = [
-  { label: 'Languages', items: 'Python, Java, C#, JavaScript, TypeScript, SQL, Go, C++' },
-  { label: 'Frameworks', items: 'React, Flask, FastAPI, .NET, Node.js, Pydantic' },
-  { label: 'Cloud & infrastructure', items: 'Azure Functions, Service Bus, Application Insights, Docker, Kubernetes, CI/CD' },
-  { label: 'Data', items: 'PostgreSQL, TimescaleDB, Redis, Convex' },
+  { label: 'Languages', items: 'Python, Java, C#, TypeScript, JavaScript, SQL, Go' },
+  { label: 'Frameworks', items: 'React, Next.js, Flask, FastAPI, .NET, Node.js, Pydantic, asyncio, XGBoost' },
+  { label: 'Cloud & infrastructure', items: 'Azure Functions, Service Bus, Application Insights, Docker, Vercel, Cloudflare, GitHub Actions' },
+  { label: 'Databases', items: 'PostgreSQL, TimescaleDB, SQLite, Convex' },
   { label: 'AI & developer tools', items: 'Model Context Protocol, FastMCP, Claude Code, OpenAI Codex' },
 ]
 
