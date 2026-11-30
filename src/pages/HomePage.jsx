@@ -120,7 +120,7 @@ export default function HomePage({ onNavigate }) {
           I build reliable developer tools, intelligent systems, and polished web experiences.
         </motion.p>
 
-        <motion.div {...reveal(0.86, playIntro, 10)} className="mt-8">
+        <motion.div {...reveal(0.86, playIntro, 10)} className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <RouteLink
             to="projects"
             onNavigate={onNavigate}
@@ -138,6 +138,33 @@ export default function HomePage({ onNavigate }) {
                 strokeWidth={1.75}
                 className="transition-transform group-hover:translate-x-0.5"
               />
+            </span>
+          </RouteLink>
+          {/* The way into /room, so it reads as a place to go and not just a second
+              button: a little drawing of the room with a light on, and what's inside. */}
+          <RouteLink
+            to="room"
+            onNavigate={onNavigate}
+            className="room-door group inline-flex items-center gap-3 rounded-full py-2 pl-2 pr-5 text-left"
+          >
+            <span className="room-door-art" aria-hidden="true">
+              <svg viewBox="0 0 40 40" width="36" height="36">
+                <polygon points="20,8 33,15.5 33,27 20,19.5" fill="#2b3042" />
+                <polygon points="20,8 7,15.5 7,27 20,19.5" fill="#232838" />
+                <polygon points="20,19.5 33,27 20,34.5 7,27" fill="#3a2f2a" />
+                <polygon points="23,15 28,18 28,13 23,10" fill="#f2a65a" />
+                <polygon points="25,24 30,27 27,28.7 22,25.7" fill="#8b6a4f" />
+                <polygon points="10,20 15,17 15,22 10,25" fill="#9ad1c4" />
+              </svg>
+              <span className="room-door-light" />
+            </span>
+            <span className="flex flex-col gap-0.5">
+              <span className="text-[0.75rem] font-medium uppercase tracking-[0.15em]" style={{ color: 'var(--color-text)' }}>
+                Step into my room
+              </span>
+              <span className="text-[0.7rem]" style={{ color: 'var(--color-text-secondary)' }}>
+                Pick things up · 6 secrets hidden
+              </span>
             </span>
           </RouteLink>
         </motion.div>

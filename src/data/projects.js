@@ -112,10 +112,10 @@ export const projects = [
         { command: 'devenv_venv_list', output: 'environment scan: 5.1s → 1.2s (asyncio fan-out)' },
         { command: 'devenv_port_kill 3000', output: 'destructive action: confirmation required', warn: true },
       ],
-      status: ['FastMCP', '20 tools', '80+ tests'],
+      status: ['FastMCP', '~25 tools', '80+ tests'],
     },
     metrics: [
-      { value: '20', label: 'MCP tools' },
+      { value: '~25', label: 'MCP tools' },
       { value: '4.2x', label: 'faster venv scan' },
       { value: '80+', label: 'unit tests' },
     ],
@@ -202,8 +202,8 @@ export const projects = [
     name: 'Fantasy Draft Assistant',
     eyebrow: 'Fantasy football tooling',
     description:
-      'A local fantasy football draft workspace that tracks picks, compares available players, and explains roster fit and draft timing. Includes a Chrome extension companion for Sleeper, Yahoo, and ESPN draft rooms.',
-    proof: 'The React workspace and terminal CLI share draft calculations, while a local sync server polls Sleeper and Yahoo for picks and the Chrome extension relays ESPN draft observations. Data readiness checks block recommendations when required inputs are missing or stale.',
+      'A live fantasy football draft assistant that combines Sleeper draft events, expert rankings from FantasyPros, Yahoo, and ESPN, and historical NFL data across a React app and a Chrome side panel. It tracks picks and explains roster fit and draft timing.',
+    proof: 'A local server-sent events service keeps draft state, roster needs, and recommendations in sync across the React app and the Chrome side panel. Position-specific XGBoost models trained on 10,000+ player-week records feed roster-aware recommendations with confidence ranges, and readiness checks block advice when inputs are missing or stale.',
     screenshot: {
       type: 'image',
       src: '/projects/fantasy-draft-assistant/best-pick-card.webp',
@@ -244,6 +244,8 @@ export const projects = [
         text: 'A React draft board and Assistant backed by shared draft calculations, real player data, and a local sync server.',
         points: [
           'The local server polls Sleeper and Yahoo for picks; ESPN picks come from Chrome extension observations of your signed-in draft tab.',
+          'The server pushes its canonical draft snapshot over server-sent events, so the web app and the side panel always show the same picks, roster needs, and recommendations.',
+          'A two-stage pipeline: position-specific XGBoost models, trained on 10,000+ player-week records, feed roster-aware recommendation logic that explains each pick with a confidence range.',
           'Provisional picks with reconciliation keep the board recoverable after a sync outage.',
           'The CLI gives the same advice as the web app and replays exported drafts offline; local mock drafts support practice.',
         ],
@@ -345,7 +347,7 @@ export const projects = [
         },
       ],
     },
-    tech: ['TypeScript', 'React', 'Vite', 'TanStack Query', 'Zustand', 'Tailwind CSS', 'Effect 4', 'Node.js', 'Chrome Extensions', 'DuckDB', 'Vitest'],
+    tech: ['TypeScript', 'React', 'Vite', 'TanStack Query', 'Zustand', 'Tailwind CSS', 'Effect 4', 'Node.js', 'Server-Sent Events', 'Chrome Extensions', 'Python', 'XGBoost', 'DuckDB', 'Vitest'],
     repo: 'https://github.com/AzaanKH/fantasy-draft-assistant',
     // Cloudflare Pages build in preview mode: mock drafts only, no provider sync.
     demo: 'https://fantasy-draft-demo.pages.dev/draft',
@@ -461,10 +463,10 @@ export const projects = [
     // its test suite (PaxosTest.java): cluster sizes, timings, drop rate, and limits are
     // the tests' own. The card's diagram is the suite's 5-server, 3 / 2 partition.
     slug: 'paxos',
-    name: 'Distributed Paxos Consensus',
+    name: 'Paxos Replicated State Machine',
     eyebrow: 'Distributed systems · coursework',
     description:
-      'A replicated key-value store in Java built on multi-instance Paxos: a group of servers agrees on one ordered log of client commands, and stays correct while servers are partitioned and messages are dropped.',
+      'A replicated key-value store in Java built on multi-instance Paxos: a group of servers agrees on one ordered log of client commands, and stays consistent through node failures, network partitions, and dropped or reordered messages.',
     proof: 'Built against the DSLabs Paxos lab. Its 27 tests run 3- and 5-server clusters through partitions, a network that drops 20% of messages, and model-checking searches for any ordering of messages that breaks agreement. Coursework, so the source stays private.',
     screenshot: {
       type: 'quorum',
@@ -492,6 +494,7 @@ export const projects = [
         label: 'Build',
         text: 'One PaxosServer class plays every Paxos role at once. The servers agree on a shared log one slot at a time and each executes it in order, so clients see a single linearizable store.',
         points: [
+          'Before writing code, translated the consensus papers into a design document covering every protocol phase and node state, then validated it with staged fault-injection testing and structured logging.',
           'Stable leader: a leader that sees a higher ballot steps back to follower, and only campaigns again after two heartbeat checks pass without hearing from the leader.',
           'Log compaction: servers report the last slot they executed on the heartbeat exchange, the leader works out what every server has executed, and older slots are freed. Servers that fell behind are sent the decisions they missed.',
           'At-most-once execution, so a command that reaches the log twice (a client retry) is only applied once.',

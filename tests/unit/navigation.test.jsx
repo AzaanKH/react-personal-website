@@ -19,9 +19,11 @@ describe('navigation', () => {
     render(<App />)
     // jsdom loads no CSS, so Home's name includes the mobile monogram (WCAG label in name).
     const homeName = 'AK Home'
-    for (const id of pageIds) {
+    for (const id of pageIds.filter((page) => !routes[page].navHidden)) {
       expect(navLink(id === 'home' ? homeName : routes[id].label)).toHaveAttribute('href', routes[id].path)
     }
+    // The room is linked from Home, not the pill (seven labels don't fit).
+    expect(within(nav()).queryByRole('link', { name: routes.room.label })).toBeNull()
     expect(navLink(homeName)).toHaveAttribute('aria-current', 'page')
   })
 

@@ -58,6 +58,11 @@
   status = 200
 
 [[redirects]]
+  from = "/room"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
   from = "/contact"
   to = "/index.html"
   status = 200
@@ -67,10 +72,14 @@
 #                script), allowed by its hash. If that script changes, the build fails
 #                until the hash here is updated (vite.config.js checks it and prints the
 #                new one). JSON-LD is data, not script, so it needs no entry.
+#                'wasm-unsafe-eval' lets the room's 3D viewer compile the Meshopt
+#                decoder (WebAssembly) its .glb models need; it does not allow eval().
 #   style-src    'unsafe-inline' is required: Motion and React set style attributes.
 #   img-src      any https host: posters and avatars come from TMDB, IGDB, Steam's CDNs
-#                (several hostnames), and Sleeper.
-#   connect-src  our own functions, plus Sleeper, which the browser calls directly.
+#                (several hostnames), and Sleeper. blob: is for textures packed inside the
+#                room's .glb models, which three.js unpacks to blob: URLs.
+#   connect-src  our own functions, plus Sleeper, which the browser calls directly, and
+#                blob: because three.js fetches those unpacked textures in Chromium.
 # Netlify's deploy-preview toolbar is not allowed for, so it won't appear on previews.
 [[headers]]
   for = "/*"
@@ -79,7 +88,7 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "DENY"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-+KrUQ185eqFs9ix2M8x2gzErPWXG2bjE20f7KHUIqHY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.sleeper.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-+KrUQ185eqFs9ix2M8x2gzErPWXG2bjE20f7KHUIqHY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' blob: https://api.sleeper.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 [[headers]]
   for = "/assets/*"

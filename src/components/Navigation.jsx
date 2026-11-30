@@ -156,7 +156,7 @@ export default function Navigation({ activePage, onNavigate }) {
             />
           )}
 
-          {pageIds.map((id) => (
+          {pageIds.filter((id) => !routes[id].navHidden).map((id) => (
             <RouteLink
               key={id}
               to={id}

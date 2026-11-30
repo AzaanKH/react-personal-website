@@ -34,10 +34,10 @@ describe('project links', () => {
     render(<App />)
 
     await screen.findByRole('heading', { level: 1, name: 'Projects' })
-    expect(card('Distributed Paxos Consensus')).toHaveAttribute('aria-expanded', 'true')
+    expect(card('Paxos Replicated State Machine')).toHaveAttribute('aria-expanded', 'true')
     expect(card('NotchRouter')).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('heading', { level: 3, name: /case study/i })).toBeInTheDocument()
-    expect(document.title).toBe('Distributed Paxos Consensus | Projects | Azaan Khalfe')
+    expect(document.title).toBe('Paxos Replicated State Machine | Projects | Azaan Khalfe')
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
   })
 

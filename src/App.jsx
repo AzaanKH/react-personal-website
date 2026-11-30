@@ -12,6 +12,7 @@ import BlogPage from './pages/BlogPage'
 import BlogPostPage from './pages/BlogPostPage'
 import AboutPage from './pages/AboutPage'
 import ContactPage from './pages/ContactPage'
+import RoomPage from './pages/RoomPage'
 import { getPost } from './lib/posts'
 import { getProject } from './data/projects'
 import {
@@ -29,6 +30,7 @@ const pages = {
   interests: InterestsPage,
   blog: BlogPage,
   about: AboutPage,
+  room: RoomPage,
   contact: ContactPage,
 }
 

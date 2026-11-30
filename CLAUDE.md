@@ -107,6 +107,18 @@ ESLint uses `eslint-plugin-react-hooks` 7, which includes the React Compiler rul
 
 ---
 
+## Room (`/room`, `pages/RoomPage.jsx`, `components/room/`)
+
+- Not in the nav (`navHidden` in `routes.js`; seven labels don't fit the pill). Home links to it next to "View projects".
+- All content is in `src/data/room.js`: four walls, every clickable object (Azaan's own line, facts, `stage`), and the six secrets. Console objects list their games from `interests.json` by `platform`.
+- Three views: **Explore** (isometric drawing, one marker per wall, panel), **Index** (every wall at once), and **Inside** (CSS 3D room, 1600x700 walls, drag/buttons/Tab to turn), offered from 1024px only. Everything inside is also in Explore/Index.
+- **Cards** (`InspectCard.jsx`) are a `<dialog>`. Stages: `model` (a .glb in `public/room/models`), `pc` (built in code, `stages/pcScene.js`, "Pull it apart"), `photos` (Azaan's own photos, background removed: the helmet in `public/room/helmet`, the cap in `public/room/cap`; a photo stage with a `model` gets a "Turn it in 3D" switch, as the cap does), `clip`, `poster` (TMDB/IGDB, or a book cover in `public/room/books`). Books (`book: true` in `room.js`) stand on the Inside shelf as drawn spines; they have no `line` yet. three.js loads only via `import()` from `stages/ModelStage.jsx`; `vite.config.js` keeps it out of the vendor chunk.
+- **Art and licences**: room drawings are generic shapes; never draw or model brand logos or game/film characters. The helmet and cap on the Inside shelf are the same photo cutouts the cards use. Every .glb is CC BY 4.0 from Sketchfab, recoloured with logos removed; `src/data/modelCredits.json` holds author, source, licence, and changes, the card prints it, and a test checks every model has one.
+- **Secrets** (`lib/roomSecrets.js`, a `useSyncExternalStore` store in `localStorage['room_secrets_v1']`): a console card opened or switched on, the window photo swapped, a model turned 360° by hand, all three Dark Knight trilogy cards opened, the Galaxy 2 cover tapped 3x, the cheat code. Finishing all six POSTs once to `/api/finishers` (flag in `localStorage['room_finished_v1']`).
+- **`/api/finishers`** (`functions/finishers.js`, `lib/finishers.js`): one count in Netlify Blobs (store `room`, conditional writes with retry). No platform rate limit (both free rules are used): one counted finish per IP per UTC day, keyed by a salted SHA-256 (`FINISHERS_SALT` env, optional), never the IP.
+- **Window** shows Azaan's Kerry Park photos as shot (night photos, so no fake daylight tint), 3:2 crops of the full-size originals at 800–2400 px: the skyline, the holiday-lights shot (first in December), and a close-up of the Needle. Clicking shows the next one (the window secret). The caption has Seattle's time (`lib/seattleTime.js`) and Bellevue's weather (`useWeather`).
+- **TV** shows Steam's current game and the last three played (`RecentlyPlayed`), each opening a game card (`gameObject` in `room.js`), plus this week's Sleeper score. In Inside, clicking a console switches it on: the TV pops up its games from `interests.json` (`GameShelf`), with a button to open the console's card.
+
 ## Contact page
 
 - Fields `name`, `email`, `message` (+ hidden honeypot `website`).

@@ -98,6 +98,17 @@
   .page-shell { width: min(100% - 3rem, 1080px); margin-inline: auto; }
   .technical-grid { background: transparent; }
   .eyebrow { font-family: var(--font-mono); font-size: 0.65rem; line-height: 1; letter-spacing: 0.16em; text-transform: uppercase; }
+  /* Home's way into /room (HomePage). */
+  .room-door { border: 1px solid var(--color-border); background: color-mix(in srgb, var(--color-surface) 70%, transparent); transition: border-color 0.2s, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .room-door:active { transform: scale(0.98); }
+  .room-door-art { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; background: #12141c; transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .room-door-light { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 9999px; background: #f2a65a; box-shadow: 0 0 0 0 #f2a65a99; animation: room-door-ping 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; }
+  @keyframes room-door-ping { 0% { box-shadow: 0 0 0 0 #f2a65a99; } 70%, 100% { box-shadow: 0 0 0 8px #f2a65a00; } }
+  @media (hover: hover) and (pointer: fine) {
+    .room-door:hover { border-color: var(--color-accent); }
+    .room-door:hover .room-door-art { transform: rotate(-6deg) scale(1.06); }
+  }
+  @media (prefers-reduced-motion: reduce) { .room-door-light { animation: none; } .room-door, .room-door-art { transition: none; } }
   .hairline-card { background: color-mix(in srgb, var(--color-surface) 94%, transparent); border: 1px solid var(--color-border); border-radius: 0.875rem; }
   .skip-link {
     position: fixed; top: 0.75rem; left: 0.75rem; z-index: 100;

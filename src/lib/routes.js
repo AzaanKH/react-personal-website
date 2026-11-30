@@ -41,6 +41,15 @@ export const routes = {
     description:
       'About Azaan Khalfe: software engineer, Microsoft intern alum, University of Washington CS graduate, and Master of Computer Science student at Arizona State University.',
   },
+  room: {
+    path: '/room',
+    // Not in the nav (seven labels don't fit the pill); Home links here.
+    navHidden: true,
+    label: 'Room',
+    title: 'Azaan’s Room | Azaan Khalfe',
+    description:
+      'Walk around Azaan Khalfe’s room: the PC he built, every console he has owned, the shelf of keepsakes, and the projects on his monitor. Click anything to pick it up.',
+  },
   contact: {
     path: '/contact',
     label: 'Contact',

@@ -1,0 +1,165 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { ArrowRight, X } from 'lucide-react'
+import RouteLink from '../RouteLink'
+import interests from '../../data/interests.json'
+import modelCredits from '../../data/modelCredits.json'
+import { findSecret } from '../../lib/roomSecrets'
+import { gameObject } from '../../data/room'
+import { ClipStage, PhotoStage, PosterStage } from './stages/MediaStages'
+import { GameShelf } from './LiveBits'
+
+// The 3D stage pulls in three.js, so it's its own chunk, loaded when a card needs it.
+const ModelStage = lazy(() => import('./stages/ModelStage'))
+
+// Trilogy films opened this visit (all three finds a secret).
+const seenFilms = new Set()
+
+function Stage({ object, stage }) {
+  switch (stage.type) {
+    case 'model':
+    case 'pc':
+      return (
+        <Suspense fallback={<div className="room-stage room-stage--model"><p className="room-stage-note">Loading…</p></div>}>
+          <ModelStage stage={stage} />
+        </Suspense>
+      )
+    case 'photos':
+      return <PhotoStage stage={stage} />
+    case 'clip':
+      return <ClipStage stage={stage} />
+    default:
+      return <PosterStage stage={stage} title={object.title} oneUp={object.oneUp} />
+  }
+}
+
+// A console's games, popping in. Each opens its own card.
+function Games({ platform, title, onOpen }) {
+  const games = interests.games.filter((game) => game.platform === platform).map((game) => gameObject(game))
+  if (!games.length) return null
+  return (
+    <div className="room-card-games">
+      <p className="room-label">Games I’ve kept · {games.length}</p>
+      <GameShelf games={games} onOpen={onOpen} label={`${title} games`} />
+    </div>
+  )
+}
+
+function Credit({ stage }) {
+  if (stage.type === 'model') {
+    const credit = modelCredits.find((entry) => entry.file === stage.file)
+    if (!credit) return null
+    return (
+      <p className="room-credit">
+        3D model: <a href={credit.source} target="_blank" rel="noopener noreferrer">{credit.title}</a> by{' '}
+        <a href={credit.authorUrl} target="_blank" rel="noopener noreferrer">{credit.author}</a>,{' '}
+        <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer">{credit.license}</a>. {credit.changes}.
+      </p>
+    )
+  }
+  if (stage.credit === 'tmdb') return <p className="room-credit">Poster from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  if (stage.credit === 'igdb') return <p className="room-credit">Cover from IGDB.</p>
+  if (stage.credit === 'book') return <p className="room-credit">Cover from the publisher.</p>
+  if (stage.credit === 'steam-art') return <p className="room-credit">Art from Steam.</p>
+  if (stage.credit === 'steam') return <p className="room-credit">Art and hours from Steam.</p>
+  if (stage.type === 'pc') return <p className="room-credit">Drawn in code from the parts list, not to scale.</p>
+  if (stage.type === 'photos') return <p className="room-credit">My own photos of it.</p>
+  return null
+}
+
+// One object's card, as a modal dialog. `object` is a room.js entry; null closes it.
+export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
+  const dialogRef = useRef(null)
+  // A photo stage can carry a 3D `model` to switch to (the cap).
+  const [in3d, setIn3d] = useState(false)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog || !object) return
+    if (!dialog.open) {
+      // Older browsers (and jsdom) have no showModal: open it in place instead.
+      if (typeof dialog.showModal === 'function') dialog.showModal()
+      else dialog.setAttribute('open', '')
+    }
+    // Consoles carry a `platform`; game cards (also on the screen wall) don't.
+    if (object.platform) findSecret('console')
+    if (object.trilogy) {
+      seenFilms.add(object.id)
+      if (seenFilms.size >= 3) findSecret('trilogy')
+    }
+  }, [object])
+
+  if (!object) return null
+  const stage = in3d && object.stage.model ? object.stage.model : object.stage
+
+  const close = () => {
+    const dialog = dialogRef.current
+    if (typeof dialog?.close === 'function') dialog.close()
+    else dialog?.removeAttribute('open')
+    onClose()
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="room-dialog"
+      aria-labelledby="room-card-title"
+      onCancel={(event) => {
+        event.preventDefault()
+        close()
+      }}
+      onClick={(event) => {
+        // A click on the backdrop (the dialog element itself, outside the card) closes it.
+        if (event.target === event.currentTarget) close()
+      }}
+    >
+      <div className="room-card">
+        <div className="room-card-stage">
+          <Stage object={object} stage={stage} />
+          {object.stage.model && (
+            <button type="button" className="room-chip room-chip--wide room-stage-switch" aria-pressed={in3d} onClick={() => setIn3d((value) => !value)}>
+              {in3d ? 'Back to photos' : 'Turn it in 3D'}
+            </button>
+          )}
+        </div>
+        <div className="room-card-body">
+          <div className="room-card-head">
+            <p className="room-label room-label--accent">{object.kicker}</p>
+            <button type="button" className="room-chip" aria-label="Close" onClick={close} autoFocus>
+              <X size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+          <h2 id="room-card-title" className="room-card-title">{object.title}</h2>
+          {object.line && <blockquote className="room-card-line">{object.line}</blockquote>}
+          {object.facts?.length > 0 && (
+            <dl className="room-card-facts">
+              {object.facts.map(({ k, v }) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {object.platform && <Games platform={object.platform} title={object.title} onOpen={onOpen} />}
+          {object.link && (
+            <RouteLink
+              to={object.link.page}
+              slug={object.link.slug}
+              onNavigate={onNavigate}
+              className="room-cta"
+              onClick={(event) => {
+                // A plain click navigates away, so close the card first; a modifier click
+                // opens a new tab and leaves this card open.
+                if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) dialogRef.current?.close?.()
+              }}
+            >
+              {object.link.label}
+              <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
+            </RouteLink>
+          )}
+          <Credit stage={stage} />
+        </div>
+      </div>
+    </dialog>
+  )
+}

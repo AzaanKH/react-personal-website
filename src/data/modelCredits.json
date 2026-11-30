@@ -1,0 +1,102 @@
+[
+  {
+    "file": "ds-lite.glb",
+    "title": "Nintendo DS Lite",
+    "author": "Cianon",
+    "authorUrl": "https://sketchfab.com/Cianon",
+    "source": "https://sketchfab.com/3d-models/nintendo-ds-lite-ca529eb7208746e89b7a28fd2246659d",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Recoloured to the site palette, textures simplified, logos removed, geometry compressed"
+  },
+  {
+    "file": "switch.glb",
+    "title": "Nintendo Switch",
+    "author": "Bjarne Stokhof",
+    "authorUrl": "https://sketchfab.com/stokhuis",
+    "source": "https://sketchfab.com/3d-models/nintendo-switch-b8e8670918944c6398174e90c129b926",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Recoloured to the site palette, textures simplified, logos removed, geometry compressed"
+  },
+  {
+    "file": "wii.glb",
+    "title": "Wii",
+    "author": "dkill.criminal",
+    "authorUrl": "https://sketchfab.com/dkill.criminal",
+    "source": "https://sketchfab.com/3d-models/wii-bc56d0d5430348baab16326a6efa2fcb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Recoloured to the site palette, textures simplified, logos removed, geometry compressed"
+  },
+  {
+    "file": "wiiu-gamepad.glb",
+    "title": "Wii U GamePad controller & stand",
+    "author": "synthetic worlds",
+    "authorUrl": "https://sketchfab.com/syntheticworlds",
+    "source": "https://sketchfab.com/3d-models/wii-u-gamepad-controller-stand-0d6ebdb9b5c7442995108e8cdedf4558",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Recoloured to the site palette, textures simplified, logos removed, geometry compressed"
+  },
+  {
+    "file": "ps5.glb",
+    "title": "PS5",
+    "author": "rtql8d",
+    "authorUrl": "https://sketchfab.com/rtql8d",
+    "source": "https://sketchfab.com/3d-models/ps5-d788de3735964151a3e24fd59c0f1956",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Recoloured to the site palette, textures simplified, logos removed, geometry compressed"
+  },
+  {
+    "file": "ps4.glb",
+    "title": "PlayStation 4 Original",
+    "author": "Laxity",
+    "authorUrl": "https://sketchfab.com/JME.3D",
+    "source": "https://sketchfab.com/3d-models/playstation-4-original-78935136cd424a3ab7c2da1cf75a9ad1",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Recoloured to the site palette, textures simplified, logos removed, geometry compressed"
+  },
+  {
+    "file": "xbox360.glb",
+    "title": "Xbox 360 FAT (low poly)",
+    "author": "Senkinsky",
+    "authorUrl": "https://sketchfab.com/senkinsky",
+    "source": "https://sketchfab.com/3d-models/xbox-360-fat-low-poly-3b8b0231e7214a148246635a03521727",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Recoloured to the site palette, textures simplified, logos removed, geometry compressed"
+  },
+  {
+    "file": "dualsense.glb",
+    "title": "Playstation 5 Dualsense",
+    "author": "AHarmlessPotato",
+    "authorUrl": "https://sketchfab.com/AHarmlessPotato",
+    "source": "https://sketchfab.com/3d-models/playstation-5-dualsense-878c1f882808477ab81c2fe86d5a3936",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Recoloured to the site palette, textures simplified, logos removed, geometry compressed"
+  },
+  {
+    "file": "huntsman.glb",
+    "title": "RAZER HUNTSMAN",
+    "author": "snrnsrk5",
+    "authorUrl": "https://sketchfab.com/snrnsrk5",
+    "source": "https://sketchfab.com/3d-models/razer-huntsman-bad29b8be96541959f4a0d3c91c9e5e3",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Recoloured to the site palette, textures simplified, logos removed, geometry compressed"
+  },
+  {
+    "file": "cap.glb",
+    "title": "Baseball Cap (from Baseball Cap Pack)",
+    "author": "Pegasus’s",
+    "authorUrl": "https://sketchfab.com/secludo",
+    "source": "https://sketchfab.com/3d-models/baseball-cap-pack-437565ba5304406f96a58c32eb60fb15",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "One cap kept from the pack, recoloured black and neon green, textures and logos removed, geometry compressed"
+  }
+]

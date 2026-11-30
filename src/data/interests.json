@@ -307,6 +307,22 @@
   ],
   "games": [
     {
+      "igdbId": 7335,
+      "title": "Splatoon",
+      "platform": "wiiu",
+      "cover": "cob8ra",
+      "url": "https://www.igdb.com/games/splatoon",
+      "rating": null
+    },
+    {
+      "igdbId": 2350,
+      "title": "Mario Kart 8",
+      "platform": "wiiu",
+      "cover": "co213q",
+      "url": "https://www.igdb.com/games/mario-kart-8",
+      "rating": null
+    },
+    {
       "appid": 782330,
       "title": "DOOM Eternal",
       "platform": "steam",
@@ -450,6 +466,78 @@
       "platform": "switch",
       "cover": "cob9yk",
       "url": "https://www.igdb.com/games/super-mario-party-jamboree",
+      "rating": null
+    },
+    {
+      "igdbId": 27421,
+      "title": "Middle-earth: Shadow of War",
+      "platform": "ps4",
+      "cover": "co20pq",
+      "url": "https://www.igdb.com/games/middle-earth-shadow-of-war",
+      "rating": null
+    },
+    {
+      "igdbId": 8258,
+      "title": "Street Fighter V",
+      "platform": "ps4",
+      "cover": "co1pka",
+      "url": "https://www.igdb.com/games/street-fighter-v",
+      "rating": null
+    },
+    {
+      "igdbId": 5503,
+      "title": "Batman: Arkham Knight",
+      "platform": "ps4",
+      "cover": "coagib",
+      "url": "https://www.igdb.com/games/batman-arkham-knight",
+      "rating": null
+    },
+    {
+      "igdbId": 11169,
+      "title": "Final Fantasy VII Remake",
+      "platform": "ps4",
+      "cover": "cobcwt",
+      "url": "https://www.igdb.com/games/final-fantasy-vii-remake",
+      "rating": null
+    },
+    {
+      "igdbId": 119161,
+      "title": "Need for Speed: Heat",
+      "platform": "ps4",
+      "cover": "coar0x",
+      "url": "https://www.igdb.com/games/need-for-speed-heat",
+      "rating": null
+    },
+    {
+      "igdbId": 12571,
+      "title": "Nioh",
+      "platform": "ps4",
+      "cover": "co20xg",
+      "url": "https://www.igdb.com/games/nioh",
+      "rating": null
+    },
+    {
+      "igdbId": 1020,
+      "title": "Grand Theft Auto V",
+      "platform": "ps4",
+      "cover": "co2lbd",
+      "url": "https://www.igdb.com/games/grand-theft-auto-v",
+      "rating": null
+    },
+    {
+      "igdbId": 21062,
+      "title": "Sonic Mania",
+      "platform": "ps4",
+      "cover": "cob1t0",
+      "url": "https://www.igdb.com/games/sonic-mania",
+      "rating": null
+    },
+    {
+      "igdbId": 1942,
+      "title": "The Witcher 3: Wild Hunt",
+      "platform": "ps4",
+      "cover": "coaarl",
+      "url": "https://www.igdb.com/games/the-witcher-3-wild-hunt",
       "rating": null
     }
   ]
