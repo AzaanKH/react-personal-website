@@ -18,8 +18,8 @@ describe('getPageFromPath', () => {
     ['/', 'home'],
     ['/projects', 'projects'],
     ['/projects/', 'projects'],
-    ['/interests//', 'interests'],
-    ['/gaming', 'interests'],
+    ['/interests//', 'room'],
+    ['/gaming', 'room'],
     ['/contact', 'contact'],
     ['/about', 'about'],
     ['/projects/paxos', 'projects'],
@@ -63,7 +63,7 @@ describe('parseLocation', () => {
 
   it('round-trips to the canonical path', () => {
     expect(locationPath(parseLocation('/blog/my-post/'))).toBe('/blog/my-post')
-    expect(locationPath(parseLocation('/gaming'))).toBe('/interests')
+    expect(locationPath(parseLocation('/gaming'))).toBe('/room')
     expect(locationPath(parseLocation('/projects/paxos/'))).toBe('/projects/paxos')
   })
 })
@@ -123,7 +123,7 @@ describe('renderPageHead', () => {
   const ogType = (html) => /property="og:type" content="([^"]*)"/.exec(html)[1]
   const jsonLdOf = (html) => JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1])
 
-  it.each(['projects', 'interests', 'blog', 'about', 'contact'])('prerenders every %s head tag from the real index.html', (page) => {
+  it.each(['projects', 'room', 'blog', 'about', 'contact'])('prerenders every %s head tag from the real index.html', (page) => {
     const { title, description } = routes[page]
     const url = `https://azaankhalfe.netlify.app${routes[page].path}`
 

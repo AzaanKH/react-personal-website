@@ -1,5 +1,5 @@
 // Sleeper's read-only API needs no key and allows browser requests
-// (Access-Control-Allow-Origin: *), so the Interests page calls it directly instead of
+// (Access-Control-Allow-Origin: *), so the room calls it directly instead of
 // going through a Netlify Function. https://docs.sleeper.com/
 const SLEEPER_API = 'https://api.sleeper.app/v1'
 

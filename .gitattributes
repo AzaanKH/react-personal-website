@@ -1,0 +1,5 @@
+# The CSP in netlify.toml allows index.html's inline theme script by its SHA-256, so the
+# file must have the same bytes everywhere. Without this, core.autocrlf=true (the Windows
+# default) checks it out with CRLF: the hash changes, `npm run build` fails, and the
+# browser blocks the script under `netlify dev`.
+index.html text eol=lf

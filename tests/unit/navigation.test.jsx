@@ -22,8 +22,9 @@ describe('navigation', () => {
     for (const id of pageIds.filter((page) => !routes[page].navHidden)) {
       expect(navLink(id === 'home' ? homeName : routes[id].label)).toHaveAttribute('href', routes[id].path)
     }
-    // The room is linked from Home, not the pill (seven labels don't fit).
-    expect(within(nav()).queryByRole('link', { name: routes.room.label })).toBeNull()
+    // Interests was folded into the room, which took its place in the pill.
+    expect(navLink(routes.room.label)).toHaveAttribute('href', '/room')
+    expect(within(nav()).queryByRole('link', { name: 'Interests' })).toBeNull()
     expect(navLink(homeName)).toHaveAttribute('aria-current', 'page')
   })
 

@@ -1,12 +1,12 @@
 # Azaan Khalfe - Portfolio Website
 
-A minimal, animated portfolio built with React featuring client-side routing, an Interests page with live Sleeper fantasy football and Steam data plus movie/show/anime/game poster shelves, weather display, and dark mode. Designed around an "Architectural Minimalism" aesthetic — terracotta accent, bone/ink palette, Space Grotesk typography.
+A minimal, animated portfolio built with React featuring client-side routing, a Room page (an explorable room, flat or in 3D) with live Sleeper fantasy football and Steam data plus movie/show/anime/game poster shelves, weather display, and dark mode. Designed around an "Architectural Minimalism" aesthetic — terracotta accent, bone/ink palette, Space Grotesk typography.
 
 **Live:** [azaankhalfe.netlify.app](https://azaankhalfe.netlify.app)
 
 ## Features
 
-- **Client-side routing** — real URLs (`/projects`, `/interests`, `/contact`; `/gaming` redirects to `/interests#gaming`) with history support, per-page titles/canonical URLs, and focus moved to the new page heading
+- **Client-side routing** — real URLs (`/projects`, `/room`, `/contact`; `/interests` and `/gaming` redirect to `/room`) with history support, per-page titles/canonical URLs, and focus moved to the new page heading
 - **Gravity-shift navigation** — nav bar sits at bottom on Home, springs to top on other pages
 - **Steam integration** — recently played games, "now playing" state, manual refresh, partial-failure reporting
 - **Dark/Light/System theme** — three-way cycle, persisted, applied before first paint (no flash)
@@ -81,9 +81,9 @@ my-portfolio/
 │   ├── entry-server.jsx           # Build-time entry: renders a path to HTML for the prerender
 │   ├── components/                # Navigation, RouteLink, ErrorBoundary, StatusCorner, ...
 │   │   ├── blog/                  # MDX elements, figures, interactive post components
-│   │   ├── interests/             # Fantasy, gaming, and poster shelf sections
+│   │   ├── interests/             # Fantasy, gaming, and poster shelf parts of the Room
 │   │   └── projects/              # Architecture flow, notch demo
-│   ├── pages/                     # Home, Projects, Interests, Blog, BlogPost, About, Contact
+│   ├── pages/                     # Home, Projects, Room, Blog, BlogPost, About, Contact
 │   ├── posts/                     # Blog posts (<slug>.mdx)
 │   ├── hooks/                     # useSteamData, useSleeper, useDarkMode, useWeather
 │   ├── lib/

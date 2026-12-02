@@ -1,22 +1,20 @@
 import Kicker from '../Kicker'
 
-// `kicker` says plainly what the section is (the heading is wordplay); `number` gives
-// its place on the page, matching the jump links.
-export default function Section({ id, number, kicker, title, children, aside }) {
+// One part of a wall on /room (Fantasy football, Gaming, Movies…). `kicker` says plainly
+// what it is (the heading is wordplay). The wall around it is the h2, so this is an h3.
+export default function Section({ id, kicker, title, children, aside }) {
   return (
-    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-24 pt-16">
+    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-24 pt-14">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <Kicker number={number} className="mb-4">
-            {kicker}
-          </Kicker>
-          <h2
+          <Kicker className="mb-4">{kicker}</Kicker>
+          <h3
             id={`${id}-heading`}
             className="display-heading"
-            style={{ fontSize: 'var(--text-section-title)', color: 'var(--color-text)' }}
+            style={{ fontSize: 'var(--text-card-title)', color: 'var(--color-text)' }}
           >
             {title}
-          </h2>
+          </h3>
         </div>
         {aside}
       </div>

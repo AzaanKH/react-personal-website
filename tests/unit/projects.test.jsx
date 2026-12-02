@@ -81,6 +81,14 @@ describe('deploy config', () => {
     expect(toml).toContain('from = "/blog/*"')
   })
 
+  it('301s every old page URL (a route alias) to the page it became', () => {
+    for (const { path: pagePath, aliases = [] } of Object.values(routes)) {
+      for (const alias of aliases) {
+        expect(toml, alias).toMatch(new RegExp(`from = "${alias}"\\s+to = "${pagePath}(#[a-z]+)?"\\s+status = 301`))
+      }
+    }
+  })
+
   // The build checks this too (on the built page); this catches it at `npm test`.
   it('allows the inline theme script in the Content-Security-Policy by its hash', () => {
     const html = readFileSync(path.join(root, 'index.html'), 'utf8').replace(/\r\n/g, '\n')

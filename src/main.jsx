@@ -1,3 +1,7 @@
+// React Fast Refresh's dev preamble, loaded as a module: `netlify dev` serves the
+// netlify.toml CSP, which blocks the inline copy react() would add to index.html (see
+// externalReactPreamble in vite.config.js). It must be the first import. Empty in builds.
+import '@vitejs/plugin-react/preamble'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'

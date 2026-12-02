@@ -8,8 +8,7 @@ import RoomOverlay from './RoomOverlay'
 const STORAGE_KEY = 'room_tour_v1'
 
 const STEPS = [
-  { target: 'walls', title: 'This is my room', text: 'Each number is a wall: the desk, the shelf, the TV, and the window. Pick one.' },
-  { target: 'objects', title: 'Pick anything up', text: 'Everything here opens a card with the story behind it. Most of them turn in 3D, so drag them around.' },
+  { target: 'walls', title: 'This is my room', text: 'Four walls: the TV, the shelf, the desk, and the window. Pick one to go there. Everything on them opens a card with the story behind it, and most things turn in 3D.' },
   { target: 'secrets', title: 'Six secrets', text: 'They’re hidden around the room. Find all six to join the people who have.' },
   { target: 'inside', title: 'Or walk around', text: 'Step inside to look around the room in 3D.', wideOnly: true },
 ]
@@ -24,16 +23,18 @@ function seenTour() {
   }
 }
 
-// `paused` hides it (Index has none of its targets); `view` changes with the wall, so the
-// ring finds its target again.
-export default function RoomTour({ canGoInside, paused = false, view }) {
+export default function RoomTour({ canGoInside }) {
   const reducedMotion = useReducedMotion()
   // No window during the prerender; the browser renders this fresh, so it reads storage here.
-  const [step, setStep] = useState(() => (typeof window !== 'undefined' && !seenTour() ? 0 : -1))
+  // A deep link (/room#gaming) doesn't start it: its first step would scroll away from the
+  // section the visitor came for. It stays unseen, so a later plain visit still shows it.
+  const [step, setStep] = useState(() =>
+    typeof window !== 'undefined' && !seenTour() && !window.location.hash ? 0 : -1,
+  )
   // Bumped on every replay, so the ring and scroll rerun even if the step was already 0.
   const [run, setRun] = useState(0)
   const steps = STEPS.filter((item) => !item.wideOnly || canGoInside)
-  const current = paused ? null : steps[step]
+  const current = steps[step]
 
   useEffect(() => {
     const replay = () => {
@@ -52,7 +53,7 @@ export default function RoomTour({ canGoInside, paused = false, view }) {
     element.classList.add(RING_CLASS)
     element.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' })
     return () => element.classList.remove(RING_CLASS)
-  }, [current, reducedMotion, run, view])
+  }, [current, reducedMotion, run])
 
   const finish = () => {
     setStep(-1)

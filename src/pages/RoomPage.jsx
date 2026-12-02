@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { DoorOpen } from 'lucide-react'
 import Kicker from '../components/Kicker'
+import ErrorBoundary from '../components/ErrorBoundary'
+import FantasySection from '../components/interests/FantasySection'
+import GamingSection from '../components/interests/GamingSection'
+import MediaSection from '../components/interests/MediaSection'
 import InspectCard from '../components/room/InspectCard'
 import RoomInside from '../components/room/RoomInside'
-import { RoomExplore, RoomIndex } from '../components/room/RoomQuick'
+import { DeskLinks, ObjectStrip, RoomMap, WallSection, WindowStrip } from '../components/room/RoomFlat'
 import SecretsHud from '../components/room/SecretsHud'
 import RoomTour from '../components/room/RoomTour'
-import { objectById } from '../data/room'
+import interests from '../data/interests.json'
+import { objectById, WALLS } from '../data/room'
 import { findSecret } from '../lib/roomSecrets'
 import '../components/room/room.css'
 
 // Walking around inside needs room to turn: wide screens only. Everything inside is
-// also in Explore and Index, so nothing is lost below this.
+// also on the flat page, so nothing is lost below this.
 const INSIDE_QUERY = '(min-width: 1024px)'
 function subscribeWide(listener) {
   const query = window.matchMedia(INSIDE_QUERY)
@@ -65,19 +70,58 @@ function useCheatCode() {
   }, [])
 }
 
-const MODES = [
-  { id: 'explore', label: 'Explore' },
-  { id: 'index', label: 'Index' },
-]
+// The shelf's media sections, from interests.json. A list with no entries is left out.
+const MEDIA_SECTIONS = [
+  { id: 'movies', label: 'Movies', tmdbType: 'movie', title: <>Now <em style={{ color: 'var(--color-accent)' }}>showing.</em></> },
+  { id: 'shows', label: 'Shows', tmdbType: 'tv', title: <>On the <em style={{ color: 'var(--color-accent)' }}>queue.</em></> },
+  { id: 'anime', label: 'Anime', tmdbType: 'tv', title: <>Next <em style={{ color: 'var(--color-accent)' }}>episode.</em></> },
+].filter(({ id }) => interests[id].length > 0)
+
+const wall = (id) => WALLS.find((item) => item.id === id)
+
+// Scrolls without touching the URL: a hash change fires `popstate`, which App treats as
+// navigation (and would move focus back to the h1).
+function scrollToWall(id) {
+  const target = document.getElementById(id)
+  if (!target) return
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  target.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+  const heading = target.querySelector('h2, h3')
+  heading?.setAttribute('tabindex', '-1')
+  heading?.focus({ preventScroll: true })
+}
+
+// /room#gaming (and the old /gaming and /interests#… URLs, which land here) scrolls to
+// that section. Sleeper and Steam load above the later sections and push them down, so
+// it re-aligns once they've had a moment to arrive. Any input from the visitor wins: a
+// scroll, a click (say on a wall link; screen readers can send a click with no pointer or
+// key event before it), or a key.
+const LANDING_CANCEL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'click']
+
+function useHashLanding() {
+  useEffect(() => {
+    const id = window.location.hash.slice(1)
+    if (!id) return
+    const align = () => document.getElementById(id)?.scrollIntoView?.({ block: 'start' })
+    align()
+    const timer = setTimeout(align, 1200)
+    const cancel = () => clearTimeout(timer)
+    for (const type of LANDING_CANCEL_EVENTS) window.addEventListener(type, cancel, { once: true, passive: true })
+    return () => {
+      cancel()
+      for (const type of LANDING_CANCEL_EVENTS) window.removeEventListener(type, cancel)
+    }
+  }, [])
+}
 
 export default function RoomPage({ onNavigate }) {
   const canGoInside = useCanGoInside()
-  const [mode, setMode] = useState('explore')
-  const [wall, setWall] = useState('desk')
-  // The open card: a room.js object (opened by id) or a game card built on the fly.
+  const [stepInside, setStepInside] = useState(false)
+  // The open card: a room.js object (opened by id), or a card built for a poster.
   const [openObject, setOpenObject] = useState(null)
-  const inside = mode === 'inside' && canGoInside
+  const inside = stepInside && canGoInside
   useCheatCode()
+  useHashLanding()
 
   const open = useCallback((target) => setOpenObject(typeof target === 'string' ? objectById(target) : target), [])
   const close = useCallback(() => setOpenObject(null), [])
@@ -85,32 +129,17 @@ export default function RoomPage({ onNavigate }) {
   return (
     <div className={`room-page ${inside ? 'is-inside' : ''}`}>
       <div className="page-shell pt-4 md:pt-8">
-        <Kicker className="mb-5">Every object opens</Kicker>
+        <Kicker className="mb-5">Off the clock</Kicker>
         <div className="room-header">
           <h1 className="display-heading page-title" style={{ color: 'var(--color-text)' }}>
             Azaan’s <em style={{ color: 'var(--color-accent)' }}>room.</em>
           </h1>
           <div className="room-header-actions">
             {canGoInside && !inside && (
-              <button type="button" className="room-cta" data-tour="inside" onClick={() => setMode('inside')}>
+              <button type="button" className="room-cta" data-tour="inside" onClick={() => setStepInside(true)}>
                 <DoorOpen size={15} strokeWidth={1.75} aria-hidden="true" />
                 Step inside
               </button>
-            )}
-            {!inside && (
-              <div role="group" aria-label="View" className="room-segment">
-                {MODES.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`room-seg ${mode === item.id ? 'is-on' : ''}`}
-                    aria-pressed={mode === item.id}
-                    onClick={() => setMode(item.id)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
             )}
             <div data-tour="secrets">
               <SecretsHud />
@@ -118,13 +147,9 @@ export default function RoomPage({ onNavigate }) {
           </div>
         </div>
         <p className="room-intro">
-          The things on my desk, shelf, and TV stand, and what each one means to me. Click anything to pick it up; most of them turn in 3D. Six secrets are hidden around the room.{' '}
+          Fantasy football, games, what I’ve been watching, and the things on my desk and shelf, with live scores from Sleeper and Steam. Click anything to pick it up; most of them turn in 3D. Six secrets are hidden around the room.{' '}
           {!inside && (
-            <button type="button" className="room-intro-link" onClick={() => {
-                // The tour points at Explore's drawing and buttons.
-                setMode('explore')
-                window.dispatchEvent(new Event('room-tour'))
-              }}>
+            <button type="button" className="room-intro-link" onClick={() => window.dispatchEvent(new Event('room-tour'))}>
               Show me around
             </button>
           )}
@@ -132,20 +157,50 @@ export default function RoomPage({ onNavigate }) {
       </div>
 
       {inside ? (
-        <RoomInside onOpen={open} onNavigate={onNavigate} onLeave={() => setMode('explore')} />
+        <RoomInside onOpen={open} onNavigate={onNavigate} onLeave={() => setStepInside(false)} />
       ) : (
         <div className="page-shell pb-16">
-          {mode === 'index' ? (
-            <RoomIndex onOpen={open} onNavigate={onNavigate} />
-          ) : (
-            <RoomExplore wall={wall} onWall={setWall} onOpen={open} onNavigate={onNavigate} />
+          <RoomMap onGo={scrollToWall} />
+
+          <WallSection wall={wall('screen')}>
+            {/* Each part has its own boundary: Sleeper or Steam failing must not take the
+                rest of the wall down with it. */}
+            <ErrorBoundary compact><FantasySection /></ErrorBoundary>
+            <ErrorBoundary compact><GamingSection onOpen={open} /></ErrorBoundary>
+            <ObjectStrip wall="screen" label="Every console I’ve owned" onOpen={open} />
+          </WallSection>
+
+          <WallSection wall={wall('shelf')}>
+            <ObjectStrip wall="shelf" label="Keepsakes and books" onlyOwn onOpen={open} />
+            {MEDIA_SECTIONS.map(({ id, label, tmdbType, title }, index) => (
+              <ErrorBoundary key={id} compact>
+                <MediaSection id={id} kicker={label} title={title} tmdbType={tmdbType} entries={interests[id]} reverse={index % 2 === 1} onOpen={open} />
+              </ErrorBoundary>
+            ))}
+          </WallSection>
+
+          <WallSection wall={wall('desk')}>
+            <ObjectStrip wall="desk" label="On the desk" onOpen={open}>
+              <DeskLinks onNavigate={onNavigate} />
+            </ObjectStrip>
+          </WallSection>
+
+          <WallSection wall={wall('window')}>
+            <WindowStrip onNavigate={onNavigate} />
+          </WallSection>
+
+          {MEDIA_SECTIONS.length > 0 && (
+            <p className="mt-16 text-[0.7rem] leading-5" style={{ color: 'var(--color-text-secondary)' }}>
+              Movie, show, and anime posters from{' '}
+              <a className="hover-accent underline" href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a>.
+              This product uses the TMDB API but is not endorsed or certified by TMDB.
+            </p>
           )}
         </div>
       )}
 
       <InspectCard key={openObject?.id} object={openObject} onClose={close} onNavigate={onNavigate} onOpen={open} />
-      {/* The tour points at Explore's parts, so it hides while Index is showing (staying mounted, so a replay still arrives). */}
-      {!inside && <RoomTour canGoInside={canGoInside} paused={mode === 'index'} view={wall} />}
+      {!inside && <RoomTour canGoInside={canGoInside} />}
     </div>
   )
 }

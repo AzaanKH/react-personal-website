@@ -50,6 +50,18 @@ function checkInlineScriptHashes(html, fail) {
 const escapeXml = (value) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+// Dev only. `netlify dev` serves the netlify.toml CSP, which blocks the inline Fast Refresh
+// preamble react() adds to index.html, and the page stays blank. main.jsx imports the same
+// code as a module ('self'), so this drops the inline copy and its console error.
+function externalReactPreamble() {
+  const inline = `<script type="module">${react.preambleCode.replace('__BASE__', '/')}</script>`
+  return {
+    name: 'external-react-preamble',
+    apply: 'serve',
+    transformIndexHtml: { order: 'post', handler: (html) => html.replace(inline, '') },
+  }
+}
+
 // index.html carries an empty JSON-LD script; this fills in the home page's, in dev too.
 function homeHead() {
   return {
@@ -152,6 +164,7 @@ export default defineConfig({
     // map in lib/mdxComponents.js (passed as a prop, so no provider).
     { enforce: 'pre', ...mdx({ remarkPlugins: [remarkFrontmatter, remarkGfm], rehypePlugins: [rehypeHighlight] }) },
     react({ include: /\.(jsx|js|mdx|tsx|ts)$/ }),
+    externalReactPreamble(),
     homeHead(),
     prerenderPages(),
   ],
