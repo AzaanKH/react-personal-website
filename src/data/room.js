@@ -7,22 +7,30 @@
 //   pc     the PC, built in code (components/room/stages/pcScene.js)
 //   photos Azaan's own photos in public/room/helmet
 //   clip   a looping screen recording
-//   poster a movie/game poster from TMDB or IGDB (same sources as /interests), or a
+//   poster a movie/game poster from TMDB or IGDB (same entries as the shelves on the page), or a
 //          book cover in public/room/books
 // Books and the newer shelf posters have no `line` yet (Azaan's words to come).
 // Console and object art in the room is drawn as generic shapes, never brand replicas.
 
-import { formatHours, igdbCover, PLATFORM_LABELS, steamHeader, steamPoster, tmdbPoster } from '../lib/posters'
+import { formatHours, igdbCover, PLATFORM_LABELS, steamHeader, steamPoster, steamStoreUrl, tmdbPoster } from '../lib/posters'
 import interests from './interests.json'
 
+// The walls, in page order: each is a section of /room (numbered by its place here) and
+// a wall of the 3D view. `kicker` says plainly what the section holds; `heading` is its
+// title on the page, with the last word in the accent colour.
 export const WALLS = [
-  { id: 'desk', num: '01', name: 'Desk', title: 'The desk', blurb: 'Where things get built: the PC, the projects on the monitor, and the keyboard.' },
-  { id: 'shelf', num: '02', name: 'Shelf', title: 'The shelf', blurb: 'Keepsakes, the books I learn from, the Dark Knight trilogy, and my favourite games.' },
-  { id: 'screen', num: '03', name: 'Screen', title: 'TV and consoles', blurb: 'Every console I have owned, and what is on right now.' },
-  { id: 'window', num: '04', name: 'Window', title: 'Out the window', blurb: 'Seattle from Kerry Park, the weather, and how to reach me.' },
-]
+  { id: 'screen', name: 'TV', title: 'TV and consoles', kicker: 'Football and games', heading: ['Screen', 'time.'], blurb: 'This week’s fantasy score, what Steam says I’m playing, and every console I have owned.' },
+  { id: 'shelf', name: 'Shelf', title: 'The shelf', kicker: 'Movies, shows, books, keepsakes', heading: ['Shelf', 'life.'], blurb: 'Keepsakes, the books I learn from, and everything I’ve been watching.' },
+  { id: 'desk', name: 'Desk', title: 'The desk', kicker: 'Where things get built', heading: ['Desk', 'job.'], blurb: 'The PC I built, what’s on the monitor, and the keyboard.' },
+  { id: 'window', name: 'Window', title: 'Out the window', kicker: 'Seattle, and how to reach me', heading: ['Out the', 'window.'], blurb: 'Seattle from Kerry Park, the weather, and how to reach me.' },
+].map((wall, index) => ({ ...wall, num: String(index + 1).padStart(2, '0') }))
 
 const MODEL = (file, extra = {}) => ({ type: 'model', src: `/room/models/${file}`, file, ...extra })
+
+// Which interests.json entry a card is about, e.g. "movies:tmdb:155" or "games:steam:1245620".
+// Shelf objects carry one as `source`, so a poster for the same entry opens their card.
+const gameKey = ({ appid, igdbId }) => (appid ? `games:steam:${appid}` : igdbId ? `games:igdb:${igdbId}` : null)
+const mediaKey = (list, { tmdbId }) => `${list}:tmdb:${tmdbId}`
 
 const HELMET_VIEWS = [
   ['front', 'Front'],
@@ -111,7 +119,7 @@ export const OBJECTS = [
     },
   },
   // The bottom shelf: the Dark Knight trilogy, then favourite games. Posters and covers
-  // come from the same entries as /interests. Only lines Azaan has written are filled in.
+  // come from the same interests.json entries as the page. Only lines Azaan has written are filled in.
   ...[
     { id: 'batman-begins', title: 'Batman Begins' },
     { id: 'dark-knight', title: 'The Dark Knight', line: 'The best sequel. The Joker was amazing, and it gave us Two-Face.' },
@@ -125,6 +133,7 @@ export const OBJECTS = [
       kicker: 'Movie shelf · the trilogy',
       line,
       trilogy: true,
+      source: mediaKey('movies', movie),
       facts: [{ k: 'Year', v: String(movie.year) }],
       stage: { type: 'poster', src: tmdbPoster(movie.poster), credit: 'tmdb' },
     }
@@ -137,6 +146,7 @@ export const OBJECTS = [
     line: 'Such a diverse platformer. I remember using the big Koopa Troopa to farm unlimited lives.',
     facts: [{ k: 'Played on', v: 'Wii' }],
     oneUp: true,
+    source: 'games:igdb:1078',
     stage: { type: 'poster', src: igdbCover('co21tl'), credit: 'igdb' },
   },
   ...[
@@ -151,6 +161,7 @@ export const OBJECTS = [
       wall: 'shelf',
       title,
       kicker: 'Game shelf · a favourite',
+      source: gameKey(game),
       facts: [{ k: 'Played on', v: game.appid ? 'PC, on Steam' : 'PC' }],
       stage: game.appid
         ? { type: 'poster', src: steamPoster(game.appid), fallbackSrc: steamHeader(game.appid), credit: 'steam-art' }
@@ -175,7 +186,7 @@ export const OBJECTS = [
     stage: { type: 'poster', src: `/room/books/${cover}.webp`, credit: 'book' },
   })),
 
-  // 03 Screen. `platform` matches src/data/interests.json, so each console lists its games.
+  // The TV. `platform` matches src/data/interests.json, so each console lists its games.
   {
     id: 'xbox360',
     wall: 'screen',
@@ -251,13 +262,70 @@ export const CONTACT_LINKS = [
   { label: 'Résumé (PDF)', href: '/Azaan_Resume.pdf' },
 ]
 
-// A card for one game: a favourite from interests.json (on a console's card), or one
-// Steam says I played recently (on the TV). Same shape as the objects above.
-export function gameObject({ title, platform, cover, appid, review, minutes2w, minutesTotal }) {
-  const facts = []
-  if (platform) facts.push({ k: 'Played on', v: PLATFORM_LABELS[platform] ?? platform })
-  if (minutes2w) facts.push({ k: 'Last two weeks', v: formatHours(minutes2w) })
-  if (minutesTotal) facts.push({ k: 'All time', v: formatHours(minutesTotal) })
+// ---------------------------------------------------------------------------------
+// Cards for everything in interests.json, so every poster on /room opens one. An entry
+// that is also on the shelf gets that object's card (its line, its secrets), with the
+// entry's rating, hours, and outbound link added, so it reads the same wherever it's
+// clicked. `href` is the outbound link the card offers (TMDB, Steam, or IGDB).
+
+const shelfObject = (key) => (key ? OBJECTS.find((object) => object.source === key) : null)
+
+const ratingFacts = ({ rating }) => (rating != null ? [{ k: 'My rating', v: `${rating} / 5` }] : [])
+
+// Keeps the first fact with each label.
+const mergeFacts = (...lists) => {
+  const seen = new Set()
+  return lists.flat().filter(({ k }) => !seen.has(k) && seen.add(k))
+}
+
+const onShelf = (object, entry, href, facts = []) => ({
+  ...object,
+  line: object.line ?? (entry.review || null),
+  facts: mergeFacts(object.facts ?? [], ratingFacts(entry), facts),
+  href,
+})
+
+const MEDIA_LISTS = {
+  movies: { kicker: 'Movie', tmdbType: 'movie' },
+  shows: { kicker: 'Show', tmdbType: 'tv' },
+  anime: { kicker: 'Anime', tmdbType: 'tv' },
+}
+
+// A movie, show, or anime from interests.json (`list` is its key there).
+export function mediaObject(list, entry) {
+  const { kicker, tmdbType } = MEDIA_LISTS[list]
+  const href = { url: `https://www.themoviedb.org/${tmdbType}/${entry.tmdbId}`, label: 'View on TMDB' }
+  const shelf = shelfObject(mediaKey(list, entry))
+  if (shelf) return onShelf(shelf, entry, href)
+  return {
+    id: `${list}-${entry.tmdbId}`,
+    wall: 'shelf',
+    title: entry.title,
+    kicker,
+    line: entry.review || null,
+    facts: [...(entry.year ? [{ k: 'Year', v: String(entry.year) }] : []), ...ratingFacts(entry)],
+    stage: { type: 'poster', src: tmdbPoster(entry.poster), credit: 'tmdb' },
+    href,
+  }
+}
+
+// A game: an interests.json entry (a favourite, or a console's game), or one Steam says I
+// played (`title`, `appid`, and the minutes). A Steam game I've listed picks up my rating
+// and review from the file.
+export function gameObject(game) {
+  const listed = game.appid ? interests.games.find((entry) => entry.appid === game.appid) : null
+  const { title, platform, cover, appid, url, minutes2w } = game
+  const review = game.review ?? listed?.review
+  const rating = game.rating ?? listed?.rating
+  const minutesTotal = game.minutesTotal ?? (game.hours ? game.hours * 60 : null)
+  const hours = []
+  if (minutes2w) hours.push({ k: 'Last two weeks', v: formatHours(minutes2w) })
+  if (minutesTotal) hours.push({ k: 'All time', v: formatHours(minutesTotal) })
+  const href = appid ? { url: steamStoreUrl(appid), label: 'Steam store' } : url ? { url, label: 'View on IGDB' } : null
+
+  const shelf = shelfObject(gameKey(game))
+  if (shelf) return onShelf(shelf, { review, rating }, href, hours)
+
   const recent = Boolean(minutes2w)
   return {
     id: `game-${appid ?? title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
@@ -265,10 +333,11 @@ export function gameObject({ title, platform, cover, appid, review, minutes2w, m
     title,
     kicker: recent ? 'Played recently · Steam' : `Game · ${PLATFORM_LABELS[platform] ?? 'shelf'}`,
     line: review || null,
-    facts,
+    facts: mergeFacts(platform ? [{ k: 'Played on', v: PLATFORM_LABELS[platform] ?? platform }] : [], hours, ratingFacts({ rating })),
     stage: appid
-      ? { type: 'poster', src: steamPoster(appid), fallbackSrc: steamHeader(appid), credit: 'steam' }
+      ? { type: 'poster', src: steamPoster(appid), fallbackSrc: steamHeader(appid), credit: minutes2w || game.minutesTotal ? 'steam' : 'steam-art' }
       : { type: 'poster', src: igdbCover(cover), credit: 'igdb' },
+    href,
   }
 }
 

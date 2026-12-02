@@ -1,7 +1,7 @@
 import { Component } from 'react'
 
 // Contains a render error to the part of the page that threw, so one broken section
-// (the Interests page leans on third-party APIs) can't blank the whole app. Around a
+// (the room leans on third-party APIs) can't blank the whole app. Around a
 // page it shows a heading (every page needs its h1); `compact` is for a section.
 export default class ErrorBoundary extends Component {
   state = { failed: false }

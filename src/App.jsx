@@ -7,7 +7,6 @@ import ErrorBoundary from './components/ErrorBoundary'
 import PageTransition from './components/PageTransition'
 import HomePage from './pages/HomePage'
 import ProjectsPage from './pages/ProjectsPage'
-import InterestsPage from './pages/InterestsPage'
 import BlogPage from './pages/BlogPage'
 import BlogPostPage from './pages/BlogPostPage'
 import AboutPage from './pages/AboutPage'
@@ -27,7 +26,6 @@ import {
 const pages = {
   home: HomePage,
   projects: ProjectsPage,
-  interests: InterestsPage,
   blog: BlogPage,
   about: AboutPage,
   room: RoomPage,
@@ -65,7 +63,7 @@ export default function App({ initialPath }) {
     const canonicalPath = locationPath(current)
 
     if (window.location.pathname !== canonicalPath) {
-      // Keep the hash: /interests#gaming scrolls to that section.
+      // Keep the hash: /interests#gaming (now /room#gaming) scrolls to that section.
       window.history.replaceState(current, '', canonicalPath + window.location.hash)
     }
   }, [])

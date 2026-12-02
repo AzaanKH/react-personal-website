@@ -1,4 +1,4 @@
-// Poster URLs for the Interests shelves. Entries in src/data/interests.json store only
+// Poster URLs for the room's shelves. Entries in src/data/interests.json store only
 // IDs and paths (written by `npm run add`); images are served by each provider's CDN,
 // so none of them cost Netlify bandwidth and none need an API key in the browser.
 
@@ -11,6 +11,7 @@ export const tmdbPoster = (posterPath) => (posterPath ? `https://image.tmdb.org/
 const STEAM_ASSETS = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps'
 export const steamPoster = (appid) => `${STEAM_ASSETS}/${appid}/library_600x900.jpg`
 export const steamHeader = (appid) => `${STEAM_ASSETS}/${appid}/header.jpg`
+export const steamStoreUrl = (appid) => `https://store.steampowered.com/app/${appid}`
 
 // IGDB cover image_id, e.g. "co2crj". t_cover_big_2x is 528x748 (roughly 3:4).
 export const igdbCover = (imageId) =>

@@ -6,7 +6,11 @@ import { CarouselCopyContext } from './carouselCopy'
 // One card for every shelf: movies, shows, anime, and games. Posters sit in a 2:3
 // frame; IGDB's ~3:4 covers are cropped slightly at the sides by object-cover.
 // Image stages: 0 = src, 1 = fallbackSrc (a landscape image, letterboxed), 2 = text tile.
-export default function PosterCard({ title, subtitle, src, fallbackSrc, href, badge, meta, rating, note }) {
+// With `onOpen`, a plain click opens the poster's card in the room; `href` (TMDB, Steam,
+// IGDB) still works for a modifier or middle click, like RouteLink.
+const isPlainClick = (event) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+
+export default function PosterCard({ title, subtitle, src, fallbackSrc, href, onOpen, badge, meta, rating, note }) {
   const [stage, setStage] = useState(src ? 0 : fallbackSrc ? 1 : 2)
   // In a carousel's duplicate copy: still clickable, but not a Tab stop.
   const isCopy = use(CarouselCopyContext)
@@ -61,13 +65,23 @@ export default function PosterCard({ title, subtitle, src, fallbackSrc, href, ba
 
   return (
     <li className="group min-w-0">
-      {href ? (
+      {onOpen && !href ? (
+        <button type="button" className="block w-full cursor-pointer text-left" aria-haspopup="dialog" aria-label={title} tabIndex={isCopy ? -1 : undefined} onClick={onOpen}>
+          {poster}
+        </button>
+      ) : href ? (
         <a
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`${title} (opens in a new tab)`}
+          aria-label={onOpen ? title : `${title} (opens in a new tab)`}
+          aria-haspopup={onOpen ? 'dialog' : undefined}
           tabIndex={isCopy ? -1 : undefined}
+          onClick={onOpen && ((event) => {
+            if (!isPlainClick(event)) return
+            event.preventDefault()
+            onOpen()
+          })}
         >
           {poster}
         </a>
@@ -110,7 +124,9 @@ const GRID_CLASSES = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-4
 
 // `title` names a shelf when a section has several (Gaming); `label` names it for screen
 // readers when it has no visible title.
-export function PosterShelf({ title, label, description, children, footer, rotate = false, reverse = false }) {
+// `level` is the title's heading level (a shelf inside a subsection is an h4).
+export function PosterShelf({ title, label, description, children, footer, rotate = false, reverse = false, level = 3 }) {
+  const Heading = `h${level}`
   const [showAll, setShowAll] = useState(false)
   const count = Array.isArray(children) ? children.length : 1
   const rotating = rotate && count >= ROTATE_MIN_ITEMS && !showAll
@@ -119,9 +135,9 @@ export function PosterShelf({ title, label, description, children, footer, rotat
     <div className="mt-10 first:mt-0">
       <div className="mb-4 flex items-baseline justify-between gap-4">
         {title ? (
-          <h3 className="eyebrow" style={{ color: 'var(--color-text-secondary)' }}>
+          <Heading className="eyebrow" style={{ color: 'var(--color-text-secondary)' }}>
             {title}
-          </h3>
+          </Heading>
         ) : (
           <span />
         )}

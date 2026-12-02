@@ -98,9 +98,12 @@ export function PosterStage({ stage, title, oneUp = false }) {
   const taps = useRef(0)
   // Steam's portrait art is missing for some games; fall back to the header image.
   const [failed, setFailed] = useState(false)
+  const src = failed ? stage.fallbackSrc : stage.src
+  // Some entries have no art at all (a poster TMDB doesn't have): the title stands in.
+  if (!src) return <div className="room-stage room-stage--poster"><p className="room-stage-title">{title}</p></div>
   const image = (
     <img
-      src={failed ? stage.fallbackSrc : stage.src}
+      src={src}
       alt={`${title} cover`}
       loading="lazy"
       referrerPolicy="no-referrer"

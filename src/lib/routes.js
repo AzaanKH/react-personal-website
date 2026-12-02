@@ -16,14 +16,15 @@ export const routes = {
     description:
       'Case studies from Azaan Khalfe: a macOS notch panel for AI agents, an MCP server for local dev environments, a fantasy football draft assistant, a start/sit predictor, and a Paxos-replicated key-value store.',
   },
-  interests: {
-    path: '/interests',
-    // Old URLs that still resolve here. netlify.toml 301s them too; keep both in sync.
-    aliases: ['/gaming'],
-    label: 'Interests',
-    title: 'Interests | Azaan Khalfe',
+  room: {
+    path: '/room',
+    // Old URLs that still resolve here: Interests and Gaming were folded into the room.
+    // netlify.toml 301s them too; keep both in sync.
+    aliases: ['/interests', '/gaming'],
+    label: 'Room',
+    title: 'Azaan’s Room | Azaan Khalfe',
     description:
-      'Off the clock with Azaan Khalfe: fantasy football on Sleeper, games from Steam and beyond, and favorite movies, shows, and anime.',
+      'Off the clock with Azaan Khalfe: fantasy football on Sleeper, games from Steam and every console he has owned, favorite movies, shows, and anime, and the things on his desk and shelf. Click anything to pick it up.',
   },
   blog: {
     path: '/blog',
@@ -40,15 +41,6 @@ export const routes = {
     title: 'About | Azaan Khalfe',
     description:
       'About Azaan Khalfe: software engineer, Microsoft intern alum, University of Washington CS graduate, and Master of Computer Science student at Arizona State University.',
-  },
-  room: {
-    path: '/room',
-    // Not in the nav (seven labels don't fit the pill); Home links here.
-    navHidden: true,
-    label: 'Room',
-    title: 'Azaan’s Room | Azaan Khalfe',
-    description:
-      'Walk around Azaan Khalfe’s room: the PC he built, every console he has owned, the shelf of keepsakes, and the projects on his monitor. Click anything to pick it up.',
   },
   contact: {
     path: '/contact',

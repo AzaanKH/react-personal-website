@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowRight, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, X } from 'lucide-react'
 import RouteLink from '../RouteLink'
 import interests from '../../data/interests.json'
 import modelCredits from '../../data/modelCredits.json'
@@ -66,7 +66,8 @@ function Credit({ stage }) {
   return null
 }
 
-// One object's card, as a modal dialog. `object` is a room.js entry; null closes it.
+// One object's card, as a modal dialog. `object` is a room.js entry (or a card built by
+// mediaObject/gameObject for a poster); null closes it.
 export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
   const dialogRef = useRef(null)
   // A photo stage can carry a 3D `model` to switch to (the cap).
@@ -156,6 +157,13 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
               {object.link.label}
               <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
             </RouteLink>
+          )}
+          {object.href && (
+            <a href={object.href.url} className="room-chip room-chip--wide room-card-out" target="_blank" rel="noopener noreferrer">
+              {object.href.label}
+              <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
           )}
           <Credit stage={stage} />
         </div>

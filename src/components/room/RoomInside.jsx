@@ -41,11 +41,11 @@ const CONSOLES = [
   { id: 'ds', short: 'DS', w: 52, h: 36, bg: '#17191f', accent: '#7fb2ff', aw: 34, ah: 22, round: 6 },
 ]
 
-function DeskWall({ onOpen, onNavigate }) {
+function DeskWall({ wall, onOpen, onNavigate }) {
   return (
     <>
       <div className="room-wall-copy" style={{ left: 60, top: 56, width: 250 }}>
-        <p className="room-wall-kick">01 ── The desk</p>
+        <p className="room-wall-kick">{wall.num} ── The desk</p>
         <p className="room-wall-paint">Five builds. Pick one.</p>
       </div>
       <div className="room-cork" style={{ left: 340, top: 36, width: 1200, height: 220 }}>
@@ -87,11 +87,11 @@ const SHELF_COVERS = ['batman-begins', 'dark-knight', 'dark-knight-rises', 'smg2
 // The books stand on the top shelf as spines, a little uneven like real ones.
 const BOOKS = OBJECTS.filter((object) => object.book).map((book, i) => ({ ...book, w: [46, 50, 44, 58, 48][i % 5], h: [212, 222, 204, 236, 216][i % 5] }))
 
-function ShelfWall({ onOpen }) {
+function ShelfWall({ wall, onOpen }) {
   return (
     <>
       <div className="room-wall-copy" style={{ left: 60, top: 56, width: 320 }}>
-        <p className="room-wall-kick">02 ── The shelf</p>
+        <p className="room-wall-kick">{wall.num} ── The shelf</p>
         <p className="room-wall-paint">Keepsakes</p>
         <p className="room-wall-text">Things I keep coming back to, and one I was given.</p>
       </div>
@@ -156,7 +156,7 @@ function TvScreen({ consoleId, onOpen, onPowerOff }) {
   )
 }
 
-function ScreenWall({ onOpen }) {
+function ScreenWall({ wall, onOpen }) {
   const [consoleId, setConsoleId] = useState(null)
   const switchOn = (id) => {
     setConsoleId((current) => (current === id ? null : id))
@@ -165,7 +165,7 @@ function ScreenWall({ onOpen }) {
   return (
     <>
       <div className="room-wall-copy" style={{ left: 60, top: 56, width: 300 }}>
-        <p className="room-wall-kick">03 ── On the TV</p>
+        <p className="room-wall-kick">{wall.num} ── On the TV</p>
         <p className="room-wall-paint">Every console I’ve owned</p>
         <p className="room-wall-text">Switch one on to see its games.</p>
       </div>
@@ -193,12 +193,12 @@ function ScreenWall({ onOpen }) {
   )
 }
 
-function WindowWall({ onNavigate }) {
+function WindowWall({ wall, onNavigate }) {
   return (
     <>
       <SeattleWindow className="room-window--wall" />
       <div className="room-wall-copy" style={{ left: 100, top: 490, width: 620 }}>
-        <p className="room-wall-kick">04 ── Out the window</p>
+        <p className="room-wall-kick">{wall.num} ── Out the window</p>
         <p className="room-wall-paint">Hi, I’m Azaan.</p>
         <p className="room-wall-text">Software engineer in Bellevue, WA: developer tools, intelligent systems, and web apps.</p>
       </div>
@@ -227,7 +227,7 @@ function WindowWall({ onNavigate }) {
   )
 }
 
-const WALL_VIEWS = [DeskWall, ShelfWall, ScreenWall, WindowWall]
+const WALL_VIEWS = { desk: DeskWall, shelf: ShelfWall, screen: ScreenWall, window: WindowWall }
 
 export default function RoomInside({ onOpen, onNavigate, onLeave }) {
   const reducedMotion = useReducedMotion()
@@ -284,7 +284,7 @@ export default function RoomInside({ onOpen, onNavigate, onLeave }) {
           <div className="room-floor" aria-hidden="true" />
           <div className="room-ceiling" aria-hidden="true" />
           {WALLS.map((wall, i) => {
-            const WallView = WALL_VIEWS[i]
+            const WallView = WALL_VIEWS[wall.id]
             return (
               <section
                 key={wall.id}
@@ -293,7 +293,7 @@ export default function RoomInside({ onOpen, onNavigate, onLeave }) {
                 style={{ transform: WALL_TRANSFORMS[i] }}
                 onFocus={() => i !== index && goTo(i)}
               >
-                <WallView onOpen={onOpen} onNavigate={onNavigate} />
+                <WallView wall={wall} onOpen={onOpen} onNavigate={onNavigate} />
                 <div className="room-skirt" aria-hidden="true" />
               </section>
             )

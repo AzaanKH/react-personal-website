@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
 import RoomPage from '../../src/pages/RoomPage'
-import { OBJECTS, SECRETS, WALLS, objectById } from '../../src/data/room'
+import { OBJECTS, SECRETS, WALLS, gameObject, mediaObject, objectById } from '../../src/data/room'
 import modelCredits from '../../src/data/modelCredits.json'
 import interests from '../../src/data/interests.json'
 import { findSecret, resetRoomSecrets } from '../../src/lib/roomSecrets'
@@ -77,6 +77,39 @@ describe('room data', () => {
     }
   })
 
+  it('gives every shelf object with a source a poster on the page', () => {
+    const keys = new Set([
+      ...['movies', 'shows', 'anime'].flatMap((list) => interests[list].map((entry) => `${list}:tmdb:${entry.tmdbId}`)),
+      ...interests.games.map((game) => (game.appid ? `games:steam:${game.appid}` : `games:igdb:${game.igdbId}`)),
+    ])
+    for (const object of OBJECTS.filter((item) => item.source)) expect(keys.has(object.source), object.id).toBe(true)
+  })
+
+  it('opens the shelf’s own card for a poster that is also on the shelf', () => {
+    const darkKnight = interests.movies.find((entry) => entry.title === 'The Dark Knight')
+    const card = mediaObject('movies', darkKnight)
+    expect(card).toMatchObject({ id: 'dark-knight', trilogy: true, line: objectById('dark-knight').line })
+    expect(card.href.url).toBe(`https://www.themoviedb.org/movie/${darkKnight.tmdbId}`)
+
+    const galaxy = interests.games.find((game) => game.title === 'Super Mario Galaxy 2')
+    expect(gameObject(galaxy)).toMatchObject({ id: 'smg2', oneUp: true })
+  })
+
+  it('builds a card for any other entry, with its rating and review', () => {
+    const show = { ...interests.shows[0], rating: 4.5, review: 'Watched it twice.' }
+    const card = mediaObject('shows', show)
+    expect(card).toMatchObject({ id: `shows-${show.tmdbId}`, title: show.title, kicker: 'Show', line: 'Watched it twice.' })
+    expect(card.facts).toContainEqual({ k: 'My rating', v: '4.5 / 5' })
+    expect(card.href.url).toBe(`https://www.themoviedb.org/tv/${show.tmdbId}`)
+  })
+
+  it('merges Steam’s hours into a shelf game’s card', () => {
+    const card = gameObject({ title: 'ELDEN RING', appid: 1245620, platform: 'steam', minutes2w: 300, minutesTotal: 9000 })
+    expect(card.id).toBe('elden-ring')
+    expect(card.facts).toEqual(expect.arrayContaining([{ k: 'Last two weeks', v: '5h' }, { k: 'All time', v: '150h' }]))
+    expect(card.href).toEqual({ url: 'https://store.steampowered.com/app/1245620', label: 'Steam store' })
+  })
+
   it('has six secrets', () => {
     expect(SECRETS).toHaveLength(6)
   })
@@ -99,52 +132,109 @@ describe('room page', () => {
     resetRoomSecrets()
   })
 
-  it('renders on the server with one h1', () => {
+  const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const card = (name) => screen.getByRole('heading', { level: 2, name }).closest('dialog')
+  const closeCard = (name) => userEvent.setup().click(within(card(name)).getByRole('button', { name: 'Close' }))
+
+  it('renders on the server with one h1 and every wall', () => {
     const html = renderToString(<RoomPage onNavigate={() => {}} />)
     expect(html.match(/<h1/g)).toHaveLength(1)
-    expect(html).toContain('The desk')
+    for (const wall of WALLS) expect(html).toContain(`id="${wall.id}"`)
+    // The interests it absorbed are still there to crawl.
+    expect(html).toContain('id="gaming"')
+    expect(html).toContain('id="movies"')
   })
 
-  it('shows a wall’s objects and switches walls from the drawing', async () => {
-    const user = userEvent.setup()
+  it('has a section per wall, and a map that links to each', () => {
     renderRoom()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.getByRole('button', { name: /The PC/ })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'TV and consoles' }))
-    expect(screen.getByRole('heading', { level: 2, name: 'TV and consoles' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Wii U/ })).toBeInTheDocument()
+    const map = screen.getByRole('navigation', { name: 'Walls' })
+    for (const wall of WALLS) {
+      expect(within(map).getByRole('link', { name: new RegExp(escape(wall.title)) })).toHaveAttribute('href', `#${wall.id}`)
+      expect(document.getElementById(wall.id)).toContainElement(screen.getByRole('heading', { level: 2, name: `${wall.heading[0]} ${wall.heading[1]}` }))
+    }
+    // Football and gaming are on the TV wall; movies, shows, and anime are on the shelf.
+    expect(document.getElementById('screen')).toContainElement(document.getElementById('football'))
+    expect(document.getElementById('screen')).toContainElement(document.getElementById('gaming'))
+    expect(document.getElementById('shelf')).toContainElement(document.getElementById('movies'))
   })
 
-  it('lists every object in the index', async () => {
+  it('scrolls to a wall from the map without changing the URL', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
     const user = userEvent.setup()
     renderRoom()
-    await user.click(screen.getByRole('button', { name: 'Index' }))
+    await user.click(within(screen.getByRole('navigation', { name: 'Walls' })).getByRole('link', { name: /The desk/ }))
+    expect(scrollIntoView).toHaveBeenCalled()
+    expect(scrollIntoView.mock.contexts).toContain(document.getElementById('desk'))
+    expect(window.location.hash).toBe('')
+    delete Element.prototype.scrollIntoView
+  })
+
+  it('does not pull a visitor back to the landing section after they pick a wall', () => {
+    vi.useFakeTimers()
+    stubNetwork()
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    window.history.replaceState(null, '', '/room#movies')
+    renderRoom()
+    expect(scrollIntoView.mock.contexts).toContain(document.getElementById('movies'))
+    // A bare click, as a screen reader sends it: no pointer or key events first.
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Walls' })).getByRole('link', { name: /The desk/ }))
+    scrollIntoView.mockClear()
+    act(() => vi.advanceTimersByTime(1500))
+    expect(scrollIntoView.mock.contexts).not.toContain(document.getElementById('movies'))
+    delete Element.prototype.scrollIntoView
+    vi.useRealTimers()
+  })
+
+  it('can open every object in the room from the page', () => {
+    // Objects with a source are posters on a shelf, under that entry's own title.
+    const titles = new Map([
+      ...['movies', 'shows', 'anime'].flatMap((list) => interests[list].map((entry) => [`${list}:tmdb:${entry.tmdbId}`, entry.title])),
+      ...interests.games.map((game) => [game.appid ? `games:steam:${game.appid}` : `games:igdb:${game.igdbId}`, game.title]),
+    ])
+    renderRoom()
     for (const object of OBJECTS) {
-      expect(screen.getAllByRole('button', { name: new RegExp(object.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).length).toBeGreaterThan(0)
+      const name = new RegExp(`${escape(titles.get(object.source) ?? object.title)}$`)
+      const found = [...screen.queryAllByRole('button', { name }), ...screen.queryAllByRole('link', { name })]
+      expect(found.length, object.id).toBeGreaterThan(0)
     }
   })
 
   it('opens a card with the line, and opening a console finds a secret', async () => {
     const user = userEvent.setup()
     renderRoom()
-    await user.click(screen.getByRole('button', { name: 'TV and consoles' }))
     await user.click(screen.getByRole('button', { name: /DS$/ }))
-    const card = screen.getByRole('heading', { level: 2, name: 'DS' }).closest('dialog')
-    expect(within(card).getByText(/Pokémon Diamond/, { selector: 'blockquote' })).toBeInTheDocument()
-    expect(within(card).getByText(/CC BY 4.0/)).toBeInTheDocument()
+    expect(within(card('DS')).getByText(/Pokémon Diamond/, { selector: 'blockquote' })).toBeInTheDocument()
+    expect(within(card('DS')).getByText(/CC BY 4.0/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Secrets 1\/6/ })).toBeInTheDocument()
-    await user.click(within(card).getByRole('button', { name: 'Close' }))
+    await closeCard('DS')
     expect(screen.queryByRole('heading', { level: 2, name: 'DS' })).toBeNull()
   })
 
-  it('finds the trilogy secret after all three films, and the cheat code', async () => {
+  it('opens a card from a poster, and leaves a modifier click to the link', async () => {
     const user = userEvent.setup()
     renderRoom()
-    await user.click(screen.getByRole('button', { name: 'The shelf' }))
+    const entry = interests.anime[0]
+    const poster = screen.getByRole('link', { name: entry.title })
+    expect(poster).toHaveAttribute('href', `https://www.themoviedb.org/tv/${entry.tmdbId}`)
+
+    // jsdom can't open a tab; the card just mustn't open.
+    poster.addEventListener('click', (event) => event.preventDefault(), { once: true })
+    fireEvent.click(poster, { ctrlKey: true })
+    expect(screen.queryByRole('heading', { level: 2, name: entry.title })).toBeNull()
+
+    await user.click(poster)
+    expect(within(card(entry.title)).getByRole('link', { name: /View on TMDB/ })).toHaveAttribute('href', `https://www.themoviedb.org/tv/${entry.tmdbId}`)
+  })
+
+  it('finds the trilogy secret after all three films on the movie shelf, and the cheat code', async () => {
+    const user = userEvent.setup()
+    renderRoom()
     for (const name of ['Batman Begins', 'The Dark Knight', 'The Dark Knight Rises']) {
-      await user.click(screen.getByRole('button', { name: new RegExp(`${name}$`) }))
-      const card = screen.getByRole('heading', { level: 2, name }).closest('dialog')
-      await user.click(within(card).getByRole('button', { name: 'Close' }))
+      await user.click(screen.getByRole('link', { name }))
+      await user.click(within(card(name)).getByRole('button', { name: 'Close' }))
     }
     expect(screen.getByRole('button', { name: /Secrets 1\/6/ })).toBeInTheDocument()
 
@@ -246,11 +336,10 @@ describe('room page', () => {
     expect(screen.queryByText(/you were the first/)).toBeNull()
   })
 
-  it('replays the tour from Index', async () => {
+  it('replays the tour', async () => {
     localStorage.setItem('room_tour_v1', 'done')
     const user = userEvent.setup()
     renderRoom()
-    await user.click(screen.getByRole('button', { name: 'Index' }))
     await user.click(screen.getByRole('button', { name: /Show me around/ }))
     expect(await screen.findByText('This is my room')).toBeInTheDocument()
   })
@@ -258,8 +347,7 @@ describe('room page', () => {
   it('finds the extra-life secret after three taps on the Galaxy 2 cover', async () => {
     const user = userEvent.setup()
     renderRoom()
-    await user.click(screen.getByRole('button', { name: 'The shelf' }))
-    await user.click(screen.getByRole('button', { name: /Super Mario Galaxy 2/ }))
+    await user.click(screen.getByRole('link', { name: 'Super Mario Galaxy 2' }))
     const cover = screen.getByRole('button', { name: /cover\. Tap it/ })
     for (let i = 0; i < 3; i += 1) await user.click(cover)
     expect(screen.getByRole('button', { name: /Secrets 1\/6/ })).toBeInTheDocument()
@@ -268,16 +356,13 @@ describe('room page', () => {
   it('opens a game’s own card from a console card', async () => {
     const user = userEvent.setup()
     renderRoom()
-    await user.click(screen.getByRole('button', { name: 'TV and consoles' }))
     await user.click(screen.getByRole('button', { name: /Wii U$/ }))
-    const card = screen.getByRole('heading', { level: 2, name: 'Wii U' }).closest('dialog')
-    await user.click(within(card).getByRole('button', { name: /Splatoon/ }))
-    const game = screen.getByRole('heading', { level: 2, name: 'Splatoon' }).closest('dialog')
-    expect(within(game).getByText('Wii U')).toBeInTheDocument()
+    await user.click(within(card('Wii U')).getByRole('button', { name: /Splatoon/ }))
+    expect(within(card('Splatoon')).getByText('Wii U')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 2, name: 'Wii U' })).toBeNull()
   })
 
-  it('shows recently played Steam games on the TV, each with a card', async () => {
+  it('shows recently played Steam games, each opening its card', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url) => {
       if (String(url).includes('endpoint=recent')) {
         return Response.json({ response: { games: [{ appid: 1245620, name: 'ELDEN RING', playtime_2weeks: 300, playtime_forever: 9000 }] }, _metadata: { timestamp: Date.now() } })
@@ -286,12 +371,13 @@ describe('room page', () => {
     }))
     const user = userEvent.setup()
     renderRoom()
-    await user.click(screen.getByRole('button', { name: 'TV and consoles' }))
-    await user.click(await screen.findByRole('button', { name: /ELDEN RING/ }))
-    const card = screen.getByRole('heading', { level: 2, name: 'ELDEN RING' }).closest('dialog')
-    expect(within(card).getByText('5h')).toBeInTheDocument()
+    const recent = (await screen.findByRole('heading', { level: 4, name: 'Recently played' })).parentElement.parentElement
+    await user.click(within(recent).getByRole('link', { name: 'ELDEN RING' }))
+    // It's on the shelf too, so it opens the shelf's card, with Steam's hours added.
+    const game = card('Elden Ring')
+    expect(within(game).getByText('5h')).toBeInTheDocument()
+    expect(within(game).getByText('150h')).toBeInTheDocument()
     // A game card isn't a console: no console secret for it.
     expect(screen.getByRole('button', { name: /Secrets 0\/6/ })).toBeInTheDocument()
-    expect(within(card).getByText('150h')).toBeInTheDocument()
   })
 })

@@ -330,13 +330,12 @@ function FantasyCard({ summary }) {
   )
 }
 
-export default function FantasySection({ number }) {
+export default function FantasySection() {
   const { summary, loading, error, lastUpdated } = useSleeper()
 
   return (
     <Section
       id="football"
-      number={number}
       kicker="Fantasy football"
       title={<>On the <em style={{ color: 'var(--color-accent)' }}>gridiron.</em></>}
       aside={

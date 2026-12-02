@@ -1,6 +1,7 @@
 import { RefreshCw } from 'lucide-react'
 import { useSteamData } from '../../hooks/useSteamData'
-import { PLATFORM_LABELS, formatHours, gamePoster, steamHeader, steamPoster } from '../../lib/posters'
+import { PLATFORM_LABELS, formatHours, gamePoster, steamHeader, steamPoster, steamStoreUrl } from '../../lib/posters'
+import { gameObject } from '../../data/room'
 import interests from '../../data/interests.json'
 import PosterCard, { PosterShelf } from './PosterCard'
 import Section, { UpdatedAt } from './Section'
@@ -8,15 +9,16 @@ import Section, { UpdatedAt } from './Section'
 const ENDPOINTS = ['profile', 'recent', 'games']
 const SHELF_SIZE = 6
 
-const steamStoreUrl = (appid) => `https://store.steampowered.com/app/${appid}`
-
-function SteamPoster({ game, meta }) {
+function SteamPoster({ game, meta, onOpen }) {
+  const open = () =>
+    onOpen(gameObject({ title: game.name, appid: game.appid, platform: 'steam', minutes2w: game.playtime_2weeks, minutesTotal: game.playtime_forever }))
   return (
     <PosterCard
       title={game.name}
       src={steamPoster(game.appid)}
       fallbackSrc={steamHeader(game.appid)}
       href={steamStoreUrl(game.appid)}
+      onOpen={open}
       meta={meta}
     />
   )
@@ -49,7 +51,7 @@ function NowPlaying({ player }) {
   )
 }
 
-export default function GamingSection({ number }) {
+export default function GamingSection({ onOpen }) {
   const { steamData, loading, error, refreshing, partialFailure, lastUpdated, refetch } = useSteamData(ENDPOINTS)
   const player = steamData.profile
   const recentGames = (steamData.recentGames ?? []).slice(0, SHELF_SIZE)
@@ -66,7 +68,6 @@ export default function GamingSection({ number }) {
   return (
     <Section
       id="gaming"
-      number={number}
       kicker="Gaming"
       title={<>Off duty <em style={{ color: 'var(--color-accent)' }}>archive.</em></>}
       aside={
@@ -105,16 +106,16 @@ export default function GamingSection({ number }) {
       ) : (
         <>
           {recentGames.length > 0 && (
-            <PosterShelf title="Recently played" description="Last two weeks">
+            <PosterShelf title="Recently played" description="Last two weeks" level={4}>
               {recentGames.map((game) => (
-                <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_2weeks)} />
+                <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_2weeks)} onOpen={onOpen} />
               ))}
             </PosterShelf>
           )}
           {mostPlayed.length > 0 && (
-            <PosterShelf title="Most played" description="All time on Steam">
+            <PosterShelf title="Most played" description="All time on Steam" level={4}>
               {mostPlayed.map((game) => (
-                <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_forever)} />
+                <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_forever)} onOpen={onOpen} />
               ))}
             </PosterShelf>
           )}
@@ -125,6 +126,7 @@ export default function GamingSection({ number }) {
         <PosterShelf
           title="Favorites"
           description="Across every platform"
+          level={4}
           rotate
           reverse
           footer={
@@ -144,6 +146,7 @@ export default function GamingSection({ number }) {
                 title={game.title}
                 {...gamePoster(game)}
                 href={game.appid ? steamStoreUrl(game.appid) : game.url}
+                onOpen={() => onOpen(gameObject({ ...game, minutesTotal: minutes }))}
                 badge={PLATFORM_LABELS[game.platform] ?? game.platform}
                 meta={formatHours(minutes)}
                 rating={game.rating}
