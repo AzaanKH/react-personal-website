@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { DoorOpen } from 'lucide-react'
 import Kicker from '../components/Kicker'
 import ErrorBoundary from '../components/ErrorBoundary'
@@ -101,6 +101,16 @@ function hashObject() {
   }
 }
 
+// Focus for a card the URL opened, once it closes: the object's own button (on the flat
+// page's strip, or Inside, where focusing it turns to its wall), else its wall's heading,
+// else the page's h1. Focus scrolls it into view if needed.
+function focusObject(object) {
+  const button = [...document.querySelectorAll('[data-object]')].find((element) => element.dataset.object === object.id)
+  const target = button ?? document.getElementById(object.wall)?.querySelector('h2') ?? document.querySelector('.room-page h1')
+  if (!button) target?.setAttribute('tabindex', '-1')
+  target?.focus()
+}
+
 // /room#gaming (and the old /gaming and /interests#… URLs, which land here) scrolls to
 // that section; an object's hash scrolls to its wall, so closing the card leaves the
 // visitor beside it. Sleeper and Steam load above the later sections and push them down,
@@ -136,27 +146,38 @@ export default function RoomPage({ onNavigate }) {
   useHashLanding()
 
   const open = useCallback((target) => setOpenObject(typeof target === 'string' ? objectById(target) : target), [])
+  // The card the URL opened (/room#ddia), if it's still up. Such a card has no button to
+  // hand focus back to (the dialog returns it to the body), so focusObject places it.
+  const linked = useRef(openObject)
+
   // Closing drops an object's hash (keeping any query), so a reload doesn't bring the card
-  // back. replaceState fires no popstate, so App doesn't treat it as navigation. A card
-  // opened by the URL had no button to hand focus back to (the dialog returns it to the
-  // body), so focus lands on the object on its wall, or the wall's heading.
+  // back. replaceState fires no popstate, so App doesn't treat it as navigation.
   const close = useCallback(() => {
-    const linked = hashObject()
     setOpenObject(null)
-    if (!linked) return
-    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
-    const trigger = [...document.querySelectorAll('[data-object]')].find((element) => element.dataset.object === linked.id)
-    const target = trigger ?? document.getElementById(linked.wall)?.querySelector('h2')
-    if (!trigger) target?.setAttribute('tabindex', '-1')
-    target?.focus({ preventScroll: true })
+    const object = linked.current
+    linked.current = null
+    if (!object) return
+    if (hashObject()) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    focusObject(object)
   }, [])
 
-  // A fragment typed into the address bar (or a same-page link to one) on an open Room
-  // page: the initializer above only reads it on mount.
+  // A fragment changed on an open Room page (address bar, a same-page link, Back/Forward):
+  // the initializer above only reads it on mount. An object's hash opens its card over its
+  // wall; leaving that hash (Back) closes the card it opened.
   useEffect(() => {
     const onHashChange = () => {
       const object = hashObject()
-      if (object) setOpenObject(object)
+      if (object) {
+        linked.current = object
+        setOpenObject(object)
+        document.getElementById(object.wall)?.scrollIntoView?.({ block: 'start' })
+      } else if (linked.current) {
+        const previous = linked.current
+        linked.current = null
+        setOpenObject(null)
+        // A section hash (#gaming) is the browser's to land on.
+        if (!window.location.hash) focusObject(previous)
+      }
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)

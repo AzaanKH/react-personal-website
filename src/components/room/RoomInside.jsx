@@ -23,7 +23,7 @@ const WALL_TRANSFORMS = [
 function Thing({ id, onOpen, className, style, children }) {
   const object = objectById(id)
   return (
-    <button type="button" className={`room-thing ${className}`} style={style} onClick={() => onOpen(id)} aria-label={object.title}>
+    <button type="button" className={`room-thing ${className}`} style={style} data-object={id} onClick={() => onOpen(id)} aria-label={object.title}>
       {children}
       <span className="room-thing-tip" aria-hidden="true">{object.title}</span>
     </button>

@@ -385,14 +385,46 @@ describe('room page', () => {
     expect(window.location.pathname + window.location.search + window.location.hash).toBe('/room?ref=home')
   })
 
-  it('opens a card when the hash changes on an open page', () => {
+  it('opens a card when the hash changes on an open page, and Back closes it', () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    const changeHash = (url) => act(() => {
+      window.history.replaceState(null, '', url)
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
     renderRoom()
     expect(document.querySelector('dialog')).toBeNull()
+    changeHash('/room#ddia')
+    expect(card('Designing Data-Intensive Applications')).toBeInTheDocument()
+    expect(scrollIntoView.mock.contexts).toContain(document.getElementById('shelf'))
+    changeHash('/room')
+    expect(document.querySelector('dialog')).toBeNull()
+    expect(document.activeElement).toHaveAttribute('data-object', 'ddia')
+    delete Element.prototype.scrollIntoView
+  })
+
+  it('leaves a card the visitor opened when the hash changes', async () => {
+    renderRoom()
+    await userEvent.setup().click(screen.getByRole('button', { name: /DS$/ }))
+    act(() => {
+      window.history.replaceState(null, '', '/room#gaming')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(card('DS')).toBeInTheDocument()
+  })
+
+  it('hands focus to the book Inside when a deep-linked card closes there', async () => {
+    window.matchMedia = vi.fn((query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }))
+    const user = userEvent.setup()
+    renderRoom()
+    await user.click(screen.getByRole('button', { name: 'Step inside' }))
     act(() => {
       window.history.replaceState(null, '', '/room#ddia')
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
-    expect(card('Designing Data-Intensive Applications')).toBeInTheDocument()
+    await closeCard('Designing Data-Intensive Applications')
+    expect(document.activeElement).toHaveAttribute('data-object', 'ddia')
+    expect(document.activeElement).toHaveClass('room-thing')
   })
 
   it('ignores a hash that names nothing, or is malformed', () => {
