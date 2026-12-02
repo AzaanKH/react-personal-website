@@ -14,6 +14,22 @@
 
 import { formatHours, igdbCover, PLATFORM_LABELS, steamArt, steamHeader, steamPoster, steamStoreUrl, tmdbPoster } from '../lib/posters'
 import interests from './interests.json'
+import status from './status.json'
+
+// The books on the shelf. `spine` is how the Inside shelf draws each one. Home's "currently
+// reading" corner links to the one named in status.json (`reading.book`) and shows its
+// title and authors from here, so the two can't disagree.
+export const BOOKS = [
+  { id: 'sdi-1', title: 'System Design Interview, Vol. 1', by: 'Alex Xu', edition: '2nd edition', cover: 'system-design-interview-1', spine: { label: 'System Design Interview', bg: '#2f3466', fg: '#f4f1e8' } },
+  { id: 'sdi-2', title: 'System Design Interview, Vol. 2', by: 'Alex Xu and Sahn Lam', cover: 'system-design-interview-2', spine: { label: 'System Design Interview 2', bg: '#1f9e76', fg: '#f4f1e8' } },
+  { id: 'coding-patterns', title: 'Coding Interview Patterns', by: 'Alex Xu and Shaun Gunawardane', cover: 'coding-interview-patterns', spine: { label: 'Coding Interview Patterns', bg: '#f0712d', fg: '#2a1a10' } },
+  { id: 'ddia', title: 'Designing Data-Intensive Applications', by: 'Martin Kleppmann and Chris Riccomini', edition: '2nd edition', cover: 'ddia-2', spine: { label: 'Designing Data-Intensive Apps', bg: '#efede6', fg: '#a3242b' } },
+  { id: 'k8s-book', title: 'The Kubernetes Book', by: 'Nigel Poulton and Pushkar Joglekar', edition: '2025 edition', cover: 'kubernetes-book-2025', spine: { label: 'The Kubernetes Book', bg: '#163b5f', fg: '#f4f1e8' } },
+]
+
+// The current read: a BOOKS entry plus `progress` (0-100), or null if status.json names none.
+const readingBook = BOOKS.find((book) => book.id === status.reading?.book)
+export const CURRENT_READ = readingBook ? { ...readingBook, progress: status.reading.progress ?? null } : null
 
 // The walls, in page order: each is a section of /room (numbered by its place here) and
 // a wall of the 3D view. `kicker` says plainly what the section holds; `heading` is its
@@ -171,21 +187,19 @@ export const OBJECTS = [
         : { type: 'poster', src: igdbCover(game.cover), credit: 'igdb' },
     }
   }),
-  // Books on the top shelf. `spine` is how the shelf draws each one.
-  ...[
-    { id: 'sdi-1', title: 'System Design Interview, Vol. 1', by: 'Alex Xu', edition: '2nd edition', cover: 'system-design-interview-1', spine: { label: 'System Design Interview', bg: '#2f3466', fg: '#f4f1e8' } },
-    { id: 'sdi-2', title: 'System Design Interview, Vol. 2', by: 'Alex Xu and Sahn Lam', cover: 'system-design-interview-2', spine: { label: 'System Design Interview 2', bg: '#1f9e76', fg: '#f4f1e8' } },
-    { id: 'coding-patterns', title: 'Coding Interview Patterns', by: 'Alex Xu and Shaun Gunawardane', cover: 'coding-interview-patterns', spine: { label: 'Coding Interview Patterns', bg: '#f0712d', fg: '#2a1a10' } },
-    { id: 'ddia', title: 'Designing Data-Intensive Applications', by: 'Martin Kleppmann and Chris Riccomini', edition: '2nd edition', cover: 'ddia-2', spine: { label: 'Designing Data-Intensive Apps', bg: '#efede6', fg: '#a3242b' } },
-    { id: 'k8s-book', title: 'The Kubernetes Book', by: 'Nigel Poulton and Pushkar Joglekar', edition: '2025 edition', cover: 'kubernetes-book-2025', spine: { label: 'The Kubernetes Book', bg: '#163b5f', fg: '#f4f1e8' } },
-  ].map(({ id, title, by, edition, cover, spine }) => ({
+  // Books on the top shelf (BOOKS, below). The one in status.json is the current read.
+  ...BOOKS.map(({ id, title, by, edition, cover, spine }) => ({
     id,
     wall: 'shelf',
     title,
-    kicker: 'Bookshelf',
+    kicker: id === CURRENT_READ?.id ? 'Currently reading' : 'Bookshelf',
     book: true,
     spine,
-    facts: [{ k: 'By', v: by }, ...(edition ? [{ k: 'Edition', v: edition }] : [])],
+    facts: [
+      { k: 'By', v: by },
+      ...(edition ? [{ k: 'Edition', v: edition }] : []),
+      ...(id === CURRENT_READ?.id && CURRENT_READ.progress != null ? [{ k: 'Progress', v: `${CURRENT_READ.progress}% through` }] : []),
+    ],
     stage: { type: 'poster', src: `/room/books/${cover}.webp`, credit: 'book' },
   })),
 

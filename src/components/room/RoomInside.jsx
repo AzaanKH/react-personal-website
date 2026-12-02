@@ -23,7 +23,7 @@ const WALL_TRANSFORMS = [
 function Thing({ id, onOpen, className, style, children }) {
   const object = objectById(id)
   return (
-    <button type="button" className={`room-thing ${className}`} style={style} onClick={() => onOpen(id)} aria-label={object.title}>
+    <button type="button" className={`room-thing ${className}`} style={style} data-object={id} onClick={() => onOpen(id)} aria-label={object.title}>
       {children}
       <span className="room-thing-tip" aria-hidden="true">{object.title}</span>
     </button>
@@ -178,6 +178,7 @@ function ScreenWall({ wall, onOpen }) {
             key={item.id}
             type="button"
             className={`room-thing room-console ${consoleId === item.id ? 'is-on' : ''}`}
+            data-object={item.id}
             aria-pressed={consoleId === item.id}
             onClick={() => switchOn(item.id)}
           >
@@ -273,6 +274,13 @@ export default function RoomInside({ onOpen, onNavigate, onLeave }) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        // The view is overflow: hidden, but focusing a far-off object (Tab, or focus handed
+        // back after a card) can still scroll it and crop the wall; the camera does the
+        // turning, so undo any scroll.
+        onScroll={(event) => {
+          event.currentTarget.scrollLeft = 0
+          event.currentTarget.scrollTop = 0
+        }}
         onClickCapture={(event) => {
           if (suppressClick.current) {
             event.preventDefault()

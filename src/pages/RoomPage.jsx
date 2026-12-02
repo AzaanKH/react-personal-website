@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { DoorOpen } from 'lucide-react'
 import Kicker from '../components/Kicker'
 import ErrorBoundary from '../components/ErrorBoundary'
@@ -91,16 +91,52 @@ function scrollToWall(id) {
   heading?.focus({ preventScroll: true })
 }
 
+// /room#ddia names an object: the page opens on its card (Home's "currently reading" links
+// here). Object ids never match a section id (a test checks), so a hash is one or the other.
+function hashObject() {
+  try {
+    return objectById(decodeURIComponent(window.location.hash.slice(1)))
+  } catch {
+    return null // a malformed escape, e.g. /room#%E0
+  }
+}
+
+// Removes the hash, keeping any query. replaceState fires no popstate, so App doesn't
+// treat it as navigation.
+function dropHash() {
+  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+}
+
+function closeDialogs() {
+  for (const dialog of document.querySelectorAll('dialog.room-dialog[open]')) {
+    if (typeof dialog.close === 'function') dialog.close()
+    else dialog.removeAttribute('open')
+  }
+}
+
+// Focus for a card the URL opened, once it closes: the object's own button (on the flat
+// page's strip, or Inside, where focusing it turns to its wall), else its wall's heading,
+// else the page's h1. Focus scrolls it into view if needed.
+function focusObject(object) {
+  const button = [...document.querySelectorAll('[data-object]')].find((element) => element.dataset.object === object.id)
+  const target = button ?? document.getElementById(object.wall)?.querySelector('h2') ?? document.querySelector('.room-page h1')
+  if (!button) target?.setAttribute('tabindex', '-1')
+  // Focus scrolls the page to it. Inside, it would also scroll the 3D view sideways, which
+  // RoomInside undoes (the camera does the turning).
+  target?.focus()
+}
+
 // /room#gaming (and the old /gaming and /interests#… URLs, which land here) scrolls to
-// that section. Sleeper and Steam load above the later sections and push them down, so
-// it re-aligns once they've had a moment to arrive. Any input from the visitor wins: a
+// that section; an object's hash scrolls to its wall, so closing the card leaves the
+// visitor beside it. Sleeper and Steam load above the later sections and push them down,
+// so it re-aligns once they've had a moment to arrive. Any input from the visitor wins: a
 // scroll, a click (say on a wall link; screen readers can send a click with no pointer or
 // key event before it), or a key.
 const LANDING_CANCEL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'click']
 
 function useHashLanding() {
   useEffect(() => {
-    const id = window.location.hash.slice(1)
+    const id = hashObject()?.wall ?? window.location.hash.slice(1)
     if (!id) return
     const align = () => document.getElementById(id)?.scrollIntoView?.({ block: 'start' })
     align()
@@ -117,14 +153,63 @@ function useHashLanding() {
 export default function RoomPage({ onNavigate }) {
   const canGoInside = useCanGoInside()
   const [stepInside, setStepInside] = useState(false)
-  // The open card: a room.js object (opened by id), or a card built for a poster.
-  const [openObject, setOpenObject] = useState(null)
+  // The open card: a room.js object (opened by id), or a card built for a poster. A deep
+  // link opens with its card up (not in the prerender, which has no URL hash).
+  const [openObject, setOpenObject] = useState(() => (typeof window === 'undefined' ? null : hashObject()))
   const inside = stepInside && canGoInside
   useCheatCode()
   useHashLanding()
 
-  const open = useCallback((target) => setOpenObject(typeof target === 'string' ? objectById(target) : target), [])
-  const close = useCallback(() => setOpenObject(null), [])
+  // `linked`: the card the URL's hash opened (/room#ddia), while it's up; Back closes it.
+  // `returnTo`: where focus goes when a card with no trigger closes. A card the URL opened
+  // has no button to hand focus back to (the dialog returns it to the body), and neither
+  // does one opened from inside it.
+  const linked = useRef(openObject)
+  const returnTo = useRef(openObject)
+
+  // Opening another card from the URL's one (a game from a console card) replaces it, so
+  // the hash no longer describes what's up: drop it, so Back doesn't close the new card.
+  const open = useCallback((target) => {
+    if (linked.current) {
+      linked.current = null
+      dropHash()
+    }
+    setOpenObject(typeof target === 'string' ? objectById(target) : target)
+  }, [])
+
+  // Closing drops an object's hash, so a reload doesn't bring the card back.
+  const close = useCallback(() => {
+    setOpenObject(null)
+    const object = returnTo.current
+    linked.current = returnTo.current = null
+    if (hashObject()) dropHash()
+    if (object) focusObject(object)
+  }, [])
+
+  // A fragment changed on an open Room page (address bar, a same-page link, Back/Forward):
+  // the initializer above only reads it on mount. An object's hash opens its card over its
+  // wall; leaving that hash (Back) closes the card it opened.
+  useEffect(() => {
+    const onHashChange = () => {
+      const object = hashObject()
+      if (object) {
+        linked.current = returnTo.current = object
+        setOpenObject(object)
+        document.getElementById(object.wall)?.scrollIntoView?.({ block: 'start' })
+      } else if (linked.current) {
+        const previous = linked.current
+        linked.current = returnTo.current = null
+        // Leave the modal state now: until React removes the dialog, the rest of the page
+        // is inert and can't take focus.
+        closeDialogs()
+        setOpenObject(null)
+        // A section hash (#gaming) is the browser's to land on.
+        if (!window.location.hash) focusObject(previous)
+      }
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
 
   return (
     <div className={`room-page ${inside ? 'is-inside' : ''}`}>

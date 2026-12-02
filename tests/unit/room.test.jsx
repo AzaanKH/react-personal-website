@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
 import RoomPage from '../../src/pages/RoomPage'
-import { OBJECTS, SECRETS, WALLS, gameObject, mediaObject, objectById } from '../../src/data/room'
+import { CURRENT_READ, OBJECTS, SECRETS, WALLS, gameObject, mediaObject, objectById } from '../../src/data/room'
+import status from '../../src/data/status.json'
 import modelCredits from '../../src/data/modelCredits.json'
 import interests from '../../src/data/interests.json'
 import { findSecret, resetRoomSecrets } from '../../src/lib/roomSecrets'
@@ -108,6 +109,16 @@ describe('room data', () => {
     expect(card.id).toBe('elden-ring')
     expect(card.facts).toEqual(expect.arrayContaining([{ k: 'Last two weeks', v: '5h' }, { k: 'All time', v: '150h' }]))
     expect(card.href).toEqual({ url: 'https://store.steampowered.com/app/1245620', label: 'Steam store' })
+  })
+
+  it('names a book on the shelf as the current read, and shows its progress on the card', () => {
+    expect(CURRENT_READ?.id, 'status.json reading.book must be an id in BOOKS').toBe(status.reading.book)
+    const book = objectById(CURRENT_READ.id)
+    expect(book.kicker).toBe('Currently reading')
+    expect(book.facts).toContainEqual({ k: 'Progress', v: `${status.reading.progress}% through` })
+    for (const other of OBJECTS.filter((object) => object.book && object.id !== CURRENT_READ.id)) {
+      expect(other.facts.some(({ k }) => k === 'Progress'), other.id).toBe(false)
+    }
   })
 
   it('has six secrets', () => {
@@ -342,6 +353,115 @@ describe('room page', () => {
     renderRoom()
     await user.click(screen.getByRole('button', { name: /Show me around/ }))
     expect(await screen.findByText('This is my room')).toBeInTheDocument()
+  })
+
+  it('gives no object an id that is also an id on the page, so /room#<id> is never ambiguous', () => {
+    renderRoom()
+    for (const object of OBJECTS) expect(document.getElementById(object.id), object.id).toBeNull()
+  })
+
+  it('opens an object’s card from a deep link, over its wall, and drops the hash on close', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    window.history.replaceState(null, '', '/room#ddia')
+    renderRoom()
+    const dialog = card('Designing Data-Intensive Applications')
+    expect(within(dialog).getByText('Currently reading')).toBeInTheDocument()
+    expect(within(dialog).getByText(`${status.reading.progress}% through`)).toBeInTheDocument()
+    expect(scrollIntoView.mock.contexts).toContain(document.getElementById('shelf'))
+    expect(screen.queryByText('This is my room')).toBeNull()
+    await closeCard('Designing Data-Intensive Applications')
+    expect(window.location.pathname).toBe('/room')
+    expect(window.location.hash).toBe('')
+    // No button opened it, so focus lands on the book on the shelf.
+    expect(document.activeElement).toHaveAttribute('data-object', 'ddia')
+    delete Element.prototype.scrollIntoView
+  })
+
+  it('keeps the query string when it drops a card’s hash', async () => {
+    window.history.replaceState(null, '', '/room?ref=home#ddia')
+    renderRoom()
+    await closeCard('Designing Data-Intensive Applications')
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe('/room?ref=home')
+  })
+
+  it('opens a card when the hash changes on an open page, and Back closes it', () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    const changeHash = (url) => act(() => {
+      window.history.replaceState(null, '', url)
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    renderRoom()
+    expect(document.querySelector('dialog')).toBeNull()
+    changeHash('/room#ddia')
+    expect(card('Designing Data-Intensive Applications')).toBeInTheDocument()
+    expect(scrollIntoView.mock.contexts).toContain(document.getElementById('shelf'))
+    changeHash('/room')
+    expect(document.querySelector('dialog')).toBeNull()
+    expect(document.activeElement).toHaveAttribute('data-object', 'ddia')
+    delete Element.prototype.scrollIntoView
+  })
+
+  it('drops the hash when a URL-opened card hands off to another, so Back leaves the new one', async () => {
+    window.history.replaceState(null, '', '/room#switch')
+    const user = userEvent.setup()
+    renderRoom()
+    const consoleCard = card('Switch')
+    const game = within(consoleCard).getAllByRole('button').find((button) => button.closest('.room-card-games'))
+    await user.click(game)
+    expect(window.location.hash).toBe('')
+    const gameTitle = document.getElementById('room-card-title').textContent
+    expect(gameTitle).not.toBe('Switch')
+    act(() => window.dispatchEvent(new HashChangeEvent('hashchange')))
+    expect(card(gameTitle)).toBeInTheDocument()
+    await closeCard(gameTitle)
+    // Neither card had a trigger on the page: focus goes back to the console.
+    expect(document.activeElement).toHaveAttribute('data-object', 'switch')
+  })
+
+  it('leaves a card the visitor opened when the hash changes', async () => {
+    renderRoom()
+    await userEvent.setup().click(screen.getByRole('button', { name: /DS$/ }))
+    act(() => {
+      window.history.replaceState(null, '', '/room#gaming')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(card('DS')).toBeInTheDocument()
+  })
+
+  it('gives every object of its own a button to return focus to, on the page and Inside', async () => {
+    window.matchMedia = vi.fn((query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }))
+    const ids = () => new Set([...document.querySelectorAll('[data-object]')].map((element) => element.dataset.object))
+    const own = OBJECTS.filter((object) => !object.source).map((object) => object.id)
+    renderRoom()
+    expect([...ids()].sort()).toEqual(expect.arrayContaining(own.sort()))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Step inside' }))
+    const inside = ids()
+    expect(own.filter((id) => !inside.has(id))).toEqual([])
+  })
+
+  it('hands focus to the book Inside when a deep-linked card closes there', async () => {
+    window.matchMedia = vi.fn((query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }))
+    const user = userEvent.setup()
+    renderRoom()
+    await user.click(screen.getByRole('button', { name: 'Step inside' }))
+    act(() => {
+      window.history.replaceState(null, '', '/room#ddia')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    await closeCard('Designing Data-Intensive Applications')
+    expect(document.activeElement).toHaveAttribute('data-object', 'ddia')
+    expect(document.activeElement).toHaveClass('room-thing')
+  })
+
+  it('ignores a hash that names nothing, or is malformed', () => {
+    for (const hash of ['#nope', '#%E0']) {
+      window.history.replaceState(null, '', `/room${hash}`)
+      const { unmount } = renderRoom()
+      expect(document.querySelector('dialog')).toBeNull()
+      unmount()
+    }
   })
 
   it('waits on a deep link instead of starting the tour', () => {
