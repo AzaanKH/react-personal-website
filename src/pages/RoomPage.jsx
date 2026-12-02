@@ -200,7 +200,7 @@ export default function RoomPage({ onNavigate }) {
       )}
 
       <InspectCard key={openObject?.id} object={openObject} onClose={close} onNavigate={onNavigate} onOpen={open} />
-      {!inside && <RoomTour canGoInside={canGoInside} />}
+      {!inside && <RoomTour canGoInside={canGoInside} onGo={scrollToWall} />}
     </div>
   )
 }

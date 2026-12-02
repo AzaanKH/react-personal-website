@@ -11,6 +11,12 @@ export const tmdbPoster = (posterPath) => (posterPath ? `https://image.tmdb.org/
 const STEAM_ASSETS = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps'
 export const steamPoster = (appid) => `${STEAM_ASSETS}/${appid}/library_600x900.jpg`
 export const steamHeader = (appid) => `${STEAM_ASSETS}/${appid}/header.jpg`
+// Live Steam data carries `art` from /api/steam (the real paths, needed for newer games
+// whose images live in hashed folders); without it, use the fixed paths.
+export const steamArt = (appid, art) => ({
+  src: art?.capsule ?? steamPoster(appid),
+  fallbackSrc: art?.header ?? steamHeader(appid),
+})
 export const steamStoreUrl = (appid) => `https://store.steampowered.com/app/${appid}`
 
 // IGDB cover image_id, e.g. "co2crj". t_cover_big_2x is 528x748 (roughly 3:4).
@@ -34,7 +40,7 @@ export const PLATFORM_LABELS = {
 // Steam games can be linked to the store and get live hours; everything else uses
 // the IGDB cover and the hours typed into the data file.
 export function gamePoster(game) {
-  if (game.appid) return { src: steamPoster(game.appid), fallbackSrc: steamHeader(game.appid) }
+  if (game.appid) return steamArt(game.appid, game.art)
   return { src: igdbCover(game.cover), fallbackSrc: null }
 }
 

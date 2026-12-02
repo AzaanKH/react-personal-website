@@ -285,6 +285,12 @@
 .room-console.is-on .room-console-led { background: #7ee0a1; box-shadow: 0 0 10px #7ee0a1; }
 .room-console.is-on .room-console-label { color: var(--room-accent); }
 
+/* "Scroll to the walls": the map fills the first screen, so this says there's more. */
+.room-scroll-cue { position: fixed; left: 50%; bottom: 1.5rem; z-index: 60; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.1rem; border-radius: 999px; background: var(--room-panel); border: 1px solid var(--room-line); color: var(--room-text); font: 500 0.7rem/1 var(--room-mono); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; box-shadow: 0 12px 32px #0008; }
+.room-scroll-cue-arrow { color: var(--room-accent); animation: room-cue-bob 1.6s ease-in-out infinite; }
+@keyframes room-cue-bob { 50% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .room-scroll-cue-arrow { animation: none; } }
+
 /* First-visit tour */
 .room-tour { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 70; width: min(340px, calc(100vw - 2rem)); padding: 1.1rem 1.2rem; border-radius: 1rem; background: var(--room-panel); border: 1px solid var(--room-line); color: var(--room-text); box-shadow: 0 20px 50px #000a; }
 .room-tour-title { margin: 0.6rem 0 0.35rem; font-size: 1.15rem; font-weight: 700; }

@@ -1,6 +1,6 @@
 import { RefreshCw } from 'lucide-react'
 import { useSteamData } from '../../hooks/useSteamData'
-import { PLATFORM_LABELS, formatHours, gamePoster, steamHeader, steamPoster, steamStoreUrl } from '../../lib/posters'
+import { PLATFORM_LABELS, formatHours, gamePoster, steamArt, steamHeader, steamStoreUrl } from '../../lib/posters'
 import { gameObject } from '../../data/room'
 import interests from '../../data/interests.json'
 import PosterCard, { PosterShelf } from './PosterCard'
@@ -11,12 +11,15 @@ const SHELF_SIZE = 6
 
 function SteamPoster({ game, meta, onOpen }) {
   const open = () =>
-    onOpen(gameObject({ title: game.name, appid: game.appid, platform: 'steam', minutes2w: game.playtime_2weeks, minutesTotal: game.playtime_forever }))
+    onOpen(gameObject({ title: game.name, appid: game.appid, art: game.art, platform: 'steam', minutes2w: game.playtime_2weeks, minutesTotal: game.playtime_forever }))
+  const art = steamArt(game.appid, game.art)
   return (
     <PosterCard
+      // Keyed by URL: cached data without `art` may have failed to the text tile, and
+      // fresh art for the same game must get a new try.
+      key={`${art.src}|${art.fallbackSrc}`}
       title={game.name}
-      src={steamPoster(game.appid)}
-      fallbackSrc={steamHeader(game.appid)}
+      {...art}
       href={steamStoreUrl(game.appid)}
       onOpen={open}
       meta={meta}
@@ -29,7 +32,7 @@ function NowPlaying({ player }) {
     <div className="hairline-card mb-10 flex items-center gap-5 p-4 sm:p-5">
       {player.gameid && (
         <img
-          src={steamHeader(player.gameid)}
+          src={player.gameart?.header ?? steamHeader(player.gameid)}
           alt=""
           className="hidden h-16 w-auto rounded-md object-cover sm:block"
           onError={(event) => { event.currentTarget.hidden = true }}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import RoomOverlay from './RoomOverlay'
+import ScrollCue from './ScrollCue'
 
 // A short first-visit tour of the room: each step rings one part of the page (found by
 // its data-tour attribute) and explains it. Shown once per browser; "Show me around"
@@ -8,7 +9,7 @@ import RoomOverlay from './RoomOverlay'
 const STORAGE_KEY = 'room_tour_v1'
 
 const STEPS = [
-  { target: 'walls', title: 'This is my room', text: 'Four walls: the TV, the shelf, the desk, and the window. Pick one to go there. Everything on them opens a card with the story behind it, and most things turn in 3D.' },
+  { target: 'walls', title: 'This is my room', text: 'Four walls: the TV, the shelf, the desk, and the window. Pick one to go there, or scroll down. Everything on them opens a card with the story behind it, and most things turn in 3D.' },
   { target: 'secrets', title: 'Six secrets', text: 'They’re hidden around the room. Find all six to join the people who have.' },
   { target: 'inside', title: 'Or walk around', text: 'Step inside to look around the room in 3D.', wideOnly: true },
 ]
@@ -23,7 +24,9 @@ function seenTour() {
   }
 }
 
-export default function RoomTour({ canGoInside }) {
+// While the tour is closed, the scroll cue can show in its place (they share the bottom
+// of the screen on a phone).
+export default function RoomTour({ canGoInside, onGo }) {
   const reducedMotion = useReducedMotion()
   // No window during the prerender; the browser renders this fresh, so it reads storage here.
   // A deep link (/room#gaming) doesn't start it: its first step would scroll away from the
@@ -102,6 +105,7 @@ export default function RoomTour({ canGoInside }) {
           </motion.div>
         )}
       </AnimatePresence>
+      {!current && <ScrollCue onGo={onGo} />}
     </RoomOverlay>
   )
 }

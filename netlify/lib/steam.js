@@ -32,6 +32,81 @@ export const STEAM_ENDPOINTS = {
   },
 }
 
+// Store art. Older games keep their images at fixed paths (`apps/<id>/header.jpg`),
+// but newer ones (Nioh 3, for one) are under hashed folders, so the fixed paths 404.
+// IStoreBrowseService/GetItems is public (no key) and returns each app's real paths.
+const STEAM_ASSET_BASE = 'https://shared.akamai.steamstatic.com/store_item_assets/'
+const ART_TIMEOUT_MS = 3000
+// The client gives up at 10s, so Steam plus the art lookup must answer well inside it.
+const TOTAL_BUDGET_MS = 9000
+const MIN_ART_MS = 250
+const ART_BATCH_SIZE = 100
+
+// Which apps in a response need art: the player's current game, or every listed game.
+function appIdsIn(endpoint, data) {
+  if (endpoint === 'profile') return [data.response?.players?.[0]?.gameid].filter(Boolean)
+  if (endpoint === 'recent' || endpoint === 'games') return (data.response?.games ?? []).map((game) => game.appid)
+  return []
+}
+
+function artFromAssets(assets) {
+  const format = assets?.asset_url_format
+  if (typeof format !== 'string') return null
+  const url = (file) => (file ? STEAM_ASSET_BASE + format.replace('${FILENAME}', file) : null)
+  // The portrait capsule: legacy apps' 1x file is already 600x900 (their 2x is
+  // 1200x1800); hashed ones are 300x450 at 1x, so take their 2x.
+  const legacy = assets.library_capsule?.startsWith('library_600x900')
+  const capsule = url(legacy ? assets.library_capsule : assets.library_capsule_2x ?? assets.library_capsule)
+  const header = url(assets.header)
+  return capsule || header ? { capsule, header } : null
+}
+
+// appid -> { capsule, header }. Art is a nicety: any failure returns what it has, and
+// the client falls back to the fixed paths.
+export async function fetchSteamArt(appIds, fetchImpl = fetch, timeoutMs = ART_TIMEOUT_MS) {
+  const ids = [...new Set(appIds.map(Number).filter((id) => Number.isInteger(id) && id > 0))]
+  const art = new Map()
+  const batches = []
+  for (let i = 0; i < ids.length; i += ART_BATCH_SIZE) batches.push(ids.slice(i, i + ART_BATCH_SIZE))
+
+  await Promise.all(batches.map(async (batch) => {
+    const url = new URL('/IStoreBrowseService/GetItems/v1/', STEAM_API)
+    url.searchParams.set('input_json', JSON.stringify({
+      ids: batch.map((appid) => ({ appid })),
+      context: { language: 'english', country_code: 'US' },
+      data_request: { include_assets: true },
+    }))
+    try {
+      const res = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) })
+      if (!res.ok) throw new Error(`status ${res.status}`)
+      const body = await res.json()
+      for (const item of body?.response?.store_items ?? []) {
+        const entry = artFromAssets(item?.assets)
+        if (entry && Number.isInteger(item.appid)) art.set(item.appid, entry)
+      }
+    } catch (error) {
+      console.error('steam-proxy: store art lookup failed', error?.message)
+    }
+  }))
+  return art
+}
+
+async function withArt(endpoint, data, fetchImpl, startedAt) {
+  const ids = appIdsIn(endpoint, data)
+  const timeoutMs = Math.min(ART_TIMEOUT_MS, TOTAL_BUDGET_MS - (Date.now() - startedAt))
+  if (ids.length === 0 || timeoutMs < MIN_ART_MS) return data
+  const art = await fetchSteamArt(ids, fetchImpl, timeoutMs)
+  if (art.size === 0) return data
+  const response = { ...data.response }
+  if (endpoint === 'profile') {
+    response.players = data.response.players.map((player, i) =>
+      i === 0 && art.has(Number(player.gameid)) ? { ...player, gameart: art.get(Number(player.gameid)) } : player)
+  } else {
+    response.games = data.response.games.map((game) => (art.has(game.appid) ? { ...game, art: art.get(game.appid) } : game))
+  }
+  return { ...data, response }
+}
+
 export function clampCount(value) {
   const parsed = Number.parseInt(value, 10)
   if (!Number.isFinite(parsed)) return 10
@@ -82,6 +157,7 @@ export async function handleSteamRequest(req, { apiKey, steamId, fetchImpl = fet
   // is then marked no-store so one visitor's refresh never fills the shared cache.
   const forceRefresh = query.has('refresh')
 
+  const startedAt = Date.now()
   let data
   try {
     const upstream = await fetchImpl(upstreamUrl, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) })
@@ -108,6 +184,8 @@ export async function handleSteamRequest(req, { apiKey, steamId, fetchImpl = fet
     console.error(`steam-proxy: ${endpoint} returned an unexpected JSON shape`)
     return json({ error: 'Steam API returned an invalid response' }, 502)
   }
+
+  data = await withArt(endpoint, data, fetchImpl, startedAt)
 
   const { maxAge } = STEAM_ENDPOINTS[endpoint]
   const cacheHeaders = forceRefresh

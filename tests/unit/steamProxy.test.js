@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildSteamUrl, clampCount, handleSteamRequest } from '../../netlify/lib/steam.js'
+import { buildSteamUrl, clampCount, fetchSteamArt, handleSteamRequest } from '../../netlify/lib/steam.js'
 
 const STEAM_ID = '76561198000000000'
 const options = (overrides = {}) => ({
@@ -111,5 +111,74 @@ describe('steam proxy', () => {
 
     expect(res.status).toBe(502)
     expect(await res.json()).toEqual({ error: 'Steam API unreachable' })
+  })
+
+  describe('store art', () => {
+    const storeItems = () => Response.json({
+      response: {
+        store_items: [
+          {
+            appid: 3681010,
+            assets: {
+              asset_url_format: 'steam/apps/3681010/${FILENAME}?t=1772090941',
+              header: 'a212/header.jpg',
+              library_capsule: 'a6c0/library_capsule.jpg',
+              library_capsule_2x: 'a6c0/library_capsule_2x.jpg',
+            },
+          },
+          {
+            appid: 10,
+            assets: {
+              asset_url_format: 'steam/apps/10/${FILENAME}?t=1',
+              header: 'header.jpg',
+              library_capsule: 'library_600x900.jpg',
+              library_capsule_2x: 'library_600x900_2x.jpg',
+            },
+          },
+        ],
+      },
+    })
+    const base = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps'
+
+    it('resolves hashed paths, preferring a 600x900 capsule', async () => {
+      const art = await fetchSteamArt([3681010, 10], vi.fn(async () => storeItems()))
+      expect(art.get(3681010)).toEqual({
+        capsule: `${base}/3681010/a6c0/library_capsule_2x.jpg?t=1772090941`,
+        header: `${base}/3681010/a212/header.jpg?t=1772090941`,
+      })
+      expect(art.get(10).capsule).toBe(`${base}/10/library_600x900.jpg?t=1`)
+    })
+
+    it('adds art to recently played games', async () => {
+      const fetchImpl = vi.fn(async (url) => (String(url).includes('GetItems')
+        ? storeItems()
+        : Response.json({ response: { games: [{ appid: 3681010, name: 'Nioh 3' }, { appid: 99, name: 'Unlisted' }] } })))
+      const res = await handleSteamRequest(get('endpoint=recent'), options({ fetchImpl }))
+      const { response } = await res.json()
+      expect(response.games[0].art.capsule).toContain('/3681010/a6c0/')
+      expect(response.games[1].art).toBeUndefined()
+      const lookup = JSON.parse(new URL(fetchImpl.mock.calls[1][0]).searchParams.get('input_json'))
+      expect(lookup.ids).toEqual([{ appid: 3681010 }, { appid: 99 }])
+    })
+
+    it('skips the art lookup when Steam itself was slow, so the client never times out', async () => {
+      const now = vi.spyOn(Date, 'now').mockReturnValue(0)
+      const fetchImpl = vi.fn(async () => {
+        now.mockReturnValue(8900)
+        return Response.json({ response: { games: [{ appid: 3681010, name: 'Nioh 3' }] } })
+      })
+      const res = await handleSteamRequest(get('endpoint=recent'), options({ fetchImpl }))
+      expect(res.status).toBe(200)
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+    })
+
+    it('still answers when the art lookup fails', async () => {
+      const fetchImpl = vi.fn(async (url) => (String(url).includes('GetItems')
+        ? new Response('nope', { status: 500 })
+        : Response.json({ response: { games: [{ appid: 3681010, name: 'Nioh 3' }] } })))
+      const res = await handleSteamRequest(get('endpoint=recent'), options({ fetchImpl }))
+      expect(res.status).toBe(200)
+      expect((await res.json()).response.games[0].art).toBeUndefined()
+    })
   })
 })

@@ -32,13 +32,13 @@ function Stage({ object, stage }) {
   }
 }
 
-// A console's games, popping in. Each opens its own card.
-function Games({ platform, title, onOpen }) {
-  const games = interests.games.filter((game) => game.platform === platform).map((game) => gameObject(game))
+// A console's games (or the PC's), popping in. Each opens its own card.
+function Games({ platforms, label = 'Games I’ve kept', title, onOpen }) {
+  const games = interests.games.filter((game) => platforms.includes(game.platform)).map((game) => gameObject(game))
   if (!games.length) return null
   return (
     <div className="room-card-games">
-      <p className="room-label">Games I’ve kept · {games.length}</p>
+      <p className="room-label">{label} · {games.length}</p>
       <GameShelf games={games} onOpen={onOpen} label={`${title} games`} />
     </div>
   )
@@ -141,7 +141,8 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
               ))}
             </dl>
           )}
-          {object.platform && <Games platform={object.platform} title={object.title} onOpen={onOpen} />}
+          {object.platform && <Games platforms={[object.platform]} title={object.title} onOpen={onOpen} />}
+          {object.games && <Games platforms={object.games.platforms} label={object.games.label} title={object.title} onOpen={onOpen} />}
           {object.link && (
             <RouteLink
               to={object.link.page}
