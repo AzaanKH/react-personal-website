@@ -430,6 +430,17 @@ describe('room page', () => {
     expect(card('DS')).toBeInTheDocument()
   })
 
+  it('gives every object of its own a button to return focus to, on the page and Inside', async () => {
+    window.matchMedia = vi.fn((query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }))
+    const ids = () => new Set([...document.querySelectorAll('[data-object]')].map((element) => element.dataset.object))
+    const own = OBJECTS.filter((object) => !object.source).map((object) => object.id)
+    renderRoom()
+    expect([...ids()].sort()).toEqual(expect.arrayContaining(own.sort()))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Step inside' }))
+    const inside = ids()
+    expect(own.filter((id) => !inside.has(id))).toEqual([])
+  })
+
   it('hands focus to the book Inside when a deep-linked card closes there', async () => {
     window.matchMedia = vi.fn((query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }))
     const user = userEvent.setup()

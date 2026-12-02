@@ -178,6 +178,7 @@ function ScreenWall({ wall, onOpen }) {
             key={item.id}
             type="button"
             className={`room-thing room-console ${consoleId === item.id ? 'is-on' : ''}`}
+            data-object={item.id}
             aria-pressed={consoleId === item.id}
             onClick={() => switchOn(item.id)}
           >
