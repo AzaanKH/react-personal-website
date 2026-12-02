@@ -12,7 +12,7 @@
 // Books and the newer shelf posters have no `line` yet (Azaan's words to come).
 // Console and object art in the room is drawn as generic shapes, never brand replicas.
 
-import { formatHours, igdbCover, PLATFORM_LABELS, steamHeader, steamPoster, steamStoreUrl, tmdbPoster } from '../lib/posters'
+import { formatHours, igdbCover, PLATFORM_LABELS, steamArt, steamHeader, steamPoster, steamStoreUrl, tmdbPoster } from '../lib/posters'
 import interests from './interests.json'
 
 // The walls, in page order: each is a section of /room (numbered by its place here) and
@@ -70,6 +70,9 @@ export const OBJECTS = [
       { k: 'Power', v: '650 W' },
     ],
     stage: { type: 'pc', label: 'The PC, with a button to pull its parts apart' },
+    // Its games, listed on the card like a console's (but it's no console: no `platform`,
+    // so it doesn't count for the console secret or switch the TV on).
+    games: { platforms: ['steam', 'pc'], label: 'Favourites I play on it' },
   },
   {
     id: 'keyboard',
@@ -310,11 +313,11 @@ export function mediaObject(list, entry) {
 }
 
 // A game: an interests.json entry (a favourite, or a console's game), or one Steam says I
-// played (`title`, `appid`, and the minutes). A Steam game I've listed picks up my rating
+// played (`title`, `appid`, the minutes, and `art` from the proxy). A Steam game I've listed picks up my rating
 // and review from the file.
 export function gameObject(game) {
   const listed = game.appid ? interests.games.find((entry) => entry.appid === game.appid) : null
-  const { title, platform, cover, appid, url, minutes2w } = game
+  const { title, platform, cover, appid, url, minutes2w, art } = game
   const review = game.review ?? listed?.review
   const rating = game.rating ?? listed?.rating
   const minutesTotal = game.minutesTotal ?? (game.hours ? game.hours * 60 : null)
@@ -335,7 +338,7 @@ export function gameObject(game) {
     line: review || null,
     facts: mergeFacts(platform ? [{ k: 'Played on', v: PLATFORM_LABELS[platform] ?? platform }] : [], hours, ratingFacts({ rating })),
     stage: appid
-      ? { type: 'poster', src: steamPoster(appid), fallbackSrc: steamHeader(appid), credit: minutes2w || game.minutesTotal ? 'steam' : 'steam-art' }
+      ? { type: 'poster', ...steamArt(appid, art), credit: minutes2w || game.minutesTotal ? 'steam' : 'steam-art' }
       : { type: 'poster', src: igdbCover(cover), credit: 'igdb' },
     href,
   }

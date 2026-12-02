@@ -361,6 +361,17 @@ describe('room page', () => {
     expect(screen.getByRole('button', { name: /Secrets 1\/6/ })).toBeInTheDocument()
   })
 
+  it('lists the PC’s games on its card, without counting it as a console', async () => {
+    const user = userEvent.setup()
+    renderRoom()
+    await user.click(screen.getByRole('button', { name: /The PC$/ }))
+    const pcGames = interests.games.filter((game) => game.platform === 'steam' || game.platform === 'pc')
+    expect(within(card('The PC')).getByText(`Favourites I play on it · ${pcGames.length}`)).toBeInTheDocument()
+    await user.click(within(card('The PC')).getByRole('button', { name: /DOOM Eternal/ }))
+    expect(card('DOOM Eternal')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Secrets 1\/6/ })).toBeNull()
+  })
+
   it('opens a game’s own card from a console card', async () => {
     const user = userEvent.setup()
     renderRoom()

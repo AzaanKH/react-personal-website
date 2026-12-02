@@ -84,7 +84,7 @@ export function GameShelf({ games, onOpen, label }) {
           transition={{ type: 'spring', duration: 0.45, bounce: 0.25, delay: reducedMotion ? 0 : 0.05 + i * 0.06 }}
         >
           <button type="button" className="room-game" onClick={() => onOpen(game)}>
-            <Cover src={game.stage.src} fallbackSrc={game.stage.fallbackSrc} />
+            <Cover key={`${game.stage.src}|${game.stage.fallbackSrc}`} src={game.stage.src} fallbackSrc={game.stage.fallbackSrc} />
             <span className="room-game-title">{game.title}</span>
             {game.meta && <span className="room-game-meta">{game.meta}</span>}
           </button>
@@ -104,7 +104,7 @@ export function RecentlyPlayed({ onOpen, limit = 4 }) {
   const { steamData, loading } = useSteamData(STEAM_ENDPOINTS)
   const playing = steamData.profile?.gameextrainfo
   const games = (steamData.recentGames ?? []).slice(0, limit).map((game) => ({
-    ...gameObject({ title: game.name, appid: game.appid, platform: 'steam', minutes2w: game.playtime_2weeks, minutesTotal: game.playtime_forever }),
+    ...gameObject({ title: game.name, appid: game.appid, art: game.art, platform: 'steam', minutes2w: game.playtime_2weeks, minutesTotal: game.playtime_forever }),
     meta: game.playtime_2weeks ? `${formatHours(game.playtime_2weeks)} in 2 weeks` : null,
   }))
   return (
