@@ -76,7 +76,8 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
   return (
     <>
       {/* Book info — bottom left. The book and its authors come from the shelf in room.js;
-          the corner links to its card there (/room#<id>). The corner stays click-through;
+          the corner links to its card there (/room#<id>). Text is --color-text-secondary at
+          full opacity: that token only just clears 4.5:1, so fading it fails contrast. The corner stays click-through;
           only the link takes the pointer. -m-2/p-2 widen its target without moving it. */}
       {CURRENT_READ && (
         <motion.div
@@ -92,7 +93,7 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
             className="group pointer-events-auto -m-2 flex flex-col items-start gap-1.5 rounded-lg p-2"
           >
             <span
-              className="uppercase tracking-[0.2em] font-light opacity-70 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="uppercase tracking-[0.2em] font-light"
               style={{ fontSize: '0.6rem', color: 'var(--color-text-secondary)' }}
             >
               currently reading
@@ -103,10 +104,10 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
             >
               <BookOpen size={13} strokeWidth={1.5} className="shrink-0 mt-0.5" aria-hidden="true" />
               <span className="flex flex-col leading-tight">
-                <span className="font-medium text-[var(--color-text)] opacity-70 transition-[color,opacity] duration-200 group-hover:text-[var(--color-accent)] group-hover:opacity-100 group-focus-visible:text-[var(--color-accent)] group-focus-visible:opacity-100">
+                <span className="font-medium text-[var(--color-text)] opacity-80 transition-[color,opacity] duration-200 group-hover:text-[var(--color-accent)] group-hover:opacity-100 group-focus-visible:text-[var(--color-accent)] group-focus-visible:opacity-100">
                   {CURRENT_READ.title}
                 </span>
-                <span className="opacity-60">&mdash; {CURRENT_READ.by}</span>
+                <span>&mdash; {CURRENT_READ.by}</span>
               </span>
             </span>
             {CURRENT_READ.progress != null && (
@@ -121,10 +122,7 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
                     style={{ width: `${CURRENT_READ.progress}%`, backgroundColor: 'var(--color-accent)' }}
                   />
                 </span>
-                <span
-                  className="opacity-60"
-                  style={{ fontSize: '0.6rem', color: 'var(--color-text-secondary)' }}
-                >
+                <span style={{ fontSize: '0.6rem', color: 'var(--color-text-secondary)' }}>
                   {CURRENT_READ.progress}%
                 </span>
               </span>
@@ -142,14 +140,14 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
       >
         <span
           className="flex items-center gap-2 text-right"
-          style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', opacity: 0.7 }}
+          style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}
         >
           <Circle size={12} strokeWidth={1.5} className="shrink-0" />
           <span className="truncate">{status.status}</span>
         </span>
         <span
           className="flex items-center gap-2 text-right"
-          style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', opacity: 0.7 }}
+          style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}
         >
           <WeatherIcon size={12} strokeWidth={1.5} className="shrink-0" />
           <span className="shrink-0">{locationLine}</span>

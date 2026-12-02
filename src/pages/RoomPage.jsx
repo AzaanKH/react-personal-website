@@ -121,7 +121,9 @@ function focusObject(object) {
   const button = [...document.querySelectorAll('[data-object]')].find((element) => element.dataset.object === object.id)
   const target = button ?? document.getElementById(object.wall)?.querySelector('h2') ?? document.querySelector('.room-page h1')
   if (!button) target?.setAttribute('tabindex', '-1')
-  target?.focus()
+  // Inside, the camera turns to the object's wall on focus; letting focus scroll the 3D
+  // view as well would shove it sideways and crop the wall.
+  target?.focus({ preventScroll: Boolean(target.closest('.room-view')) })
 }
 
 // /room#gaming (and the old /gaming and /interests#… URLs, which land here) scrolls to

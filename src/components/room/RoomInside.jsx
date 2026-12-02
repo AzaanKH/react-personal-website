@@ -274,6 +274,13 @@ export default function RoomInside({ onOpen, onNavigate, onLeave }) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        // The view is overflow: hidden, but focusing a far-off object (Tab, or focus handed
+        // back after a card) can still scroll it and crop the wall; the camera does the
+        // turning, so undo any scroll.
+        onScroll={(event) => {
+          event.currentTarget.scrollLeft = 0
+          event.currentTarget.scrollTop = 0
+        }}
         onClickCapture={(event) => {
           if (suppressClick.current) {
             event.preventDefault()
