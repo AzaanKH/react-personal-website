@@ -136,11 +136,30 @@ export default function RoomPage({ onNavigate }) {
   useHashLanding()
 
   const open = useCallback((target) => setOpenObject(typeof target === 'string' ? objectById(target) : target), [])
-  // Closing drops an object's hash, so a reload doesn't bring the card back. replaceState
-  // fires no popstate, so App doesn't treat it as navigation.
+  // Closing drops an object's hash (keeping any query), so a reload doesn't bring the card
+  // back. replaceState fires no popstate, so App doesn't treat it as navigation. A card
+  // opened by the URL had no button to hand focus back to (the dialog returns it to the
+  // body), so focus lands on the object on its wall, or the wall's heading.
   const close = useCallback(() => {
+    const linked = hashObject()
     setOpenObject(null)
-    if (hashObject()) window.history.replaceState(window.history.state, '', window.location.pathname)
+    if (!linked) return
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    const trigger = [...document.querySelectorAll('[data-object]')].find((element) => element.dataset.object === linked.id)
+    const target = trigger ?? document.getElementById(linked.wall)?.querySelector('h2')
+    if (!trigger) target?.setAttribute('tabindex', '-1')
+    target?.focus({ preventScroll: true })
+  }, [])
+
+  // A fragment typed into the address bar (or a same-page link to one) on an open Room
+  // page: the initializer above only reads it on mount.
+  useEffect(() => {
+    const onHashChange = () => {
+      const object = hashObject()
+      if (object) setOpenObject(object)
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
   return (

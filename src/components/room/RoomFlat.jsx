@@ -161,7 +161,7 @@ export function ObjectStrip({ wall, label, onlyOwn = false, onOpen, children }) 
       <ul className="room-objects">
         {objects.map((object) => (
           <li key={object.id}>
-            <button type="button" className="room-object" aria-haspopup="dialog" onClick={() => onOpen(object.id)}>
+            <button type="button" className="room-object" data-object={object.id} aria-haspopup="dialog" onClick={() => onOpen(object.id)}>
               <span className="room-label">{object.kicker}</span>
               <span className="room-object-title">{object.title}</span>
             </button>

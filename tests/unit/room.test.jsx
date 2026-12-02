@@ -373,7 +373,26 @@ describe('room page', () => {
     await closeCard('Designing Data-Intensive Applications')
     expect(window.location.pathname).toBe('/room')
     expect(window.location.hash).toBe('')
+    // No button opened it, so focus lands on the book on the shelf.
+    expect(document.activeElement).toHaveAttribute('data-object', 'ddia')
     delete Element.prototype.scrollIntoView
+  })
+
+  it('keeps the query string when it drops a card’s hash', async () => {
+    window.history.replaceState(null, '', '/room?ref=home#ddia')
+    renderRoom()
+    await closeCard('Designing Data-Intensive Applications')
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe('/room?ref=home')
+  })
+
+  it('opens a card when the hash changes on an open page', () => {
+    renderRoom()
+    expect(document.querySelector('dialog')).toBeNull()
+    act(() => {
+      window.history.replaceState(null, '', '/room#ddia')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(card('Designing Data-Intensive Applications')).toBeInTheDocument()
   })
 
   it('ignores a hash that names nothing, or is malformed', () => {

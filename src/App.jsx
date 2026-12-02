@@ -90,7 +90,13 @@ export default function App({ initialPath }) {
   // card changes the address to /projects/<slug>, but the visitor hasn't left the page.
   // `hash` is read by the page it lands on (/room#ddia opens that book's card).
   const navigateToPage = useCallback((page, nextSlug = null, { replace = false, hash = '' } = {}) => {
-    if (!pages[page] || (page === activePage && nextSlug === slug)) return
+    if (!pages[page]) return
+    if (page === activePage && nextSlug === slug) {
+      // Same page, new place on it: a real fragment change, so the page's hashchange
+      // listener sees it (RoomPage opens the card it names).
+      if (hash && window.location.hash !== `#${hash}`) window.location.hash = hash
+      return
+    }
 
     const next = { page, slug: nextSlug }
     const url = locationPath(next) + (hash ? `#${hash}` : '')
