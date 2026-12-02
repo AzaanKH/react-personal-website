@@ -91,16 +91,27 @@ function scrollToWall(id) {
   heading?.focus({ preventScroll: true })
 }
 
+// /room#ddia names an object: the page opens on its card (Home's "currently reading" links
+// here). Object ids never match a section id (a test checks), so a hash is one or the other.
+function hashObject() {
+  try {
+    return objectById(decodeURIComponent(window.location.hash.slice(1)))
+  } catch {
+    return null // a malformed escape, e.g. /room#%E0
+  }
+}
+
 // /room#gaming (and the old /gaming and /interests#… URLs, which land here) scrolls to
-// that section. Sleeper and Steam load above the later sections and push them down, so
-// it re-aligns once they've had a moment to arrive. Any input from the visitor wins: a
+// that section; an object's hash scrolls to its wall, so closing the card leaves the
+// visitor beside it. Sleeper and Steam load above the later sections and push them down,
+// so it re-aligns once they've had a moment to arrive. Any input from the visitor wins: a
 // scroll, a click (say on a wall link; screen readers can send a click with no pointer or
 // key event before it), or a key.
 const LANDING_CANCEL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'click']
 
 function useHashLanding() {
   useEffect(() => {
-    const id = window.location.hash.slice(1)
+    const id = hashObject()?.wall ?? window.location.hash.slice(1)
     if (!id) return
     const align = () => document.getElementById(id)?.scrollIntoView?.({ block: 'start' })
     align()
@@ -117,14 +128,20 @@ function useHashLanding() {
 export default function RoomPage({ onNavigate }) {
   const canGoInside = useCanGoInside()
   const [stepInside, setStepInside] = useState(false)
-  // The open card: a room.js object (opened by id), or a card built for a poster.
-  const [openObject, setOpenObject] = useState(null)
+  // The open card: a room.js object (opened by id), or a card built for a poster. A deep
+  // link opens with its card up (not in the prerender, which has no URL hash).
+  const [openObject, setOpenObject] = useState(() => (typeof window === 'undefined' ? null : hashObject()))
   const inside = stepInside && canGoInside
   useCheatCode()
   useHashLanding()
 
   const open = useCallback((target) => setOpenObject(typeof target === 'string' ? objectById(target) : target), [])
-  const close = useCallback(() => setOpenObject(null), [])
+  // Closing drops an object's hash, so a reload doesn't bring the card back. replaceState
+  // fires no popstate, so App doesn't treat it as navigation.
+  const close = useCallback(() => {
+    setOpenObject(null)
+    if (hashObject()) window.history.replaceState(window.history.state, '', window.location.pathname)
+  }, [])
 
   return (
     <div className={`room-page ${inside ? 'is-inside' : ''}`}>

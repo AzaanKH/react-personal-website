@@ -88,14 +88,16 @@ export default function App({ initialPath }) {
 
   // `replace` swaps the URL without a history entry or a focus move: opening a project
   // card changes the address to /projects/<slug>, but the visitor hasn't left the page.
-  const navigateToPage = useCallback((page, nextSlug = null, { replace = false } = {}) => {
+  // `hash` is read by the page it lands on (/room#ddia opens that book's card).
+  const navigateToPage = useCallback((page, nextSlug = null, { replace = false, hash = '' } = {}) => {
     if (!pages[page] || (page === activePage && nextSlug === slug)) return
 
     const next = { page, slug: nextSlug }
+    const url = locationPath(next) + (hash ? `#${hash}` : '')
     if (replace) {
-      window.history.replaceState(next, '', locationPath(next))
+      window.history.replaceState(next, '', url)
     } else {
-      window.history.pushState(next, '', locationPath(next))
+      window.history.pushState(next, '', url)
       setHasNavigated(true)
     }
     setRoute(next)

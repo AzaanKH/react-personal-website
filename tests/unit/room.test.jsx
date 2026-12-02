@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
 import RoomPage from '../../src/pages/RoomPage'
-import { OBJECTS, SECRETS, WALLS, gameObject, mediaObject, objectById } from '../../src/data/room'
+import { CURRENT_READ, OBJECTS, SECRETS, WALLS, gameObject, mediaObject, objectById } from '../../src/data/room'
+import status from '../../src/data/status.json'
 import modelCredits from '../../src/data/modelCredits.json'
 import interests from '../../src/data/interests.json'
 import { findSecret, resetRoomSecrets } from '../../src/lib/roomSecrets'
@@ -108,6 +109,16 @@ describe('room data', () => {
     expect(card.id).toBe('elden-ring')
     expect(card.facts).toEqual(expect.arrayContaining([{ k: 'Last two weeks', v: '5h' }, { k: 'All time', v: '150h' }]))
     expect(card.href).toEqual({ url: 'https://store.steampowered.com/app/1245620', label: 'Steam store' })
+  })
+
+  it('names a book on the shelf as the current read, and shows its progress on the card', () => {
+    expect(CURRENT_READ?.id, 'status.json reading.book must be an id in BOOKS').toBe(status.reading.book)
+    const book = objectById(CURRENT_READ.id)
+    expect(book.kicker).toBe('Currently reading')
+    expect(book.facts).toContainEqual({ k: 'Progress', v: `${status.reading.progress}% through` })
+    for (const other of OBJECTS.filter((object) => object.book && object.id !== CURRENT_READ.id)) {
+      expect(other.facts.some(({ k }) => k === 'Progress'), other.id).toBe(false)
+    }
   })
 
   it('has six secrets', () => {
@@ -342,6 +353,36 @@ describe('room page', () => {
     renderRoom()
     await user.click(screen.getByRole('button', { name: /Show me around/ }))
     expect(await screen.findByText('This is my room')).toBeInTheDocument()
+  })
+
+  it('gives no object an id that is also an id on the page, so /room#<id> is never ambiguous', () => {
+    renderRoom()
+    for (const object of OBJECTS) expect(document.getElementById(object.id), object.id).toBeNull()
+  })
+
+  it('opens an object’s card from a deep link, over its wall, and drops the hash on close', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    window.history.replaceState(null, '', '/room#ddia')
+    renderRoom()
+    const dialog = card('Designing Data-Intensive Applications')
+    expect(within(dialog).getByText('Currently reading')).toBeInTheDocument()
+    expect(within(dialog).getByText(`${status.reading.progress}% through`)).toBeInTheDocument()
+    expect(scrollIntoView.mock.contexts).toContain(document.getElementById('shelf'))
+    expect(screen.queryByText('This is my room')).toBeNull()
+    await closeCard('Designing Data-Intensive Applications')
+    expect(window.location.pathname).toBe('/room')
+    expect(window.location.hash).toBe('')
+    delete Element.prototype.scrollIntoView
+  })
+
+  it('ignores a hash that names nothing, or is malformed', () => {
+    for (const hash of ['#nope', '#%E0']) {
+      window.history.replaceState(null, '', `/room${hash}`)
+      const { unmount } = renderRoom()
+      expect(document.querySelector('dialog')).toBeNull()
+      unmount()
+    }
   })
 
   it('waits on a deep link instead of starting the tour', () => {

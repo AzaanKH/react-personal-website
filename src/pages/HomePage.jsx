@@ -231,7 +231,7 @@ export default function HomePage({ onNavigate }) {
         </motion.div>
       </div>
 
-      <StatusCorner enterDelay={1.12} animate={playIntro} />
+      <StatusCorner onNavigate={onNavigate} enterDelay={1.12} animate={playIntro} />
     </div>
   )
 }

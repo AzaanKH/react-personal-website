@@ -103,6 +103,19 @@ describe('navigation', () => {
     expect(navLink('About')).toHaveAttribute('aria-current', 'page')
   })
 
+  it('links the currently-reading corner to that book’s card in the room', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const link = screen.getByRole('link', { name: /currently reading/i })
+    expect(link).toHaveAttribute('href', '/room#ddia')
+    expect(link).toHaveTextContent('Martin Kleppmann and Chris Riccomini')
+    await user.click(link)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Designing Data-Intensive Applications' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/room')
+    expect(window.location.hash).toBe('#ddia')
+  })
+
   it('links to projects from the home page', async () => {
     const user = userEvent.setup()
     render(<App />)
