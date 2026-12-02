@@ -26,7 +26,11 @@ function seenTour() {
 export default function RoomTour({ canGoInside }) {
   const reducedMotion = useReducedMotion()
   // No window during the prerender; the browser renders this fresh, so it reads storage here.
-  const [step, setStep] = useState(() => (typeof window !== 'undefined' && !seenTour() ? 0 : -1))
+  // A deep link (/room#gaming) doesn't start it: its first step would scroll away from the
+  // section the visitor came for. It stays unseen, so a later plain visit still shows it.
+  const [step, setStep] = useState(() =>
+    typeof window !== 'undefined' && !seenTour() && !window.location.hash ? 0 : -1,
+  )
   // Bumped on every replay, so the ring and scroll rerun even if the step was already 0.
   const [run, setRun] = useState(0)
   const steps = STEPS.filter((item) => !item.wideOnly || canGoInside)

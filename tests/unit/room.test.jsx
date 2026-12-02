@@ -344,6 +344,14 @@ describe('room page', () => {
     expect(await screen.findByText('This is my room')).toBeInTheDocument()
   })
 
+  it('waits on a deep link instead of starting the tour', () => {
+    stubNetwork()
+    window.history.replaceState(null, '', '/room#gaming')
+    renderRoom()
+    expect(screen.queryByText('This is my room')).toBeNull()
+    expect(localStorage.getItem('room_tour_v1')).toBeNull()
+  })
+
   it('finds the extra-life secret after three taps on the Galaxy 2 cover', async () => {
     const user = userEvent.setup()
     renderRoom()
