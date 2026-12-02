@@ -403,6 +403,23 @@ describe('room page', () => {
     delete Element.prototype.scrollIntoView
   })
 
+  it('drops the hash when a URL-opened card hands off to another, so Back leaves the new one', async () => {
+    window.history.replaceState(null, '', '/room#switch')
+    const user = userEvent.setup()
+    renderRoom()
+    const consoleCard = card('Switch')
+    const game = within(consoleCard).getAllByRole('button').find((button) => button.closest('.room-card-games'))
+    await user.click(game)
+    expect(window.location.hash).toBe('')
+    const gameTitle = document.getElementById('room-card-title').textContent
+    expect(gameTitle).not.toBe('Switch')
+    act(() => window.dispatchEvent(new HashChangeEvent('hashchange')))
+    expect(card(gameTitle)).toBeInTheDocument()
+    await closeCard(gameTitle)
+    // Neither card had a trigger on the page: focus goes back to the console.
+    expect(document.activeElement).toHaveAttribute('data-object', 'switch')
+  })
+
   it('leaves a card the visitor opened when the hash changes', async () => {
     renderRoom()
     await userEvent.setup().click(screen.getByRole('button', { name: /DS$/ }))

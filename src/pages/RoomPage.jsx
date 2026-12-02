@@ -101,6 +101,19 @@ function hashObject() {
   }
 }
 
+// Removes the hash, keeping any query. replaceState fires no popstate, so App doesn't
+// treat it as navigation.
+function dropHash() {
+  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+}
+
+function closeDialogs() {
+  for (const dialog of document.querySelectorAll('dialog.room-dialog[open]')) {
+    if (typeof dialog.close === 'function') dialog.close()
+    else dialog.removeAttribute('open')
+  }
+}
+
 // Focus for a card the URL opened, once it closes: the object's own button (on the flat
 // page's strip, or Inside, where focusing it turns to its wall), else its wall's heading,
 // else the page's h1. Focus scrolls it into view if needed.
@@ -145,20 +158,30 @@ export default function RoomPage({ onNavigate }) {
   useCheatCode()
   useHashLanding()
 
-  const open = useCallback((target) => setOpenObject(typeof target === 'string' ? objectById(target) : target), [])
-  // The card the URL opened (/room#ddia), if it's still up. Such a card has no button to
-  // hand focus back to (the dialog returns it to the body), so focusObject places it.
+  // `linked`: the card the URL's hash opened (/room#ddia), while it's up; Back closes it.
+  // `returnTo`: where focus goes when a card with no trigger closes. A card the URL opened
+  // has no button to hand focus back to (the dialog returns it to the body), and neither
+  // does one opened from inside it.
   const linked = useRef(openObject)
+  const returnTo = useRef(openObject)
 
-  // Closing drops an object's hash (keeping any query), so a reload doesn't bring the card
-  // back. replaceState fires no popstate, so App doesn't treat it as navigation.
+  // Opening another card from the URL's one (a game from a console card) replaces it, so
+  // the hash no longer describes what's up: drop it, so Back doesn't close the new card.
+  const open = useCallback((target) => {
+    if (linked.current) {
+      linked.current = null
+      dropHash()
+    }
+    setOpenObject(typeof target === 'string' ? objectById(target) : target)
+  }, [])
+
+  // Closing drops an object's hash, so a reload doesn't bring the card back.
   const close = useCallback(() => {
     setOpenObject(null)
-    const object = linked.current
-    linked.current = null
-    if (!object) return
-    if (hashObject()) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
-    focusObject(object)
+    const object = returnTo.current
+    linked.current = returnTo.current = null
+    if (hashObject()) dropHash()
+    if (object) focusObject(object)
   }, [])
 
   // A fragment changed on an open Room page (address bar, a same-page link, Back/Forward):
@@ -168,12 +191,15 @@ export default function RoomPage({ onNavigate }) {
     const onHashChange = () => {
       const object = hashObject()
       if (object) {
-        linked.current = object
+        linked.current = returnTo.current = object
         setOpenObject(object)
         document.getElementById(object.wall)?.scrollIntoView?.({ block: 'start' })
       } else if (linked.current) {
         const previous = linked.current
-        linked.current = null
+        linked.current = returnTo.current = null
+        // Leave the modal state now: until React removes the dialog, the rest of the page
+        // is inert and can't take focus.
+        closeDialogs()
         setOpenObject(null)
         // A section hash (#gaming) is the browser's to land on.
         if (!window.location.hash) focusObject(previous)
