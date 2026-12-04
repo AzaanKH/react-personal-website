@@ -275,7 +275,9 @@ export default function ContactPage() {
             >
               {/* Every label sits in the same grid cell and only the current one shows, so the
                   button is always as wide as its widest label and doesn't resize as the send
-                  goes through (the labels used to swap in and out, resizing it twice). */}
+                  goes through (the labels used to swap in and out, resizing it twice). The
+                  outgoing label blurs and leaves faster than the new one arrives, so the
+                  cross-fade reads as one change, not two words overlapping. */}
               <span className="inline-grid">
                 {SUBMIT_LABELS.map(({ key, icon, text }) => (
                   <motion.span
@@ -283,8 +285,8 @@ export default function ContactPage() {
                     className="flex items-center justify-center gap-2 [grid-area:1/1]"
                     aria-hidden={key !== status}
                     initial={false}
-                    animate={{ opacity: key === status ? 1 : 0 }}
-                    transition={{ duration: 0.2 }}
+                    animate={key === status ? { opacity: 1, filter: 'blur(0px)' } : { opacity: 0, filter: 'blur(2px)' }}
+                    transition={{ duration: key === status ? 0.2 : 0.12, ease: EASE_OUT }}
                   >
                     {icon}
                     {text}

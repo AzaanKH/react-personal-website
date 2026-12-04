@@ -88,7 +88,7 @@ export default function HomePage({ onNavigate }) {
       <div className="relative z-10 flex w-full flex-col items-center">
         <h1
           className="select-none font-bold uppercase leading-[0.8] tracking-[-0.065em]"
-          style={{ color: 'var(--color-text)', fontSize: 'clamp(4rem, min(12vw, 20vh), 9.5rem)' }}
+          style={{ color: 'var(--color-text)', fontSize: 'clamp(4rem, min(12vw, 20svh), 9.5rem)' }}
           aria-label="Azaan Khalfe"
         >
           <AnimatedNameLine text="AZAAN" startDelay={0.02} playIntro={playIntro} />
