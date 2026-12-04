@@ -161,7 +161,7 @@ export default function App({ initialPath }) {
           ref={mainRef}
           id="main"
           tabIndex={-1}
-          className="relative h-full overflow-y-auto pt-20 scrollbar-gutter-both focus:outline-hidden"
+          className="relative h-full overflow-y-auto pt-20 pb-[env(safe-area-inset-bottom,0px)] scrollbar-gutter-both focus:outline-hidden"
         >
           <AnimatePresence mode="wait" initial={false} onExitComplete={() => {
             if (mainRef.current) mainRef.current.scrollTop = 0

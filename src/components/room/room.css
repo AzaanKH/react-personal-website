@@ -120,17 +120,19 @@
 .room-secrets-panel li.is-found .room-secret-name { color: var(--room-accent); }
 .room-secret-hint { font: 400 0.72rem/1.4 var(--room-mono); color: var(--room-muted); }
 .room-secrets-count { margin: 0.9rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--room-line); font-size: 0.82rem; line-height: 1.5; }
-.room-toast-slot { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 60; pointer-events: none; }
+.room-toast-slot { position: fixed; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; pointer-events: none; }
 .room-toast { margin: 0; padding: 0.7rem 1rem; border-radius: 999px; background: var(--room-paper); color: var(--room-ink); font-size: 0.85rem; box-shadow: 0 12px 30px #0006; white-space: nowrap; }
 
-/* The card. margin: auto centres it: Tailwind 4's preflight zeroes every margin, including the browser's centring of a modal dialog. */
-.room-dialog { margin: auto; padding: 0; border: 0; background: transparent; max-width: min(980px, calc(100vw - 2rem)); width: 100%; max-height: calc(100dvh - 2rem); overflow: visible; color: var(--room-text); }
+/* The card. margin: auto centres it: Tailwind 4's preflight zeroes every margin, including the browser's centring of a modal dialog.
+   The safe-area insets keep it off a notch and the home indicator (viewport-fit=cover). */
+.room-dialog { margin: auto; padding: 0; border: 0; background: transparent; max-width: min(980px, calc(100vw - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))); width: 100%; max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow: visible; color: var(--room-text); }
 .room-dialog::backdrop { background: #07080cb3; backdrop-filter: blur(4px); }
 .room-dialog[open] { animation: room-card-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes room-card-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
-.room-card { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); border-radius: 1.25rem; overflow: hidden; background: var(--room-panel); border: 1px solid var(--room-line); max-height: calc(100dvh - 2rem); }
+.room-card { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); border-radius: 1.25rem; overflow: hidden; background: var(--room-panel); border: 1px solid var(--room-line); max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
 .room-card-stage { position: relative; background: radial-gradient(circle at 50% 40%, #2b3042, #14161f 70%); min-height: 360px; }
-.room-card-body { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; overflow-y: auto; }
+/* contain: scrolling to the end of the card never scrolls the page behind it. */
+.room-card-body { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; overflow-y: auto; overscroll-behavior: contain; }
 .room-card-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .room-card-title { margin: 0; font-size: clamp(1.8rem, 1.2rem + 2vw, 2.4rem); line-height: 1.02; font-weight: 700; letter-spacing: -0.015em; }
 .room-card-line { margin: 0; padding-left: 1rem; border-left: 2px solid var(--room-accent); font-size: 1.02rem; line-height: 1.6; color: #d9dbe3; }
@@ -146,7 +148,7 @@
 .room-credit { margin: auto 0 0; font: 400 0.68rem/1.55 var(--room-mono); color: var(--room-muted); }
 .room-credit a { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
 @media (max-width: 767px) {
-  .room-card { grid-template-columns: 1fr; overflow-y: auto; }
+  .room-card { grid-template-columns: 1fr; overflow-y: auto; overscroll-behavior: contain; }
   .room-card-stage { min-height: 300px; }
   .room-card-body { overflow: visible; }
 }
@@ -155,6 +157,9 @@
 .room-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .room-stage-canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .room-stage-canvas:active { cursor: grabbing; }
+/* Below 768px the whole card scrolls and the stage is its first 300px: a vertical swipe on
+   the model scrolls the card (a sideways drag still turns it; tilting is mouse-only). */
+@media (max-width: 767px) { .room-stage-canvas { touch-action: pan-y; } }
 .room-stage-note { position: absolute; inset: auto 0 50% 0; text-align: center; margin: 0; font: 400 0.75rem/1 var(--room-mono); color: var(--room-muted); }
 .room-stage-controls { position: absolute; left: 0; right: 0; bottom: 0.75rem; display: flex; justify-content: center; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0 0.75rem; }
 .room-stage-hint { font: 400 0.7rem/1 var(--room-mono); color: var(--room-muted); }
@@ -181,12 +186,17 @@
 .room-cam.no-anim { transition: none; }
 .room-floor, .room-ceiling { position: absolute; left: -800px; top: -800px; width: 1600px; height: 1600px; }
 .room-floor { transform: translateY(350px) rotateX(90deg); background: #3a2f2a repeating-linear-gradient(90deg, transparent 0 158px, #2b221e 158px 160px); }
-.room-ceiling { transform: translateY(-350px) rotateX(-90deg); background: radial-gradient(circle at 50% 50%, #ffd9a8 0 30px, #f2a65a33 31px 100px, #161821 101px); }
+.room-ceiling { transform: translateY(-350px) rotateX(-90deg); background: radial-gradient(circle at 50% 50%, #d9d4cb 0 30px, #161821 31px); }
+/* The lit fixture is a layer over the unlit one, so it fades with the walls' wash (same
+   0.6s) instead of snapping dark when the weather answers. Lit until the sun says off. */
+.room-ceiling::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #ffd9a8 0 30px, #f2a65a33 31px 100px, transparent 101px); transition: opacity 0.6s var(--ease-out); }
+.room-inside--lamp-off .room-ceiling::before { opacity: 0; }
 /* The lamp (RoomInside's useLamp): after sunset it washes the walls warm from above; in
-   daylight it's off. ::before sits under everything on the wall, so only the paint lights. */
-.room-wall::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 85% at 50% -12%, #ffd9a83d, #f2a65a14 55%, transparent 80%); opacity: 0; transition: opacity 1.2s ease; }
+   daylight it's off. ::before sits under everything on the wall, so only the paint lights.
+   A fast-start 0.6s fade: a switch, not a dimmer; it only hides the jump when the weather
+   answers after you've stepped inside. */
+.room-wall::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 85% at 50% -12%, #ffd9a83d, #f2a65a14 55%, transparent 80%); opacity: 0; transition: opacity 0.6s var(--ease-out); }
 .room-inside--lamp-on .room-wall::before { opacity: 1; }
-.room-inside--lamp-off .room-ceiling { background: radial-gradient(circle at 50% 50%, #d9d4cb 0 30px, #161821 31px); }
 /* No overflow: hidden on walls: in Chrome it stops clicks reaching anything on a 3D wall. */
 .room-wall { position: absolute; left: -800px; top: -350px; width: 1600px; height: 700px; backface-visibility: hidden; box-sizing: border-box; background: var(--room-wall); }
 .room-wall--shelf, .room-wall--window { background: var(--room-wall-2); }
@@ -228,11 +238,18 @@
 .room-shelf-row > .room-thing { position: relative; }
 .room-helmet img, .room-cap img { width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(0.9) saturate(0.92) drop-shadow(0 10px 10px #0008); }
 .room-helmet::after, .room-cap::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: -4px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, #000a, transparent); z-index: -1; }
-/* Game day (lib/gameDay.js): the cap's brim green as a glow; it breathes while the game is on. */
+/* Game day (lib/gameDay.js): the cap's brim green as a glow around its outline, eased in
+   (it changes once a day). While the game is on, a soft green light behind the cap
+   breathes: its opacity, not the filter, so it runs on the compositor instead of
+   repainting the image every frame. */
+/* The resting cap carries the glow's slot at alpha 0, so the two filter lists line up and
+   only the glow's alpha animates (otherwise the contact shadow morphs into the glow). */
+.room-cap img { filter: brightness(0.9) saturate(0.92) drop-shadow(0 0 14px #69be2800) drop-shadow(0 10px 10px #0008); transition: filter 0.6s var(--ease-out); }
 .room-cap.is-game-day img, .room-cap.is-game-on img { filter: brightness(0.95) saturate(1) drop-shadow(0 0 14px #69be2899) drop-shadow(0 10px 10px #0008); }
-.room-cap.is-game-on img { animation: room-cap-live 2.4s ease-in-out infinite; }
-@keyframes room-cap-live { 50% { filter: brightness(1) saturate(1.05) drop-shadow(0 0 26px #69be28cc) drop-shadow(0 10px 10px #0008); } }
-@media (prefers-reduced-motion: reduce) { .room-cap.is-game-on img { animation: none; } }
+.room-cap::before { content: ''; position: absolute; inset: -14% -6% 4%; border-radius: 50%; background: radial-gradient(closest-side, #69be2866, #69be2800); opacity: 0; transition: opacity 0.6s var(--ease-out); z-index: -1; pointer-events: none; }
+.room-cap.is-game-on::before { opacity: 0.35; animation: room-cap-live 2.4s ease-in-out infinite; }
+@keyframes room-cap-live { 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .room-cap.is-game-on::before { animation: none; opacity: 0.6; } }
 .room-books { display: flex; align-items: flex-end; gap: 3px; margin-left: auto; }
 .room-book { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 3px 3px 1px 1px; box-shadow: inset 3px 0 0 #ffffff1f, inset -4px 0 0 #00000033, 0 6px 12px #0006; }
 .room-book-label { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 13px; line-height: 1.1; letter-spacing: 0.02em; text-align: center; max-height: calc(100% - 24px); overflow: hidden; }
@@ -297,13 +314,13 @@
 .room-console.is-on .room-console-label { color: var(--room-accent); }
 
 /* "Scroll to the walls": the map fills the first screen, so this says there's more. */
-.room-scroll-cue { position: fixed; left: 50%; bottom: 1.5rem; z-index: 60; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.1rem; border-radius: 999px; background: var(--room-panel); border: 1px solid var(--room-line); color: var(--room-text); font: 500 0.7rem/1 var(--room-mono); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; box-shadow: 0 12px 32px #0008; }
+.room-scroll-cue { position: fixed; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); z-index: 60; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.1rem; border-radius: 999px; background: var(--room-panel); border: 1px solid var(--room-line); color: var(--room-text); font: 500 0.7rem/1 var(--room-mono); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; box-shadow: 0 12px 32px #0008; }
 .room-scroll-cue-arrow { color: var(--room-accent); animation: room-cue-bob 1.6s ease-in-out infinite; }
 @keyframes room-cue-bob { 50% { transform: translateY(3px); } }
 @media (prefers-reduced-motion: reduce) { .room-scroll-cue-arrow { animation: none; } }
 
 /* First-visit tour */
-.room-tour { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 70; width: min(340px, calc(100vw - 2rem)); padding: 1.1rem 1.2rem; border-radius: 1rem; background: var(--room-panel); border: 1px solid var(--room-line); color: var(--room-text); box-shadow: 0 20px 50px #000a; }
+.room-tour { position: fixed; right: max(1.5rem, env(safe-area-inset-right, 0px)); bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); z-index: 70; width: min(340px, calc(100vw - 2rem)); padding: 1.1rem 1.2rem; border-radius: 1rem; background: var(--room-panel); border: 1px solid var(--room-line); color: var(--room-text); box-shadow: 0 20px 50px #000a; }
 .room-tour-title { margin: 0.6rem 0 0.35rem; font-size: 1.15rem; font-weight: 700; }
 .room-tour-text { margin: 0; font-size: 0.9rem; line-height: 1.55; color: #c4c7d2; }
 .room-tour-actions { margin-top: 1rem; display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; }

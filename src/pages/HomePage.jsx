@@ -50,6 +50,8 @@ function AnimatedNameLine({ text, startDelay, playIntro }) {
 const socialMotion = {
   whileHover: { y: -3, scale: 1.06 },
   whileTap: { scale: 0.96 },
+  // Opts out of the touch press dim in index.css: the scale is the press feedback.
+  'data-press': '',
   transition: { type: 'spring', stiffness: 360, damping: 22 },
 }
 
@@ -88,7 +90,7 @@ export default function HomePage({ onNavigate }) {
       <div className="relative z-10 flex w-full flex-col items-center">
         <h1
           className="select-none font-bold uppercase leading-[0.8] tracking-[-0.065em]"
-          style={{ color: 'var(--color-text)', fontSize: 'clamp(4rem, min(12vw, 20vh), 9.5rem)' }}
+          style={{ color: 'var(--color-text)', fontSize: 'clamp(4rem, min(12vw, 20svh), 9.5rem)' }}
           aria-label="Azaan Khalfe"
         >
           <AnimatedNameLine text="AZAAN" startDelay={0.02} playIntro={playIntro} />
