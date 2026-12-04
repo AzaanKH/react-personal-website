@@ -185,14 +185,14 @@
      and nav links don't pop the link callout. */
   button, summary, [role="button"], nav a { -webkit-user-select: none; user-select: none; }
   nav a { -webkit-touch-callout: none; }
-  /* Touch press feedback, now that the tap highlight is gone: a dim the instant the finger
-     lands (0s on :active), easing back on release. Controls with their own press (.press,
-     the room's cards and posters) keep theirs; carousel posters skip it so starting a
-     swipe doesn't flash them; and an element whose opacity Motion animates (inline
-     style) is left alone, so the transition can't drag its animation. */
+  /* Touch press feedback, now that the tap highlight is gone: a dim while the finger is
+     down. Controls with their own press (.press, the room's cards and posters, and
+     [data-press]: Motion whileTap, e.g. Home's icon links) keep theirs, and carousel posters skip it so starting a swipe doesn't flash them. No
+     release transition here: most links already declare their own `transition`, which
+     would beat a base-layer one anyway. A component-layer opacity beats this too, so
+     such a control sets its own :active (.post-zoom-button). */
   @media (pointer: coarse) {
-    :where(a, button, summary, [role="button"]):not(.press, .room-door, .room-object, .room-game, .carousel-viewport *, [style*="opacity"]) { transition: opacity 0.2s var(--ease-out); }
-    :where(a, button, summary, [role="button"]):not(.press, .room-door, .room-object, .room-game, :disabled, .carousel-viewport *):active { opacity: 0.6; transition-duration: 0s; }
+    :where(a, button, summary, [role="button"]):not(.press, [data-press], .room-door, .room-object, .room-game, :disabled, .carousel-viewport *):active { opacity: 0.6; }
   }
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
@@ -367,6 +367,7 @@
   }
   .post-zoom-button:focus-visible { opacity: 1; color: var(--color-accent); }
   @media (hover: hover) and (pointer: fine) { .post-zoom-button:hover { opacity: 1; color: var(--color-accent); } }
+  @media (pointer: coarse) { .post-zoom-button:active { opacity: 0.6; } }
   .post-figcaption { margin-top: 0.75rem; text-align: center; font-size: 0.85em; line-height: 1.55; color: var(--color-text-secondary); }
   .post-before-after { display: grid; gap: 1rem; }
   @media (min-width: 40rem) { .post-before-after:not(.is-stacked) { grid-template-columns: 1fr 1fr; align-items: start; } }

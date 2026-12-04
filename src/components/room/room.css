@@ -186,14 +186,17 @@
 .room-cam.no-anim { transition: none; }
 .room-floor, .room-ceiling { position: absolute; left: -800px; top: -800px; width: 1600px; height: 1600px; }
 .room-floor { transform: translateY(350px) rotateX(90deg); background: #3a2f2a repeating-linear-gradient(90deg, transparent 0 158px, #2b221e 158px 160px); }
-.room-ceiling { transform: translateY(-350px) rotateX(-90deg); background: radial-gradient(circle at 50% 50%, #ffd9a8 0 30px, #f2a65a33 31px 100px, #161821 101px); }
+.room-ceiling { transform: translateY(-350px) rotateX(-90deg); background: radial-gradient(circle at 50% 50%, #d9d4cb 0 30px, #161821 31px); }
+/* The lit fixture is a layer over the unlit one, so it fades with the walls' wash (same
+   0.6s) instead of snapping dark when the weather answers. Lit until the sun says off. */
+.room-ceiling::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #ffd9a8 0 30px, #f2a65a33 31px 100px, transparent 101px); transition: opacity 0.6s var(--ease-out); }
+.room-inside--lamp-off .room-ceiling::before { opacity: 0; }
 /* The lamp (RoomInside's useLamp): after sunset it washes the walls warm from above; in
    daylight it's off. ::before sits under everything on the wall, so only the paint lights.
    A fast-start 0.6s fade: a switch, not a dimmer; it only hides the jump when the weather
    answers after you've stepped inside. */
 .room-wall::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 85% at 50% -12%, #ffd9a83d, #f2a65a14 55%, transparent 80%); opacity: 0; transition: opacity 0.6s var(--ease-out); }
 .room-inside--lamp-on .room-wall::before { opacity: 1; }
-.room-inside--lamp-off .room-ceiling { background: radial-gradient(circle at 50% 50%, #d9d4cb 0 30px, #161821 31px); }
 /* No overflow: hidden on walls: in Chrome it stops clicks reaching anything on a 3D wall. */
 .room-wall { position: absolute; left: -800px; top: -350px; width: 1600px; height: 700px; backface-visibility: hidden; box-sizing: border-box; background: var(--room-wall); }
 .room-wall--shelf, .room-wall--window { background: var(--room-wall-2); }
@@ -239,9 +242,11 @@
    (it changes once a day). While the game is on, a soft green light behind the cap
    breathes: its opacity, not the filter, so it runs on the compositor instead of
    repainting the image every frame. */
-.room-cap img { transition: filter 0.6s ease; }
+/* The resting cap carries the glow's slot at alpha 0, so the two filter lists line up and
+   only the glow's alpha animates (otherwise the contact shadow morphs into the glow). */
+.room-cap img { filter: brightness(0.9) saturate(0.92) drop-shadow(0 0 14px #69be2800) drop-shadow(0 10px 10px #0008); transition: filter 0.6s var(--ease-out); }
 .room-cap.is-game-day img, .room-cap.is-game-on img { filter: brightness(0.95) saturate(1) drop-shadow(0 0 14px #69be2899) drop-shadow(0 10px 10px #0008); }
-.room-cap::before { content: ''; position: absolute; inset: -14% -6% 4%; border-radius: 50%; background: radial-gradient(closest-side, #69be2866, #69be2800); opacity: 0; transition: opacity 0.6s ease; z-index: -1; pointer-events: none; }
+.room-cap::before { content: ''; position: absolute; inset: -14% -6% 4%; border-radius: 50%; background: radial-gradient(closest-side, #69be2866, #69be2800); opacity: 0; transition: opacity 0.6s var(--ease-out); z-index: -1; pointer-events: none; }
 .room-cap.is-game-on::before { opacity: 0.35; animation: room-cap-live 2.4s ease-in-out infinite; }
 @keyframes room-cap-live { 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .room-cap.is-game-on::before { animation: none; opacity: 0.6; } }

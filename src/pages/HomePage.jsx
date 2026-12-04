@@ -50,6 +50,8 @@ function AnimatedNameLine({ text, startDelay, playIntro }) {
 const socialMotion = {
   whileHover: { y: -3, scale: 1.06 },
   whileTap: { scale: 0.96 },
+  // Opts out of the touch press dim in index.css: the scale is the press feedback.
+  'data-press': '',
   transition: { type: 'spring', stiffness: 360, damping: 22 },
 }
 
