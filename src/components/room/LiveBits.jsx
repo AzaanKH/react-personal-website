@@ -8,6 +8,7 @@ import { findSecret } from '../../lib/roomSecrets'
 import { formatHours } from '../../lib/posters'
 import { gameObject } from '../../data/room'
 import { useSeattleClock } from '../../lib/seattleTime'
+import { sunLabel, sunPhase } from '../../lib/sun'
 
 // Azaan's own photos from Kerry Park, cropped 3:2 from the full-size originals.
 const PHOTOS = [
@@ -20,10 +21,11 @@ const srcSet = (base, ext) => WIDTHS.map((w) => `${base}-${w}.${ext} ${w}w`).joi
 
 // The view from Kerry Park, shown as shot (no fake daylight on a night photo). December
 // opens on the holiday shot. Clicking looks again (the next photo), which finds a secret.
-// The caption keeps Seattle's time and Bellevue's weather.
+// The caption keeps Seattle's time, the next sunrise or sunset, and Bellevue's weather.
 export function SeattleWindow({ className = '', compact = false }) {
   const now = useSeattleClock()
   const weather = useWeather()
+  const sun = now ? sunLabel(sunPhase(weather, now.at), now.at) : null
   const [looks, setLooks] = useState(0)
   const start = now?.month === 12 ? 1 : 0
   const photo = PHOTOS[(start + looks) % PHOTOS.length]
@@ -46,7 +48,7 @@ export function SeattleWindow({ className = '', compact = false }) {
         <span className="room-window-mullion" aria-hidden="true" />
       </button>
       <figcaption className="room-window-caption">
-        <span>{now ? `${now.label} in Seattle` : 'Seattle'}</span>
+        <span>{now ? `${now.label} in Seattle` : 'Seattle'}{sun && ` · ${sun}`}</span>
         {weather.temp != null && <span>{Math.round(weather.temp)}° in Bellevue · {weather.text}</span>}
       </figcaption>
     </figure>

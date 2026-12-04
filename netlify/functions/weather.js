@@ -31,6 +31,9 @@ const WMO_CODES = {
 
 const FALLBACK = { condition: 'Clear', icon: 'sun', text: 'Unknown' }
 
+// Unix seconds → epoch ms; anything else is dropped.
+const toMs = (values) => (Array.isArray(values) ? values.filter(Number.isFinite).map((s) => s * 1000) : [])
+
 const headers = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': '*',
@@ -51,8 +54,10 @@ export const handler = async (event) => {
   }
 
   try {
+    // Today's and tomorrow's sunrise/sunset ride along (src/lib/sun.js), as unix seconds,
+    // so after sunset the next sunrise is already known.
     const url =
-      'https://api.open-meteo.com/v1/forecast?latitude=47.61&longitude=-122.20&current=temperature_2m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FLos_Angeles'
+      'https://api.open-meteo.com/v1/forecast?latitude=47.61&longitude=-122.20&current=temperature_2m,weather_code&daily=sunrise,sunset&forecast_days=2&timeformat=unixtime&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FLos_Angeles'
 
     const res = await fetch(url)
     if (!res.ok) throw new Error(`Open-Meteo returned ${res.status}`)
@@ -73,6 +78,8 @@ export const handler = async (event) => {
         condition: mapped.condition,
         icon: mapped.icon,
         text: mapped.text,
+        sunrise: toMs(data.daily?.sunrise),
+        sunset: toMs(data.daily?.sunset),
       }),
     }
   } catch (error) {

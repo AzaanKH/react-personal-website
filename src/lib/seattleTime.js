@@ -12,6 +12,7 @@ function seattleNow(now = new Date()) {
       .map(({ type, value }) => [type, value]),
   )
   return {
+    at: now.getTime(),
     month: Number(parts.month),
     label: new Intl.DateTimeFormat('en-US', { timeZone: SEATTLE, hour: 'numeric', minute: '2-digit' }).format(now),
   }

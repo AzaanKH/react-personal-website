@@ -6,32 +6,38 @@ import {
   MapPin,
   Sun,
   Cloud,
+  CloudMoon,
   CloudRain,
+  Moon,
   Snowflake,
   CloudLightning,
   CloudFog,
 } from 'lucide-react'
 import status from '../data/status.json'
-import { CURRENT_READ } from '../data/room'
+import useCurrentRead from '../lib/currentRead'
 import RouteLink from './RouteLink'
 import useWeather from '../hooks/useWeather'
 import { EASE_OUT } from '../lib/motion'
+import { sunPhase } from '../lib/sun'
+import useGameDay, { gameDayStatus, useNextGame } from '../lib/gameDay'
 
+// { label, at }: the time there, and when it was read (for the sun). Empty in the
+// prerendered HTML: a build-time clock would be wrong for every visitor.
 function useLocalTime(timezone) {
-  const format = useCallback(() =>
-    new Date().toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      timeZone: timezone,
-    }), [timezone])
+  const read = useCallback(() => {
+    const now = new Date()
+    return {
+      label: now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: timezone }),
+      at: now.getTime(),
+    }
+  }, [timezone])
 
-  // Empty in the prerendered HTML: a build-time clock would be wrong for every visitor.
-  const [time, setTime] = useState(() => (typeof window === 'undefined' ? '' : format()))
+  const [time, setTime] = useState(() => (typeof window === 'undefined' ? { label: '', at: null } : read()))
 
   useEffect(() => {
-    const id = setInterval(() => setTime(format()), 30_000)
+    const id = setInterval(() => setTime(read()), 30_000)
     return () => clearInterval(id)
-  }, [format])
+  }, [read])
 
   return time
 }
@@ -54,16 +60,44 @@ const weatherIconMap = {
   Tornado: CloudFog,
 }
 
+// After sunset a clear sky is a moon, and a cloudy one a cloud with a moon.
+const nightIconMap = { Clear: Moon, Clouds: CloudMoon }
+
+// The corner's link: the book's card in /room when it's on the shelf, otherwise its
+// Hardcover page (a new tab), otherwise no link at all.
+function ReadLink({ read, onNavigate, className, children }) {
+  if (read.id) {
+    return (
+      <RouteLink to="room" hash={read.id} onNavigate={onNavigate} className={className}>
+        {children}
+      </RouteLink>
+    )
+  }
+  if (read.url) {
+    return (
+      <a href={read.url} target="_blank" rel="noopener noreferrer" className={className}>
+        {children}
+        <span className="sr-only"> (on Hardcover, opens in a new tab)</span>
+      </a>
+    )
+  }
+  return <span className={className}>{children}</span>
+}
+
 export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: shouldAnimate = true }) {
   const time = useLocalTime(status.location.timezone)
-  const { temp, condition } = useWeather()
+  // Hardcover's current book (status.json's until it answers); see lib/currentRead.js.
+  const read = useCurrentRead()
+  const weather = useWeather()
+  const { temp, condition } = weather
+  const night = time.at != null && sunPhase(weather, time.at)?.up === false
+  const game = useGameDay()
+  const nextGame = useNextGame()
 
-  const WeatherIcon = condition ? (weatherIconMap[condition] || MapPin) : MapPin
+  const WeatherIcon = condition
+    ? ((night && nightIconMap[condition]) || weatherIconMap[condition] || MapPin)
+    : MapPin
 
-  const locationParts = [status.location.city]
-  if (temp != null) locationParts.push(`${temp}°F`)
-  if (time) locationParts.push(time)
-  const locationLine = locationParts.join(' · ')
 
   const transition = shouldAnimate ? {
     delay: enterDelay,
@@ -75,22 +109,25 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
 
   return (
     <>
-      {/* Book info — bottom left. The book and its authors come from the shelf in room.js;
-          the corner links to its card there (/room#<id>). Text is --color-text-secondary at
+      {/* Book info — bottom left. The book comes from Hardcover (useCurrentRead); one on
+          the shelf in room.js links to its card there (/room#<id>). Text is --color-text-secondary at
           full opacity: that token only just clears 4.5:1, so fading it fails contrast. The corner stays click-through;
-          only the link takes the pointer. -m-2/p-2 widen its target without moving it. */}
-      {CURRENT_READ && (
+          only the link takes the pointer. -m-2/p-2 widen its target without moving it.
+          Hardcover titles can be long (subtitle included) and author lists too, so the title
+          stops at two lines and the authors at one (the full text stays in the link's name):
+          in the stacked layout the corner must stay under ~96px or the nav covers it.
+          Each corner gets at most half the width less 3rem, so at 640px they don't meet. */}
+      {read && (
         <motion.div
-          className="status-corner fixed bottom-10 left-8 hidden sm:flex max-w-[20rem] pointer-events-none select-none"
+          className="status-corner fixed bottom-10 left-8 hidden sm:flex max-w-[min(20rem,50vw_-_3rem)] pointer-events-none select-none"
           initial={initialState}
           animate={{ opacity: 1, y: 0 }}
           transition={transition}
         >
-          <RouteLink
-            to="room"
-            hash={CURRENT_READ.id}
+          <ReadLink
+            read={read}
             onNavigate={onNavigate}
-            className="group pointer-events-auto -m-2 flex flex-col items-start gap-1.5 rounded-lg p-2"
+            className="group pointer-events-auto -m-2 flex min-w-48 flex-col items-start gap-1.5 rounded-lg p-2"
           >
             <span
               className="uppercase tracking-[0.2em] font-light"
@@ -103,14 +140,14 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
               style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}
             >
               <BookOpen size={13} strokeWidth={1.5} className="shrink-0 mt-0.5" aria-hidden="true" />
-              <span className="flex flex-col leading-tight">
-                <span className="font-medium text-[var(--color-text)] opacity-80 transition-[color,opacity] duration-200 group-hover:text-[var(--color-accent)] group-hover:opacity-100 group-focus-visible:text-[var(--color-accent)] group-focus-visible:opacity-100">
-                  {CURRENT_READ.title}
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span className="line-clamp-2 font-medium text-(--color-text) opacity-80 transition-[color,opacity] duration-200 group-hover:text-(--color-accent) group-hover:opacity-100 group-focus-visible:text-(--color-accent) group-focus-visible:opacity-100">
+                  {read.title}
                 </span>
-                <span>&mdash; {CURRENT_READ.by}</span>
+                {read.by && <span className="truncate">&mdash; {read.by}</span>}
               </span>
             </span>
-            {CURRENT_READ.progress != null && (
+            {read.progress != null && (
               <span className="w-full mt-1 flex items-center gap-2">
                 <span
                   className="flex-1 h-[3px] rounded-full overflow-hidden"
@@ -119,21 +156,21 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
                 >
                   <span
                     className="block h-full rounded-full opacity-60 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
-                    style={{ width: `${CURRENT_READ.progress}%`, backgroundColor: 'var(--color-accent)' }}
+                    style={{ width: `${read.progress}%`, backgroundColor: 'var(--color-accent)' }}
                   />
                 </span>
                 <span style={{ fontSize: '0.6rem', color: 'var(--color-text-secondary)' }}>
-                  {CURRENT_READ.progress}%
+                  {read.progress}%
                 </span>
               </span>
             )}
-          </RouteLink>
+          </ReadLink>
         </motion.div>
       )}
 
       {/* Status + location/weather — bottom right */}
       <motion.div
-        className="status-corner fixed bottom-10 right-8 hidden sm:flex flex-col items-end gap-1.5 max-w-[20rem] pointer-events-none select-none"
+        className="status-corner fixed bottom-10 right-8 hidden sm:flex flex-col items-end gap-1.5 max-w-[min(20rem,50vw_-_3rem)] pointer-events-none select-none"
         initial={initialState}
         animate={{ opacity: 1, y: 0 }}
         transition={transition}
@@ -142,15 +179,29 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
           className="flex items-center gap-2 text-right"
           style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}
         >
-          <Circle size={12} strokeWidth={1.5} className="shrink-0" />
-          <span className="truncate">{status.status}</span>
+          {/* In the season (lib/gameDay.js) the status waits for the next Seahawks game, and
+              says "watching" while one is on (the circle fills). */}
+          <Circle size={12} strokeWidth={1.5} className="shrink-0" fill={game?.status === 'in_game' ? 'currentColor' : 'none'} aria-hidden="true" />
+          <span className="truncate">{gameDayStatus(game, nextGame) ?? status.status}</span>
         </span>
         <span
           className="flex items-center gap-2 text-right"
           style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}
         >
           <WeatherIcon size={12} strokeWidth={1.5} className="shrink-0" />
-          <span className="shrink-0">{locationLine}</span>
+          {/* The line is right-aligned, so the temperature arriving would push its start left:
+              its slot is held (invisible) while the weather loads. If the weather fails, the
+              slot goes, rather than leaving a gap for good. */}
+          <span className="shrink-0 tabular-nums">
+            {status.location.city}
+            {' · '}
+            {(temp != null || weather.loading) && (
+              <span className={temp == null ? 'invisible' : undefined} aria-hidden={temp == null ? 'true' : undefined}>
+                {temp ?? 40}°F ·{' '}
+              </span>
+            )}
+            {time.label}
+          </span>
         </span>
       </motion.div>
     </>

@@ -107,14 +107,14 @@ function SectionShortcuts({ sections, power }) {
       {sections.map(({ label, icon: Icon }) => (
         <span
           key={label}
-          className="flex h-8 flex-1 items-center justify-center gap-1 rounded-[7px] bg-white/[0.08] text-[10px] font-semibold text-white/80"
+          className="flex h-8 flex-1 items-center justify-center gap-1 rounded-[7px] bg-white/8 text-[10px] font-semibold text-white/80"
         >
           <Icon size={10} strokeWidth={2} />
           {label}
         </span>
       ))}
       {power && (
-        <span className="flex h-8 w-8 items-center justify-center rounded-[7px] bg-red-500/[0.08] text-red-400">
+        <span className="flex h-8 w-8 items-center justify-center rounded-[7px] bg-red-500/8 text-red-400">
           <Power size={10} strokeWidth={2.5} />
         </span>
       )}
@@ -198,13 +198,13 @@ function NotchContent({ state, active }) {
               <span className="block truncate text-[10px] text-white/60">Jordan Mitchell</span>
             </span>
             <span className="flex items-center gap-1">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.12] text-white"><Rewind size={11} fill="currentColor" /></span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/12 text-white"><Rewind size={11} fill="currentColor" /></span>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black"><Pause size={12} fill="currentColor" /></span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.12] text-white"><FastForward size={11} fill="currentColor" /></span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/12 text-white"><FastForward size={11} fill="currentColor" /></span>
             </span>
           </div>
           <div className="ml-auto flex max-w-[190px] items-center gap-2">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-white/80"><VolumeX size={10} /></span>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/12 text-white/80"><VolumeX size={10} /></span>
             <span className="relative h-[3px] flex-1 rounded-full bg-white/20">
               <span className="absolute inset-y-0 left-0 w-[62%] rounded-full bg-white/60" />
               <span className="absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-white/80" style={{ left: 'calc(62% - 6px)' }} />
@@ -312,7 +312,7 @@ export default function NotchDemo({ caption, paused }) {
       ref={ref}
       role="img"
       aria-label="Animation of the NotchRouter panel on a MacBook notch: collapsed to menu-bar height while Codex works, asks for review, and finishes, opening into a taller peek on hover, then the music, mini-player, and focus timer surfaces."
-      className="relative aspect-[16/10] min-h-[190px] w-full min-w-0 overflow-hidden lg:aspect-auto lg:h-full"
+      className="relative aspect-16/10 min-h-[190px] w-full min-w-0 overflow-hidden lg:aspect-auto lg:h-full"
       style={{
         background: 'radial-gradient(120% 90% at 30% 110%, #3b2a5c 0%, #1b2440 45%, #0b0f1a 100%)',
         border: '1px solid var(--color-border)',
@@ -345,8 +345,10 @@ export default function NotchDemo({ caption, paused }) {
         className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 px-4 py-3"
         style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.68), transparent)', color: '#fff' }}
       >
-        <p className="text-xs uppercase tracking-[0.16em]">{caption}</p>
-        <p aria-hidden="true" className="truncate font-mono text-[0.62rem] text-white/70">{state.caption}</p>
+        {/* The state caption changes every few seconds: it fills the space beside the label
+            and truncates there, so the label never wraps and the bar keeps its height. */}
+        <p className="shrink-0 whitespace-nowrap text-xs uppercase tracking-[0.16em]">{caption}</p>
+        <p aria-hidden="true" className="min-w-0 flex-1 truncate text-right font-mono text-[0.62rem] text-white/70">{state.caption}</p>
       </div>
     </div>
   )

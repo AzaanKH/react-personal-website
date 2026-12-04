@@ -2,6 +2,8 @@
 // netlify.toml CSP, which blocks the inline copy react() would add to index.html (see
 // externalReactPreamble in vite.config.js). It must be the first import. Empty in builds.
 import '@vitejs/plugin-react/preamble'
+// Dev only: the break-ui data switch (?data=worst). Must run before the app's stores load.
+import './dev/breakUi'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'

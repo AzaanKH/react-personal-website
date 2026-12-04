@@ -7,6 +7,10 @@ import interests from '../../data/interests.json'
 import { findSecret } from '../../lib/roomSecrets'
 import { projects } from '../../data/projects'
 import { Cover, GameShelf, RecentlyPlayed, ScoreBug, SeattleWindow } from './LiveBits'
+import useWeather from '../../hooks/useWeather'
+import { useSeattleClock } from '../../lib/seattleTime'
+import { sunPhase } from '../../lib/sun'
+import useGameDay from '../../lib/gameDay'
 
 // Walking around inside: four 1600x700 walls in CSS 3D, turned by dragging, by the
 // buttons under the view, or by tabbing (focusing something on a wall turns to it).
@@ -88,6 +92,11 @@ const SHELF_COVERS = ['batman-begins', 'dark-knight', 'dark-knight-rises', 'smg2
 const BOOKS = OBJECTS.filter((object) => object.book).map((book, i) => ({ ...book, w: [46, 50, 44, 58, 48][i % 5], h: [212, 222, 204, 236, 216][i % 5] }))
 
 function ShelfWall({ wall, onOpen }) {
+  // The cap glows green on a Seahawks game day, and pulses while the game is on.
+  const game = useGameDay()
+  const capState = game?.team === objectById('cap').team && game.status !== 'complete'
+    ? (game.status === 'in_game' ? 'is-game-on' : 'is-game-day')
+    : ''
   return (
     <>
       <div className="room-wall-copy" style={{ left: 60, top: 56, width: 320 }}>
@@ -100,7 +109,7 @@ function ShelfWall({ wall, onOpen }) {
           <Thing id="helmet" onOpen={onOpen} className="room-helmet" style={{ width: 230, height: 280 }}>
             <img src="/room/helmet/helmet-front-640.webp" alt="" loading="lazy" draggable="false" />
           </Thing>
-          <Thing id="cap" onOpen={onOpen} className="room-cap" style={{ width: 230, height: 184 }}>
+          <Thing id="cap" onOpen={onOpen} className={`room-cap ${capState}`} style={{ width: 230, height: 184 }}>
             <img src="/room/cap/cap-front-640.webp" alt="" loading="lazy" draggable="false" />
           </Thing>
           <div className="room-books">
@@ -230,8 +239,19 @@ function WindowWall({ wall, onNavigate }) {
 
 const WALL_VIEWS = { desk: DeskWall, shelf: ShelfWall, screen: ScreenWall, window: WindowWall }
 
+// The ceiling lamp follows Seattle's sun: on after sunset (a warm glow on the walls), off
+// in daylight. Until the weather answers, it stays as drawn (fixture lit, no glow).
+function useLamp() {
+  const now = useSeattleClock()
+  const weather = useWeather()
+  const phase = now ? sunPhase(weather, now.at) : null
+  if (!phase) return null
+  return phase.up ? 'off' : 'on'
+}
+
 export default function RoomInside({ onOpen, onNavigate, onLeave }) {
   const reducedMotion = useReducedMotion()
+  const lamp = useLamp()
   const [yaw, setYaw] = useState(0)
   const [dragging, setDragging] = useState(false)
   const drag = useRef(null)
@@ -267,7 +287,7 @@ export default function RoomInside({ onOpen, onNavigate, onLeave }) {
   }
 
   return (
-    <div className="room-inside">
+    <div className={`room-inside ${lamp ? `room-inside--lamp-${lamp}` : ''}`}>
       <div
         className={`room-view ${dragging ? 'is-grabbing' : ''}`}
         onPointerDown={onPointerDown}

@@ -47,7 +47,7 @@ function ScoreRow({ label, points, highlighted, leading, celebrate, onCelebrated
         {label}
       </span>
       <motion.span
-        className="relative inline-block flex-shrink-0 origin-right font-semibold tabular-nums"
+        className="relative inline-block shrink-0 origin-right font-semibold tabular-nums"
         style={{ fontSize: '1.5rem', color: leading ? 'var(--color-text)' : 'var(--color-text-secondary)' }}
         animate={celebrate ? { scale: [1, 1.18, 1] } : undefined}
         transition={{ duration: 0.6, ease: EASE_OUT }}
@@ -63,7 +63,7 @@ function ScoreRow({ label, points, highlighted, leading, celebrate, onCelebrated
 function PointsCell({ points, state }) {
   if (state === 'upcoming' || state === 'bye') {
     return (
-      <span className="text-[0.7rem] uppercase tracking-[0.1em]" style={{ color: 'var(--color-text-secondary)' }}>
+      <span className="text-[0.7rem] uppercase tracking-widest" style={{ color: 'var(--color-text-secondary)' }}>
         {state === 'bye' ? 'Bye' : 'Yet to play'}
       </span>
     )
@@ -95,7 +95,7 @@ function PlayerAvatar({ playerId, name, position }) {
 
   return (
     <span
-      className="relative flex h-8 w-8 flex-shrink-0 items-center justify-center overflow-hidden rounded-full text-[0.6rem] font-medium"
+      className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[0.6rem] font-medium"
       style={{ backgroundColor: 'var(--color-border-subtle)', color: 'var(--color-text-secondary)' }}
       aria-hidden="true"
     >
@@ -130,11 +130,11 @@ function LineupColumn({ title, lineup, players, gameStatus, highlighted }) {
           return (
             <li
               key={`${slot}-${index}`}
-              className="grid grid-cols-[3rem_auto_1fr_auto] items-center gap-3 py-2"
+              className="grid grid-cols-[3rem_auto_1fr_minmax(5.25rem,auto)] items-center gap-3 py-2"
               style={{ borderColor: 'var(--color-border)' }}
             >
               <span
-                className="rounded px-1.5 py-0.5 text-center text-[0.6rem] font-medium uppercase tracking-[0.08em]"
+                className="rounded-sm px-1.5 py-0.5 text-center text-[0.6rem] font-medium uppercase tracking-[0.08em]"
                 style={{ color: 'var(--color-text-secondary)', backgroundColor: 'var(--color-border-subtle)' }}
               >
                 {slot === 'SUPER_FLEX' ? 'SFLX' : slot}
@@ -145,13 +145,18 @@ function LineupColumn({ title, lineup, players, gameStatus, highlighted }) {
                 <span className="block truncate text-sm" style={{ color: 'var(--color-text)' }}>
                   {!playerId ? 'Empty' : name ?? (players ? 'Unknown player' : '…')}
                 </span>
-                {position && (
+                {/* The second line is held (blank) while names load, so rows don't grow when they arrive. */}
+                {(position || (playerId && !players)) && (
                   <span className="block text-[0.7rem]" style={{ color: 'var(--color-text-secondary)' }}>
-                    {position}{team ? ` · ${team}` : ''}
+                    {position ? `${position}${team ? ` · ${team}` : ''}` : '\u00a0'}
                   </span>
                 )}
               </span>
-              <PointsCell points={points} state={playerId ? playerGameState(gameStatus, team) : null} />
+              {/* The points column is always wide enough for "Yet to play": that label needs the
+                  team, which arrives with the names, and used to widen the column when it did. */}
+              <span className="block text-right">
+                <PointsCell points={points} state={playerId ? playerGameState(gameStatus, team) : null} />
+              </span>
             </li>
           )
         })}
@@ -188,7 +193,11 @@ function Lineups({ matchup, teamName }) {
         className="hover-text inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.7rem] uppercase tracking-[0.12em]"
         style={{ color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }}
       >
-        {open ? 'Hide lineups' : 'Show lineups'}
+        {/* Both labels share one grid cell, so the button keeps the wider one's width. */}
+        <span className="inline-grid">
+          <span className="[grid-area:1/1]">{open ? 'Hide lineups' : 'Show lineups'}</span>
+          <span className="invisible [grid-area:1/1]" aria-hidden="true">{open ? 'Show lineups' : 'Hide lineups'}</span>
+        </span>
         <ChevronDown
           size={13}
           strokeWidth={1.6}

@@ -4,7 +4,9 @@ import RouteLink from '../RouteLink'
 import interests from '../../data/interests.json'
 import modelCredits from '../../data/modelCredits.json'
 import { findSecret } from '../../lib/roomSecrets'
-import { gameObject } from '../../data/room'
+import { gameObject, withCurrentRead, withGameDay } from '../../data/room'
+import useCurrentRead from '../../lib/currentRead'
+import useGameDay from '../../lib/gameDay'
 import { ClipStage, PhotoStage, PosterStage } from './stages/MediaStages'
 import { GameShelf } from './LiveBits'
 
@@ -72,6 +74,8 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
   const dialogRef = useRef(null)
   // A photo stage can carry a 3D `model` to switch to (the cap).
   const [in3d, setIn3d] = useState(false)
+  const read = useCurrentRead()
+  const game = useGameDay()
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -90,6 +94,9 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
   }, [object])
 
   if (!object) return null
+  // The book being read gets its kicker and progress here, so they follow Hardcover; the
+  // cap gets its game-day kicker the same way.
+  const { kicker, facts } = withGameDay(withCurrentRead(object, read), game)
   const stage = in3d && object.stage.model ? object.stage.model : object.stage
 
   const close = () => {
@@ -124,16 +131,16 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
         </div>
         <div className="room-card-body">
           <div className="room-card-head">
-            <p className="room-label room-label--accent">{object.kicker}</p>
+            <p className="room-label room-label--accent">{kicker}</p>
             <button type="button" className="room-chip" aria-label="Close" onClick={close} autoFocus>
               <X size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
           <h2 id="room-card-title" className="room-card-title">{object.title}</h2>
           {object.line && <blockquote className="room-card-line">{object.line}</blockquote>}
-          {object.facts?.length > 0 && (
+          {facts?.length > 0 && (
             <dl className="room-card-facts">
-              {object.facts.map(({ k, v }) => (
+              {facts.map(({ k, v }) => (
                 <div key={k}>
                   <dt>{k}</dt>
                   <dd>{v}</dd>

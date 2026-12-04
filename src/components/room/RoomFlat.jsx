@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import Kicker from '../Kicker'
 import RouteLink from '../RouteLink'
-import { CONTACT_LINKS, objectsOnWall, WALLS } from '../../data/room'
+import { CONTACT_LINKS, objectsOnWall, WALLS, withCurrentRead, withGameDay } from '../../data/room'
+import useCurrentRead from '../../lib/currentRead'
+import useGameDay from '../../lib/gameDay'
 import { SeattleWindow } from './LiveBits'
 
 // The flat room: /room's page for every screen size (and the prerender). A map of the
@@ -154,7 +156,12 @@ export function WallSection({ wall, children }) {
 // trilogy, the favourite games) are left out with `onlyOwn`: they're posters on the
 // shelves below, which open the same card.
 export function ObjectStrip({ wall, label, onlyOwn = false, onOpen, children }) {
-  const objects = objectsOnWall(wall).filter((object) => !onlyOwn || !object.source)
+  const read = useCurrentRead()
+  const game = useGameDay()
+  // Kickers follow the live state too: the book being read, the cap on game day.
+  const objects = objectsOnWall(wall)
+    .filter((object) => !onlyOwn || !object.source)
+    .map((object) => withGameDay(withCurrentRead(object, read), game))
   return (
     <div className="room-panel room-strip">
       <p className="room-label room-label--accent">{label}</p>

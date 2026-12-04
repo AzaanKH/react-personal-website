@@ -34,7 +34,7 @@ function scrollToHeading(event, id) {
 function PostContents({ headings }) {
   if (headings.length < 3) return null
   return (
-    <nav aria-labelledby="post-contents" className="mx-auto mt-8 max-w-[42rem]">
+    <nav aria-labelledby="post-contents" className="mx-auto mt-8 max-w-2xl">
       <p id="post-contents" className="eyebrow mb-4" style={{ color: 'var(--color-text-secondary)' }}>
         In this post
       </p>
@@ -82,7 +82,7 @@ export default function BlogPostPage({ slug, onNavigate }) {
       <BackLink onNavigate={onNavigate} />
       {/* The header renders outside Suspense, so the h1 exists immediately for
           PageTransition to focus while the post body's chunk loads. */}
-      <header className="mx-auto mt-8 max-w-[42rem] border-b pb-8" style={{ borderColor: 'var(--color-border)' }}>
+      <header className="mx-auto mt-8 max-w-2xl border-b pb-8" style={{ borderColor: 'var(--color-border)' }}>
         <p className="eyebrow flex flex-wrap gap-x-3 gap-y-1" style={{ color: 'var(--color-text-secondary)' }}>
           <time dateTime={post.date}>{formatPostDate(post.date)}</time>
           <span aria-hidden="true">·</span>

@@ -130,7 +130,7 @@ export default function Navigation({ activePage, onNavigate }) {
         />
 
         <div
-          className="relative flex w-full items-center justify-between gap-1 rounded-full px-3 py-1.5 backdrop-blur-sm md:w-auto md:justify-start md:px-2 md:py-2"
+          className="relative flex w-full items-center justify-between gap-1 rounded-full px-3 py-1.5 backdrop-blur-xs md:w-auto md:justify-start md:px-2 md:py-2"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
