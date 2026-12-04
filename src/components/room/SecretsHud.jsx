@@ -90,7 +90,7 @@ export default function SecretsHud() {
     <div className="room-secrets">
       <button
         type="button"
-        className="room-chip room-chip--wide"
+        className="room-chip room-chip--wide tabular-nums"
         aria-expanded={open}
         aria-controls="room-secrets-list"
         onClick={() => setOpen((value) => !value)}

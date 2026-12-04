@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
 import RoomPage from '../../src/pages/RoomPage'
-import { CURRENT_READ, OBJECTS, SECRETS, WALLS, gameObject, mediaObject, objectById } from '../../src/data/room'
+import { BOOKS, CURRENT_READ, OBJECTS, SECRETS, WALLS, gameObject, mediaObject, objectById, withCurrentRead } from '../../src/data/room'
 import status from '../../src/data/status.json'
 import modelCredits from '../../src/data/modelCredits.json'
 import interests from '../../src/data/interests.json'
@@ -78,6 +78,12 @@ describe('room data', () => {
     }
   })
 
+  it('keeps every spine label short enough to stand in one or two columns', () => {
+    // The Inside shelf draws each book as a spine with its label set vertically; past about
+    // 30 characters it wraps into three cramped columns (try ?data=worst in dev).
+    for (const book of BOOKS) expect(book.spine.label.length, book.spine.label).toBeLessThanOrEqual(30)
+  })
+
   it('gives every shelf object with a source a poster on the page', () => {
     const keys = new Set([
       ...['movies', 'shows', 'anime'].flatMap((list) => interests[list].map((entry) => `${list}:tmdb:${entry.tmdbId}`)),
@@ -111,14 +117,17 @@ describe('room data', () => {
     expect(card.href).toEqual({ url: 'https://store.steampowered.com/app/1245620', label: 'Steam store' })
   })
 
-  it('names a book on the shelf as the current read, and shows its progress on the card', () => {
+  it('names a book on the shelf as the current read, and shows its progress on that card only', () => {
     expect(CURRENT_READ?.id, 'status.json reading.book must be an id in BOOKS').toBe(status.reading.book)
-    const book = objectById(CURRENT_READ.id)
+    const book = withCurrentRead(objectById(CURRENT_READ.id), CURRENT_READ)
     expect(book.kicker).toBe('Currently reading')
     expect(book.facts).toContainEqual({ k: 'Progress', v: `${status.reading.progress}% through` })
     for (const other of OBJECTS.filter((object) => object.book && object.id !== CURRENT_READ.id)) {
-      expect(other.facts.some(({ k }) => k === 'Progress'), other.id).toBe(false)
+      const card = withCurrentRead(other, CURRENT_READ)
+      expect(card.kicker, other.id).toBe('Bookshelf')
+      expect(card.facts.some(({ k }) => k === 'Progress'), other.id).toBe(false)
     }
+    expect(withCurrentRead(objectById('helmet'), { ...CURRENT_READ, id: 'helmet' })).toBe(objectById('helmet'))
   })
 
   it('has six secrets', () => {

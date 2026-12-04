@@ -209,7 +209,7 @@ export default function PosterCarousel({ children, reverse = false, label }) {
     }
   }, [count, reverse])
 
-  const listClasses = 'flex flex-shrink-0 gap-4 pr-4 [&>li]:w-[132px] [&>li]:flex-shrink-0 sm:[&>li]:w-[156px]'
+  const listClasses = 'flex shrink-0 gap-4 pr-4 [&>li]:w-[132px] [&>li]:shrink-0 sm:[&>li]:w-[156px]'
 
   return (
     <div className="carousel">

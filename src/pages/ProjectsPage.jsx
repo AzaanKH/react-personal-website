@@ -74,7 +74,7 @@ function ProofVisual({ screenshot, name, paused }) {
       // The image never sets the card's height: below lg the frame is a fixed 16:10 box,
       // and from lg it stretches to the text column. Tall crops show their top.
       <div
-        className="relative aspect-[16/10] min-h-[190px] overflow-hidden lg:aspect-auto lg:h-full"
+        className="relative aspect-16/10 min-h-[190px] overflow-hidden lg:aspect-auto lg:h-full"
         style={{
           backgroundColor: screenshot.background ?? 'var(--color-surface-elevated)',
           border: '1px solid var(--color-border)',

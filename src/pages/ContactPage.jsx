@@ -14,7 +14,7 @@ import {
 
 // text-base (16px) at every width: iOS Safari zooms the page when a smaller field is focused.
 const inputClassName =
-  'w-full bg-transparent border-0 border-b px-0 py-2.5 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-accent)]'
+  'w-full bg-transparent border-0 border-b px-0 py-2.5 text-base focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--color-accent)'
 
 const fields = [
   {
@@ -33,6 +33,14 @@ const fields = [
     autoComplete: 'email',
     maxLength: CONTACT_LIMITS.email,
   },
+]
+
+// The submit button's labels, one per status (lib/contactForm.js).
+const SUBMIT_LABELS = [
+  { key: 'idle', icon: <Send size={14} strokeWidth={1.5} aria-hidden="true" />, text: 'Send Message' },
+  { key: 'sending', icon: <Loader2 size={14} className="animate-spin" aria-hidden="true" />, text: 'Sending…' },
+  { key: 'success', icon: <Check size={14} aria-hidden="true" />, text: 'Sent' },
+  { key: 'error', icon: null, text: 'Try Again' },
 ]
 
 export default function ContactPage() {
@@ -120,7 +128,7 @@ export default function ContactPage() {
         <div className="mb-8 flex items-center border-b pb-4" style={{ borderColor: 'var(--color-border)' }}>
           <span className="text-[0.65rem] uppercase tracking-[0.12em]" style={{ color: 'var(--color-accent)' }}>Replies in 1–2 days</span>
         </div>
-        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <p hidden>
             <label>
               Don't fill this out:{' '}
@@ -174,6 +182,8 @@ export default function ContactPage() {
                     transition: 'border-color 0.3s, outline-color 0.2s',
                   }}
                 />
+                {/* One line is always reserved for the error, so it can't push the form down. */}
+                <div className="min-h-5">
                 <AnimatePresence>
                   {error && (
                     <motion.p
@@ -188,6 +198,7 @@ export default function ContactPage() {
                     </motion.p>
                   )}
                 </AnimatePresence>
+                </div>
               </motion.div>
             )
           })}
@@ -217,7 +228,7 @@ export default function ContactPage() {
               placeholder="Your message"
               aria-invalid={Boolean(messageError)}
               aria-describedby={messageError ? 'message-error' : undefined}
-              className={`${inputClassName} resize-none [field-sizing:content] min-h-[calc(4lh+1.25rem)] max-h-[calc(14lh+1.25rem)]`}
+              className={`${inputClassName} resize-none field-sizing-content min-h-[calc(4lh+1.25rem)] max-h-[calc(14lh+1.25rem)]`}
               style={{
                 color: 'var(--color-text)',
                 borderColor: messageError
@@ -226,6 +237,7 @@ export default function ContactPage() {
                 transition: 'border-color 0.3s, outline-color 0.2s',
               }}
             />
+            <div className="min-h-5">
             <AnimatePresence>
               {messageError && (
                 <motion.p
@@ -240,6 +252,7 @@ export default function ContactPage() {
                 </motion.p>
               )}
             </AnimatePresence>
+            </div>
           </motion.div>
 
           <motion.div
@@ -252,7 +265,7 @@ export default function ContactPage() {
               disabled={status === 'sending' || status === 'success'}
               aria-describedby="contact-form-feedback"
               aria-busy={status === 'sending'}
-              className="rounded-full px-8 py-3 text-[0.8rem] font-medium uppercase tracking-[0.15em] press hover:scale-[1.02] disabled:opacity-60 disabled:hover:scale-100 cursor-pointer hover-accent-bg"
+              className="rounded-full px-8 py-3 text-[0.8rem] font-medium uppercase tracking-[0.15em] press hover:scale-[1.02] enabled:active:scale-[0.97] disabled:opacity-60 disabled:hover:scale-100 cursor-pointer hover-accent-bg"
               style={{
                 backgroundColor: 'var(--color-accent)',
                 color: 'var(--color-bg)',
@@ -260,52 +273,24 @@ export default function ContactPage() {
                 boxShadow: 'var(--shadow-sm)',
               }}
             >
-              <AnimatePresence mode="wait">
-                {status === 'idle' && (
+              {/* Every label sits in the same grid cell and only the current one shows, so the
+                  button is always as wide as its widest label and doesn't resize as the send
+                  goes through (the labels used to swap in and out, resizing it twice). */}
+              <span className="inline-grid">
+                {SUBMIT_LABELS.map(({ key, icon, text }) => (
                   <motion.span
-                    key="idle"
-                    className="flex items-center gap-2"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
+                    key={key}
+                    className="flex items-center justify-center gap-2 [grid-area:1/1]"
+                    aria-hidden={key !== status}
+                    initial={false}
+                    animate={{ opacity: key === status ? 1 : 0 }}
+                    transition={{ duration: 0.2 }}
                   >
-                    <Send size={14} strokeWidth={1.5} /> Send Message
+                    {icon}
+                    {text}
                   </motion.span>
-                )}
-                {status === 'sending' && (
-                  <motion.span
-                    key="sending"
-                    className="flex items-center gap-2"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                  >
-                    <Loader2 size={14} className="animate-spin" /> Sending…
-                  </motion.span>
-                )}
-                {status === 'success' && (
-                  <motion.span
-                    key="success"
-                    className="flex items-center gap-2"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                  >
-                    <Check size={14} /> Sent
-                  </motion.span>
-                )}
-                {status === 'error' && (
-                  <motion.span
-                    key="error"
-                    className="flex items-center gap-2"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                  >
-                    Try Again
-                  </motion.span>
-                )}
-              </AnimatePresence>
+                ))}
+              </span>
             </button>
           </motion.div>
 

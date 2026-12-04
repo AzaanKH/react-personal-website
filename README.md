@@ -19,8 +19,8 @@ A minimal, animated portfolio built with React featuring client-side routing, a 
 | Layer | Technology |
 |-------|-----------|
 | Framework | React 19 + Vite 8 |
-| Styling | Tailwind CSS 3 with CSS custom properties |
-| Animation | Motion 12 (`motion/react`) |
+| Styling | Tailwind CSS 4 with CSS custom properties |
+| Animation | Motion 14 (`motion/react`) |
 | Icons | Lucide React (+ inline GitHub/LinkedIn SVGs) |
 | Contact | Netlify Function → Resend, Netlify platform rate limit |
 | Steam API | Netlify Function proxy (`/api/steam`) |

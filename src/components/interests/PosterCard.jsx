@@ -96,7 +96,7 @@ export default function PosterCard({ title, subtitle, src, fallbackSrc, href, on
           <p className="mt-0.5 flex items-center gap-2 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
             {subtitle && <span className="truncate">{subtitle}</span>}
             {rating != null && (
-              <span className="inline-flex flex-shrink-0 items-center gap-0.5" style={{ color: 'var(--color-accent)' }}>
+              <span className="inline-flex shrink-0 items-center gap-0.5" style={{ color: 'var(--color-accent)' }}>
                 <Star size={11} strokeWidth={0} fill="currentColor" aria-hidden="true" />
                 <span className="sr-only">Rated </span>
                 {rating}
@@ -155,7 +155,11 @@ export function PosterShelf({ title, label, description, children, footer, rotat
               className="hover-accent cursor-pointer text-[0.7rem] uppercase tracking-[0.12em] underline-offset-4 hover:underline"
               style={{ color: 'var(--color-text)' }}
             >
-              {showAll ? 'Collapse' : `Show all ${count}`}
+              {/* Both labels share one grid cell, so the toggle keeps one width under the pointer. */}
+              <span className="inline-grid">
+                <span className="[grid-area:1/1]">{showAll ? 'Collapse' : `Show all ${count}`}</span>
+                <span className="invisible [grid-area:1/1]" aria-hidden="true">{showAll ? `Show all ${count}` : 'Collapse'}</span>
+              </span>
             </button>
           )}
         </div>

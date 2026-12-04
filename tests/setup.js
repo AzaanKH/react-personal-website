@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import { MotionGlobalConfig } from 'motion/react'
+import { resetGameDay } from '../src/lib/gameDay'
 
 // Finish animations instantly so AnimatePresence page swaps complete synchronously-ish.
 MotionGlobalConfig.skipAnimations = true
@@ -45,6 +46,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  // Module-level store (Home and /room share it): each test starts with no schedule.
+  resetGameDay()
   vi.unstubAllGlobals()
 })
 

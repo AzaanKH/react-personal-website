@@ -112,7 +112,7 @@ export default function ArchitectureFlow({ flow, name }) {
                             />
                           )}
                           <span
-                            className="font-mono text-[0.58rem] tracking-[0.1em]"
+                            className="font-mono text-[0.58rem] tracking-widest"
                             style={{ color: visited ? 'var(--color-accent)' : 'var(--color-text-secondary)' }}
                             aria-hidden="true"
                           >
@@ -236,7 +236,7 @@ function ExampleTrace({ scenario, lines, live }) {
         {lines.map((line, index) => (
           <motion.p
             key={`${index}-${line}`}
-            className="whitespace-pre-wrap break-words font-mono text-[0.68rem] leading-[1.7]"
+            className="whitespace-pre-wrap wrap-break-word font-mono text-[0.68rem] leading-[1.7]"
             style={{ color: line.startsWith('→') ? 'var(--color-accent)' : 'var(--color-text)' }}
             initial={{ opacity: 0, x: -6 }}
             animate={{ opacity: 1, x: 0 }}

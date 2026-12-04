@@ -9,25 +9,30 @@
 //   clip   a looping screen recording
 //   poster a movie/game poster from TMDB or IGDB (same entries as the shelves on the page), or a
 //          book cover in public/room/books
-// Books and the newer shelf posters have no `line` yet (Azaan's words to come).
+// The newer shelf posters, and Coding Interview Patterns, have no `line` yet (Azaan's words to come).
 // Console and object art in the room is drawn as generic shapes, never brand replicas.
 
 import { formatHours, igdbCover, PLATFORM_LABELS, steamArt, steamHeader, steamPoster, steamStoreUrl, tmdbPoster } from '../lib/posters'
 import interests from './interests.json'
 import status from './status.json'
+import { teamName } from '../lib/gameDay'
 
-// The books on the shelf. `spine` is how the Inside shelf draws each one. Home's "currently
-// reading" corner links to the one named in status.json (`reading.book`) and shows its
-// title and authors from here, so the two can't disagree.
+// The books on the shelf. `spine` is how the Inside shelf draws each one. What's being read
+// comes from Hardcover (src/lib/currentRead.js), with status.json's `reading.book` as the
+// fallback; a Hardcover book on this shelf is shown with the title and authors from here.
+// Add `hardcover: '<slug>'` (from hardcover.app/books/<slug>) if its title doesn't match.
 export const BOOKS = [
-  { id: 'sdi-1', title: 'System Design Interview, Vol. 1', by: 'Alex Xu', edition: '2nd edition', cover: 'system-design-interview-1', spine: { label: 'System Design Interview', bg: '#2f3466', fg: '#f4f1e8' } },
-  { id: 'sdi-2', title: 'System Design Interview, Vol. 2', by: 'Alex Xu and Sahn Lam', cover: 'system-design-interview-2', spine: { label: 'System Design Interview 2', bg: '#1f9e76', fg: '#f4f1e8' } },
+  { id: 'sdi-1', title: 'System Design Interview, Vol. 1', by: 'Alex Xu', edition: '2nd edition', cover: 'system-design-interview-1', line: 'It taught me the building blocks that go into system design, and how to reason through the trade offs between them.', spine: { label: 'System Design Interview', bg: '#2f3466', fg: '#f4f1e8' } },
+  { id: 'sdi-2', title: 'System Design Interview, Vol. 2', by: 'Alex Xu and Sahn Lam', cover: 'system-design-interview-2', line: 'The first volume was a great introduction. This one takes apart systems millions of people use every day, and how they work fascinates me.', spine: { label: 'System Design Interview 2', bg: '#1f9e76', fg: '#f4f1e8' } },
   { id: 'coding-patterns', title: 'Coding Interview Patterns', by: 'Alex Xu and Shaun Gunawardane', cover: 'coding-interview-patterns', spine: { label: 'Coding Interview Patterns', bg: '#f0712d', fg: '#2a1a10' } },
-  { id: 'ddia', title: 'Designing Data-Intensive Applications', by: 'Martin Kleppmann and Chris Riccomini', edition: '2nd edition', cover: 'ddia-2', spine: { label: 'Designing Data-Intensive Apps', bg: '#efede6', fg: '#a3242b' } },
-  { id: 'k8s-book', title: 'The Kubernetes Book', by: 'Nigel Poulton and Pushkar Joglekar', edition: '2025 edition', cover: 'kubernetes-book-2025', spine: { label: 'The Kubernetes Book', bg: '#163b5f', fg: '#f4f1e8' } },
+  { id: 'ddia', title: 'Designing Data-Intensive Applications', by: 'Martin Kleppmann and Chris Riccomini', edition: '2nd edition', cover: 'ddia-2', line: 'I loved the systems and distributed systems classes I took at UW. This is a great introduction to how these systems work, and it goes into detail on every trade off and decision behind them.', spine: { label: 'Designing Data-Intensive Apps', bg: '#efede6', fg: '#a3242b' } },
+  { id: 'k8s-book', title: 'The Kubernetes Book', by: 'Nigel Poulton and Pushkar Joglekar', edition: '2025 edition', cover: 'kubernetes-book-2025', line: 'I wanted to understand how applications scale, how to actually work with Kubernetes, and what all its terminology means.', spine: { label: 'The Kubernetes Book', bg: '#163b5f', fg: '#f4f1e8' } },
+  // Dev only: ?data=worst adds worst-case books (src/dev/breakUi.js). Always empty in a build.
+  ...(import.meta.env.DEV ? (globalThis.__breakUiBooks ?? []) : []),
 ]
 
-// The current read: a BOOKS entry plus `progress` (0-100), or null if status.json names none.
+// status.json's current read: a BOOKS entry plus `progress` (0-100), or null if it names none.
+// It's the fallback (and the prerender's answer); pages use useCurrentRead() instead.
 const readingBook = BOOKS.find((book) => book.id === status.reading?.book)
 export const CURRENT_READ = readingBook ? { ...readingBook, progress: status.reading.progress ?? null } : null
 
@@ -123,6 +128,8 @@ export const OBJECTS = [
     wall: 'shelf',
     title: 'Seahawks cap',
     kicker: 'Hanging on the shelf',
+    // Glows on a Seahawks game day (lib/gameDay.js, withGameDay below).
+    team: 'SEA',
     line: 'As a kid I watched the Seahawks go all the way in my second year as a fan, then come a yard short of going back to back the next. I took a break, came back last year for the run all the way to the Super Bowl, and I’m hopeful for the team.',
     // Azaan's own photos of the cap (logo and all), with the plain 3D cap one tap away.
     stage: {
@@ -187,18 +194,19 @@ export const OBJECTS = [
         : { type: 'poster', src: igdbCover(game.cover), credit: 'igdb' },
     }
   }),
-  // Books on the top shelf (BOOKS, below). The one in status.json is the current read.
-  ...BOOKS.map(({ id, title, by, edition, cover, spine }) => ({
+  // Books on the top shelf (BOOKS, above). The one being read gets its kicker and
+  // progress when its card renders (withCurrentRead, below), since that can change live.
+  ...BOOKS.map(({ id, title, by, edition, cover, line, spine }) => ({
     id,
     wall: 'shelf',
     title,
-    kicker: id === CURRENT_READ?.id ? 'Currently reading' : 'Bookshelf',
+    line,
+    kicker: 'Bookshelf',
     book: true,
     spine,
     facts: [
       { k: 'By', v: by },
       ...(edition ? [{ k: 'Edition', v: edition }] : []),
-      ...(id === CURRENT_READ?.id && CURRENT_READ.progress != null ? [{ k: 'Progress', v: `${CURRENT_READ.progress}% through` }] : []),
     ],
     stage: { type: 'poster', src: `/room/books/${cover}.webp`, credit: 'book' },
   })),
@@ -270,6 +278,28 @@ export const OBJECTS = [
 ]
 
 export const objectById = (id) => OBJECTS.find((object) => object.id === id) ?? null
+
+// A book's card while it's the current read (`read` from useCurrentRead): a "Currently
+// reading" kicker and a Progress fact. Any other object comes back unchanged.
+export function withCurrentRead(object, read) {
+  if (!object?.book || !read || read.id !== object.id) return object
+  return {
+    ...object,
+    kicker: 'Currently reading',
+    facts: [...object.facts, ...(read.progress != null ? [{ k: 'Progress', v: `${read.progress}% through` }] : [])],
+  }
+}
+// The team's object (the cap) on its game day (`game` from useGameDay): a "Game day" or
+// "Game on" kicker and who they're playing. Anything else, or a finished game, is unchanged.
+export function withGameDay(object, game) {
+  if (!object?.team || !game || game.team !== object.team || game.status === 'complete') return object
+  return {
+    ...object,
+    kicker: game.status === 'in_game' ? 'Game on' : 'Game day',
+    facts: [...(object.facts ?? []), { k: 'Today', v: `${game.home ? 'vs' : 'at'} the ${teamName(game.opponent)}${game.status === 'in_game' ? ', on now' : ''}` }],
+  }
+}
+
 export const objectsOnWall = (wall) => OBJECTS.filter((object) => object.wall === wall)
 
 // Links on the window wall and in the quick view.

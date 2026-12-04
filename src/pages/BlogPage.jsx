@@ -41,13 +41,13 @@ export default function BlogPage({ onNavigate }) {
                   {formatPostDate(post.date)}
                 </time>
                 <span>
-                  <span className="display-heading block text-[length:var(--text-card-title)] transition-colors group-hover:text-[color:var(--color-accent)]" style={{ lineHeight: 1.05 }}>
+                  <span className="display-heading block text-(length:--text-card-title) transition-colors group-hover:text-(--color-accent)" style={{ lineHeight: 1.05 }}>
                     {post.title}
                     {post.draft && (
                       <span className="eyebrow ml-3 align-middle" style={{ color: 'var(--color-accent)' }}>Draft</span>
                     )}
                   </span>
-                  <span className="mt-3 block max-w-xl text-[length:var(--text-body)] leading-7" style={{ color: 'var(--color-text-secondary)' }}>
+                  <span className="mt-3 block max-w-xl text-(length:--text-body) leading-7" style={{ color: 'var(--color-text-secondary)' }}>
                     {post.description}
                   </span>
                 </span>

@@ -87,7 +87,8 @@
 .room-window-side { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
 
 .room-objects { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem; }
-.room-object { width: 100%; min-height: 64px; text-align: left; display: flex; flex-direction: column; gap: 0.35rem; padding: 0.75rem 0.85rem; border-radius: 0.75rem; border: 1px solid var(--room-line); background: #20242f; color: var(--room-text); cursor: pointer; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s; }
+/* height: 100% so every card in a grid row matches the tallest (a two-line title). */
+.room-object { width: 100%; height: 100%; min-height: 64px; text-align: left; display: flex; flex-direction: column; gap: 0.35rem; padding: 0.75rem 0.85rem; border-radius: 0.75rem; border: 1px solid var(--room-line); background: #20242f; color: var(--room-text); cursor: pointer; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s; }
 .room-object-title { font-weight: 600; font-size: 0.95rem; line-height: 1.2; }
 @media (hover: hover) and (pointer: fine) { .room-object:hover { border-color: var(--room-accent); transform: translateY(-2px); } }
 .room-object:active { transform: scale(0.98); }
@@ -122,8 +123,8 @@
 .room-toast-slot { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 60; pointer-events: none; }
 .room-toast { margin: 0; padding: 0.7rem 1rem; border-radius: 999px; background: var(--room-paper); color: var(--room-ink); font-size: 0.85rem; box-shadow: 0 12px 30px #0006; white-space: nowrap; }
 
-/* The card */
-.room-dialog { padding: 0; border: 0; background: transparent; max-width: min(980px, calc(100vw - 2rem)); width: 100%; max-height: calc(100dvh - 2rem); overflow: visible; color: var(--room-text); }
+/* The card. margin: auto centres it: Tailwind 4's preflight zeroes every margin, including the browser's centring of a modal dialog. */
+.room-dialog { margin: auto; padding: 0; border: 0; background: transparent; max-width: min(980px, calc(100vw - 2rem)); width: 100%; max-height: calc(100dvh - 2rem); overflow: visible; color: var(--room-text); }
 .room-dialog::backdrop { background: #07080cb3; backdrop-filter: blur(4px); }
 .room-dialog[open] { animation: room-card-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes room-card-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
@@ -181,6 +182,11 @@
 .room-floor, .room-ceiling { position: absolute; left: -800px; top: -800px; width: 1600px; height: 1600px; }
 .room-floor { transform: translateY(350px) rotateX(90deg); background: #3a2f2a repeating-linear-gradient(90deg, transparent 0 158px, #2b221e 158px 160px); }
 .room-ceiling { transform: translateY(-350px) rotateX(-90deg); background: radial-gradient(circle at 50% 50%, #ffd9a8 0 30px, #f2a65a33 31px 100px, #161821 101px); }
+/* The lamp (RoomInside's useLamp): after sunset it washes the walls warm from above; in
+   daylight it's off. ::before sits under everything on the wall, so only the paint lights. */
+.room-wall::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 85% at 50% -12%, #ffd9a83d, #f2a65a14 55%, transparent 80%); opacity: 0; transition: opacity 1.2s ease; }
+.room-inside--lamp-on .room-wall::before { opacity: 1; }
+.room-inside--lamp-off .room-ceiling { background: radial-gradient(circle at 50% 50%, #d9d4cb 0 30px, #161821 31px); }
 /* No overflow: hidden on walls: in Chrome it stops clicks reaching anything on a 3D wall. */
 .room-wall { position: absolute; left: -800px; top: -350px; width: 1600px; height: 700px; backface-visibility: hidden; box-sizing: border-box; background: var(--room-wall); }
 .room-wall--shelf, .room-wall--window { background: var(--room-wall-2); }
@@ -222,6 +228,11 @@
 .room-shelf-row > .room-thing { position: relative; }
 .room-helmet img, .room-cap img { width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(0.9) saturate(0.92) drop-shadow(0 10px 10px #0008); }
 .room-helmet::after, .room-cap::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: -4px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, #000a, transparent); z-index: -1; }
+/* Game day (lib/gameDay.js): the cap's brim green as a glow; it breathes while the game is on. */
+.room-cap.is-game-day img, .room-cap.is-game-on img { filter: brightness(0.95) saturate(1) drop-shadow(0 0 14px #69be2899) drop-shadow(0 10px 10px #0008); }
+.room-cap.is-game-on img { animation: room-cap-live 2.4s ease-in-out infinite; }
+@keyframes room-cap-live { 50% { filter: brightness(1) saturate(1.05) drop-shadow(0 0 26px #69be28cc) drop-shadow(0 10px 10px #0008); } }
+@media (prefers-reduced-motion: reduce) { .room-cap.is-game-on img { animation: none; } }
 .room-books { display: flex; align-items: flex-end; gap: 3px; margin-left: auto; }
 .room-book { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 3px 3px 1px 1px; box-shadow: inset 3px 0 0 #ffffff1f, inset -4px 0 0 #00000033, 0 6px 12px #0006; }
 .room-book-label { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 13px; line-height: 1.1; letter-spacing: 0.02em; text-align: center; max-height: calc(100% - 24px); overflow: hidden; }
