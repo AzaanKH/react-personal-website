@@ -1,6 +1,4 @@
-// Poster URLs for the room's shelves. Entries in src/data/interests.json store only
-// IDs and paths (written by `npm run add`); images are served by each provider's CDN,
-// so none of them cost Netlify bandwidth and none need an API key in the browser.
+// Provider CDN URLs for the room's shelves. The trilogy uses local copies in room.js.
 
 // TMDB poster_path values look like "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg". w342 is crisp
 // at the shelf's widest column on a 2x display.

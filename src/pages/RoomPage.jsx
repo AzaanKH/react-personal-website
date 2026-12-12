@@ -61,9 +61,9 @@ function useCheatCode() {
 
 // The shelf's media sections, from interests.json. A list with no entries is left out.
 const MEDIA_SECTIONS = [
-  { id: 'movies', label: 'Movies', tmdbType: 'movie' },
-  { id: 'shows', label: 'TV shows', tmdbType: 'tv' },
-  { id: 'anime', label: 'Anime', tmdbType: 'tv' },
+  { id: 'movies', label: 'Movies' },
+  { id: 'shows', label: 'TV shows' },
+  { id: 'anime', label: 'Anime' },
 ].filter(({ id }) => interests[id].length > 0)
 
 const wall = (id) => WALLS.find((item) => item.id === id)
@@ -234,9 +234,9 @@ export default function RoomPage({ onNavigate }) {
 
         <WallSection wall={wall('shelf')}>
           <ObjectStrip wall="shelf" label="Keepsakes and books" onlyOwn onOpen={open} />
-          {MEDIA_SECTIONS.map(({ id, label, tmdbType }, index) => (
+          {MEDIA_SECTIONS.map(({ id, label }, index) => (
             <ErrorBoundary key={id} compact>
-              <MediaSection id={id} title={label} tmdbType={tmdbType} entries={interests[id]} reverse={index % 2 === 1} onOpen={open} />
+              <MediaSection id={id} title={label} entries={interests[id]} reverse={index % 2 === 1} onOpen={open} />
             </ErrorBoundary>
           ))}
         </WallSection>

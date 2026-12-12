@@ -74,7 +74,12 @@ describe('room data', () => {
     const books = OBJECTS.filter((object) => object.book)
     expect(books.map((book) => book.title)).toEqual(expect.arrayContaining(['Designing Data-Intensive Applications', 'The Kubernetes Book', 'Coding Interview Patterns']))
     for (const book of books) expect(covers.has(path.basename(book.stage.src)), book.stage.src).toBe(true)
-    for (const id of ['batman-begins', 'dark-knight', 'dark-knight-rises', 'smg2', 'p5r', 'bg3', 'elden-ring', 'tft']) {
+    const posters = new Set(readdirSync(path.join(PUBLIC, 'room/movies')))
+    for (const id of ['batman-begins', 'dark-knight', 'dark-knight-rises']) {
+      expect(objectById(id).stage).toMatchObject({ type: 'poster', src: `/room/movies/${id}.jpg`, credit: 'tmdb' })
+      expect(posters.has(`${id}.jpg`), id).toBe(true)
+    }
+    for (const id of ['smg2', 'p5r', 'bg3', 'elden-ring', 'tft']) {
       expect(objectById(id)?.stage, id).toMatchObject({ type: 'poster', src: expect.stringMatching(/^https:/) })
     }
   })
@@ -255,8 +260,12 @@ describe('room page', () => {
   it('finds the trilogy secret after all three films on the movie shelf, and the cheat code', async () => {
     const user = userEvent.setup()
     renderRoom()
-    for (const name of ['Batman Begins', 'The Dark Knight', 'The Dark Knight Rises']) {
-      await user.click(screen.getByRole('link', { name }))
+    const movies = within(screen.getByRole('region', { name: 'Movies' }))
+    for (const id of ['batman-begins', 'dark-knight', 'dark-knight-rises']) {
+      const { title: name, stage } = objectById(id)
+      const poster = movies.getByRole('link', { name })
+      expect(poster.querySelector('img')).toHaveAttribute('src', stage.src)
+      await user.click(poster)
       await user.click(within(card(name)).getByRole('button', { name: 'Close' }))
     }
     expect(screen.getByRole('button', { name: /Secrets 1\/6/ })).toBeInTheDocument()

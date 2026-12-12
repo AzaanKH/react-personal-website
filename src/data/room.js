@@ -153,8 +153,8 @@ export const OBJECTS = [
       model: MODEL('seattle-cap.glb', { label: 'Seahawks cap with a hand patch and a checked green brim' }),
     },
   },
-  // The bottom shelf: the Dark Knight trilogy, then favourite games. Posters and covers
-  // come from the same interests.json entries as the page. Only lines Azaan has written are filled in.
+  // The trilogy's TMDB posters ship locally so the 3D shelf can draw them even
+  // when the browser can't reach the image CDN.
   ...[
     { id: 'batman-begins', title: 'Batman Begins' },
     { id: 'dark-knight', title: 'The Dark Knight', line: 'The best sequel. The Joker was amazing, and it gave us Two-Face.' },
@@ -170,7 +170,7 @@ export const OBJECTS = [
       trilogy: true,
       source: mediaKey('movies', movie),
       facts: [{ k: 'Year', v: String(movie.year) }],
-      stage: { type: 'poster', src: tmdbPoster(movie.poster), credit: 'tmdb' },
+      stage: { type: 'poster', src: `/room/movies/${id}.jpg`, credit: 'tmdb' },
     }
   }),
   {
