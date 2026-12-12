@@ -1,22 +1,22 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Camera, ChevronLeft, ChevronRight } from 'lucide-react'
 import { findSecret } from '../../../lib/roomSecrets'
 
-// Azaan's own photos of an object (the helmet), one view at a time. Drag or swipe
-// sideways, use the arrows, or pick a dot.
-export function PhotoStage({ stage }) {
-  const [index, setIndex] = useState(0)
+// The shelf keepsakes have photos from several angles. Reuse the same small
+// AVIFs for the thumbnails and the main view on standard-density displays.
+export function PhotoStage({ stage, index, select }) {
   const drag = useRef(null)
   const { views } = stage
   const view = views[index]
-  const go = (step) => setIndex((current) => (current + step + views.length) % views.length)
+  const go = step => select((index + step + views.length) % views.length)
 
-  const onPointerDown = (event) => {
-    if (event.button !== 0) return
+  const onPointerDown = event => {
+    if (!event.isPrimary || event.button !== 0) return
+    event.currentTarget.setPointerCapture(event.pointerId)
     drag.current = { x: event.clientX, id: event.pointerId }
   }
-  const onPointerUp = (event) => {
+  const onPointerUp = event => {
     const start = drag.current
     drag.current = null
     if (!start || start.id !== event.pointerId) return
@@ -25,46 +25,38 @@ export function PhotoStage({ stage }) {
   }
 
   return (
-    <div className="room-stage room-stage--photos">
-      <div
-        className="room-photo-frame"
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => { drag.current = null }}
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowRight') go(1)
-          if (event.key === 'ArrowLeft') go(-1)
-        }}
-        tabIndex={0}
-        role="group"
-        aria-roledescription="carousel"
-        aria-label={`${stage.label}. Use the arrow keys to turn it.`}
-      >
+    <div className="room-stage room-stage--photos" role="group" aria-roledescription="carousel" aria-label={stage.label}>
+      <div className="room-photo-caption" aria-live="polite" aria-atomic="true">
+        <Camera size={16} aria-hidden="true" />
+        <span>My photos</span>
+        <span>{index + 1} / {views.length}</span>
+        <span className="sr-only">{view.label}</span>
+      </div>
+      <div className="room-photo-frame" onPointerDown={onPointerDown} onPointerUp={onPointerUp}
+        onLostPointerCapture={() => { drag.current = null }}>
         <picture>
-          <source type="image/avif" srcSet={`${view.base}-640.avif 640w, ${view.base}-1080.avif 1080w`} sizes="(min-width: 768px) 420px, 90vw" />
-          <source type="image/webp" srcSet={`${view.base}-640.webp 640w, ${view.base}-1080.webp 1080w`} sizes="(min-width: 768px) 420px, 90vw" />
-          <img src={`${view.base}-640.webp`} alt={`${stage.label}: ${view.label}`} width="640" height="800" draggable="false" />
+          <source type="image/avif" srcSet={`${view.base}-640.avif 640w, ${view.base}-1080.avif 1080w`} sizes="(min-width: 768px) 360px, 75vw" />
+          <img src={`${view.base}-640.webp`} srcSet={`${view.base}-640.webp 640w, ${view.base}-1080.webp 1080w`}
+            sizes="(min-width: 768px) 360px, 75vw" alt={`${stage.label}, ${view.label}`} data-angle={view.id}
+            width="640" height="800" draggable="false" />
         </picture>
       </div>
-      <div className="room-stage-controls">
-        <button type="button" className="room-chip" aria-label="Previous view" onClick={() => go(-1)}>
-          <ChevronLeft size={15} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-        <div className="room-dots">
-          {views.map((item, i) => (
-            <button
-              key={item.id}
-              type="button"
-              className="room-dot"
-              aria-label={item.label}
-              aria-current={i === index ? 'true' : undefined}
-              onClick={() => setIndex(i)}
-            />
-          ))}
-        </div>
-        <button type="button" className="room-chip" aria-label="Next view" onClick={() => go(1)}>
-          <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+      <button type="button" className="room-chip room-photo-prev" aria-label="Previous view" onClick={() => go(-1)}>
+        <ChevronLeft size={19} aria-hidden="true" />
+      </button>
+      <button type="button" className="room-chip room-photo-next" aria-label="Next view" onClick={() => go(1)}>
+        <ChevronRight size={19} aria-hidden="true" />
+      </button>
+      <div className="room-thumbnails">
+        {views.map((item, i) => (
+          <button key={item.id} type="button" aria-label={item.label} title={item.label}
+            aria-current={i === index ? 'true' : undefined} onClick={() => select(i)}>
+            <picture>
+              <source type="image/avif" srcSet={`${item.base}-640.avif`} />
+              <img src={`${item.base}-640.webp`} alt="" draggable="false" />
+            </picture>
+          </button>
+        ))}
       </div>
     </div>
   )

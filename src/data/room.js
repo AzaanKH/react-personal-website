@@ -5,7 +5,7 @@
 // on the card. `stage` is what the card shows next to the text:
 //   model  a .glb in public/room/models (see credits.json for each one's author/licence)
 //   pc     the PC, built in code (components/room/stages/pcScene.js)
-//   photos Azaan's own photos in public/room/helmet
+//   photos My own photos, with optional custom 3D models and matching camera angles
 //   clip   a looping screen recording
 //   poster a movie/game poster from TMDB or IGDB (same entries as the shelves on the page), or a
 //          book cover in public/room/books
@@ -25,7 +25,7 @@ export const BOOKS = [
   { id: 'sdi-1', title: 'System Design Interview, Vol. 1', by: 'Alex Xu', edition: '2nd edition', cover: 'system-design-interview-1', line: 'It taught me the building blocks that go into system design, and how to reason through the trade offs between them.', spine: { label: 'System Design Interview', bg: '#2f3466', fg: '#f4f1e8' } },
   { id: 'sdi-2', title: 'System Design Interview, Vol. 2', by: 'Alex Xu and Sahn Lam', cover: 'system-design-interview-2', line: 'The first volume was a great introduction. This one takes apart systems millions of people use every day, and how they work fascinates me.', spine: { label: 'System Design Interview 2', bg: '#1f9e76', fg: '#f4f1e8' } },
   { id: 'coding-patterns', title: 'Coding Interview Patterns', by: 'Alex Xu and Shaun Gunawardane', cover: 'coding-interview-patterns', spine: { label: 'Coding Interview Patterns', bg: '#f0712d', fg: '#2a1a10' } },
-  { id: 'ddia', title: 'Designing Data-Intensive Applications', by: 'Martin Kleppmann and Chris Riccomini', edition: '2nd edition', cover: 'ddia-2', line: 'I loved the systems and distributed systems classes I took at UW. This is a great introduction to how these systems work, and it goes into detail on every trade off and decision behind them.', spine: { label: 'Designing Data-Intensive Apps', bg: '#efede6', fg: '#a3242b' } },
+  { id: 'ddia', link: { page: 'projects', slug: 'paxos', label: 'My Paxos case study' }, title: 'Designing Data-Intensive Applications', by: 'Martin Kleppmann and Chris Riccomini', edition: '2nd edition', cover: 'ddia-2', line: 'Distributed systems was one of my favorite subjects at UW. The chapters on replication and consensus take me back to building a key-value store that had to keep working through a network split.', spine: { label: 'Designing Data-Intensive Apps', bg: '#efede6', fg: '#a3242b' } },
   { id: 'k8s-book', title: 'The Kubernetes Book', by: 'Nigel Poulton and Pushkar Joglekar', edition: '2025 edition', cover: 'kubernetes-book-2025', line: 'I wanted to understand how applications scale, how to actually work with Kubernetes, and what all its terminology means.', spine: { label: 'The Kubernetes Book', bg: '#163b5f', fg: '#f4f1e8' } },
   // Dev only: ?data=worst adds worst-case books (src/dev/breakUi.js). Always empty in a build.
   ...(import.meta.env.DEV ? (globalThis.__breakUiBooks ?? []) : []),
@@ -42,7 +42,7 @@ export const CURRENT_READ = readingBook ? { ...readingBook, progress: status.rea
 export const WALLS = [
   { id: 'screen', name: 'TV', title: 'TV and consoles', kicker: 'Football and games', heading: ['Screen', 'time.'], blurb: 'This week’s fantasy score, what Steam says I’m playing, and every console I have owned.' },
   { id: 'shelf', name: 'Shelf', title: 'The shelf', kicker: 'Movies, shows, books, keepsakes', heading: ['Shelf', 'life.'], blurb: 'Keepsakes, the books I learn from, and everything I’ve been watching.' },
-  { id: 'desk', name: 'Desk', title: 'The desk', kicker: 'Where things get built', heading: ['Desk', 'job.'], blurb: 'The PC I built, what’s on the monitor, and the keyboard.' },
+  { id: 'desk', name: 'Desk', title: 'The desk', kicker: 'Where things get built', heading: ['Desk', 'job.'], blurb: 'Browse my projects on the left monitor and try NotchRouter on the right.' },
   { id: 'window', name: 'Window', title: 'Out the window', kicker: 'Seattle, and how to reach me', heading: ['Out the', 'window.'], blurb: 'Seattle from Kerry Park, the weather, and how to reach me.' },
 ].map((wall, index) => ({ ...wall, num: String(index + 1).padStart(2, '0') }))
 
@@ -53,14 +53,19 @@ const MODEL = (file, extra = {}) => ({ type: 'model', src: `/room/models/${file}
 const gameKey = ({ appid, igdbId }) => (appid ? `games:steam:${appid}` : igdbId ? `games:igdb:${igdbId}` : null)
 const mediaKey = (list, { tmdbId }) => `${list}:tmdb:${tmdbId}`
 
-const HELMET_VIEWS = [
-  ['front', 'Front'],
-  ['front-turned', 'Front, turned slightly'],
-  ['left-three-quarter', 'Left three-quarter'],
-  ['left', 'Left side'],
-  ['back-three-quarter', 'Back three-quarter'],
-  ['right-three-quarter', 'Right three-quarter'],
-].map(([id, label]) => ({ id, label, base: `/room/helmet/helmet-${id}` }))
+// Yaw and pitch in radians. Start the model at the angle of the selected photo.
+const photoViews = (folder, views) => views.map(([id, label, yaw, pitch]) => ({
+  id, label, base: `/room/${folder}/${folder}-${id}`, pose: { yaw, pitch },
+}))
+
+const HELMET_VIEWS = photoViews('helmet', [
+  ['front', 'Front', 0, 0],
+  ['front-turned', 'Front, turned slightly', -.3, .04],
+  ['left-three-quarter', 'Left three-quarter', -.76, .11],
+  ['left', 'Left side', -Math.PI / 2, 0],
+  ['back-three-quarter', 'Back three-quarter', -2.42, .49],
+  ['right-three-quarter', 'Right three-quarter', .76, .4],
+])
 
 export const OBJECTS = [
   // 01 Desk
@@ -69,10 +74,10 @@ export const OBJECTS = [
     wall: 'desk',
     title: 'NotchRouter',
     kicker: 'On the monitor',
-    line: 'My Mac’s notch shows what my coding agents are doing, controls my music, and catches notifications, so I never miss anything and stay in the flow.',
+    line: 'I built NotchRouter so I could see when a coding agent needs me, even when its terminal is on another desktop.',
     facts: [
       { k: 'Built with', v: 'Swift 6, AppKit, SwiftUI' },
-      { k: 'Tests', v: '155 Swift tests' },
+      { k: 'Runs on', v: 'macOS 14 or later' },
     ],
     stage: { type: 'clip', src: '/room/clips/notchrouter-loop.mp4', poster: '/room/clips/notchrouter-poster.webp', label: 'NotchRouter’s panel opening over the notch' },
     link: { page: 'projects', slug: 'notchrouter', label: 'Read the case study' },
@@ -119,29 +124,33 @@ export const OBJECTS = [
     wall: 'shelf',
     title: 'Halo helmet',
     kicker: 'Top shelf · a gift',
-    line: 'Endless nights staying up playing the Halo campaign, and couch co-op with friends and family.',
-    facts: [{ k: 'How I got it', v: 'A gift' }],
-    stage: { type: 'photos', views: HELMET_VIEWS, label: 'My helmet on its stand', credit: 'own' },
+    line: 'This helmet reminds me of all the nights I stayed up playing through the Halo campaign, sharing a couch and a screen with friends and family.',
+    stage: {
+      type: 'photos',
+      views: HELMET_VIEWS,
+      label: 'My Halo helmet',
+      credit: 'own',
+      model: MODEL('halo-helmet.glb', { label: 'Olive green Halo helmet with a reflective gold visor' }),
+    },
   },
   {
     id: 'cap',
     wall: 'shelf',
     title: 'Seahawks cap',
-    kicker: 'Hanging on the shelf',
+    kicker: 'On the shelf',
     // Glows on a Seahawks game day (lib/gameDay.js, withGameDay below).
     team: 'SEA',
-    line: 'As a kid I watched the Seahawks go all the way in my second year as a fan, then come a yard short of going back to back the next. I took a break, came back last year for the run all the way to the Super Bowl, and I’m hopeful for the team.',
-    // Azaan's own photos of the cap (logo and all), with the plain 3D cap one tap away.
+    line: 'I was a kid in my second year as a Seahawks fan when they won the Super Bowl. A year later, they came up one yard short. After a break, I came back for another Super Bowl run. I’m hopeful about what’s next.',
     stage: {
       type: 'photos',
       label: 'My Seahawks cap',
       credit: 'own',
-      views: [
-        ['front', 'Front'],
-        ['straight', 'Straight on'],
-        ['right', 'Turned to the right'],
-      ].map(([id, label]) => ({ id, label, base: `/room/cap/cap-${id}` })),
-      model: MODEL('cap.glb', { label: 'A black cap with a neon green brim' }),
+      views: photoViews('cap', [
+        ['front', 'Front', .42, .34],
+        ['straight', 'Straight on', 0, .42],
+        ['right', 'Turned to the right', -.5, .34],
+      ]),
+      model: MODEL('seattle-cap.glb', { label: 'Seahawks cap with a hand patch and a checked green brim' }),
     },
   },
   // The bottom shelf: the Dark Knight trilogy, then favourite games. Posters and covers
@@ -196,13 +205,14 @@ export const OBJECTS = [
   }),
   // Books on the top shelf (BOOKS, above). The one being read gets its kicker and
   // progress when its card renders (withCurrentRead, below), since that can change live.
-  ...BOOKS.map(({ id, title, by, edition, cover, line, spine }) => ({
+  ...BOOKS.map(({ id, title, by, edition, cover, line, spine, link }) => ({
     id,
     wall: 'shelf',
     title,
     line,
     kicker: 'Bookshelf',
     book: true,
+    link,
     spine,
     facts: [
       { k: 'By', v: by },

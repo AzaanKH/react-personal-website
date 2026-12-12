@@ -131,13 +131,13 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
           >
             <span
               className="uppercase tracking-[0.2em] font-light"
-              style={{ fontSize: '0.6rem', color: 'var(--color-text-secondary)' }}
+              style={{ fontSize: 'calc(var(--status-size) * .75)', color: 'var(--color-text-secondary)' }}
             >
               currently reading
             </span>
             <span
               className="flex items-start gap-2 text-left"
-              style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}
+              style={{ fontSize: 'var(--status-size)', color: 'var(--color-text-secondary)' }}
             >
               <BookOpen size={13} strokeWidth={1.5} className="shrink-0 mt-0.5" aria-hidden="true" />
               <span className="flex min-w-0 flex-col leading-tight">
@@ -159,7 +159,7 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
                     style={{ width: `${read.progress}%`, backgroundColor: 'var(--color-accent)' }}
                   />
                 </span>
-                <span style={{ fontSize: '0.6rem', color: 'var(--color-text-secondary)' }}>
+                <span style={{ fontSize: 'calc(var(--status-size) * .75)', color: 'var(--color-text-secondary)' }}>
                   {read.progress}%
                 </span>
               </span>
@@ -177,7 +177,7 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
       >
         <span
           className="flex items-center gap-2 text-right"
-          style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}
+          style={{ fontSize: 'var(--status-size)', color: 'var(--color-text-secondary)' }}
         >
           {/* In the season (lib/gameDay.js) the status waits for the next Seahawks game, and
               says "watching" while one is on (the circle fills). */}
@@ -186,7 +186,7 @@ export default function StatusCorner({ onNavigate, enterDelay = 1.6, animate: sh
         </span>
         <span
           className="flex items-center gap-2 text-right"
-          style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}
+          style={{ fontSize: 'var(--status-size)', color: 'var(--color-text-secondary)' }}
         >
           <WeatherIcon size={12} strokeWidth={1.5} className="shrink-0" />
           {/* The line is right-aligned, so the temperature arriving would push its start left:

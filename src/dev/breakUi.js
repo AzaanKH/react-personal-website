@@ -157,5 +157,5 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
     globalThis.__breakUiBooks = fixture.books
     stubFetch(fixture)
   }
-  mountSwitch(mode)
+  if (fixture || new URLSearchParams(window.location.search).has('data')) mountSwitch(mode)
 }

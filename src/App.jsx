@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { useDarkMode } from './hooks/useDarkMode'
 import Navigation from './components/Navigation'
-import DarkModeToggle from './components/DarkModeToggle'
+import { StudioContext } from './studio/context'
 import ErrorBoundary from './components/ErrorBoundary'
 import PageTransition from './components/PageTransition'
 import HomePage from './pages/HomePage'
@@ -44,19 +44,12 @@ export default function App({ initialPath }) {
   const mainRef = useRef(null)
   // Only move focus after in-app navigation, never on the initial page load.
   const [hasNavigated, setHasNavigated] = useState(false)
-  // Whether <main> has scrolled away from the top; fades the theme toggle on mobile.
-  const [isScrolled, setIsScrolled] = useState(false)
+  // Keep author controls off public pages. Opt in locally with ?seasons=1.
+  const [preview] = useState(() => import.meta.env.DEV && typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('seasons') === '1')
+  const [season, setSeason] = useState('auto')
   const isDark = resolvedTheme === 'dark'
   const PageComponent = postSlug ? BlogPostPage : pages[activePage]
-
-  useEffect(() => {
-    const main = mainRef.current
-    if (!main) return
-
-    const handleScroll = () => setIsScrolled(main.scrollTop > 24)
-    main.addEventListener('scroll', handleScroll, { passive: true })
-    return () => main.removeEventListener('scroll', handleScroll)
-  }, [])
 
   useEffect(() => {
     const current = parseLocation(window.location.pathname)
@@ -142,17 +135,7 @@ export default function App({ initialPath }) {
           }}
         />
 
-        {/* Navigation is fixed-position, so it sits before <main> in the DOM to come
-            first in keyboard order while still floating at the top/bottom visually. */}
-        <Navigation activePage={activePage} onNavigate={navigateToPage} />
-
-        {/* Dark Mode Toggle */}
-        <DarkModeToggle
-          theme={theme}
-          setTheme={setTheme}
-          isHome={activePage === 'home'}
-          isScrolled={isScrolled}
-        />
+        <Navigation activePage={activePage} onNavigate={navigateToPage} theme={theme} setTheme={setTheme} />
 
         {/* Page Content. <main> is the scroller (the shell is h-dvh and clipped), so the
             gutter is reserved here: short and long pages get the same width, and
@@ -161,19 +144,21 @@ export default function App({ initialPath }) {
           ref={mainRef}
           id="main"
           tabIndex={-1}
-          className="relative h-full overflow-y-auto pt-20 pb-[env(safe-area-inset-bottom,0px)] scrollbar-gutter-both focus:outline-hidden"
+          className="relative h-full overflow-y-auto scrollbar-gutter-both focus:outline-hidden"
         >
-          <AnimatePresence mode="wait" initial={false} onExitComplete={() => {
-            if (mainRef.current) mainRef.current.scrollTop = 0
-          }}>
-            <PageTransition key={postSlug ? `post:${postSlug}` : activePage} focusHeading={hasNavigated}>
-              {/* Keyed by the transition's key (its parent), so a page that threw gets a
-                  fresh start on the next navigation. */}
-              <ErrorBoundary>
-                <PageComponent onNavigate={navigateToPage} slug={slug} />
-              </ErrorBoundary>
-            </PageTransition>
-          </AnimatePresence>
+          <StudioContext.Provider value={{ dark: isDark, season, setSeason, preview }}>
+            <AnimatePresence mode="wait" initial={false} onExitComplete={() => {
+              if (mainRef.current) mainRef.current.scrollTop = 0
+            }}>
+              <PageTransition key={postSlug ? `post:${postSlug}` : activePage} focusHeading={hasNavigated}>
+                {/* Keyed by the transition's key (its parent), so a page that threw gets a
+                    fresh start on the next navigation. */}
+                <ErrorBoundary>
+                  <PageComponent onNavigate={navigateToPage} slug={slug} />
+                </ErrorBoundary>
+              </PageTransition>
+            </AnimatePresence>
+          </StudioContext.Provider>
         </main>
       </div>
     </MotionConfig>

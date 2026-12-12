@@ -50,7 +50,7 @@ function DeskWall({ wall, onOpen, onNavigate }) {
     <>
       <div className="room-wall-copy" style={{ left: 60, top: 56, width: 250 }}>
         <p className="room-wall-kick">{wall.num} ── The desk</p>
-        <p className="room-wall-paint">Five builds. Pick one.</p>
+        <p className="room-wall-paint">Projects from my desk.</p>
       </div>
       <div className="room-cork" style={{ left: 340, top: 36, width: 1200, height: 220 }}>
         {projects.map((project, i) => (
@@ -65,7 +65,7 @@ function DeskWall({ wall, onOpen, onNavigate }) {
             <span className="room-pin" aria-hidden="true" />
             <span className="room-label">{project.eyebrow}</span>
             <span className="room-pin-title">{project.name}</span>
-            <span className="room-pin-stat">{project.metrics?.[project.metrics.length - 1]?.value} {project.metrics?.[project.metrics.length - 1]?.label}</span>
+            <span className="room-pin-stat">{project.short}</span>
           </RouteLink>
         ))}
       </div>

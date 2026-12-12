@@ -62,11 +62,12 @@ function addGlow(scene, glow) {
 // Creates the viewer on `canvas`. Options:
 //   src          a .glb URL, or
 //   scene: 'pc'  the PC built in code (then setExploded() pulls it apart)
+//   pose         initial photo angle, with manual playback for shelf models
 //   glow         'rgb' | 'ring' | 'bar' | 'screens'
 //   onSpin       called once, when it has been turned a full 360° by hand
 //   reducedMotion  no idle spin, no tweened explode
-// Returns { ready: Promise, setExploded(bool), rotateBy(radians), dispose() }.
-export function createViewer(canvas, { src, scene: sceneName, glow, onSpin, reducedMotion = false } = {}) {
+// Only models with a Display_Stand group expose the stand toggle.
+export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin, reducedMotion = false } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.outputColorSpace = SRGBColorSpace
@@ -74,12 +75,19 @@ export function createViewer(canvas, { src, scene: sceneName, glow, onSpin, redu
 
   const scene = new Scene()
   const pmrem = new PMREMGenerator(renderer)
-  const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-  scene.environment = environment
+  const room = new RoomEnvironment()
+  const environment = pmrem.fromScene(room, 0.04)
+  room.dispose()
+  scene.environment = environment.texture
   scene.add(new HemisphereLight('#fff4e0', '#2a2018', 0.6))
   const key = new DirectionalLight('#ffe2bf', 1.6)
   key.position.set(2.5, 3, 2)
   scene.add(key)
+  if (pose) {
+    const rim = new DirectionalLight('#c9deff', 1.7)
+    rim.position.set(-3, 2, -2)
+    scene.add(rim)
+  }
 
   const camera = new PerspectiveCamera(32, 1, 0.1, 50)
   camera.position.set(0, 0.35, 5.2)
@@ -90,6 +98,7 @@ export function createViewer(canvas, { src, scene: sceneName, glow, onSpin, redu
   const tickGlow = addGlow(scene, glow)
 
   let pc = null
+  let stand = null
   let disposed = false
   const ready = (async () => {
     if (sceneName === 'pc') {
@@ -98,13 +107,31 @@ export function createViewer(canvas, { src, scene: sceneName, glow, onSpin, redu
       return
     }
     const gltf = await loader.loadAsync(src)
-    if (!disposed) pivot.add(normalize(gltf.scene))
+    if (disposed) return
+    const model = normalize(gltf.scene)
+    if (pose) {
+      // Preserve the source colors of unlit photographic details such as the cap patch.
+      model.traverse(part => {
+        if (part.material?.isMeshBasicMaterial) part.material.toneMapped = false
+      })
+      const base = model.getObjectByName('Display_Stand')
+      if (base) {
+        // Measure the helmet alone once, before the pivot starts rotating.
+        const parent = base.parent
+        base.removeFromParent()
+        const offset = new Box3().setFromObject(model).getCenter(new Vector3()).negate()
+        parent.add(base)
+        stand = { base, model, offset }
+      }
+    }
+    pivot.add(model)
   })()
 
   // Orbit state: yaw/pitch with a little momentum.
   // The PC's glass side faces +x, so it starts turned to show it.
-  let yaw = sceneName === 'pc' ? -1.05 : -0.5
-  let pitch = 0.12
+  let yaw = pose?.yaw ?? (sceneName === 'pc' ? -1.05 : -0.5)
+  let pitch = pose?.pitch ?? 0.12
+  let spinning = false
   let velocity = 0
   let turned = 0
   let spun = false
@@ -120,7 +147,7 @@ export function createViewer(canvas, { src, scene: sceneName, glow, onSpin, redu
   }
 
   const onPointerDown = (event) => {
-    if (event.button !== 0) return
+    if (event.button !== 0 || !event.isPrimary) return
     dragging = { id: event.pointerId, x: event.clientX, y: event.clientY, t: performance.now() }
     canvas.setPointerCapture(event.pointerId)
     velocity = 0
@@ -132,14 +159,16 @@ export function createViewer(canvas, { src, scene: sceneName, glow, onSpin, redu
     const dy = (event.clientY - dragging.y) * 0.006
     yaw += dx
     pitch = MathUtils.clamp(pitch + dy, -PITCH_LIMIT, PITCH_LIMIT)
-    velocity = dx / Math.max(now - dragging.t, 1)
+    velocity = reducedMotion ? 0 : MathUtils.clamp(dx / Math.max(now - dragging.t, 1), -.009, .009)
     noteTurn(dx)
     dragging = { ...dragging, x: event.clientX, y: event.clientY, t: now }
     lastInput = now
     wake()
   }
   const onPointerUp = (event) => {
-    if (dragging?.id === event.pointerId) dragging = null
+    if (dragging?.id !== event.pointerId) return
+    if (performance.now() - dragging.t > 80) velocity = 0
+    dragging = null
   }
   canvas.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('pointermove', onPointerMove)
@@ -155,6 +184,11 @@ export function createViewer(canvas, { src, scene: sceneName, glow, onSpin, redu
     if (!width || !height) return
     renderer.setSize(width, height, false)
     camera.aspect = width / height
+    if (pose) {
+      // The feet sweep a wider arc than the shell when tilted or turned.
+      camera.position.z = (stand?.base.visible ? 5.32 : 4.28) / Math.min(1, camera.aspect)
+      camera.lookAt(0, 0, 0)
+    }
     camera.updateProjectionMatrix()
     wake()
   }
@@ -177,8 +211,8 @@ export function createViewer(canvas, { src, scene: sceneName, glow, onSpin, redu
       noteTurn(delta)
       velocity *= Math.pow(0.04, dt)
     }
-    if (!dragging && !reducedMotion && now - lastInput > 2500) {
-      yaw += IDLE_SPIN * dt
+    if (!dragging && (pose ? spinning : !reducedMotion && now - lastInput > 2500)) {
+      yaw += (pose ? .65 : IDLE_SPIN) * dt
       moving = true
     }
     if (pc) {
@@ -202,12 +236,32 @@ export function createViewer(canvas, { src, scene: sceneName, glow, onSpin, redu
   })
   intersection.observe(canvas)
   ready.then(() => {
-    resize()
-    wake()
+    if (!disposed) resize()
   }, () => {})
 
   return {
     ready,
+    get hasStand() { return Boolean(stand) },
+    setStandVisible(visible) {
+      if (!stand) return
+      stand.base.visible = visible
+      if (visible) stand.model.position.set(0, 0, 0)
+      else stand.model.position.copy(stand.offset)
+      resize()
+    },
+    setSpinning(value) {
+      spinning = value
+      velocity = 0
+      wake()
+    },
+    resetPose() {
+      if (!pose) return
+      spinning = false
+      velocity = 0
+      yaw = pose.yaw
+      pitch = pose.pitch
+      wake()
+    },
     setExploded(next) {
       explodeTarget = next ? 1 : 0
       lastInput = performance.now()

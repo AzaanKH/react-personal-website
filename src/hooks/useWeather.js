@@ -1,18 +1,18 @@
 import { useState, useEffect } from 'react'
 
 const CACHE_KEY = 'weather_cache'
-const CACHE_TTL = 15 * 60 * 1000
+const CACHE_TTL = 60 * 60 * 1000
 
 function getCached() {
   try {
     const raw = localStorage.getItem(CACHE_KEY)
     if (!raw) return null
     const { data, timestamp } = JSON.parse(raw)
-    if (Date.now() - timestamp > CACHE_TTL) {
+    if (!Number.isFinite(timestamp) || timestamp > Date.now() || Date.now() - timestamp >= CACHE_TTL) {
       localStorage.removeItem(CACHE_KEY)
       return null
     }
-    return data
+    return { data, timestamp }
   } catch {
     return null
   }
@@ -26,33 +26,71 @@ function setCache(data) {
   }
 }
 
+// The scene, status line and Seattle window can all mount together.
+let pending
+function readWeather() {
+  if (!pending) {
+    pending = fetch('/.netlify/functions/weather', { signal: AbortSignal.timeout(10_000) })
+      .then(res => {
+        if (!res.ok) throw new Error(res.statusText)
+        return res.json()
+      })
+      .then(data => {
+        setCache(data)
+        return data
+      })
+      .finally(() => { pending = null })
+  }
+  return pending
+}
+
 export default function useWeather() {
-  const [initialWeather] = useState(() => getCached())
-  const [weather, setWeather] = useState(initialWeather)
-  const [loading, setLoading] = useState(!initialWeather)
+  const [initial] = useState(getCached)
+  const [weather, setWeather] = useState(initial?.data)
+  const [loading, setLoading] = useState(!initial)
 
   useEffect(() => {
-    if (initialWeather) return
+    let cancelled = false
+    let timer
+    let due = initial ? initial.timestamp + CACHE_TTL : 0
+    let refreshing = false
 
-    const controller = new AbortController()
-
-    async function fetchWeather() {
-      try {
-        const res = await fetch('/.netlify/functions/weather', { signal: controller.signal })
-        if (!res.ok) throw new Error(res.statusText)
-        const data = await res.json()
-        setWeather(data)
-        setCache(data)
-      } catch {
-        // Aborted on unmount, or unavailable: keep null and render without weather.
-      } finally {
-        if (!controller.signal.aborted) setLoading(false)
-      }
+    // Sunrise and sunset run on the Seattle clock. Only the forecast needs a
+    // network request, and an expired background tab can wait until it is seen.
+    function schedule() {
+      clearTimeout(timer)
+      if (cancelled || refreshing || document.hidden) return
+      const delay = due - Date.now()
+      if (delay > 0) timer = setTimeout(schedule, delay)
+      else refresh()
     }
 
-    fetchWeather()
-    return () => controller.abort()
-  }, [initialWeather])
+    async function refresh() {
+      refreshing = true
+      // Another tab may have refreshed the cache while this one was hidden.
+      const cached = getCached()
+      let data
+      try {
+        data = cached ? cached.data : await readWeather()
+      } catch {
+        // Unavailable weather leaves the studio on the local calendar season.
+      }
+      if (cancelled) return
+      setWeather(data)
+      setLoading(false)
+      refreshing = false
+      due = (cached?.timestamp ?? Date.now()) + CACHE_TTL
+      schedule()
+    }
+
+    document.addEventListener('visibilitychange', schedule)
+    schedule()
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', schedule)
+    }
+  }, [initial])
 
   return weather ? { ...weather, loading } : { temp: null, condition: null, icon: null, text: null, loading }
 }

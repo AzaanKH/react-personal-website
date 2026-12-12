@@ -1,3 +1,4 @@
+import { computeAccessibleName } from 'dom-accessibility-api'
 import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
@@ -215,10 +216,12 @@ describe('room page', () => {
       ...interests.games.map((game) => [game.appid ? `games:steam:${game.appid}` : `games:igdb:${game.igdbId}`, game.title]),
     ])
     renderRoom()
+    // Compute accessible names once for the whole room, including project links.
+    const controls = [...screen.getAllByRole('button'), ...screen.getAllByRole('link')]
+    const names = controls.map(element => computeAccessibleName(element))
     for (const object of OBJECTS) {
-      const name = new RegExp(`${escape(titles.get(object.source) ?? object.title)}$`)
-      const found = [...screen.queryAllByRole('button', { name }), ...screen.queryAllByRole('link', { name })]
-      expect(found.length, object.id).toBeGreaterThan(0)
+      const title = titles.get(object.source) ?? object.title
+      expect(names.some(name => name.endsWith(title)), object.id).toBe(true)
     }
   })
 
@@ -445,7 +448,7 @@ describe('room page', () => {
     const own = OBJECTS.filter((object) => !object.source).map((object) => object.id)
     renderRoom()
     expect([...ids()].sort()).toEqual(expect.arrayContaining(own.sort()))
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Step inside' }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Classic walkthrough' }))
     const inside = ids()
     expect(own.filter((id) => !inside.has(id))).toEqual([])
   })
@@ -454,7 +457,7 @@ describe('room page', () => {
     window.matchMedia = vi.fn((query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }))
     const user = userEvent.setup()
     renderRoom()
-    await user.click(screen.getByRole('button', { name: 'Step inside' }))
+    await user.click(screen.getByRole('button', { name: 'Classic walkthrough' }))
     act(() => {
       window.history.replaceState(null, '', '/room#ddia')
       window.dispatchEvent(new HashChangeEvent('hashchange'))

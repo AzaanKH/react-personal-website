@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   ArrowUpRight,
-  BarChart3,
   ChevronDown,
   GitBranch,
   Layers,
@@ -10,61 +9,11 @@ import {
   Play,
 } from 'lucide-react'
 import { GithubIcon } from '../components/BrandIcons'
+import ProjectIcon from '../components/projects/ProjectIcon'
 import ArchitectureFlow from '../components/projects/ArchitectureFlow'
 import NotchDemo from '../components/projects/NotchDemo'
 import { projects } from '../data/projects'
 import { EASE_OUT } from '../lib/motion'
-
-
-// A metric with a `note` gets an asterisk and a footnote under the strip, for numbers
-// that need their method stated (e.g. which decisions an accuracy figure counts).
-function MetricStrip({ metrics }) {
-  const notes = metrics.filter((metric) => metric.note)
-
-  return (
-    <div>
-      <div className="grid grid-cols-3 gap-2">
-        {metrics.map((metric) => (
-          <div
-            key={`${metric.value}-${metric.label}`}
-            className="min-h-[68px] px-3 py-3"
-            style={{
-              backgroundColor: 'var(--color-surface-elevated)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 10,
-            }}
-          >
-            <p
-              className="font-semibold leading-none"
-              style={{ color: 'var(--color-text)', fontSize: 'var(--text-metric)' }}
-            >
-              {metric.value}
-              {metric.note && (
-                <span aria-hidden="true" style={{ color: 'var(--color-accent)' }}>*</span>
-              )}
-            </p>
-            <p
-              className="mt-2 text-[0.68rem] uppercase tracking-[0.12em] leading-tight"
-              style={{ color: 'var(--color-text-secondary)' }}
-            >
-              {metric.label}
-            </p>
-          </div>
-        ))}
-      </div>
-      {notes.map((metric) => (
-        <p
-          key={metric.label}
-          className="mt-2 text-xs leading-5"
-          style={{ color: 'var(--color-text-secondary)' }}
-        >
-          <span aria-hidden="true" style={{ color: 'var(--color-accent)' }}>* </span>
-          {metric.note}
-        </p>
-      ))}
-    </div>
-  )
-}
 
 function ProofVisual({ screenshot, name, paused }) {
   if (screenshot.type === 'notch') return <NotchDemo caption={screenshot.caption} paused={paused} />
@@ -154,7 +103,7 @@ function PanelFrame({ title, status, label, children }) {
 
 function TerminalSession({ session }) {
   return (
-    <div className="flex flex-1 flex-col justify-between gap-3 font-mono text-[0.72rem] leading-relaxed">
+    <div className="flex flex-1 flex-col justify-between gap-3 wrap-anywhere font-mono text-[0.72rem] leading-relaxed">
       {session.map(({ command, output, warn }, index) => (
         <motion.div
           key={command}
@@ -200,9 +149,9 @@ function QuorumDiagram({ nodes, quorum, phases }) {
 
   return (
     <div className="flex flex-1 flex-col gap-5">
-      <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-4">
+      <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
         <div>
-          <div className="grid w-fit grid-cols-4 gap-3" aria-hidden="true">
+          <div className="grid w-fit grid-flow-col gap-2" aria-hidden="true">
             {Array.from({ length: quorum }, (_, i) => <QuorumNode key={i} active />)}
           </div>
           <p className="mt-3 text-[0.72rem] font-medium" style={{ color: 'var(--color-text)' }}>
@@ -222,7 +171,7 @@ function QuorumDiagram({ nodes, quorum, phases }) {
         </div>
 
         <div>
-          <div className="grid w-fit grid-cols-4 gap-3" aria-hidden="true">
+          <div className="grid w-fit grid-flow-col gap-2" aria-hidden="true">
             {Array.from({ length: minority }, (_, i) => <QuorumNode key={i} />)}
           </div>
           <p className="mt-3 text-[0.72rem] font-medium" style={{ color: 'var(--color-text)' }}>
@@ -242,7 +191,7 @@ function QuorumDiagram({ nodes, quorum, phases }) {
         {phases.map((phase, index) => (
           <li
             key={phase}
-            className="phase-step rounded-md px-1 py-1.5 text-center font-mono text-[0.6rem] uppercase tracking-[0.08em]"
+            className="phase-step rounded-md px-1 py-1.5 text-center font-mono text-[0.53rem] uppercase sm:text-[0.6rem] sm:tracking-[0.08em]"
             style={{ animationDelay: `${index}s` }}
           >
             {phase}
@@ -262,20 +211,20 @@ function CaseStudy({ steps }) {
       {steps.map((step, index) => (
         <motion.li
           key={step.label}
-          className="relative grid gap-1 pb-5 pl-6 last:pb-0 md:grid-cols-[96px_minmax(0,1fr)] md:gap-6 md:pl-0"
+          className="relative grid gap-1 pb-5 pl-6 last:pb-0 md:grid-cols-[112px_minmax(0,1fr)] md:gap-6 md:pl-0"
           initial={{ opacity: 0, x: -8 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.05 + index * 0.07, duration: 0.3, ease: EASE_OUT }}
         >
           {index < steps.length - 1 && (
             <span
-              className="absolute bottom-0 left-[3px] top-4 w-px md:left-[99px]"
+              className="absolute bottom-0 left-[3px] top-4 w-px md:left-[128px]"
               style={{ backgroundColor: 'var(--color-border)' }}
               aria-hidden="true"
             />
           )}
           <span
-            className="absolute left-0 top-[0.4rem] h-[7px] w-[7px] rounded-full md:left-[96px]"
+            className="absolute left-0 top-[0.4rem] h-[7px] w-[7px] rounded-full md:left-[125px]"
             style={{ backgroundColor: 'var(--color-accent)' }}
             aria-hidden="true"
           />
@@ -312,7 +261,7 @@ function CaseStudy({ steps }) {
 
 function SectionHeading({ icon: Icon, children }) {
   return (
-    <div className="mb-4 flex items-center gap-2">
+    <div className="mb-4 flex items-start gap-2">
       <Icon size={16} strokeWidth={1.5} style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
       <h3 className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
         {children}
@@ -332,7 +281,7 @@ function ProjectLink({ href, label, primary, children }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`${label} (opens in a new tab)`}
-      className={`inline-flex h-9 items-center gap-2 px-3.5 font-mono text-[0.68rem] font-medium uppercase tracking-[0.08em] hover:-translate-y-0.5 ${primary ? 'hover-accent-bg' : 'hover:opacity-85'}`}
+      className={`inline-flex min-h-11 items-center gap-2 px-3.5 font-mono text-[0.68rem] font-medium uppercase tracking-[0.08em] hover:-translate-y-0.5 ${primary ? 'hover-accent-bg' : 'hover:opacity-85'}`}
       style={{
         color: primary ? 'var(--color-bg)' : 'var(--color-text)',
         backgroundColor: primary ? 'var(--color-accent)' : 'var(--color-surface-elevated)',
@@ -353,7 +302,7 @@ function AnimationToggle({ paused, onToggle }) {
     <button
       type="button"
       onClick={onToggle}
-      className="inline-flex h-9 items-center gap-2 px-3.5 font-mono text-[0.68rem] font-medium uppercase tracking-[0.08em] hover:opacity-85"
+      className="inline-flex min-h-11 items-center gap-2 px-3.5 font-mono text-[0.68rem] font-medium uppercase tracking-[0.08em] hover:opacity-85"
       style={{
         color: 'var(--color-text-secondary)',
         backgroundColor: 'transparent',
@@ -427,11 +376,10 @@ export default function ProjectsPage({ slug, onNavigate }) {
           </h1>
         </div>
         <p
-          className="max-w-[360px] text-sm leading-6 md:text-right"
+          className="max-w-[420px] text-base leading-6 md:text-right"
           style={{ color: 'var(--color-text-secondary)' }}
         >
-          Tools and systems I&apos;ve built, from a macOS notch panel to an ML pipeline. Open a card
-          for its case study and architecture.
+          I build tools for my development workflow and my fantasy football league. At UW, I also built a distributed key-value store.
         </p>
       </div>
 
@@ -443,8 +391,8 @@ export default function ProjectsPage({ slug, onNavigate }) {
             <motion.article
               key={project.name}
               id={`project-${project.slug}`}
-              initial={{ y: 30, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               transition={{ delay: i * 0.08, duration: 0.4, ease: EASE_OUT }}
               className="relative scroll-mt-24 overflow-hidden"
               style={{
@@ -459,69 +407,25 @@ export default function ProjectsPage({ slug, onNavigate }) {
                 className="block w-full cursor-pointer p-4 text-left sm:p-5 md:p-6"
                 onClick={() => toggle(i)}
                 aria-expanded={isExpanded}
+                aria-describedby={`summary-${project.slug}`}
+                aria-label={`${isExpanded ? 'Close' : 'Read'} ${project.name} case study`}
               >
-                <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-                  <div className="flex min-w-0 flex-col justify-between gap-5">
-                    <div>
-                      <div className="mb-3 flex flex-wrap items-center gap-2">
-                        <span
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-[0.64rem] uppercase tracking-[0.14em]"
-                          style={{
-                            color: 'var(--color-accent)',
-                            backgroundColor: 'var(--color-border-subtle)',
-                            borderRadius: 9999,
-                          }}
-                        >
-                          <BarChart3 size={12} strokeWidth={1.5} />
-                          {project.eyebrow}
-                        </span>
-                      </div>
-
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="min-w-0">
-                          <h2
-                            className="font-display font-semibold tracking-[-0.035em]"
-                            style={{
-                              fontSize: 'var(--text-card-title)',
-                              color: 'var(--color-text)',
-                            }}
-                          >
-                            {project.name}
-                          </h2>
-                          <p
-                            className="mt-3 max-w-[640px] leading-6"
-                            style={{
-                              fontSize: 'var(--text-body)',
-                              color: 'var(--color-text-secondary)',
-                            }}
-                          >
-                            {project.description}
-                          </p>
-                        </div>
-                        <motion.span
-                          animate={{ rotate: isExpanded ? 180 : 0 }}
-                          transition={{ duration: 0.25, ease: EASE_OUT }}
-                          className="mt-2 flex h-9 w-9 shrink-0 items-center justify-center"
-                          style={{
-                            color: 'var(--color-text-secondary)',
-                            backgroundColor: 'var(--color-surface-elevated)',
-                            border: '1px solid var(--color-border)',
-                            borderRadius: 9999,
-                          }}
-                        >
-                          <ChevronDown size={18} strokeWidth={1.5} aria-hidden="true" />
-                        </motion.span>
-                      </div>
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
+                  <div className="project-summary">
+                    <div className="project-kind">
+                      <ProjectIcon slug={project.slug} />
+                      {project.eyebrow}
                     </div>
-
-                    <MetricStrip metrics={project.metrics} />
-
-                    <p className="text-sm leading-6" style={{ color: 'var(--color-text-secondary)' }}>
-                      <span className="font-medium" style={{ color: 'var(--color-text)' }}>
-                        Proof:
-                      </span>{' '}
-                      {project.proof}
-                    </p>
+                    <h2 className="font-display">{project.name}</h2>
+                    <p id={`summary-${project.slug}`}>{project.description}</p>
+                    <div className="project-highlight">
+                      {project.highlight}
+                      {project.method && <small>{project.method}</small>}
+                    </div>
+                    <span className="project-toggle">
+                      {isExpanded ? 'Close case study' : 'Read case study'}
+                      <ChevronDown size={16} aria-hidden="true" />
+                    </span>
                   </div>
 
                   <ProofVisual screenshot={project.screenshot} name={project.name} paused={animationPaused} />
@@ -598,7 +502,7 @@ export default function ProjectsPage({ slug, onNavigate }) {
                         <SectionHeading icon={GitBranch}>
                           Architecture
                           <span className="ml-2 font-normal" style={{ color: 'var(--color-text-secondary)' }}>
-                            Select a part, or trace the flow
+                            Select a step or play the sequence
                           </span>
                         </SectionHeading>
                         <ArchitectureFlow flow={project.architecture} name={project.name} />
