@@ -9,9 +9,9 @@ import ScrollCue from './ScrollCue'
 const STORAGE_KEY = 'room_tour_v1'
 
 const STEPS = [
-  { target: 'walls', title: 'This is my room', text: 'Four walls: the TV, the shelf, the desk, and the window. Pick one to go there, or scroll down. Everything on them opens a card with the story behind it, and most things turn in 3D.' },
+  { target: 'walls', title: 'This is my room', text: 'Choose the TV, shelf, desk or window. Select an object to see its story, or scroll down for the full collection.' },
   { target: 'secrets', title: 'Six secrets', text: 'They’re hidden around the room. Find all six to join the people who have.' },
-  { target: 'inside', title: 'Or walk around', text: 'Step inside to look around the room in 3D.', wideOnly: true },
+  { target: 'inside', title: 'Or walk around', text: 'Open Classic walkthrough to look around all four walls.', wideOnly: true },
 ]
 
 const RING_CLASS = 'room-tour-target'
@@ -26,13 +26,13 @@ function seenTour() {
 
 // While the tour is closed, the scroll cue can show in its place (they share the bottom
 // of the screen on a phone).
-export default function RoomTour({ canGoInside, onGo }) {
+export default function RoomTour({ canGoInside, onGo, autoStart = true }) {
   const reducedMotion = useReducedMotion()
   // No window during the prerender; the browser renders this fresh, so it reads storage here.
   // A deep link (/room#gaming) doesn't start it: its first step would scroll away from the
   // section the visitor came for. It stays unseen, so a later plain visit still shows it.
   const [step, setStep] = useState(() =>
-    typeof window !== 'undefined' && !seenTour() && !window.location.hash ? 0 : -1,
+    autoStart && typeof window !== 'undefined' && !seenTour() && !window.location.hash ? 0 : -1,
   )
   // Bumped on every replay, so the ring and scroll rerun even if the step was already 0.
   const [run, setRun] = useState(0)
@@ -105,7 +105,7 @@ export default function RoomTour({ canGoInside, onGo }) {
           </motion.div>
         )}
       </AnimatePresence>
-      {!current && <ScrollCue onGo={onGo} />}
+      {autoStart && !current && <ScrollCue onGo={onGo} />}
     </RoomOverlay>
   )
 }

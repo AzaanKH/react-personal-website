@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import sunset from './notch-sunset.svg'
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
 import {
   Check,
@@ -312,9 +313,9 @@ export default function NotchDemo({ caption, paused }) {
       ref={ref}
       role="img"
       aria-label="Animation of the NotchRouter panel on a MacBook notch: collapsed to menu-bar height while Codex works, asks for review, and finishes, opening into a taller peek on hover, then the music, mini-player, and focus timer surfaces."
-      className="relative aspect-16/10 min-h-[190px] w-full min-w-0 overflow-hidden lg:aspect-auto lg:h-full"
+      className="@container relative aspect-16/10 min-h-[190px] w-full min-w-0 overflow-hidden lg:aspect-auto lg:h-full"
       style={{
-        background: 'radial-gradient(120% 90% at 30% 110%, #3b2a5c 0%, #1b2440 45%, #0b0f1a 100%)',
+        background: `#1b2440 url("${sunset}") center / cover`,
         border: '1px solid var(--color-border)',
         borderRadius: 10,
       }}
@@ -347,8 +348,8 @@ export default function NotchDemo({ caption, paused }) {
       >
         {/* The state caption changes every few seconds: it fills the space beside the label
             and truncates there, so the label never wraps and the bar keeps its height. */}
-        <p className="shrink-0 whitespace-nowrap text-xs uppercase tracking-[0.16em]">{caption}</p>
-        <p aria-hidden="true" className="min-w-0 flex-1 truncate text-right font-mono text-[0.62rem] text-white/70">{state.caption}</p>
+        <p className="hidden @min-[420px]:block shrink-0 whitespace-nowrap text-xs uppercase tracking-[0.16em]">{caption}</p>
+        <p aria-hidden="true" className="min-w-0 flex-1 truncate text-center @min-[420px]:text-right font-mono text-[0.68rem] text-white/80">{state.caption}</p>
       </div>
     </div>
   )

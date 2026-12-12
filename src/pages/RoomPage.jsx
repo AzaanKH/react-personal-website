@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { DoorOpen } from 'lucide-react'
-import Kicker from '../components/Kicker'
+import { RoomOverview } from '../studio/Diorama'
 import ErrorBoundary from '../components/ErrorBoundary'
 import FantasySection from '../components/interests/FantasySection'
 import GamingSection from '../components/interests/GamingSection'
 import MediaSection from '../components/interests/MediaSection'
 import InspectCard from '../components/room/InspectCard'
+import RoomProjects from '../components/room/RoomProjects'
 import RoomInside from '../components/room/RoomInside'
-import { DeskLinks, ObjectStrip, RoomMap, WallSection, WindowStrip } from '../components/room/RoomFlat'
+import { DeskLinks, ObjectStrip, WallSection, WindowStrip } from '../components/room/RoomFlat'
 import SecretsHud from '../components/room/SecretsHud'
 import RoomTour from '../components/room/RoomTour'
 import interests from '../data/interests.json'
@@ -214,7 +215,6 @@ export default function RoomPage({ onNavigate }) {
   return (
     <div className={`room-page ${inside ? 'is-inside' : ''}`}>
       <div className="page-shell pt-4 md:pt-8">
-        <Kicker className="mb-5">Off the clock</Kicker>
         <div className="room-header">
           <h1 className="display-heading page-title" style={{ color: 'var(--color-text)' }}>
             Azaan’s <em style={{ color: 'var(--color-accent)' }}>room.</em>
@@ -223,7 +223,7 @@ export default function RoomPage({ onNavigate }) {
             {canGoInside && !inside && (
               <button type="button" className="room-cta" data-tour="inside" onClick={() => setStepInside(true)}>
                 <DoorOpen size={15} strokeWidth={1.75} aria-hidden="true" />
-                Step inside
+                Classic walkthrough
               </button>
             )}
             <div data-tour="secrets">
@@ -232,7 +232,9 @@ export default function RoomPage({ onNavigate }) {
           </div>
         </div>
         <p className="room-intro">
-          Fantasy football, games, what I’ve been watching, and the things on my desk and shelf, with live scores from Sleeper and Steam. Click anything to pick it up; most of them turn in 3D. Six secrets are hidden around the room.{' '}
+          {inside
+            ? 'Turn between four walls and pick up objects in the original room.'
+            : 'Choose an area to explore, inspect objects and find six hidden secrets.'}{' '}
           {!inside && (
             <button type="button" className="room-intro-link" onClick={() => window.dispatchEvent(new Event('room-tour'))}>
               Show me around
@@ -245,12 +247,16 @@ export default function RoomPage({ onNavigate }) {
         <RoomInside onOpen={open} onNavigate={onNavigate} onLeave={() => setStepInside(false)} />
       ) : (
         <div className="page-shell pb-16">
-          <RoomMap onGo={scrollToWall} />
+          <RoomOverview onGo={scrollToWall} onOpen={open} onNavigate={onNavigate} />
 
           <WallSection wall={wall('screen')}>
             {/* Each part has its own boundary: Sleeper or Steam failing must not take the
                 rest of the wall down with it. */}
             <ErrorBoundary compact><FantasySection /></ErrorBoundary>
+            <div className="room-project-pair">
+              <h3>My fantasy football tools</h3>
+              <RoomProjects sports onNavigate={onNavigate} />
+            </div>
             <ErrorBoundary compact><GamingSection onOpen={open} /></ErrorBoundary>
             <ObjectStrip wall="screen" label="Every console I’ve owned" onOpen={open} />
           </WallSection>
@@ -285,7 +291,7 @@ export default function RoomPage({ onNavigate }) {
       )}
 
       <InspectCard key={openObject?.id} object={openObject} onClose={close} onNavigate={onNavigate} onOpen={open} />
-      {!inside && <RoomTour canGoInside={canGoInside} onGo={scrollToWall} />}
+      {!inside && <RoomTour autoStart={false} canGoInside={canGoInside} onGo={scrollToWall} />}
     </div>
   )
 }

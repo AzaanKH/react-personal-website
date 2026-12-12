@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowRight, ArrowUpRight, X } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowRight, ArrowUpRight, Box, Gift, Images, Trophy, X } from 'lucide-react'
 import RouteLink from '../RouteLink'
 import interests from '../../data/interests.json'
 import modelCredits from '../../data/modelCredits.json'
@@ -16,17 +16,15 @@ const ModelStage = lazy(() => import('./stages/ModelStage'))
 // Trilogy films opened this visit (all three finds a secret).
 const seenFilms = new Set()
 
-function Stage({ object, stage }) {
+function Stage({ object, stage, pose, onUnavailable }) {
   switch (stage.type) {
     case 'model':
     case 'pc':
       return (
         <Suspense fallback={<div className="room-stage room-stage--model"><p className="room-stage-note">Loading…</p></div>}>
-          <ModelStage stage={stage} />
+          <ModelStage stage={stage} pose={pose} onUnavailable={onUnavailable} />
         </Suspense>
       )
-    case 'photos':
-      return <PhotoStage stage={stage} />
     case 'clip':
       return <ClipStage stage={stage} />
     default:
@@ -64,7 +62,6 @@ function Credit({ stage }) {
   if (stage.credit === 'steam-art') return <p className="room-credit">Art from Steam.</p>
   if (stage.credit === 'steam') return <p className="room-credit">Art and hours from Steam.</p>
   if (stage.type === 'pc') return <p className="room-credit">Drawn in code from the parts list, not to scale.</p>
-  if (stage.type === 'photos') return <p className="room-credit">My own photos of it.</p>
   return null
 }
 
@@ -72,8 +69,10 @@ function Credit({ stage }) {
 // mediaObject/gameObject for a poster); null closes it.
 export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
   const dialogRef = useRef(null)
-  // A photo stage can carry a 3D `model` to switch to (the cap).
-  const [in3d, setIn3d] = useState(false)
+  const [view, setView] = useState(() =>
+    typeof window !== 'undefined' && window.WebGL2RenderingContext ? 'model' : 'unavailable')
+  const showPhotos = useCallback(() => setView('unavailable'), [])
+  const [photo, setPhoto] = useState(0)
   const read = useCurrentRead()
   const game = useGameDay()
 
@@ -97,7 +96,21 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
   // The book being read gets its kicker and progress here, so they follow Hardcover; the
   // cap gets its game-day kicker the same way.
   const { kicker, facts } = withGameDay(withCurrentRead(object, read), game)
+  const in3d = view === 'model'
   const stage = in3d && object.stage.model ? object.stage.model : object.stage
+
+  const isGallery = object.stage.type === 'photos'
+  const ShelfIcon = object.team ? Trophy : Gift
+
+  function browsePhotos(event) {
+    if (stage.type !== 'photos' || event.altKey || event.metaKey || event.ctrlKey) return
+    const count = stage.views.length
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault()
+      const step = event.key === 'ArrowRight' ? 1 : -1
+      setPhoto(current => (current + step + count) % count)
+    }
+  }
 
   const close = () => {
     const dialog = dialogRef.current
@@ -110,6 +123,8 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
     <dialog
       ref={dialogRef}
       className="room-dialog"
+      data-gallery={isGallery ? object.id : undefined}
+      onKeyDown={browsePhotos}
       aria-labelledby="room-card-title"
       onCancel={(event) => {
         event.preventDefault()
@@ -122,16 +137,17 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
     >
       <div className="room-card">
         <div className="room-card-stage">
-          <Stage object={object} stage={stage} />
-          {object.stage.model && (
-            <button type="button" className="room-chip room-chip--wide room-stage-switch" aria-pressed={in3d} onClick={() => setIn3d((value) => !value)}>
-              {in3d ? 'Back to photos' : 'Turn it in 3D'}
-            </button>
-          )}
+          {stage.type === 'photos'
+            ? <PhotoStage stage={stage} index={photo} select={setPhoto} />
+            : <Stage object={object} stage={stage} pose={object.stage.views?.[photo]?.pose}
+              onUnavailable={isGallery ? showPhotos : undefined} />}
         </div>
         <div className="room-card-body">
           <div className="room-card-head">
-            <p className="room-label room-label--accent">{kicker}</p>
+            <p className="room-label room-label--accent">
+              {isGallery && <ShelfIcon size={17} aria-hidden="true" />}
+              {kicker}
+            </p>
             <button type="button" className="room-chip" aria-label="Close" onClick={close} autoFocus>
               <X size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -172,6 +188,12 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
               <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
+          )}
+          {object.stage.model && view !== 'unavailable' && (
+            <button type="button" className="room-chip room-chip--wide room-stage-switch" onClick={() => setView(in3d ? 'photos' : 'model')}>
+              {in3d ? <Images size={18} aria-hidden="true" /> : <Box size={18} aria-hidden="true" />}
+              {in3d ? 'View photos' : 'View in 3D'}
+            </button>
           )}
           <Credit stage={stage} />
         </div>

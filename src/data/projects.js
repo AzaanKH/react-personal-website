@@ -10,40 +10,35 @@ export const projects = [
     // is a drawn re-creation of the compact surface (NotchDemo), not a screen recording.
     slug: 'notchrouter',
     name: 'NotchRouter',
-    eyebrow: 'macOS app · AI activity',
-    description:
-      'A native macOS notch panel that shows what your AI agents are doing: working, waiting for your review, or done. It also holds a focus timer, a file shelf, music controls, clipboard history, and system status.',
-    proof: 'Agents report through a local CLI and a token-authenticated private Unix socket; Codex lifecycle hooks map straight onto activity states. Every integration is opt-in, and 155 Swift tests cover the API, security boundaries, and notch geometry.',
+    eyebrow: 'macOS · Swift',
+    short: 'Coding agent activity on your Mac',
+    description: 'NotchRouter shows when a coding agent needs my attention, right in the Mac’s notch. I can check a request and jump back to the session that sent it.',
+    highlight: 'An approval request takes priority over music, downloads and my focus timer.',
     screenshot: {
       type: 'notch',
-      caption: 'Compact surface',
+      caption: 'Notch preview',
     },
-    metrics: [
-      { value: '6', label: 'Panel sections' },
-      { value: '7', label: 'Activity states' },
-      { value: '155', label: 'Swift tests' },
-    ],
     caseStudy: [
       {
         label: 'Problem',
-        text: "Coding agents run in terminals and background windows, so it's easy to miss the moment one stops to ask for approval, finishes, or loses its connection.",
+        text: 'A terminal in another Space can sit waiting for approval while I assume the agent is still working. I wanted to see that moment without keeping the terminal in view.',
       },
       {
-        label: 'Build',
-        text: 'A Swift 6 AppKit panel with SwiftUI views that sits over the notch (or the top of an external display) and follows Spaces and full-screen apps.',
+        label: 'Design',
+        text: 'I built the panel in AppKit and SwiftUI. The challenge was deciding what deserved the tiny strip of space beside the camera.',
         points: [
-          'One spring drives the window, outline, and content together, and content blurs as it swaps, so the panel grows out of the notch instead of popping in.',
-          'notchctl and Codex hooks post to a private Unix socket that needs a per-user token; requests are size, time, and connection capped, and legacy TCP is off by default.',
-          'Music samples the artwork for an ambient tint. Music, clipboard history, downloads, notifications, and system metrics stay off until you enable them, and the file shelf only bookmarks files you drop or choose.',
+          'The panel shows one activity at a time. Hovering reveals a preview, and a click opens the full history and controls.',
+          'Codex hooks send updates through a local command-line tool. Each task keeps the same ID from the first prompt to the final result.',
+          'A single spring drives the panel, its outline and its contents so they expand together, even on an external display.',
         ],
       },
       {
-        label: 'Result',
-        text: 'The compact surface shows one live signal at a time and puts an agent that needs you first. Hover to peek, click to open six sections, or press Option-N.',
+        label: 'Edge case',
+        text: 'A quiet agent might have lost its connection. After five minutes without an update, the panel marks it disconnected. Routine heartbeats reset the clock without filling the history with duplicates.',
       },
       {
-        label: 'Status',
-        text: 'Builds from source as a universal app. A tag-driven release pipeline (Developer ID, notarization, Sparkle updates) is set up, but no public release has shipped yet.',
+        label: 'Try it',
+        text: 'Build the app from source on macOS 14 or later. You can send a sample activity with notchctl before connecting an agent.',
       },
     ],
     // Commands, states, and paths are from the README; the example follows one Codex turn.
@@ -75,7 +70,7 @@ export const projects = [
           nodes: [
             {
               label: 'Activity store',
-              detail: 'Keeps the history and liveness of every activity. Unfinished activities without an update for five minutes are marked Disconnected, while finished ones keep their result; identical heartbeats refresh liveness without adding history.',
+              detail: 'Keeps the history and liveness of every activity. Unfinished activities without an update for five minutes are marked Disconnected, while finished ones keep their result. Identical heartbeats refresh liveness without adding history.',
               example: ['checkout-42  needs_approval', 'last update  12 s ago', 'no update for 5 min → Disconnected'],
             },
             {
@@ -85,7 +80,7 @@ export const projects = [
             },
             {
               label: 'Expanded panel',
-              detail: 'Six sections: Activity, Focus, Files, Music, Clipboard, and System. Approval opens the action URL in the source app; NotchRouter never approves work on its behalf.',
+              detail: 'The six sections cover activity, focus, files, music, clipboard history and system status. Selecting a request takes you to the source app to approve it.',
               example: ['1 Activity  2 Focus  3 Files', '4 Music     5 Clipboard  6 System', 'Open → action_url in the source app'],
             },
           ],
@@ -98,44 +93,37 @@ export const projects = [
   {
     slug: 'devenv-mcp',
     name: 'DevEnv MCP Server',
-    eyebrow: 'AI infrastructure tooling',
-    description:
-      'Model Context Protocol server enabling AI assistants to manage local development environments with Docker orchestration, virtual environments, and system monitoring.',
-    proof: 'A local automation layer with typed FastMCP tools, destructive-action confirmations, and cross-platform health/resource reporting.',
-    // Outputs restate facts from this card; they are not captured real output.
+    eyebrow: 'Developer tools · Python',
+    short: 'Local environments for AI assistants',
+    description: 'When a dev server won’t start, an AI assistant can use this MCP server to find what’s occupying the port, inspect Docker containers and check Python environments.',
+    highlight: 'The assistant can look up a process immediately. Stopping it requires confirmation.',
+    // Illustrative tool calls and results for a port conflict.
     screenshot: {
       type: 'terminal',
-      title: 'MCP tool surface',
+      title: 'Example · port 3000 is busy',
       session: [
-        { command: 'devenv_health_check', output: 'Docker, disk, and memory status' },
-        { command: 'devenv_docker_stats', output: 'live container CPU and memory usage' },
-        { command: 'devenv_venv_list', output: 'environment scan: 5.1s → 1.2s (asyncio fan-out)' },
-        { command: 'devenv_port_kill 3000', output: 'destructive action: confirmation required', warn: true },
+        { command: 'devenv_port_list()', output: 'Port 3000 · node · PID 4812' },
+        { command: 'devenv_process_list()', output: 'PID 4812 · node · dev server' },
+        { command: 'devenv_port_kill(port=3000)', output: 'Waiting for your confirmation', warn: true },
       ],
-      status: ['FastMCP', '~25 tools', '80+ tests'],
+      status: ['FastMCP', '20 tools', '4 tool groups'],
     },
-    metrics: [
-      { value: '~25', label: 'MCP tools' },
-      { value: '4.2x', label: 'faster venv scan' },
-      { value: '80+', label: 'unit tests' },
-    ],
     caseStudy: [
       {
         label: 'Problem',
-        text: 'AI assistants can write code, but they still need safe visibility into Docker, Python environments, ports, and machine health.',
+        text: 'A port number in an error message says little about what’s already running. I wanted an assistant to inspect the machine before suggesting a fix.',
       },
       {
-        label: 'Build',
-        text: 'A FastMCP server with tools for Docker orchestration, virtual environments, process monitoring, ports, and system health.',
+        label: 'Design',
+        text: 'I built 20 tools with FastMCP for Docker, Python environments, processes and system health.',
         points: [
-          'asyncio.gather fans slow environment discovery out into parallel subprocesses.',
-          'Read and query tools return Pydantic models the assistant can parse on Windows, macOS, and Linux; action tools return a short status message.',
-          'Destructive operations ask the user to confirm through MCP elicitation before they run.',
+          'Each inspection returns structured data. For a Python environment, the assistant gets its path, Python version, package count and a validity flag.',
+          'The server asks for confirmation before removing a container, deleting an environment or stopping the process on a port.',
         ],
       },
       {
-        label: 'Result',
-        text: 'Virtual environment discovery dropped from 5.1s to 1.2s, and 80+ focused unit tests cover the tool surface.',
+        label: 'Speed',
+        text: 'The slow part of listing environments was starting Python and pip over and over. I used asyncio to inspect environments concurrently and run the two checks together within each one.',
       },
     ],
     // Tool names, signatures, and model fields are from the devenv-mcp source; the
@@ -158,12 +146,12 @@ export const projects = [
             },
             {
               label: 'Typed tool router',
-              detail: 'Checks the arguments against that schema and dispatches the call. Read-only tools run straight away; destructive ones (remove a container, delete a venv, kill a port, clean up) ask the user first through MCP elicitation.',
+              detail: 'Checks the arguments against that schema and dispatches the call. Read-only tools run immediately. Before an action like deleting an environment, the server requests confirmation through MCP.',
               example: ['venv_list → read-only, runs now', '', 'docker_remove_container("api") →', '  ctx.elicit("Are you sure you want to', "    remove container 'api'?\")", '→ runs only if confirm = true'],
             },
             {
               label: 'Docker / venv / process / health providers',
-              detail: 'Do the actual work. venv_list looks in ./venv, ./.venv, and ~/.venvs, then inspects every match at once with asyncio.gather instead of one by one. That fan-out took the scan from 5.1s to 1.2s.',
+              detail: 'Do the actual work. venv_list looks in ./venv, ./.venv, and ~/.venvs, then inspects every match at once with asyncio.gather instead of one by one.',
               example: ['found 3 venvs', 'await asyncio.gather(', '  _get_venv_info(".venv"),', '  _get_venv_info("~/.venvs/ml"),', '  _get_venv_info("~/.venvs/old-env"),', ')'],
             },
           ],
@@ -200,10 +188,10 @@ export const projects = [
     // card size.
     slug: 'draft-assistant',
     name: 'Fantasy Draft Assistant',
-    eyebrow: 'Fantasy football tooling',
-    description:
-      'A live fantasy football draft assistant that combines Sleeper draft events, expert rankings from FantasyPros, Yahoo, and ESPN, and historical NFL data across a React app and a Chrome side panel. It tracks picks and explains roster fit and draft timing.',
-    proof: 'A local server-sent events service keeps draft state, roster needs, and recommendations in sync across the React app and the Chrome side panel. Position-specific XGBoost models trained on 10,000+ player-week records feed roster-aware recommendations with confidence ranges, and readiness checks block advice when inputs are missing or stale.',
+    eyebrow: 'Fantasy football · TypeScript',
+    short: 'Who can I wait to draft?',
+    description: 'While I’m on the clock, the Draft Assistant compares players against my roster and estimates who will still be available when I pick again.',
+    highlight: 'In the mock draft shown here, CeeDee Lamb is the last receiver in his tier. Passing on him could mean a bigger drop at my next pick.',
     screenshot: {
       type: 'image',
       src: '/projects/fantasy-draft-assistant/best-pick-card.webp',
@@ -211,7 +199,7 @@ export const projects = [
       height: 900,
       position: 'top center',
       alt: 'Assistant at pick 2.06 recommending CeeDee Lamb: 18.3 points of waiting cost to pick 3.05 and +88 above replacement, with a side-by-side comparison against Justin Jefferson.',
-      caption: 'Best Pick · Sleeper mock draft · pick 2.06',
+      caption: 'Mock draft · Pick 2.06',
     },
     gallery: [
       {
@@ -219,44 +207,33 @@ export const projects = [
         width: 2000,
         height: 1268,
         alt: 'Full draft workspace at pick 2.06: the draft board, the Best Pick bar recommending CeeDee Lamb, available players with value and next-pick availability, and the roster panel.',
-        caption: 'Draft workspace at pick 2.06 of a Sleeper mock draft: the board, available players ranked by Best Pick, and the roster.',
+        caption: 'Pick 2.06 in a Sleeper mock draft. The board, available players and my roster update together.',
       },
       {
         src: '/projects/fantasy-draft-assistant/assistant-compare.webp',
         width: 2000,
         height: 1264,
         alt: 'Draft Assistant comparing CeeDee Lamb and Justin Jefferson at pick 2.06 on value above replacement, projected points, availability at the next pick, waiting cost, tier, and ECR.',
-        caption: 'The Assistant comparing CeeDee Lamb and Justin Jefferson at the same pick: Lamb grades ahead because only one WR remains in Tier 2.',
+        caption: 'The comparison shows what I give up by waiting until pick 3.05 for a receiver.',
       },
-    ],
-    metrics: [
-      { value: '3', label: 'Provider adapters' },
-      { value: '4', label: 'Assistant questions' },
-      { value: 'Live', label: 'Hosted demo' },
     ],
     caseStudy: [
       {
         label: 'Problem',
-        text: "During a snake draft, rankings alone don't explain roster fit or whether a player will still be there at your next pick, and switching between the draft room, rankings, and roster makes those calls harder.",
+        text: 'In a snake draft, I might pick twice in quick succession or wait nearly two rounds. The same player ranking can lead to a different decision depending on that gap.',
       },
       {
-        label: 'Build',
-        text: 'A React draft board and Assistant backed by shared draft calculations, real player data, and a local sync server.',
+        label: 'Design',
+        text: 'I built a React draft board and a Chrome side panel that share one record of the draft. The panel stays beside the league’s draft room while the clock runs.',
         points: [
-          'The local server polls Sleeper and Yahoo for picks; ESPN picks come from Chrome extension observations of your signed-in draft tab.',
-          'The server pushes its canonical draft snapshot over server-sent events, so the web app and the side panel always show the same picks, roster needs, and recommendations.',
-          'A two-stage pipeline: position-specific XGBoost models, trained on 10,000+ player-week records, feed roster-aware recommendation logic that explains each pick with a confidence range.',
-          'Provisional picks with reconciliation keep the board recoverable after a sync outage.',
-          'The CLI gives the same advice as the web app and replays exported drafts offline; local mock drafts support practice.',
+          'The default ranking keeps a legal roster within reach. Best Pick adds roster fit, value and the cost of waiting. Best Player follows expert rankings alone.',
+          'A local server streams picks to both views. During an outage I can enter picks by hand and reconcile them when the connection returns.',
+          'The assistant pauses live recommendations if essential data goes stale. I can still follow the board.',
         ],
       },
       {
-        label: 'Result',
-        text: 'One workspace for pick history, available players, a shortlist, and your roster, plus an Assistant that answers four questions: why this player, compare options, can I wait until my next pick, and what does my roster need.',
-      },
-      {
-        label: 'Status',
-        text: 'A hosted demo runs the workspace in preview mode with local mock drafts. Live provider sync runs locally: Sleeper works, as shown in the screenshots; Yahoo and ESPN are not yet verified.',
+        label: 'Try it',
+        text: 'The hosted demo lets you practice a mock draft. Live sync runs locally. I’ve verified Sleeper so far. The Yahoo and ESPN adapters still need live testing.',
       },
     ],
     // Connection paths follow the repo README ("Provider support and current limits"):
@@ -280,7 +257,7 @@ export const projects = [
             },
             {
               label: 'Readiness gate',
-              detail: 'Missing or stale core inputs block live recommendations. Optional signals can drop out without stopping the draft.',
+              detail: 'Missing or stale player data or rankings block live recommendations. Optional signals can drop out without stopping the draft.',
               example: ['core inputs      fresh ✓', 'optional signal  missing → still drafting', '→ live recommendations unlocked'],
             },
           ],
@@ -330,7 +307,7 @@ export const projects = [
           nodes: [
             {
               label: 'Shared TypeScript calculations',
-              detail: 'One set of draft calculations weighs roster fit, tiers, positional depth, and the chance a player lasts to your next pick.',
+              detail: 'Best Pick weighs roster fit, tiers, positional depth and the chance a player lasts to your next pick.',
               example: ['Best Pick @ 2.06', '  CeeDee Lamb       ↑', '  Justin Jefferson', '→ only one WR left in Tier 2'],
             },
             {
@@ -347,7 +324,7 @@ export const projects = [
         },
       ],
     },
-    tech: ['TypeScript', 'React', 'Vite', 'TanStack Query', 'Zustand', 'Tailwind CSS', 'Effect 4', 'Node.js', 'Server-Sent Events', 'Chrome Extensions', 'Python', 'XGBoost', 'DuckDB', 'Vitest'],
+    tech: ['TypeScript', 'React', 'Node.js', 'Server-Sent Events', 'Chrome Extensions', 'Vitest'],
     repo: 'https://github.com/AzaanKH/fantasy-draft-assistant',
     // Cloudflare Pages build in preview mode: mock drafts only, no provider sync.
     demo: 'https://fantasy-draft-demo.pages.dev/draft',
@@ -358,10 +335,11 @@ export const projects = [
     // example follows it.
     slug: 'start-sit',
     name: 'Start/Sit Predictor',
-    eyebrow: 'ML product system',
-    description:
-      "A fantasy football start/sit site: pick the players you're deciding between and see each one's projected PPR points with a calibrated 80% range.",
-    proof: 'A local Python pipeline (Sleeper and ESPN data, Postgres features, position-specific models) is checked against baselines, then exported as static JSON to a hosted site, so no API or database runs in production.',
+    eyebrow: 'Fantasy football · Machine learning',
+    short: 'Who starts this week?',
+    description: 'Pick two players for the same lineup spot. The predictor compares their weekly fantasy points and shows a range of likely scores for each.',
+    method: '2025 weeks 5–18. Both players had a projection of at least 5 points and finished at least 3 points apart.',
+    highlight: 'On weeks held out of training, the predictor picked the higher-scoring running back 74.3% of the time. Using the last three games alone got 68.3%.',
     screenshot: {
       type: 'image',
       src: '/projects/start-sit-compare.webp',
@@ -372,34 +350,25 @@ export const projects = [
       fit: 'contain',
       background: '#173a29',
       alt: 'Start/Sit comparing two running backs for week 5 of 2026: Start Kyren Williams, projected 18.7 PPR points, 3.1 more than James Cook at 15.6, each with an 80% range bar.',
-      caption: 'Live site · week 5 RB start/sit',
+      caption: 'Week 5 · Running backs',
     },
-    metrics: [
-      {
-        value: '74%',
-        label: 'RB start/sit accuracy',
-        note: 'Held-out 2025 weeks 5–18: pairs of RBs projected for 5+ points whose actual scores differed by 3+ points. Closer calls aren’t counted.',
-      },
-      { value: '80%', label: 'Calibrated ranges' },
-      { value: 'Live', label: 'Hosted site' },
-    ],
     caseStudy: [
       {
         label: 'Problem',
-        text: 'Weekly start/sit decisions need current player context, matchup data, and uncertainty, not just season averages.',
+        text: 'A three-point lead in projected scoring looks decisive until you see how much the two players’ likely scores overlap. I wanted that uncertainty on the lineup screen.',
       },
       {
-        label: 'Build',
-        text: "Each prediction is anchored on Sleeper's weekly PPR projection, given a calibrated 80% range, and published as static JSON to a comparison site.",
+        label: 'Model',
+        text: 'My own features didn’t consistently beat Sleeper’s pregame projections. I kept those projections as the starting point and tested whether a correction helped each position.',
         points: [
-          'A learned correction is kept only when it lowers error without hurting start/sit accuracy; players without a projection fall back to an XGBoost model on engineered features.',
-          '10th and 90th percentile models are conformally calibrated (CQR), so the range covers about 80% of outcomes.',
-          'Python, Postgres, and the model stay local. Cloudflare Pages rebuilds from a published snapshot, and missing or invalid data fails the build instead of shipping.',
+          'I keep a correction only if it reduces average error without hurting lineup decisions. XGBoost handles players without a projection.',
+          'I calibrate the low and high estimates on recent weeks to target 80% coverage. In the test period, the ranges covered 77.8% of running back scores.',
+          'The Python pipeline runs locally and publishes a validated snapshot. The hosted comparison runs entirely from static files.',
         ],
       },
       {
-        label: 'Result',
-        text: 'On held-out 2025 weeks 5–18, start/sit accuracy beats a 3-game average at every position: RB 74.3% vs 68.3%, WR 70.9% vs 65.6%, QB 62.2% vs 59.7%. It counts pairs of players projected for 5+ points whose actual scores differed by 3+ points, so close calls are excluded.',
+        label: 'Results',
+        text: 'I tested weeks 5–18 of 2025 against a three-game average. Accuracy rose from 68.3% to 74.3% for running backs, 65.6% to 70.9% for receivers and 59.7% to 62.2% for quarterbacks. The test excludes close finishes, so it can’t tell us how often the model wins a toss-up.',
       },
     ],
     architecture: {
@@ -445,7 +414,7 @@ export const projects = [
             },
             {
               label: 'Start/Sit comparison',
-              detail: 'Pick a season, week, and position, add the players you are deciding between, and get a verdict with projected PPR points and the range each lands in 8 times out of 10.',
+              detail: 'Choose a week and position to compare projected PPR points. Each range targets 80% coverage across many predictions.',
               example: ['week 5 · RB', 'Kyren Williams  18.7', 'James Cook      15.6', '→ Start Kyren Williams (+3.1)'],
             },
           ],
@@ -464,10 +433,10 @@ export const projects = [
     // the tests' own. The card's diagram is the suite's 5-server, 3 / 2 partition.
     slug: 'paxos',
     name: 'Paxos Replicated State Machine',
-    eyebrow: 'Distributed systems · coursework',
-    description:
-      'A replicated key-value store in Java built on multi-instance Paxos: a group of servers agrees on one ordered log of client commands, and stays consistent through node failures, network partitions, and dropped or reordered messages.',
-    proof: 'Built against the DSLabs Paxos lab. Its 27 tests run 3- and 5-server clusters through partitions, a network that drops 20% of messages, and model-checking searches for any ordering of messages that breaks agreement. Coursework, so the source stays private.',
+    eyebrow: 'Distributed systems · Java',
+    short: 'Keeping replicas in agreement',
+    description: 'I built a key-value store that keeps accepting writes when a majority of its servers can reach each other. Multi-Paxos gives them a shared order for every command.',
+    highlight: 'Split five servers into groups of three and two. Only the group of three can commit a new write.',
     screenshot: {
       type: 'quorum',
       title: 'Consensus under partition',
@@ -476,37 +445,27 @@ export const projects = [
       phases: ['Prepare', 'Promise', 'Accept', 'Decided'],
       status: ['Java', 'Multi-Paxos', '27 lab tests'],
     },
-    metrics: [
-      { value: '27', label: 'lab tests' },
-      { value: '20%', label: 'messages dropped' },
-      {
-        value: '2 s',
-        label: 'max client wait',
-        note: 'The lab’s bound: five clients send requests for 30 seconds while the network is repartitioned every 2 seconds, and no request may wait longer than 2 seconds.',
-      },
-    ],
     caseStudy: [
       {
         label: 'Problem',
-        text: 'A replicated service has to keep answering, and keep every replica’s history identical, when servers become unreachable, messages are lost or reordered, or the network splits in two.',
+        text: 'A client sends a write and loses the reply. It tries again just as the network splits. How can the servers agree on what happened and avoid applying the write twice?',
       },
       {
-        label: 'Build',
-        text: 'One PaxosServer class plays every Paxos role at once. The servers agree on a shared log one slot at a time and each executes it in order, so clients see a single linearizable store.',
+        label: 'Protocol',
+        text: 'I implemented Multi-Paxos in Java for the DSLabs course project. Each server can propose commands, vote on them and execute the agreed log in order.',
         points: [
-          'Before writing code, translated the consensus papers into a design document covering every protocol phase and node state, then validated it with staged fault-injection testing and structured logging.',
-          'Stable leader: a leader that sees a higher ballot steps back to follower, and only campaigns again after two heartbeat checks pass without hearing from the leader.',
-          'Log compaction: servers report the last slot they executed on the heartbeat exchange, the leader works out what every server has executed, and older slots are freed. Servers that fell behind are sent the decisions they missed.',
-          'At-most-once execution, so a command that reaches the log twice (a client retry) is only applied once.',
+          'A leader steps down when it sees a higher ballot. A follower waits for two missed heartbeat checks before starting an election.',
+          'Servers catch up on missing decisions before executing later entries. They can reclaim a log slot once every server has executed it.',
+          'The store recognizes retried commands, even when the same request reaches two different slots.',
         ],
       },
       {
-        label: 'Result',
-        text: 'The lab’s suite checks progress with a majority and none in a minority, a server switching sides of a partition, and 25 clients appending concurrently. It caps traffic at 75 server messages per agreed command, and requires memory to fall back under 2 MB once old slots are compacted. Search tests then explore message orderings for any state where two servers decide different values.',
+        label: 'Testing',
+        text: 'The lab’s 27 tests include concurrent appends, dropped messages and a server switching sides during a partition. Model checking explores different message orders to look for two servers choosing different commands for the same slot.',
       },
       {
-        label: 'Status',
-        text: 'A course project. The lab framework and its tests are public; the solution isn’t, at the course’s request.',
+        label: 'Source',
+        text: 'The course publishes the specification and test suite. My implementation stays private under the course policy.',
       },
     ],
     // The example walks one textbook Paxos round on the 3 / 2 split drawn on the card.
@@ -543,7 +502,7 @@ export const projects = [
           nodes: [
             {
               label: 'Partitions',
-              detail: 'Tests cut the network into groups and heal it again. The side holding a majority keeps committing; the minority side must not decide anything.',
+              detail: 'Tests cut the network into groups and heal it again. Only the group with a majority can commit new commands.',
               example: ['split  {1, 2, 3} | {4, 5}', 'minority: Prepare(6) → 2 promises', '→ needs 3, cannot decide'],
             },
             {

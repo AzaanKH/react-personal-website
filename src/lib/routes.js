@@ -14,7 +14,7 @@ export const routes = {
     label: 'Projects',
     title: 'Projects | Azaan Khalfe',
     description:
-      'Case studies from Azaan Khalfe: a macOS notch panel for AI agents, an MCP server for local dev environments, a fantasy football draft assistant, a start/sit predictor, and a Paxos-replicated key-value store.',
+      'Explore Azaan Khalfe’s developer tools, fantasy football apps and Paxos implementation through demos, case studies and interactive architecture diagrams.',
   },
   room: {
     path: '/room',
@@ -24,7 +24,7 @@ export const routes = {
     label: 'Room',
     title: 'Azaan’s Room | Azaan Khalfe',
     description:
-      'Off the clock with Azaan Khalfe: fantasy football on Sleeper, games from Steam and every console he has owned, favorite movies, shows, and anime, and the things on his desk and shelf. Click anything to pick it up.',
+      'Explore Azaan Khalfe’s 3D room. Browse projects on the desk monitor, check his fantasy football score by the TV and pick up books, games and keepsakes on the shelf.',
   },
   blog: {
     path: '/blog',
@@ -34,9 +34,6 @@ export const routes = {
   },
   about: {
     path: '/about',
-    // In the nav from md up only: six labels don't fit the phone pill (they touch at
-    // 360px and overflow at 320px). On phones Home links here instead.
-    navDesktopOnly: true,
     label: 'About',
     title: 'About | Azaan Khalfe',
     description:

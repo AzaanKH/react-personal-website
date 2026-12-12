@@ -17,15 +17,13 @@ describe('navigation', () => {
 
   it('renders real links for every page', () => {
     render(<App />)
-    // jsdom loads no CSS, so Home's name includes the mobile monogram (WCAG label in name).
-    const homeName = 'AK Home'
+    expect(navLink('AK Home')).toHaveAttribute('href', '/')
     for (const id of pageIds.filter((page) => !routes[page].navHidden)) {
-      expect(navLink(id === 'home' ? homeName : routes[id].label)).toHaveAttribute('href', routes[id].path)
+      expect(navLink(routes[id].label)).toHaveAttribute('href', routes[id].path)
     }
-    // Interests was folded into the room, which took its place in the pill.
     expect(navLink(routes.room.label)).toHaveAttribute('href', '/room')
     expect(within(nav()).queryByRole('link', { name: 'Interests' })).toBeNull()
-    expect(navLink(homeName)).toHaveAttribute('aria-current', 'page')
+    expect(within(nav()).getByRole('link', { current: 'page' })).toBe(navLink('Home'))
   })
 
   it('offers a skip link to the main content', () => {
@@ -79,23 +77,25 @@ describe('navigation', () => {
     expect(window.location.pathname).toBe('/')
   })
 
-  // Six labels don't fit the phone pill, so About is a desktop nav item and Home swaps
-  // its Contact icon for an About icon on phones. jsdom has no CSS, so both are present
-  // here; the classes are what hide one or the other.
-  it('shows About in the nav from md up and on Home below that', () => {
+  it('opens the mobile menu, keeps Contact available and restores focus on Escape', async () => {
+    const user = userEvent.setup()
     render(<App />)
-
-    expect(navLink('About')).toHaveClass('hidden', 'md:block')
-    expect(navLink('Contact')).not.toHaveClass('hidden')
-    expect(screen.getByRole('link', { name: 'About me' })).toHaveClass('md:hidden')
-    expect(screen.getByRole('link', { name: 'Contact me' })).toHaveClass('hidden', 'md:grid')
+    const menu = within(nav()).getByRole('button', { name: 'Menu' })
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await user.click(menu)
+    expect(menu).toHaveAttribute('aria-expanded', 'true')
+    expect(navLink('About')).toHaveAttribute('href', '/about')
+    expect(navLink('Contact')).toHaveAttribute('href', '/contact')
+    await user.keyboard('{Escape}')
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+    expect(menu).toHaveFocus()
   })
 
   it('links to the About page from the home page', async () => {
     const user = userEvent.setup()
     render(<App />)
 
-    await user.click(screen.getByRole('link', { name: 'About me' }))
+    await user.click(navLink('About'))
     expect(await screen.findByRole('heading', { level: 1, name: /the short version/i })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/about')
     expect(document.title).toBe(routes.about.title)
