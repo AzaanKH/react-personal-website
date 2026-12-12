@@ -135,6 +135,9 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
         if (event.target === event.currentTarget) close()
       }}
     >
+      <button type="button" className="room-chip room-card-close" aria-label="Close" onClick={close} autoFocus>
+        <X size={18} strokeWidth={1.75} aria-hidden="true" />
+      </button>
       <div className="room-card">
         <div className="room-card-stage">
           {stage.type === 'photos'
@@ -148,9 +151,6 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
               {isGallery && <ShelfIcon size={17} aria-hidden="true" />}
               {kicker}
             </p>
-            <button type="button" className="room-chip" aria-label="Close" onClick={close} autoFocus>
-              <X size={16} strokeWidth={1.75} aria-hidden="true" />
-            </button>
           </div>
           <h2 id="room-card-title" className="room-card-title">{object.title}</h2>
           {object.line && <blockquote className="room-card-line">{object.line}</blockquote>}

@@ -63,7 +63,7 @@ export default function BlogPostPage({ slug, onNavigate }) {
   // /blog/* is an SPA rewrite in netlify.toml, so unknown slugs land here, not on 404.html.
   if (!post) {
     return (
-      <div className="page-shell pt-4 md:pt-8 pb-12">
+      <div className="page-shell max-w-2xl pt-4 md:pt-8 pb-12">
         <BackLink onNavigate={onNavigate} />
         <h1 className="display-heading post-title mt-8" style={{ color: 'var(--color-text)' }}>
           Post not found
@@ -78,7 +78,7 @@ export default function BlogPostPage({ slug, onNavigate }) {
   const { Content } = post
 
   return (
-    <article className="page-shell pt-4 md:pt-8 pb-16">
+    <article className="page-shell max-w-2xl pt-4 md:pt-8 pb-16">
       <BackLink onNavigate={onNavigate} />
       {/* The header renders outside Suspense, so the h1 exists immediately for
           PageTransition to focus while the post body's chunk loads. */}

@@ -4,13 +4,13 @@ import { formatPostDate, posts } from '../lib/posts'
 
 export default function BlogPage({ onNavigate }) {
   return (
-    <div className="page-shell pt-4 md:pt-8 pb-12">
+    <div className="page-shell blog-page pt-4 md:pt-8 pb-12">
       <div className="mb-10 flex flex-col gap-4 border-b pb-8 md:mb-12 md:flex-row md:items-end md:justify-between" style={{ borderColor: 'var(--color-border)' }}>
         <h1 className="display-heading page-title" style={{ color: 'var(--color-text)' }}>
           Blog
         </h1>
-        <div className="flex max-w-[360px] flex-col gap-3 md:items-end">
-          <p className="text-sm leading-6 md:text-right" style={{ color: 'var(--color-text-secondary)' }}>
+        <div className="page-summary flex max-w-[360px] flex-col gap-3 md:items-end">
+          <p className="page-description text-sm leading-6 md:text-right" style={{ color: 'var(--color-text-secondary)' }}>
             Notes on things I build, with demos you can poke at right in the post.
           </p>
           {/* Written by the build (vite.config.js); a plain link, since it isn't an app route. */}
@@ -35,7 +35,7 @@ export default function BlogPage({ onNavigate }) {
                 // Start fetching the post's chunk on intent, so opening it rarely waits.
                 onPointerEnter={post.load}
                 onFocus={post.load}
-                className="group grid gap-2 py-7 md:grid-cols-[10rem_1fr_auto] md:items-baseline md:gap-8"
+                className="post-row group grid gap-2 py-7 md:grid-cols-[10rem_1fr_auto] md:items-baseline md:gap-8"
               >
                 <time dateTime={post.date} className="eyebrow" style={{ color: 'var(--color-text-secondary)' }}>
                   {formatPostDate(post.date)}
@@ -47,7 +47,7 @@ export default function BlogPage({ onNavigate }) {
                       <span className="eyebrow ml-3 align-middle" style={{ color: 'var(--color-accent)' }}>Draft</span>
                     )}
                   </span>
-                  <span className="mt-3 block max-w-xl text-(length:--text-body) leading-7" style={{ color: 'var(--color-text-secondary)' }}>
+                  <span className="post-summary mt-3 block max-w-[65ch] text-(length:--text-body) leading-7" style={{ color: 'var(--color-text-secondary)' }}>
                     {post.description}
                   </span>
                 </span>

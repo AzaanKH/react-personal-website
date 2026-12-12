@@ -1,19 +1,16 @@
 import { ArrowRight } from 'lucide-react'
 import RoomProjects from './RoomProjects'
-import Kicker from '../Kicker'
 import RouteLink from '../RouteLink'
 import { CONTACT_LINKS, objectsOnWall, withCurrentRead, withGameDay } from '../../data/room'
 import useCurrentRead from '../../lib/currentRead'
 import useGameDay from '../../lib/gameDay'
 import { SeattleWindow } from './LiveBits'
 
-// One wall's section: numbered like the map, with its parts inside.
 export function WallSection({ wall, children }) {
   const [lead, last] = wall.heading
   return (
     <section id={wall.id} aria-labelledby={`${wall.id}-wall`} className="room-wall-section scroll-mt-24">
-      <Kicker number={wall.num} className="mb-4">{wall.kicker}</Kicker>
-      <h2 id={`${wall.id}-wall`} className="display-heading mb-10" style={{ fontSize: 'var(--text-section-title)', color: 'var(--color-text)' }}>
+      <h2 id={`${wall.id}-wall`} className="display-heading mb-5 md:mb-8" style={{ fontSize: 'var(--text-section-title)', color: 'var(--color-text)' }}>
         {lead} <em style={{ color: 'var(--color-accent)' }}>{last}</em>
       </h2>
       {children}
@@ -30,15 +27,20 @@ export function ObjectStrip({ wall, label, onlyOwn = false, onOpen, children }) 
   // Kickers follow the live state too: the book being read, the cap on game day.
   const objects = objectsOnWall(wall)
     .filter((object) => !onlyOwn || !object.source)
-    .map((object) => withGameDay(withCurrentRead(object, read), game))
+    .map((object) => {
+      const live = withGameDay(withCurrentRead(object, read), game)
+      return { ...object, status: live.kicker !== object.kicker ? live.kicker : null }
+    })
   return (
     <div className="room-panel room-strip">
-      <p className="room-label room-label--accent">{label}</p>
+      <h3 className="text-lg font-semibold">{label}</h3>
       <ul className="room-objects">
         {objects.map((object) => (
           <li key={object.id}>
             <button type="button" className="room-object" data-object={object.id} aria-haspopup="dialog" onClick={() => onOpen(object.id)}>
-              <span className="room-label">{object.kicker}</span>
+              {object.status && (
+                <span className="room-label">{object.status}</span>
+              )}
               <span className="room-object-title">{object.title}</span>
             </button>
           </li>

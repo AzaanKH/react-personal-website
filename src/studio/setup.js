@@ -1,5 +1,6 @@
 import { BoxGeometry, ExtrudeGeometry, Shape, TorusGeometry } from 'three'
 import { objectsOnWall } from '../data/room'
+import { titles } from './shelfLayout'
 import { studioFloor } from './studioDecor'
 
 const ivory = '#fff4dc'
@@ -68,7 +69,7 @@ export function buildSetup(parts, setWall, palette, season) {
   setWall('consoles')
   cabinet(parts)
   setWall('shelves')
-  bookcase(parts)
+  bookcase(parts, setWall)
   setWall('desk')
   workstation(parts, pop)
   setWall('chair')
@@ -78,51 +79,32 @@ export function buildSetup(parts, setWall, palette, season) {
   else plant(3,.02,.16,.97,accent)
 }
 
-function bookcase({ box, ball, cylinder, plant }) {
+function bookcase({ box, ball, cylinder, plant, shade }, setWall) {
   box(0,1.12,-.34,4.06,2.22,.11,'#ba9d83')
-  for (const x of [-2,0,2]) box(x,1.11,0,.09,2.2,.78,ivory,.018)
-  for (const y of [.12,2.18]) box(0,y,0,4.12,.11,.82,ivory,.019)
-  box(-1,.94,0,2,.085,.78,ivory)
-  box(1,1.1,0,2,.085,.78,ivory)
-  // Reference binders and a row of books.
-  for (let i=0;i<3;i++) {
-    const x=-1.8+i*.268
-    box(x,1.49,.04,.26,1,.63,[walnut,dark,'#36364b'][i],.022)
-    box(x,1.51,.36,.124,.6,.01,ivory)
-    box(x,1.33,.37,.07,.07,.01,green)
+  for (const x of [-2,2]) box(x,1.11,0,.09,2.2,.78,ivory,.018)
+  for (const y of [.12,1.02,2.18]) box(0,y,0,4.12,.11,.82,ivory,.019)
+  box(0,1.6,0,.08,1.06,.78,ivory,.014)
+  box(-.47,.57,0,.054,.8,.74,ivory,.012)
+  for (const { item, x, y, width, height } of titles) {
+    const color = item.spine?.bg ?? (item.trilogy ? dark : '#423744')
+    box(x,y,item.book ? .02 : .26,width,height,item.book ? .6 : .12,color,.012)
   }
-  const shelf = objectsOnWall('shelf')
-  shelf.filter(item => item.book).forEach(({spine},i) => {
-    const x = -1.04+i*.209
-    box(x,1.448,0,.201,.92,.6,spine.bg,.017)
-    for (const y of [1.13,1.8]) box(x,y,.306,.15,.026,.014,spine.fg)
-  })
-  shelf.filter(item => item.source).forEach((item,i) => {
-    const x=.135+i*.139
-    box(x,1.53,.05,.13,.76,.49,item.trilogy ? dark : ['#4474ae',ivory,'#af3940'][i%3],.012)
-    box(x,1.78,.3,.096,.044,.012,item.trilogy ? ivory : '#dfa628')
-    box(x,1.26,.3,.096,.022,.012,ash)
-  })
-  // Green-brimmed cap above a gold-visored helmet.
-  ball(1.56,1.37,.08,.33,.246,.31,'#192942')
-  ball(1.56,1.19,.35,.32,.034,.243,green)
-  ball(1.56,1.62,.08,.035,.027,.035,green)
-  box(1.56,1.38,.388,.171,.085,.016,ivory,.012)
-  box(1.61,1.4,.4,.084,.044,.014,green)
-  box(1.47,.233,.026,.84,.1,.62,dark,.026)
-  box(1.47,.61,.04,.73,.71,.59,'#47472c',.142)
-  box(1.47,.66,.334,.678,.389,.141,dark,.063)
-  box(1.47,.66,.39,.62,.287,.114,'#e89426',.068)
-  box(1.41,.734,.448,.32,.023,.015,'#ffdc79')
-  box(1.47,.455,.393,.223,.144,.084,'#666343',.023)
-  // Stacked game boxes, notebooks and a few loose pages.
-  for (let i=0;i<6;i++) {
-    box(.53,.232+i*.098,0,.826,.09,.52,i===2 ? '#416d93' : ivory,.014,Math.sin(i)*.07)
-    box(.52,.23+i*.098,.28,.36,.021,.016,walnut)
-    box(-1.46,.227+i*.099,0,.85,.085,.6,[dark,ash,'#b84730'][i%3],.016)
-  }
-  box(-.53,.42,0,.83,.47,.61,walnut,.039)
-  box(-.53,.48,.318,.235,.044,.033,ivory)
+  shade(.53,1.078,.08,1.08,.8)
+  shade(1.47,1.078,.07,1,.79)
+  // Small built-in silhouettes stay available while the detailed models load.
+  setWall('cap')
+  ball(.53,1.33,.03,.37,.25,.32,'#192942')
+  ball(.53,1.12,.29,.36,.04,.25,green)
+  ball(.53,1.58,.03,.035,.027,.035,green)
+  box(.53,1.34,.35,.19,.09,.016,ivory,.012)
+  setWall('helmet')
+  box(1.47,1.14,.026,.84,.1,.62,dark,.026)
+  box(1.47,1.56,.04,.73,.71,.59,'#47472c',.142)
+  box(1.47,1.61,.334,.678,.389,.141,dark,.063)
+  box(1.47,1.61,.39,.62,.287,.114,'#e89426',.068)
+  box(1.41,1.684,.448,.32,.023,.015,'#ffdc79')
+  box(1.47,1.405,.393,.223,.144,.084,'#666343',.023)
+  setWall('shelves')
   plant(-1.59,2.24,0,.46,'#c46440')
   for (let i=0;i<7;i++) box(-.56,2.248+.033*i,0,.91,.03,.58,i===2 ? walnut : ivory,0,i*.062)
   for (let i=0;i<3;i++) box(.55,2.28+.1*i,0,.93,.09,.56,[dark,'#388e85',ash][i],.014)

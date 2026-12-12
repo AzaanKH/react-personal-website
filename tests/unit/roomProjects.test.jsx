@@ -58,7 +58,7 @@ describe('projects in the room', () => {
     const user = userEvent.setup()
     try {
       render(<RoomOverview />)
-      await screen.findByRole('button', { name: 'Desk view' })
+      await screen.findByRole('button', { name: 'Enter room' })
       const walls = within(screen.getByRole('navigation', { name: 'Walls' }))
       await user.click(walls.getByRole('link', { name: /The desk/ }))
       const selector = within(await screen.findByRole('group', { name: 'Desk projects' }))

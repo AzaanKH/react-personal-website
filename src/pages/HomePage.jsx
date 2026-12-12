@@ -1,4 +1,4 @@
-import { ArrowRight, Box, CodeXml, FileText } from 'lucide-react'
+import { ArrowRight, Box, FileText } from 'lucide-react'
 import { GithubIcon, LinkedinIcon } from '../components/BrandIcons'
 import RouteLink from '../components/RouteLink'
 import StatusCorner from '../components/StatusCorner'
@@ -9,12 +9,8 @@ export default function HomePage({ onNavigate }) {
     <div className="home-page">
       <div className="home-hero">
         <section className="intro">
-          <p className="role-label">
-            <CodeXml size={21} strokeWidth={2.1} aria-hidden="true" />
-            Software Engineer
-          </p>
           <h1 aria-label="Azaan Khalfe">Azaan <em>Khalfe<span>.</span></em></h1>
-          <p className="intro-copy">I build reliable developer tools, intelligent systems, and polished web experiences.</p>
+          <p className="intro-copy">I’m a software engineer building developer tools, intelligent systems, and web apps.</p>
           <div className="intro-buttons">
             <RouteLink to="projects" onNavigate={onNavigate}>View projects <ArrowRight size={18} /></RouteLink>
             <RouteLink to="room" onNavigate={onNavigate}><Box size={19} />Explore room</RouteLink>

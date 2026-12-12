@@ -1,7 +1,9 @@
 :root {
   --button-radius: 100px;
   /* Keep the hero in proportion to the available height on ultrawide displays. */
-  --page-width: min(87vw, max(1280px, 164dvh), 2048px);
+  --page-fit: min(87vw, max(1280px, 164dvh), 2048px);
+  --safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --page-width: min(var(--page-fit), 100vw - 2 * var(--safe-side));
   --header: 88px;
   --bottom: calc(20px + env(safe-area-inset-bottom,0px));
   --status-height: clamp(98px, 10.5dvh, 124px);
@@ -12,27 +14,23 @@
   --color-border-subtle: color-mix(in srgb,var(--color-accent) 9%, transparent);
 }
 :root #main { padding-block:var(--header) var(--bottom); scroll-padding-block:1rem var(--bottom) }
-:root .page-shell { width:min(var(--page-width),1080px) }
 :root .room-tour { bottom:var(--bottom) }
 :root :is(.room-page,.room-overlay) {
   --room-accent:#ffc07f;
   --room-accent-2:var(--room-accent);
 }
-:root .room-wall { background-image: radial-gradient(ellipse at 50% 0,#ffffff10,transparent 65%) }
-:root .room-floor { background:var(--room-wood-3) repeating-linear-gradient(90deg,transparent 0 98px,#0003 98px 100px) }
-:root .room-ceiling { background-color:var(--room-bg) }
 :root :is(.room-cta,.room-chip,.page-shell a.rounded-full,.page-shell button.rounded-full) { border-radius:var(--button-radius) }
 :root .kicker-rule { background:var(--color-accent) }
 :root .site-header {
   position:fixed; inset:0 0 auto; z-index:51;
   background:var(--wash); backdrop-filter:blur(16px);
 }
-.site-bar,.site-brand,#site-links,.site-actions,.site-actions a,.intro-buttons,.intro-buttons a,.intro-socials,.intro-socials a,.role-label,.model-toolbar,.model-toolbar span {
+.site-bar,.site-brand,#site-links,.site-actions,.site-actions a,.intro-buttons,.intro-buttons a,.intro-socials,.intro-socials a,.model-toolbar,.model-toolbar span {
   display:flex; align-items:center;
 }
 .site-bar { height:var(--header); width:var(--page-width); margin:auto; justify-content:space-between; border-bottom:1px solid var(--hairline); font-size:clamp(15px, .9vw, 19px); font-weight:500 }
 .site-brand { font-size:30px; font-weight:700; gap:7px; letter-spacing:-.08em }
-.site-brand svg,.role-label svg { color:var(--color-accent) }
+.site-brand svg { color:var(--color-accent) }
 #site-links { gap:clamp(18px,3vw,48px); position:absolute; left:50%; transform:translateX(-50%) }
 #site-links a { position:relative; padding:12px 0; color:var(--muted) }
 #site-links [aria-current],#site-links a:hover { color:var(--color-text) }
@@ -67,10 +65,9 @@
   align-items:center; min-height:calc(100dvh - var(--header) - var(--bottom) - var(--status-height)); padding:12px 0 24px;
 }
 .intro { position:relative; z-index:1 }
-.role-label { gap:9px; color:var(--color-accent); font:600 clamp(12px,1.05vw,15px) var(--font-body); text-transform:uppercase; letter-spacing:.175em }
 .intro h1 {
   font:700 clamp(68px,min(9.1vw,17.4dvh),210px)/.85 var(--font-body); letter-spacing:-.044em;
-  text-transform:uppercase; margin:27px 0 24px -.043em;
+  text-transform:uppercase; margin:0 0 24px -.043em;
 }
 .intro h1 em { display:block; font-style:normal }
 .intro h1 span { color:var(--color-accent) }
@@ -88,7 +85,7 @@
 .intro-socials a:hover { color:var(--color-accent) }
 .intro-socials i,.model-toolbar i { height:16px; width:1px; background:var(--hairline); margin:0 8px }
 .hero-art { position:relative; width:min(100%, max(480px, calc((100dvh - var(--header) - var(--status-height) - var(--bottom) - 84px)*1.16))); justify-self:center }
-.model { position:relative }
+.model, .model-stage { position:relative }
 .model-view { width:100%; aspect-ratio:10.6/9.1; position:relative; isolation:isolate }
 .model-view::before {
   content:''; position:absolute; inset:58% 0 0; background:radial-gradient(ellipse at center,#2c191e44,transparent 64%);
@@ -103,14 +100,32 @@
 .model-toolbar svg { width:17px; height:17px; stroke-width:1.65 }
 .model-toolbar span { gap:8px; font-size:13px }
 .model-toolbar span svg { display:none }
-.model-pin {
-  position:absolute; transform:translate(-50%,-50%); width:36px; height:36px; border-radius:50%;
-  border:2px solid var(--color-bg); background:var(--color-text); color:var(--color-bg); font:14px var(--font-mono);
-  box-shadow:0 2px 8px #0006,0 0 0 6px #ffffff38;
+/* Static poster anchors are replaced by the camera's projection in 3D. */
+.area-pin[data-wall=shelf] { left:22%; top:57% }
+.area-pin[data-wall=screen] { left:78%; top:47% }
+.area-pin[data-wall=desk] { left:48%; top:41% }
+.area-pin[data-wall=window] { left:21%; top:22% }
+.area-pin {
+  position:absolute; transform:translate(-50%,-50%); z-index:1; cursor:pointer;
+  display:grid; place-items:center; min-height:44px; width:max-content; border-radius:22px;
 }
-.model-pin:hover { background:var(--color-accent) }
+.model-view [data-wall][hidden] { display:none }
+.area-pin span {
+  display:flex; align-items:center; gap:6px; padding:7px 11px; border-radius:22px;
+  font:600 13px/1.25 var(--font-body); color:white; background:#211918e8;
+  border:1px solid #ffffff8c; box-shadow:0 2px 7px #190e0e45;
+}
+.area-pin span::before { content:""; width:6px; height:6px; border-radius:50%; background:#ff9676 }
+.area-pin:is(:hover,:focus-visible,[aria-pressed=true]) span {
+  background:#fff4e9; color:#331f1a; border-color:white;
+}
+.area-pin:is(:hover,:focus-visible,[aria-pressed=true]) span::before { background:#b34a2c }
+.model-view:has(canvas:active) .area-pin { opacity:0 }
+@container (max-width:420px) {
+  .area-pin span { gap:4px; font-size:12px; padding:6px 8px }
+}
 
-:is(.room-page,.room-overlay) { --room-wall:#533f38; --room-wall-2:#403337; --room-panel:#302627; --room-line:#61433b; --room-bg:#261f20; --room-muted:#dfc1b1 }
+:is(.room-page,.room-overlay) { --room-wall:#533f38; --room-panel:#302627; --room-line:#61433b; --room-bg:#261f20; --room-muted:#dfc1b1 }
 
 @media (min-width:1500px) and (min-height:840px) {
   .intro h1 { margin-block: .2em .18em }
@@ -119,11 +134,10 @@
   .intro-socials svg, .model-toolbar svg { width:21px; height:21px }
   .model-toolbar button { width:44px; height:44px }
   .model-toolbar .model-detail { width:auto; padding-inline:17px }
-  .role-label { font-size:clamp(15px,.9vw,19px) }
   .home-status .status-corner { max-width:25rem }
 }
 @media (max-width:1100px) {
-  :root { --page-width:91vw }
+  :root { --page-fit:91vw }
   .intro-buttons a { padding-inline:14px; gap:7px }
   #site-links { gap:22px }
 }
@@ -139,8 +153,16 @@
   .model-toolbar { margin-top:0 }
 }
 @media (max-width:760px) {
-  :root { --page-width:89vw; --header:66px; --bottom:calc(12px + env(safe-area-inset-bottom,0px)); --text-page-title:clamp(2.8rem,10vw,4.4rem) }
+  :root { --page-fit:89vw; --header:66px; --bottom:calc(12px + env(safe-area-inset-bottom,0px)); --text-page-title:clamp(2.8rem,10vw,4.4rem) }
   .site-brand { font-size:24px; gap:6px }
+  .site-brand, .site-actions a, .site-actions button { min-width:44px; min-height:44px }
+  .about-intro > div { gap:8px }
+  .about-intro a { padding-inline:12px; min-height:44px; justify-content:center; letter-spacing:.08em }
+  .blog-page .page-summary a { min-height:44px; align-self:flex-start }
+  .blog-page .page-summary { gap:2px }
+  .blog-page > div:first-child { margin-bottom:16px; padding-bottom:16px }
+  .post-row .eyebrow { font-size:.7rem }
+  .post-row .display-heading { text-wrap:pretty }
   .site-brand svg { width:28px }
   .site-header #site-links { max-height:calc(100dvh - var(--header)); overflow:auto }
   .site-actions { font-size:13px }
@@ -151,10 +173,11 @@
   #site-links a { text-align:center }
   #site-links [aria-current]::after { display:none }
   #site-links [aria-current] { color:var(--color-accent) }
+}
+@media (max-width:619px), (max-width:760px) and (min-height:501px) {
   .home-hero { display:flex; flex-direction:column; justify-content:center; gap:14px; padding-top:26px; text-align:center }
   .intro { width:100%; display:contents }
-  .role-label,.intro-buttons,.intro-socials { justify-content:center; margin:0 }
-  .role-label { font-size:11px }
+  .intro-buttons,.intro-socials { justify-content:center; margin:0 }
   .intro h1 { margin:0; font-size:min(11.55vw,70px); line-height:1 }
   .intro h1 em { display:inline }
   .intro-copy { font-size:clamp(14px,3.6vw,16px); line-height:1.5; width:100%; max-width:25em }
@@ -167,13 +190,14 @@
 @media (max-width:370px) {
   .intro-buttons a { padding-inline:8px; font-size:12px }
   .site-actions a { padding-inline:9px }
+  .about-intro a { padding-inline:7px; font-size:11px; gap:5px; letter-spacing:.04em }
 }
 @media (max-width:760px) and (max-height:790px) {
   .home-hero { padding-block:10px; gap:8px }
   /* Leave the toolbar at full width even when browser chrome reduces the
      available height. On very short screens the page can still scroll. */
-  .hero-art .model-view {
-    width:min(100%, max(280px, (100dvh - var(--header) - var(--bottom) - 256px - min(11.55vw,70px)) * 1.16));
+  .hero-art .model-stage {
+    width:min(100%, max(280px, (100dvh - var(--header) - var(--bottom) - 228px - min(11.55vw,70px)) * 1.16));
     margin-inline:auto;
   }
 }
@@ -184,13 +208,19 @@
   .intro h1 { margin-block:16px; font-size:clamp(64px,min(9vw,16.5dvh),108px) }
   .intro-buttons,.intro-socials { margin-top:14px }
 }
-@media (min-width:761px) and (max-height:480px) {
+@media (min-width:620px) and (max-height:500px) {
   :root { --header:56px }
-  .home-hero { padding-block:4px }
-  .hero-art .model-view { width:min(100%, max(270px, (100dvh - var(--header) - var(--bottom) - 54px) * 1.16)); margin-inline:auto }
+  .home-hero { padding-block:4px; grid-template-columns:48% 52%; gap:0 }
+  .hero-art .model-toolbar span { display:none }
+  .hero-art .model-toolbar button, .site-actions button, .site-actions a { min-width:44px; min-height:44px }
+  .hero-art .model-stage { width:min(100%, max(270px, (100dvh - var(--header) - var(--bottom) - 54px) * 1.16)); margin-inline:auto }
   .intro h1 { font-size:clamp(46px, 14dvh, 64px); margin-block:10px }
   .intro-buttons,.intro-socials { margin-top:6px }
   .intro-buttons a { min-height:44px }
+}
+@media (min-width:620px) and (max-width:760px) and (max-height:500px) {
+  .intro-buttons a { font-size:12px; padding-inline:8px; gap:4px }
+  .intro-copy { font-size:14px }
 }
 @media (prefers-reduced-motion:reduce) { .intro-buttons a { transition:none } }
 .model-object {
@@ -227,10 +257,59 @@
   .model-toolbar .model-detail { padding-inline:5px; font-size:11px }
 }
 
-:root #main:has(.page-shell) .room-view { height:min(640px,calc(100dvh - var(--header) - var(--bottom) - 24px)) }
 
-:root .room-wall-paint { font-size:36px; overflow-wrap:anywhere }
 /* Case studies */
+/* Use the available column width for type and spacing, even on short, wide screens. */
+.projects-page, .about-page, .blog-page { container:page / inline-size }
+@container page (min-width:68rem) {
+  .page-summary {
+    max-width:clamp(26rem,37cqw,38rem);
+  }
+  .page-description {
+    font-size:clamp(1rem,1.15cqw,1.25rem); line-height:1.55;
+  }
+  .post-row { grid-template-columns:15% minmax(0,1fr) auto; gap:3cqw; padding-block:2.5cqw }
+  .post-row .display-heading { font-size:clamp(3rem,3.6cqw,4rem); text-wrap:balance }
+  .post-summary { font-size:clamp(1rem,1.2cqw,1.25rem); line-height:1.6 }
+  .post-row .eyebrow, .about-row .eyebrow { font-size:clamp(.68rem,.8cqw,.85rem) }
+
+  .about-intro, .about-details {
+    display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); column-gap:5cqw;
+  }
+  .about-intro { align-items:center }
+  .about-intro h1 { font-size:min(var(--text-page-title),8.35cqw) }
+  .about-intro > p {
+    margin:0; grid-column:2; grid-row:1/3;
+    font-size:clamp(1.05rem,1.28cqw,1.4rem); line-height:1.6;
+  }
+  .about-row { grid-template-columns:clamp(10rem,11.5cqw,13rem) minmax(0,1fr); gap:1.5cqw }
+  .about-row h3 { font-size:clamp(1.15rem,1.42cqw,1.5rem) }
+  .about-row .text-sm { font-size:clamp(.93rem,1.04cqw,1.125rem); line-height:1.6 }
+
+  .projects-page article { --inset:clamp(1.5rem,2.2cqw,2.75rem) }
+  .projects-page article > button, .project-details { padding:var(--inset) }
+  .project-actions { padding:0 var(--inset) var(--inset) }
+  .project-preview { gap:3cqw; grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+  .projects-page .project-summary { gap:clamp(14px,1.15cqw,24px) }
+  .projects-page .project-summary h2 { font-size:clamp(3rem,3.6cqw,4rem) }
+  .projects-page .project-summary p { font-size:clamp(1.1rem,1.25cqw,1.4rem) }
+  .projects-page .project-highlight { max-width:65ch; font-size:clamp(.95rem,1.08cqw,1.2rem) }
+  .projects-page .project-toggle { font-size:clamp(.9rem,1cqw,1.125rem) }
+  /* The expanded NotchRouter demo scales with its width. Leave room for its caption. */
+  .project-preview > :is(figure,[role=img]) { min-height:20cqw }
+}
+@container page (68rem <= width < 80rem) {
+  .about-details #about-skills + ul .about-row { grid-template-columns:1fr; gap:.25rem }
+}
+@container page (min-width:90rem) {
+  .project-details {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); align-items:start; gap:2.5cqw;
+  }
+  .project-gallery { grid-column:1/-1; margin:0 }
+  .project-details section { margin-top:0 }
+  .project-details .text-sm { font-size:1rem; line-height:1.6 }
+}
+
 .project-summary { display:flex; flex-direction:column; align-items:flex-start; gap:14px; min-width:0; color:var(--color-text) }
 .project-summary h2 { overflow-wrap:anywhere; font-size:var(--text-card-title); font-weight:650; letter-spacing:-.045em; line-height:1.04 }
 .project-kind,.project-toggle { display:flex; align-items:center; gap:8px; color:var(--color-accent); font-size:14px; font-weight:600 }
@@ -258,12 +337,16 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
 }
 
 .site-brand svg { transform:translateY(1px) }
+@media (max-width:619px) and (max-height:660px) {
+  .clay-overview[data-focus=screen] .clay-items[data-browse] button { min-height:44px }
+  .clay-overview[data-focus=screen] .seasonal-studio { max-width:max(246px,calc((100dvh - 335px) * 1.16)) }
+}
 
 .clay-overview {
   display:grid; align-items:start; gap:4%; grid-template-columns:minmax(0,55fr) minmax(0,41fr);
   margin:32px 0 14px; scroll-margin-top:var(--header);
 }
-.clay-overview .model { position:sticky; top:var(--header); min-width:0 }
+.clay-collection { container-type:inline-size; min-width:0 }
 .clay-overview:not([data-focus=home]) .model-view { border-radius:18px; overflow:hidden; background:var(--color-border-subtle) }
 .clay-overview .model-toolbar { margin-top:12px }
 .clay-overview[data-focus=home] { align-items:center }
@@ -273,28 +356,64 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
 }
 .clay-pin[data-narrow] { width:3%; height:12%; padding:0; border:0; border-radius:3px; opacity:0 }
 .clay-pin[data-narrow] svg { display:none }
-.clay-pin[data-narrow]:hover { opacity:1; background:#fff4; outline:2px solid #fff }
+.clay-pin[data-narrow][data-highlight] {
+  z-index:2; opacity:1; background:#fff2; outline:2px solid white;
+  box-shadow:0 0 0 4px #e67f5faa,0 4px 8px #0004;
+}
+.clay-pin[data-bank=consoles] { display:none }
+@media (hover:hover) and (pointer:fine) {
+  @container (min-width:400px) {
+    .clay-pin[data-bank=consoles] { display:grid; place-items:center }
+    .area-pin[data-wall=consoles] { display:none }
+  }
+}
 .clay-pin:hover { background:var(--color-accent); color:var(--color-bg) }
 .clay-directory a {
-  display:flex; align-items:baseline; width:100%; gap:1rem; text-align:left;
-  padding:1.15rem 0; border-top:1px solid var(--hairline); color:var(--color-accent);
+  display:flex; align-items:center; width:100%; gap:1rem; text-align:left;
+  padding:14px 0; border-top:1px solid var(--hairline); color:var(--color-accent);
 }
-.clay-directory small { font:14px var(--font-mono) }
+.clay-directory small { font-size:14px }
 .clay-directory a:last-child { border-bottom:1px solid var(--hairline) }
 .clay-directory a span { flex:1; color:var(--muted); font-size:14px; line-height:1.58 }
 .clay-directory strong { display:block; font-size:18px; letter-spacing:-.02em; margin-bottom:4px; color:var(--color-text) }
 .clay-directory a:hover strong,.clay-project:hover { color:var(--color-accent) }
-.clay-tabs { display:flex; gap:5px; border-bottom:1px solid var(--hairline); padding-bottom:14px }
-.clay-tabs button,.clay-jump,.clay-project { display:flex; align-items:center; gap:6px; min-height:40px; font-size:14px; font-weight:500 }
-.clay-tabs button { padding:0 10px; border-radius:10px }
+.clay-tabs { display:flex; justify-content:space-between; gap:2px; border-bottom:1px solid var(--hairline); padding-bottom:14px }
+.clay-tabs button,.clay-jump,.clay-project { display:flex; align-items:center; gap:6px; min-height:44px; font-size:14px; font-weight:500 }
+.clay-tabs button { padding:0 7px; border-radius:10px }
+.clay-tabs button span { display:none }
 .clay-tabs button:hover,.clay-items :is(button,a):hover { background:var(--color-border-subtle) }
 .clay-tabs button[aria-pressed=true] { background:var(--color-accent); color:var(--color-bg) }
 .clay-selection h2 { font:600 2.35rem/1.12 var(--font-display); letter-spacing:-.035em; margin:18px 0 }
-.clay-selection h3 { text-transform:uppercase; letter-spacing:.14em; color:var(--muted); font-size:11px; margin:18px 0 8px }
+.clay-selection h3 { font-weight:600; font-size:16px; margin:18px 0 8px }
 .clay-items { display:flex; flex-wrap:wrap; gap:6px }
 .clay-items :is(button,a) {
-  display:flex; align-items:center; min-height:37px; border:1px solid var(--hairline); border-radius:9px;
+  display:flex; align-items:center; min-height:44px; border:1px solid var(--hairline); border-radius:9px;
   text-align:left; padding:7px 11px; font-size:13px; font-weight:500;
+}
+.shelf-filters {
+  display:flex; align-items:center; justify-content:space-between; gap:2px;
+  border-bottom:1px solid var(--hairline);
+}
+.shelf-filters button {
+  position:relative; padding:0 6px; min-height:44px;
+  font-size:14px; font-weight:600; color:var(--muted);
+}
+.shelf-filters button:is(:hover,[aria-pressed=true]) { color:var(--color-accent) }
+.shelf-filters button[aria-pressed=true]::after {
+  content:""; position:absolute; inset:auto 0 -1px; height:2px; background:currentColor;
+}
+.clay-items[data-browse] { display:grid; gap:0; scroll-margin-top:var(--header) }
+.clay-items[data-browse] button {
+  gap:12px; font-size:15px; border:0; border-radius:0; border-bottom:1px solid var(--hairline);
+  padding:9px 4px; line-height:1.3; min-height:52px;
+}
+.clay-items[data-browse] img { border-radius:3px; height:36px; object-fit:cover; flex:none }
+.clay-items[data-browse] svg { flex:none; margin-left:auto; color:var(--muted) }
+.clay-items[data-browse=Consoles] { grid-template-columns:1fr 1fr; column-gap:14px }
+.clay-items[data-browse=Consoles] button { gap:4px }
+@media (hover:none), (pointer:coarse) {
+  .clay-pin[data-narrow] { display:none }
+  .clay-pin:not([data-narrow])::after { content:""; position:absolute; inset:-10px }
 }
 /* The monitor, desk list and TV link to the same project pages. */
 .clay-project { gap:12px; padding:10px 6px; line-height:1.3; border-bottom:1px solid var(--hairline) }
@@ -330,8 +449,45 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
 .clay-broadcast .room-shelf-games li { width:calc((100% - 16px)/3); min-width:0 }
 .clay-broadcast :is(.room-game,.room-game img,.room-cover-blank) { width:100% }
 .clay-broadcast .room-game-title { overflow-wrap:anywhere }
+/* Let the panel adapt to its own width in both the split and inside views. */
+@container (min-width:500px) {
+  .clay-directory a { padding-block:clamp(18px,3.2cqw,28px) }
+  .clay-directory strong { font-size:clamp(20px,3.4cqw,26px) }
+  .clay-directory small, .clay-project small { font-size:clamp(15px,2.4cqw,18px) }
+  .clay-tabs button, .clay-jump, .clay-project, .shelf-filters button, .clay-items :is(button,a) {
+    font-size:clamp(15px,2.5cqw,18px);
+  }
+  .clay-tabs button { padding-inline:clamp(8px,1.7cqw,16px); min-height:48px }
+  .clay-selection h2 { font-size:clamp(2.6rem,7cqw,3.6rem); margin-block:24px }
+  .clay-selection h3 { font-size:clamp(18px,3cqw,22px); margin-top:24px }
+  .clay-items[data-browse] button { min-height:clamp(56px,9cqw,72px); font-size:clamp(16px,2.6cqw,20px) }
+  .clay-items[data-browse] img { width:34px; height:48px }
+  .clay-items[data-browse=Consoles] { column-gap:4cqw }
+  .clay-project { padding-block:14px }
+}
+@container (min-width:440px) {
+  .clay-broadcast { display:flex; gap:4cqw; align-items:center; padding:3.4cqw; margin-top:24px }
+  .clay-broadcast .room-score { flex:0 0 41%; margin:0 }
+  .clay-broadcast .room-score-line { flex-wrap:wrap; font-size:clamp(20px,3.7cqw,30px) }
+  .clay-broadcast .room-recent { flex:1 }
+  .clay-broadcast .room-score + .room-recent { border-left:1px solid var(--room-line); padding-left:4cqw }
+  .clay-broadcast .room-label, .clay-broadcast .room-now-meta { font-size:clamp(12px,1.9cqw,15px) }
+  .clay-broadcast .room-game-meta { font-size:clamp(11px,1.65cqw,13px) }
+  .clay-broadcast .room-game-title { font-size:clamp(13px,2.2cqw,18px) }
+  .clay-broadcast .room-shelf-games li { flex:1; max-width:128px }
+  .clay-broadcast .room-shelf-games li:only-child { max-width:none }
+  .clay-broadcast li:only-child .room-game {
+    display:grid; grid-template-columns:clamp(62px,11cqw,90px) 1fr; column-gap:2cqw; align-items:end;
+  }
+  .clay-broadcast li:only-child :is(img,.room-cover-blank) { grid-row:1/3 }
+  .clay-broadcast li:only-child .room-game-meta { align-self:start; font-size:clamp(12px,1.9cqw,15px) }
+  .clay-broadcast ~ .room-projects { display:grid; grid-template-columns:1fr 1fr; gap:16px }
+}
+@container (min-width:620px) {
+  .clay-tabs button span { display:inline }
+}
 .clay-selection .room-window { --room-muted:var(--muted); margin-bottom:16px }
-@media(max-width:1000px) {
+@media(max-width:1100px) {
   .clay-tabs { justify-content:space-between; gap:1px }
   .clay-tabs button { padding-inline:6px; font-size:13px }
   .clay-tabs [data-view] svg { display:none }
@@ -342,22 +498,48 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
   .clay-collection { width:100% }
   .clay-overview .model-toolbar { margin-top:4px }
   .clay-pin { width:24px; height:24px; padding:4px }
-  .clay-directory a { padding:13px 0 }
+  .clay-directory { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+  .clay-directory a { border:1px solid var(--hairline); border-radius:12px; gap:9px; padding:14px 12px }
+  .clay-directory a small,.clay-directory a > svg:last-child { display:none }
+  .clay-directory a strong { margin:0; font-size:14px; line-height:1.25 }
+  .clay-tabs { padding-bottom:6px }
+  .clay-tabs button { min-width:44px; justify-content:center }
+  .clay-tabs button:first-child svg { display:none }
+  .clay-tabs button span { display:inline }
+  .clay-selection h2 { font-size:2rem; margin:14px 0 6px }
+  .clay-overview:is([data-focus=shelf],[data-focus=screen]) .clay-selection h2 { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .model-toolbar button { width:44px; height:44px }
+  .model-toolbar .model-detail { font-size:13px; padding-inline:12px }
+  .hero-art .model-toolbar span { display:none }
+  .clay-overview .model-toolbar span { font-size:12px }
+}
+@media(max-width:370px) {
+  .clay-overview .model-toolbar span { display:none }
+  .clay-directory a { padding:12px 7px; gap:6px }
+  .clay-directory a svg { width:17px; flex:none }
+  .clay-directory a strong { font-size:12px }
+  .clay-tabs button,.shelf-filters button { font-size:12px; padding-inline:4px }
+  .clay-items[data-browse] button { font-size:14px }
 }
 .room-page > .page-shell:first-child { padding-top:20px }
 .room-header h1 { font-size:clamp(3rem,5.4vw,5rem) }
-.room-intro { max-width:none; margin-top:12px; font-size:14px }
-.room-header-actions .room-cta { background:transparent; color:var(--color-text); border:1px solid var(--hairline); text-transform:none; letter-spacing:0; font:500 14px var(--font-body) }
-.room-header-actions .room-cta:hover { background:var(--color-border-subtle) }
 @media(min-width:761px) {
+  /* Keep the header gap outside the scrollport so sticky offsets agree across browsers. */
+  :root #main:has(.room-page) { padding-top:0 }
+  .room-page { padding-top:var(--header) }
   .clay-overview { margin-top:18px }
-  .clay-overview[data-focus=home] .model { width:min(100%,max(420px,calc((100dvh - 390px)*1.16))); justify-self:center }
-  .clay-directory a { padding:14px 0 }
+  /* Reserve space for the controls under the canvas, also on short laptops. */
+  .clay-overview:not([data-inside]) .model {
+    width:min(100%, max(420px, (100dvh - var(--header) - 92px) * 1.16));
+  }
+  .clay-overview[data-focus=home]:not([data-inside]) .model {
+    width:min(100%, max(420px, (100dvh - var(--header) - 244px) * 1.16));
+  }
 }
 
 .seasonal-studio { position:relative; container-type:inline-size }
-.clay-overview .seasonal-studio { position:sticky; top:var(--header); min-width:0 }
-.clay-overview .seasonal-studio .model { position:relative; top:auto; margin:auto }
+.clay-overview .seasonal-studio { position:sticky; top:calc(var(--header) + 1rem); min-width:0 }
+.clay-overview .seasonal-studio .model { margin:auto }
 .season-control {
   position:absolute; top:2%; left:0; display:flex; align-items:center; gap:7px;
   color:var(--color-text); font:500 13px var(--font-body);
@@ -377,4 +559,119 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
 @container (max-width:360px) {
   .season-control { top:-6px; padding:5px 7px }
   .model:has(+ .season-control) { padding-top:12px }
+}
+
+/* Shared room view and shelf interactions */
+.clay-overview .model-toolbar .enter-room svg { stroke:currentColor; color:inherit }
+.clay-overview .model-toolbar .enter-room { gap:7px; padding-inline:14px; color:var(--color-text) }
+.clay-overview[data-inside] {
+  display:flex; flex-direction:column; align-items:center;
+  gap:12px; margin:16px auto 0;
+}
+.clay-overview[data-inside] .seasonal-studio {
+  position:relative; top:auto; width:min(100%, max(570px, (100dvh - var(--header) - 175px) * 1.72));
+}
+.clay-overview[data-inside] .model { width:100% }
+.clay-overview[data-inside] .season-control { left:auto; right:8px }
+.clay-overview[data-inside] .model-view {
+  aspect-ratio:1.72; border-radius:18px; overflow:hidden; background:var(--color-border-subtle);
+}
+.clay-overview[data-inside] .model-view canvas:focus-visible { outline:3px solid var(--color-accent); outline-offset:-4px }
+.clay-overview[data-inside] .clay-collection { width:min(100%,650px) }
+.clay-overview[data-inside] .clay-tabs { padding-bottom:8px }
+.clay-overview[data-inside] .model-toolbar { margin-top:6px }
+.clay-overview[data-focus=shelf] .area-pin { transition:opacity .16s }
+.clay-overview[data-focus=shelf] .area-pin span { padding:5px 10px; font-size:12px }
+.model-view[data-preview] .area-pin { opacity:.18 }
+.clay-pin[data-keepsake=cap][data-game-day] { filter:drop-shadow(0 0 4px #85fc60) }
+.clay-pin[data-keepsake=cap][data-game-day] svg { border-color:#98ff78 }
+.shelf-caption {
+  position:absolute; left:50%; transform:translateX(-50%); top:5%; z-index:3;
+  background:#211918f2; border:1px solid #fff5; color:#fff; border-radius:12px;
+  padding:8px 14px; font-weight:600; font-size:14px; text-align:center;
+  pointer-events:none; width:max-content; max-width:90%; box-shadow:0 4px 16px #0003;
+}
+.clay-items button[data-highlight] { background:var(--color-border-subtle); color:var(--color-accent) }
+/* The whole miniature is clickable. Keep the plus clear of the patch and visor. */
+.model-view .clay-pin[data-keepsake] {
+  display:block; background:transparent; border:0; padding:0; box-shadow:none; border-radius:9px;
+}
+.model-view .clay-pin[data-keepsake]::after { content:none }
+.clay-pin[data-keepsake] svg {
+  position:absolute; right:-4px; top:-2px; padding:6px; width:28px; height:28px;
+  color:white; border-radius:50%; border:1px solid #fff9; background:#251d1cdb;
+}
+.clay-pin[data-keepsake=cap] svg { top:-12px }
+.clay-pin[data-keepsake][data-highlight] { outline:2px solid white }
+.clay-pin[data-keepsake][data-highlight] svg { background:var(--color-accent) }
+.clay-overview[data-focus=home] .model-toolbar .enter-room {
+  background:var(--color-accent); color:var(--color-bg); border-color:transparent;
+}
+.clay-overview[data-focus=home] .model-toolbar .enter-room:hover { filter:brightness(1.1) }
+@media (min-width:761px) and (pointer:fine) {
+  .clay-overview[data-inside] .model-view canvas { touch-action:none }
+}
+@media (max-width:760px) {
+  .clay-overview[data-inside] .seasonal-studio { width:min(100%,500px) }
+  .clay-overview[data-inside] .model-view { aspect-ratio:1.16 }
+  .clay-overview[data-inside] .model-toolbar { margin-top:0 }
+  .clay-overview[data-focus=shelf] .area-pin span { padding:4px 7px; font-size:11px }
+  .clay-overview .model-toolbar .enter-room { padding-inline:10px }
+  .shelf-caption { top:auto; bottom:4%; font-size:12px; padding:6px 10px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .clay-overview[data-focus=shelf] .area-pin { transition:none }
+}
+
+/* On phones, keep the project selector clear of the PC in the desk close-up. */
+@media (max-width:760px), (orientation:landscape) and (max-height:500px) {
+  .clay-overview:not([data-focus=home]) .model-toolbar {
+    position:absolute; top:8px; right:8px; margin:0; z-index:3;
+  }
+  .clay-overview:not([data-focus=home]) .model-toolbar > :not(.model-reset,.enter-room) { display:none }
+  .clay-overview:not([data-focus=home]) .model-toolbar :is(.model-reset,.enter-room) {
+    background:#211918cc; color:white; border:1px solid #fff8;
+  }
+  .hero-art .model-stage:has(.monitor-switch) .model-view { border-radius:16px; overflow:hidden }
+  .hero-art .monitor-switch {
+    left:62%; width:min(69%, 280px); bottom:3%;
+  }
+  .hero-art .monitor-switch a { min-width:0; font-size:12px; gap:2px; overflow-wrap:anywhere }
+  .hero-art .monitor-switch a svg { display:none }
+  .clay-overview[data-focus=desk] .monitor-switch {
+    position:static; transform:none; margin:8px auto 0; width:100%;
+  }
+}
+
+/* In landscape keep the controls and the picker within reach together. */
+@media (orientation:landscape) and (min-width:620px) and (max-height:500px) {
+  :root { --header:56px }
+  :root #main:has(.room-page) { padding-top:0 }
+  .room-page { padding-top:var(--header) }
+  .room-page .clay-overview {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(278px,1fr);
+    align-items:start; gap:16px;
+  }
+  .room-page .clay-overview .seasonal-studio {
+    position:sticky; top:calc(var(--header) + 1rem); width:100%; margin:0;
+  }
+  .room-page .clay-overview .seasonal-studio .model {
+    width:min(100%, max(218px, (100dvh - var(--header) - 90px - env(safe-area-inset-bottom, 0px)) * 1.16));
+  }
+  .clay-overview[data-inside] .model-view { aspect-ratio:1.16 }
+  .clay-overview .model-toolbar { margin-top:4px }
+  .clay-overview .model-toolbar span { display:none }
+  .clay-overview .model-toolbar button { min-width:44px; height:44px }
+  .clay-overview .clay-tabs { padding-bottom:5px }
+  .clay-tabs button:first-child svg { display:none }
+  .clay-tabs button span { display:inline }
+  .clay-overview .clay-tabs button, .shelf-filters button {
+    font-size:12px; padding-inline:4px; min-width:44px; justify-content:center;
+  }
+  .clay-overview:is([data-focus=shelf],[data-focus=screen]) .clay-selection h2 {
+    position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden;
+  }
+  .clay-items[data-browse] button { min-height:44px; padding-block:5px; font-size:14px }
+  .clay-overview .clay-directory a { padding:12px 8px }
+  .clay-directory a small { display:none }
 }

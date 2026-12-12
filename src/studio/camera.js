@@ -1,23 +1,33 @@
 import * as T from 'three'
-import { frame as bounds, objectPositions, overviewZoom, views } from './framing'
+import { frame as bounds, objectPositions, overviewZoom, views, insideViews } from './framing'
+import { titles, keepsakes } from './shelfLayout'
+import { dressShelf, disposeMeshes } from './shelfArt'
 import { buildRoom } from './model'
 
-// Orthographic projection keeps the diorama and its HTML buttons in register.
+// Both cameras project the same object positions onto the HTML controls.
 export function mountRoom(canvas, season, light) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
-  const { scene, left, back, illuminate, isolate, showProject } = buildRoom(season)
-  const camera = new T.OrthographicCamera(-bounds.width/2, bounds.width/2, bounds.height/2, -bounds.height/2, .1, 60)
+  const { scene, left, back, enclosure, shelf, illuminate, isolate, showProject } = buildRoom(season)
+  const ortho = new T.OrthographicCamera(-bounds.width/2, bounds.width/2, bounds.height/2, -bounds.height/2, .1, 60)
+  const perspective = new T.PerspectiveCamera()
+  const eye = new T.Vector3()
+  const direction = new T.Vector3()
+  const shelfArt = dressShelf(shelf, draw)
   const points = objectPositions()
+  const sizes = new Map(titles.map(entry => [entry.item.id, entry]))
+  for (const entry of keepsakes) sizes.set(entry.id, entry)
   const pins = [...canvas.parentElement.querySelectorAll('[data-wall]')].map(element => ({
     element,
-    shortcut: element.classList.contains('model-object'),
+    bank: element.dataset.bank,
+    size: sizes.get(element.dataset.wall),
+    label: element.classList.contains('area-pin'),
     point: new T.Vector3(...points[element.dataset.wall]),
-    onLeft: ['window', 'shelf', 'helmet', 'cap'].includes(element.dataset.wall) || element.hasAttribute('data-narrow'),
+    onLeft: ['window', 'shelf', 'helmet', 'cap', 'books', 'games', 'movies'].includes(element.dataset.wall) || element.hasAttribute('data-narrow'),
   }))
   const projected = new T.Vector3()
-  const defaultView = { ...views.home, overview: 1 }
+  const defaultView = { ...views.home, overview: 1, inside: 0, yaw: 0, tilt: 0 }
   const current = { ...defaultView }
   const target = { ...defaultView }
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -26,37 +36,85 @@ export function mountRoom(canvas, season, light) {
   let activeProject
   let width, height
   function draw() {
-    const { pitch, angle, zoom, x, y, z } = current
-    camera.position.set(x+16*Math.sin(angle), y+16*Math.tan(pitch), z+16*Math.cos(angle))
-    camera.lookAt(x,y,z)
+    const { pitch, angle, zoom, x, y, z, inside: t, yaw, tilt } = current
+    const camera = t > 0 ? perspective : ortho
     const fit = overviewZoom(angle, pitch) / defaultView.zoom
-    camera.zoom = zoom * T.MathUtils.lerp(1, fit, current.overview)
+    const scale = zoom * T.MathUtils.lerp(1, fit, current.overview)
+    const aspect = width / height
+    direction.set(Math.sin(angle) * Math.cos(pitch), Math.sin(pitch), Math.cos(angle) * Math.cos(pitch))
+    if (t > 0) {
+      // Move in from a long lens while matching the outgoing orthographic
+      // frame. At t=1 the eye stays fixed and dragging only turns the head.
+      const distance = current.distance / Math.max(.001, t)
+      const span = Math.max(current.height, current.span / aspect)
+      const size = T.MathUtils.lerp(bounds.height / scale, span, t)
+      camera.fov = T.MathUtils.radToDeg(2 * Math.atan(size / (2 * distance)))
+      camera.aspect = aspect
+      camera.near = Math.max(.035, distance - 14)
+      camera.far = distance + 24
+      eye.set(current.eyeX, current.eyeY, current.eyeZ).addScaledVector(direction, -current.distance)
+      eye.lerp(projected.set(x, y, z), 1 - t)
+      camera.position.copy(eye).addScaledVector(direction, distance)
+      direction.set(Math.sin(angle + yaw) * Math.cos(pitch + tilt), Math.sin(pitch + tilt), Math.cos(angle + yaw) * Math.cos(pitch + tilt))
+      camera.lookAt(eye.copy(camera.position).sub(direction))
+    } else {
+      camera.position.set(x,y,z).addScaledVector(direction, 16 / Math.cos(pitch))
+      camera.lookAt(x,y,z)
+      camera.zoom = scale
+    }
+    enclosure.visible = t > 0 && Math.abs(camera.position.x) < 4.26 && Math.abs(camera.position.z) < 3.32 && camera.position.y < 5.26
     camera.updateProjectionMatrix()
-    left.visible = camera.position.x > 0
-    back.visible = camera.position.z > 0
+    left.visible = t > 0 || camera.position.x > 0
+    back.visible = t > 0 || camera.position.z > 0
     renderer.render(scene,camera)
     const placed = []
-    for (const { element, point, onLeft, shortcut } of pins) {
+    for (const pin of pins) {
+      const { element, point, onLeft, label, halfWidth } = pin
       projected.copy(point).project(camera)
-      element.hidden = (onLeft && !left.visible)
+      element.hidden = Math.abs(projected.z) > 1 || (onLeft && !left.visible)
         || Math.abs(projected.x) > .95 || Math.abs(projected.y) > .94
-      // At shallow angles several objects line up. Keep one usable shortcut
-      // at that position. The full collection stays available in the room.
-      if (shortcut && target.overview && !element.hidden) {
-        const px = projected.x * width / 2
-        const py = projected.y * height / 2
-        element.hidden = placed.some(([x, y]) => Math.hypot(x - px, y - py) < 34)
-        if (!element.hidden) placed.push([px, py])
+      let px = (projected.x + 1) * width / 2
+      let py = (1 - projected.y) * height / 2
+      // Keep whole labels on the canvas. When the room is turned edge-on,
+      // leave overlapping destinations to the directory below.
+      if (label && !element.hidden && element.style.visibility === 'visible') {
+        px = T.MathUtils.clamp(px, halfWidth, width - halfWidth)
+        py = T.MathUtils.clamp(py, 22, height - 22)
+        element.hidden = placed.some(p => Math.abs(p.x - px) < p.halfWidth + halfWidth && Math.abs(p.y - py) < 44)
+        if (!element.hidden) placed.push({ x: px, y: py, halfWidth })
       }
-      element.style.left = (projected.x+1)*50 + '%'
-      element.style.top = (1-projected.y)*50 + '%'
+      if (pin.size && !element.hidden) {
+        const { width: w, height: h } = pin.size
+        // Project the corners too, keeping both pointer and touch targets
+        // aligned with the cases as the viewer looks around.
+        projected.copy(point)
+        projected.y += h / 2
+        projected.z += w / 2
+        projected.project(camera)
+        pin.halfWidth = Math.abs(px - (projected.x + 1) * width / 2)
+        pin.halfHeight = Math.abs(py - (1 - projected.y) * height / 2)
+        element.style.width = 2 * pin.halfWidth + 'px'
+        element.style.height = 2 * pin.halfHeight + 'px'
+      }
+      pin.x = px
+      pin.y = py
+      element.style.left = px + 'px'
+      element.style.top = py + 'px'
+    }
+  }
+  function measureLabels() {
+    for (const pin of pins) {
+      if (!pin.label) continue
+      pin.element.hidden = false
+      pin.halfWidth = pin.element.offsetWidth / 2 + 3
     }
   }
   function resize() {
-    width = canvas.clientWidth
-    height = canvas.clientHeight
+    width = Math.max(1, canvas.clientWidth)
+    height = Math.max(1, canvas.clientHeight)
+    measureLabels()
     const w = Math.max(1, Math.min(1600, Math.round(width*T.MathUtils.clamp(devicePixelRatio,1.5,2))))
-    renderer.setSize(w,Math.round(w*9.1/10.6),false)
+    renderer.setSize(w,Math.max(1, Math.round(w * height / width)),false)
     draw()
   }
   // Resizing the WebGL drawing buffer during a ResizeObserver callback can
@@ -68,22 +126,34 @@ export function mountRoom(canvas, season, light) {
     resizeFrame = requestAnimationFrame(resize)
   })
   observer.observe(canvas)
+  function fontLoaded() {
+    measureLabels()
+    draw()
+  }
+  document.fonts?.addEventListener('loadingdone', fontLoaded)
   illuminate(...light)
   resize()
+  shelfArt.load()
   // No render loop at rest. Stop as soon as the camera reaches the requested view.
+  let lastFrame = 0
   function move() {
     cancelAnimationFrame(frame)
+    const now = performance.now()
+    const elapsed = lastFrame ? Math.min(64, now - lastFrame) : 16
+    lastFrame = now
+    const easing = 1 - Math.exp(-elapsed / (target.inside || current.inside ? 108 : 67))
     let moving = false
     for (const key of Object.keys(current)) {
       const delta = target[key]-current[key]
       if (reduce.matches || drag || Math.abs(delta) < .002) current[key] = target[key]
       else {
-        current[key] += delta*.23
+        current[key] += delta * easing
         moving = true
       }
     }
     draw()
     if (moving) frame = requestAnimationFrame(move)
+    else lastFrame = 0
   }
   return {
     project(value) {
@@ -96,35 +166,73 @@ export function mountRoom(canvas, season, light) {
     start(e) {
       if (!e.isPrimary || e.button !== 0) return
       canvas.setPointerCapture(e.pointerId)
-      drag = { x:e.clientX, y:e.clientY, angle:current.angle, pitch:current.pitch }
+      drag = { x:e.clientX, y:e.clientY, angle:current.angle, pitch:current.pitch, yaw:current.yaw, tilt:current.tilt }
     },
     drag(e) {
       if (!drag || !canvas.hasPointerCapture(e.pointerId)) return
+      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return
+      drag.moved = true
+      if (target.inside) {
+        current.yaw = target.yaw = T.MathUtils.clamp(drag.yaw + (e.clientX - drag.x) * .004, -.88, .88)
+        current.tilt = target.tilt = T.MathUtils.clamp(drag.tilt + (drag.y - e.clientY) * .004, -.52, .52)
+        draw()
+        return
+      }
       target.angle = drag.angle + (drag.x-e.clientX)*.009
       target.pitch = T.MathUtils.clamp(drag.pitch + (e.clientY-drag.y)*.004, target.overview ? .22 : .05, .85)
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(move)
     },
+    // Treat a tap on a row of tiny objects as a tap on its label. Hit-test
+    // only on release so dragging across the same row can rotate the camera.
+    tapBank(e) {
+      if (!drag || drag.moved || !e.isPrimary || e.pointerType === 'mouse') return
+      const rect = canvas.getBoundingClientRect()
+      const x = e.clientX - rect.left
+      const y = e.clientY - rect.top
+      let nearest
+      let distance = Infinity
+      for (const pin of pins) {
+        if (!pin.bank || pin.element.hidden || pin.element.style.visibility !== 'visible') continue
+        const dx = Math.abs(x - pin.x)
+        const dy = Math.abs(y - pin.y)
+        const consoleBay = pin.bank === 'consoles'
+        if (dx > (consoleBay ? width * .055 : pin.halfWidth + 2) ||
+            dy > (consoleBay ? height * .08 : pin.halfHeight + 2)) continue
+        if (dx < distance) {
+          nearest = pin.bank
+          distance = dx
+        }
+      }
+      return nearest
+    },
     end() { drag = null },
-    turn(sign) { target.angle += sign*Math.PI/6; move() },
+    turn(sign) {
+      if (target.inside) target.yaw = T.MathUtils.clamp(target.yaw - sign * .36, -.88, .88)
+      else target.angle += sign * Math.PI / 6
+      move()
+    },
     zoom(close) { target.zoom = defaultView.zoom * (close ? 1.52 : 1); move() },
-    focus(view) {
-      isolate(view)
+    focus(view, inside = false) {
+      isolate(view, inside)
       const pose = views[view]
       current.angle = pose.angle + T.MathUtils.euclideanModulo(current.angle-pose.angle+Math.PI,Math.PI*2)-Math.PI
       Object.assign(target, defaultView, pose, { overview: view === 'home' ? 1 : 0 })
+      if (inside) {
+        const { eye: [eyeX, eyeY, eyeZ], distance, height, span, angle, pitch } = insideViews[view]
+        const position = { eyeX, eyeY, eyeZ, distance, height, span }
+        if (!current.inside) Object.assign(current, position)
+        Object.assign(target, position, { angle, pitch, inside: 1 })
+      }
       move()
     },
     dispose() {
+      document.fonts?.removeEventListener('loadingdone', fontLoaded)
       observer.disconnect()
       cancelAnimationFrame(resizeFrame)
       cancelAnimationFrame(frame)
-      scene.traverse(object => {
-        object.geometry?.dispose()
-        object.material?.map?.dispose()
-        object.material?.dispose()
-        object.shadow?.dispose()
-      })
+      shelfArt.dispose()
+      disposeMeshes(scene)
       renderer.dispose()
     },
   }

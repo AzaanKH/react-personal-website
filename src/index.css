@@ -219,9 +219,7 @@
 @layer components {
   .font-display { font-family: var(--font-display); }
   .font-mono { font-family: var(--font-mono); }
-  /* Every page uses this width, so the left edge lines up across pages. */
-  /* The gutter grows to clear a notch in landscape (viewport-fit=cover in index.html). */
-  .page-shell { width: min(100% - 2 * max(1.5rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)), 1080px); margin-inline: auto; }
+  .page-shell { width: var(--page-width); margin-inline: auto; }
   .technical-grid { background: transparent; }
   .eyebrow { font-family: var(--font-mono); font-size: 0.65rem; line-height: 1; letter-spacing: 0.16em; text-transform: uppercase; }
   .hairline-card { background: color-mix(in srgb, var(--color-surface) 94%, transparent); border: 1px solid var(--color-border); border-radius: 0.875rem; }
@@ -356,7 +354,7 @@
   /* Figures (components/blog/Figure.jsx). Themed pairs show one variant by the .dark class. */
   html.dark .post-themed-light, html:not(.dark) .post-themed-dark { display: none; }
   .post-prose > .post-figure { margin-top: 2em; margin-bottom: 0.75em; }
-  .post-figure-wide { margin-inline: calc((100% - min(60rem, 100vw - 3rem)) / 2); }
+  .post-figure-wide { margin-inline: calc((100% - min(60rem, 100vw - 3rem, 100vw - 2 * var(--safe-side))) / 2); }
   .post-zoomable { position: relative; width: fit-content; max-width: 100%; margin-inline: auto; }
   .post-figure-img { display: block; width: 100%; height: auto; background: var(--color-surface); }
   .post-zoom-hit { position: absolute; inset: 0; cursor: zoom-in; }

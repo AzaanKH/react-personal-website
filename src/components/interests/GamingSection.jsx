@@ -71,8 +71,7 @@ export default function GamingSection({ onOpen }) {
   return (
     <Section
       id="gaming"
-      kicker="Gaming"
-      title={<>Off duty <em style={{ color: 'var(--color-accent)' }}>archive.</em></>}
+      title="Video games"
       aside={
         !loading && (
           <div className="flex items-center gap-3 text-xs" style={{ color: 'var(--color-text-secondary)' }}>

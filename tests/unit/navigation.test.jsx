@@ -97,6 +97,7 @@ describe('navigation', () => {
 
     await user.click(navLink('About'))
     expect(await screen.findByRole('heading', { level: 1, name: /the short version/i })).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByText('About')).toBeNull()
     expect(window.location.pathname).toBe('/about')
     expect(document.title).toBe(routes.about.title)
     expect(screen.getByRole('heading', { level: 2, name: 'Experience' })).toBeInTheDocument()
