@@ -17,7 +17,7 @@ import interests from './interests.json'
 import status from './status.json'
 import { teamName } from '../lib/gameDay'
 
-// The books on the shelf. `spine` is how the Inside shelf draws each one. What's being read
+// The books on the shelf. `spine` is how the studio draws each one. What's being read
 // comes from Hardcover (src/lib/currentRead.js), with status.json's `reading.book` as the
 // fallback; a Hardcover book on this shelf is shown with the title and authors from here.
 // Add `hardcover: '<slug>'` (from hardcover.app/books/<slug>) if its title doesn't match.
@@ -36,14 +36,14 @@ export const BOOKS = [
 const readingBook = BOOKS.find((book) => book.id === status.reading?.book)
 export const CURRENT_READ = readingBook ? { ...readingBook, progress: status.reading.progress ?? null } : null
 
-// The walls, in page order: each is a section of /room (numbered by its place here) and
-// a wall of the 3D view. `kicker` says plainly what the section holds; `heading` is its
+// The walls, in page order: each is a section of /room and
+// a wall of the 3D view. `heading` is its
 // title on the page, with the last word in the accent colour.
 export const WALLS = [
-  { id: 'screen', name: 'TV', title: 'TV and consoles', kicker: 'Football and games', heading: ['Screen', 'time.'], blurb: 'This week’s fantasy score, what Steam says I’m playing, and every console I have owned.' },
-  { id: 'shelf', name: 'Shelf', title: 'The shelf', kicker: 'Movies, shows, books, keepsakes', heading: ['Shelf', 'life.'], blurb: 'Keepsakes, the books I learn from, and everything I’ve been watching.' },
-  { id: 'desk', name: 'Desk', title: 'The desk', kicker: 'Where things get built', heading: ['Desk', 'job.'], blurb: 'Browse my projects on the left monitor and try NotchRouter on the right.' },
-  { id: 'window', name: 'Window', title: 'Out the window', kicker: 'Seattle, and how to reach me', heading: ['Out the', 'window.'], blurb: 'Seattle from Kerry Park, the weather, and how to reach me.' },
+  { id: 'screen', name: 'TV', pin: 'Consoles', title: 'TV and consoles', heading: ['Screen', 'time.'], blurb: 'Every console I’ve owned, Steam games and fantasy football.' },
+  { id: 'shelf', name: 'Shelf', title: 'The shelf', heading: ['Shelf', 'life.'], blurb: 'Books, games, movies and keepsakes.' },
+  { id: 'desk', name: 'Desk', title: 'The desk', heading: ['Desk', 'job.'], blurb: 'My setup and the projects on my monitors.' },
+  { id: 'window', name: 'Window', title: 'Out the window', heading: ['Out the', 'window.'], blurb: 'The Seattle skyline, local weather and contact links.' },
 ].map((wall, index) => ({ ...wall, num: String(index + 1).padStart(2, '0') }))
 
 const MODEL = (file, extra = {}) => ({ type: 'model', src: `/room/models/${file}`, file, ...extra })
@@ -138,7 +138,7 @@ export const OBJECTS = [
     wall: 'shelf',
     title: 'Seahawks cap',
     kicker: 'On the shelf',
-    // Glows on a Seahawks game day (lib/gameDay.js, withGameDay below).
+    // Gets a game-day status from withGameDay below.
     team: 'SEA',
     line: 'I was a kid in my second year as a Seahawks fan when they won the Super Bowl. A year later, they came up one yard short. After a break, I came back for another Super Bowl run. I’m hopeful about what’s next.',
     stage: {
@@ -311,6 +311,13 @@ export function withGameDay(object, game) {
 }
 
 export const objectsOnWall = (wall) => OBJECTS.filter((object) => object.wall === wall)
+
+export const SHELF_GROUPS = [
+  { id: 'books', label: 'Books', matches: item => item.book },
+  { id: 'games', label: 'Games', matches: item => item.source?.startsWith('games:') },
+  { id: 'movies', label: 'Movies', matches: item => item.source?.startsWith('movies:') },
+  { id: 'keepsakes', label: 'Keepsakes', matches: item => !item.book && !item.source },
+]
 
 // Links on the window wall and in the quick view.
 export const CONTACT_LINKS = [

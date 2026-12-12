@@ -29,7 +29,7 @@ export function SeattleWindow({ className = '', compact = false }) {
   const [looks, setLooks] = useState(0)
   const start = now?.month === 12 ? 1 : 0
   const photo = PHOTOS[(start + looks) % PHOTOS.length]
-  const sizes = compact ? '(min-width: 768px) 360px, 90vw' : '(min-width: 1024px) 720px, 90vw'
+  const sizes = compact ? '(min-width: 761px) min(44vw, 1024px), 90vw' : '(min-width: 1024px) 720px, 90vw'
   const base = `/room/${photo.id}`
 
   const swap = () => {

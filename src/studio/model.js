@@ -1,3 +1,4 @@
+import { shelfOrigin, keepsakes } from './shelfLayout'
 import { buildSetup } from './setup'
 import { studios } from './studioDecor'
 import * as T from 'three'
@@ -112,9 +113,14 @@ export function buildRoom(season) {
     for (let i=-2; i<=2; i++) box(.33+i*.59,.087,1.88,.27,.01,.27,pop,0,.785)
   }
   groups.shelves = new T.Group()
-  groups.shelves.position.set(-3.66,0,.96)
+  groups.shelves.position.set(...shelfOrigin)
   groups.shelves.rotation.y = Math.PI / 2
   left.add(groups.shelves)
+  for (const { id } of keepsakes) {
+    groups[id] = new T.Group()
+    groups[id].name = id
+    groups.shelves.add(groups[id])
+  }
   groups.consoles = new T.Group()
   groups.consoles.position.set(3.03,0,0)
   groups.consoles.rotation.y = -Math.PI / 2
@@ -186,8 +192,21 @@ export function buildRoom(season) {
     }
     if (studio && night) fill.color.set('#ffa14c')
   }
+  // The open sides of the diorama need interior surfaces at eye level.
+  const enclosure = new T.Mesh(new T.BoxGeometry(8.55, 5.3, 6.67), new T.MeshStandardMaterial({
+    color: palette[1], side: T.BackSide, roughness: 1,
+  }))
+  enclosure.position.y = 2.63
+  enclosure.visible = false
+  scene.add(enclosure)
   // Clear sightlines to the selected area and its projected controls.
-  function isolate(view) {
+  function isolate(view, inside) {
+    if (inside) {
+      chair.visible = view === 'home'
+      foreground.visible = ottoman.visible = book.visible = view !== 'screen'
+      desk.visible = media.visible = groups.shelves.visible = true
+      return
+    }
     const home = view === 'home'
     chair.visible = foreground.visible = ottoman.visible = book.visible = home
     desk.visible = home || view === 'desk'
@@ -202,5 +221,5 @@ export function buildRoom(season) {
     canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
     monitor.needsUpdate = true
   }
-  return { scene, left, back, illuminate, isolate, showProject }
+  return { scene, left, back, enclosure, shelf: groups.shelves, illuminate, isolate, showProject }
 }

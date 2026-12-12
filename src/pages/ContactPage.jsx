@@ -101,7 +101,7 @@ export default function ContactPage() {
   }
 
   return (
-    <div className="page-shell pb-12 pt-4 md:pt-8">
+    <div className="page-shell max-w-[1080px] pb-12 pt-4 md:pt-8">
       <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div>
           <Kicker className="mb-5">Let&apos;s work together</Kicker>

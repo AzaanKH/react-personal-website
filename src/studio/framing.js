@@ -1,3 +1,4 @@
+import { titles, keepsakes, onShelf } from './shelfLayout'
 import { objectsOnWall } from '../data/room'
 
 export const frame = { width: 11.36, height: 9.75 }
@@ -23,10 +24,20 @@ export const views = {
   shelf: { angle: 1.49, pitch: .14, zoom: 2.41, x: -3.65, y: 1.34, z: .96 },
 }
 
+// Eye positions in the same room. Span is the desired width at the focus
+// distance, with enough vertical space for landscape screens too.
+export const insideViews = {
+  home:   { eye: [1.22, 3.06, 2.91], angle: .475, pitch: .19, distance: 5.35, span: 10.5, height: 5.9 },
+  shelf:  { eye: [-.52, 2.11, 1.26], angle: 1.464, pitch: .268, distance: 2.94, span: 4.92, height: 3.22 },
+  desk:   { eye: [-1.18, 2.94, .9], angle: .19, pitch: .276, distance: 3.28, span: 5.38, height: 3.72 },
+  screen: { eye: [1.81, 2.5, .96], angle: -.15, pitch: .228, distance: 3.5, span: 5.18, height: 4.12 },
+  window: { eye: [-.48, 3.12, .63], angle: 1.39, pitch: -.204, distance: 3.53, span: 6.09, height: 3.62 },
+}
+
 export function objectPositions() {
   const points = {
     screen: [2.33,2.25,-2.47],
-    window: [-3.74,3.88,.05],
+    window: [-3.74,4.26,.66],
     shelf: [-3.24,1.28,.95],
     desk: [-1.76,2.18,-2.05],
     keyboard: [-1.94,1.62,-1.98],
@@ -34,17 +45,14 @@ export function objectPositions() {
     pc: [-3.245,.74,-1.463],
     notchrouter: [-.8,2.55,-2.18],
     projects: [-2.03,2.12,-2.38],
-    helmet: [-3.22,.63,-.51],
-    cap: [-3.25,1.44,-.6],
     reading: [1.91,.86,1.18],
+    books: onShelf(-1, 2.22, .4),
+    games: onShelf(.74, .095, .4),
+    movies: onShelf(-1.2, .095, .4),
+    consoles: [2.33,.43,-2.11],
   }
-  const shelf = objectsOnWall('shelf')
-  shelf.filter(item => item.book).forEach(({ id }, i) => {
-    points[id] = [-3.34,1.45,2-i*.209]
-  })
-  shelf.filter(item => item.source).forEach(({ id }, i) => {
-    points[id] = [-3.34,1.53,.825-i*.139]
-  })
+  for (const { id, x, y } of keepsakes) points[id] = onShelf(x, y, .35)
+  for (const { item, x, y } of titles) points[item.id] = onShelf(x, y, .322)
   objectsOnWall('screen').forEach(({ id }, i) => {
     points[id] = [.83+i*.5,.43,-2.11]
   })

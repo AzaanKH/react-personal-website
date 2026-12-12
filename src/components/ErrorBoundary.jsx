@@ -26,7 +26,7 @@ export default class ErrorBoundary extends Component {
     }
 
     return (
-      <div className="page-shell pb-16 pt-4 md:pt-8" role="alert">
+      <div className="page-shell max-w-[1080px] pb-16 pt-4 md:pt-8" role="alert">
         <h1 className="display-heading page-title" style={{ color: 'var(--color-text)' }}>
           Something <em style={{ color: 'var(--color-accent)' }}>broke.</em>
         </h1>

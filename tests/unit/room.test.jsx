@@ -359,8 +359,7 @@ describe('room page', () => {
     expect(screen.queryByText(/you were the first/)).toBeNull()
   })
 
-  it('replays the tour', async () => {
-    localStorage.setItem('room_tour_v1', 'done')
+  it('starts the tour on request', async () => {
     const user = userEvent.setup()
     renderRoom()
     await user.click(screen.getByRole('button', { name: /Show me around/ }))
@@ -442,29 +441,22 @@ describe('room page', () => {
     expect(card('DS')).toBeInTheDocument()
   })
 
-  it('gives every object of its own a button to return focus to, on the page and Inside', async () => {
-    window.matchMedia = vi.fn((query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }))
-    const ids = () => new Set([...document.querySelectorAll('[data-object]')].map((element) => element.dataset.object))
-    const own = OBJECTS.filter((object) => !object.source).map((object) => object.id)
+  it('keeps a focus target for every physical object and omits entry without WebGL', () => {
     renderRoom()
-    expect([...ids()].sort()).toEqual(expect.arrayContaining(own.sort()))
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Classic walkthrough' }))
-    const inside = ids()
-    expect(own.filter((id) => !inside.has(id))).toEqual([])
+    const ids = [...document.querySelectorAll('[data-object]')].map(element => element.dataset.object)
+    expect(ids).toEqual(expect.arrayContaining(OBJECTS.filter(item => !item.source).map(item => item.id)))
+    expect(screen.queryByRole('button', { name: 'Enter room' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Classic walkthrough' })).toBeNull()
   })
 
-  it('hands focus to the book Inside when a deep-linked card closes there', async () => {
-    window.matchMedia = vi.fn((query) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }))
-    const user = userEvent.setup()
+  it('hands focus back to the shelf after following a book hash on the room page', async () => {
     renderRoom()
-    await user.click(screen.getByRole('button', { name: 'Classic walkthrough' }))
     act(() => {
       window.history.replaceState(null, '', '/room#ddia')
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
     await closeCard('Designing Data-Intensive Applications')
     expect(document.activeElement).toHaveAttribute('data-object', 'ddia')
-    expect(document.activeElement).toHaveClass('room-thing')
   })
 
   it('ignores a hash that names nothing, or is malformed', () => {
@@ -481,7 +473,6 @@ describe('room page', () => {
     window.history.replaceState(null, '', '/room#gaming')
     renderRoom()
     expect(screen.queryByText('This is my room')).toBeNull()
-    expect(localStorage.getItem('room_tour_v1')).toBeNull()
   })
 
   it('finds the extra-life secret after three taps on the Galaxy 2 cover', async () => {

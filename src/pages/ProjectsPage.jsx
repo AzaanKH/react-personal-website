@@ -322,7 +322,7 @@ function ProjectLinks({ project, animationPaused, onToggleAnimation }) {
   if (!project.demo && !project.repo && !project.reference && !animated) return null
 
   return (
-    <div className="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5 md:px-6">
+    <div className="project-actions flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5 md:px-6">
       {project.demo && (
         <ProjectLink href={project.demo} label={`${project.name} live demo`} primary>
           Live demo
@@ -368,7 +368,7 @@ export default function ProjectsPage({ slug, onNavigate }) {
   }, [arrivalSlug])
 
   return (
-    <div className="page-shell pt-4 md:pt-8 pb-12">
+    <div className="page-shell projects-page pt-4 md:pt-8 pb-12">
       <div className="mb-10 flex flex-col gap-4 border-b pb-8 md:mb-12 md:flex-row md:items-end md:justify-between" style={{ borderColor: 'var(--color-border)' }}>
         <div>
           <h1 className="display-heading page-title" style={{ color: 'var(--color-text)' }}>
@@ -376,7 +376,7 @@ export default function ProjectsPage({ slug, onNavigate }) {
           </h1>
         </div>
         <p
-          className="max-w-[420px] text-base leading-6 md:text-right"
+          className="page-summary page-description max-w-[420px] text-base leading-6 md:text-right"
           style={{ color: 'var(--color-text-secondary)' }}
         >
           I build tools for my development workflow and my fantasy football league. At UW, I also built a distributed key-value store.
@@ -410,7 +410,7 @@ export default function ProjectsPage({ slug, onNavigate }) {
                 aria-describedby={`summary-${project.slug}`}
                 aria-label={`${isExpanded ? 'Close' : 'Read'} ${project.name} case study`}
               >
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
+                <div className="project-preview grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
                   <div className="project-summary">
                     <div className="project-kind">
                       <ProjectIcon slug={project.slug} />
@@ -448,13 +448,13 @@ export default function ProjectsPage({ slug, onNavigate }) {
                     className="overflow-hidden"
                   >
                     <div
-                      className="border-t px-4 py-5 sm:px-5 md:px-6 md:py-6"
+                      className="project-details border-t px-4 py-5 sm:px-5 md:px-6 md:py-6"
                       style={{ borderColor: 'var(--color-border)' }}
                     >
                       {/* Two up from sm, so the screenshots don't push the case study a screen
                           down; each opens at full size, where app text is readable. */}
                       {project.gallery && (
-                        <div className="mb-6 grid gap-4 sm:grid-cols-2">
+                        <div className="project-gallery mb-6 grid gap-4 sm:grid-cols-2">
                           {project.gallery.map((image) => (
                             <figure key={image.src}>
                               <a

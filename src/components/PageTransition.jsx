@@ -22,7 +22,8 @@ export default function PageTransition({ children, focusHeading = false }) {
       // Navigation is the most frequent motion on the site, and mode="wait" runs exit then
       // enter back to back, so both stay short: ~450ms door to door. The exit is ease-out
       // too; an ease-in exit spends its first frames looking like nothing happened.
-      initial={{ opacity: 0, y: 10 }}
+      // Fragment targets scroll on mount. A slide would leave them 10px too high.
+      initial={{ opacity: 0, y: typeof window !== 'undefined' && window.location.hash ? 0 : 10 }}
       animate={{
         opacity: 1,
         y: 0,

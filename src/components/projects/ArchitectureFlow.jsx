@@ -191,7 +191,7 @@ export default function ArchitectureFlow({ flow, name }) {
           </AnimatePresence>
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3" style={{ borderColor: 'var(--color-border)' }}>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3" style={{ borderColor: 'var(--color-border)' }}>
           <p className="text-[0.68rem] leading-5" style={{ color: 'var(--color-text-secondary)' }}>
             Example values are illustrative.
           </p>

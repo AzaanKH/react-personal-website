@@ -5,12 +5,10 @@ import Section from './Section'
 
 // `entries` come from src/data/interests.json (`list` is movies, shows, or anime), in
 // display order. Written by `npm run add`; rating (0.5–5) and review are filled in by hand.
-// One shelf per section, so the shelf has no title of its own: the kicker already says
-// what it is, and "Show all 23" carries the count. Each poster opens its card.
-export default function MediaSection({ id, kicker, title, tmdbType, entries, reverse, onOpen }) {
+export default function MediaSection({ id, title, tmdbType, entries, reverse, onOpen }) {
   return (
-    <Section id={id} kicker={kicker} title={title}>
-      <PosterShelf label={kicker} rotate reverse={reverse}>
+    <Section id={id} title={title}>
+      <PosterShelf label={title} rotate reverse={reverse}>
         {entries.map((entry) => (
           <PosterCard
             key={entry.tmdbId}

@@ -345,8 +345,7 @@ export default function FantasySection() {
   return (
     <Section
       id="football"
-      kicker="Fantasy football"
-      title={<>On the <em style={{ color: 'var(--color-accent)' }}>gridiron.</em></>}
+      title="Fantasy football"
       aside={
         <p role="status" aria-live="polite" className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
           <UpdatedAt timestamp={lastUpdated} />
