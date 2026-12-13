@@ -5,6 +5,7 @@ import RoomMark from '../components/RoomMark'
 import RouteLink from '../components/RouteLink'
 import SeasonalStudio from './SeasonalStudio'
 import ClayCollection from './ClayCollection'
+import AreaIcon from './AreaIcon'
 import { OBJECTS, SHELF_GROUPS, WALLS, objectById } from '../data/room'
 import { projects } from '../data/projects'
 
@@ -13,7 +14,7 @@ export default function Diorama(props) {
   return <StudioScene {...props} selected={project} setProject={setProject} />
 }
 
-function StudioScene(props) {
+export function StudioScene(props) {
   return (
     <SeasonalStudio view={props.view}>
       {scene => <Stage key={scene.season} {...scene} {...props} />}
@@ -24,13 +25,14 @@ function StudioScene(props) {
 // On the room page these pointer shortcuts repeat the accessible controls below.
 const pointerOnly = { tabIndex: -1, 'aria-hidden': true }
 
-function OverviewPins({ visible, onGo, onNavigate }) {
+function OverviewPins({ visible, onGo, onNavigate, phone }) {
   return WALLS.map(({ id, name, pin }) => {
     const props = {
       className: 'area-pin',
       'data-wall': id,
       style: { visibility: visible ? 'visible' : 'hidden' },
-      children: <span>{pin ?? name}</span>,
+      children: <span>{phone ? <AreaIcon id={id} /> : pin ?? name}</span>,
+      'aria-label': phone ? name : undefined,
     }
     if (onGo) return <button type="button" key={id} {...props} {...pointerOnly} onClick={() => onGo(id)} />
     // Home highlights the three collections. Window is on the full room map.
@@ -41,7 +43,7 @@ function OverviewPins({ visible, onGo, onNavigate }) {
 
 function Stage({
   dark, season, sky, festive, onGo, onNavigate, view, onOpen, selected, setProject,
-  group, browse, inside, toggleInside, highlight, previewItem, setInside, gameDay,
+  group, browse, inside, toggleInside, highlight, previewItem, setInside, gameDay, phone,
 }) {
   const canvas = useRef()
   const engine = useRef()
@@ -85,7 +87,7 @@ function Stage({
   }, [ready, project])
 
   function look(event) {
-    if (!inside || !ready || event.altKey || event.metaKey || event.ctrlKey) return
+    if (!(inside || phone) || !ready || event.altKey || event.metaKey || event.ctrlKey) return
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
       engine.current.turn(event.key === 'ArrowLeft' ? -1 : 1)
@@ -108,11 +110,11 @@ function Stage({
   return (
     <div className="model">
       <div className="model-stage">
-        <div className="model-view" data-preview={highlight || undefined}>
+        <div className="model-view" data-preview={highlight || undefined} data-tour={phone && view === 'home' ? 'walls' : undefined}>
           {!ready && <img className="model-poster" src={`/room/studio/${season}.webp`} alt="" />}
           <canvas ref={canvas} className={ready ? 'loaded' : ''} role="img"
             aria-label={inside ? 'Inside Azaan’s studio. Drag or use the left and right arrows to look around.' : 'Azaan’s desk and gaming setup in 3D'}
-            tabIndex={inside ? 0 : undefined} onKeyDown={look}
+            tabIndex={inside || (phone && ready) ? 0 : undefined} onKeyDown={look}
             onPointerDown={event => engine.current?.start(event)}
             onPointerMove={event => engine.current?.drag(event)}
             onPointerUp={event => {
@@ -126,24 +128,24 @@ function Stage({
             style={{ visibility: ready && project ? 'visible' : 'hidden' }}>
             <ArrowUpRight size={16} />
           </RouteLink>
-          <OverviewPins visible={!detail && (!view || view === 'home')} onGo={onGo} onNavigate={onNavigate} />
+          <OverviewPins phone={phone} visible={!detail && (!view || view === 'home')} onGo={onGo} onNavigate={onNavigate} />
           {onGo && SHELF_GROUPS.filter(item => item.id !== 'keepsakes').map(({ id, label }) => (
             <button type="button" key={id} data-wall={id} className="area-pin" {...pointerOnly}
               style={{ visibility: ready && view === 'shelf' ? 'visible' : 'hidden' }}
               aria-pressed={group === id} onClick={() => browse(id)}>
-              <span>{label}</span>
+              <span>{phone && id === 'movies' ? 'Film & TV' : label}</span>
             </button>
           ))}
           {onGo && <button type="button" data-wall="consoles" className="area-pin" {...pointerOnly}
-            style={{ visibility: ready && view === 'screen' ? 'visible' : 'hidden' }}
-            onClick={() => browse('consoles')}><span>All consoles</span></button>}
+            style={{ visibility: ready && view === 'screen' && !(phone && group === 'consoles') ? 'visible' : 'hidden' }}
+            onClick={() => browse('consoles')}><span>{phone ? 'Consoles' : 'All consoles'}</span></button>}
           {OBJECTS.map(item => {
             if (!onGo && item.wall !== 'desk') return null
             const props = {
               'data-wall': item.id,
               'aria-label': item.title,
               title: item.wall === 'shelf' ? undefined : item.title,
-              style: { visibility: ready && (detail || view === item.wall) ? 'visible' : 'hidden' },
+              style: { visibility: ready && (detail || view === item.wall) && group !== 'projects' ? 'visible' : 'hidden' },
             }
             if (!onGo) return (
               <RouteLink key={item.id} {...props} to="room" hash={item.id} onNavigate={onNavigate} className="model-object">
@@ -154,9 +156,9 @@ function Stage({
               <button type="button" key={item.id} {...props} className="clay-pin" aria-haspopup="dialog" {...pointerOnly}
                 data-highlight={highlight === item.id ? '' : undefined}
                 onPointerEnter={e => {
-                  if (item.wall === 'shelf' && e.pointerType === 'mouse') previewItem(item)
+                  if (item.wall === 'shelf' && e.pointerType === 'mouse') previewItem?.(item)
                 }}
-                onPointerLeave={() => previewItem(null)}
+                onPointerLeave={() => previewItem?.(null)}
                 data-keepsake={item.stage.model ? item.id : undefined}
                 data-game-day={gameDay && item.team === gameDay ? '' : undefined}
                 data-narrow={item.book || item.source ? '' : undefined}
@@ -168,7 +170,7 @@ function Stage({
             <span className="shelf-caption" aria-hidden="true">{objectById(highlight).title}</span>
           )}
         </div>
-        {ready && project && (
+        {ready && project && (!phone || group === 'projects') && (
           <div className="monitor-switch" role="group" aria-label="Desk projects">
             <button type="button" aria-label="Previous project" onClick={() => cycle(-1)}><ChevronLeft size={18} /></button>
             <RouteLink to="projects" slug={project.slug} onNavigate={onNavigate} aria-live="polite">
@@ -188,12 +190,13 @@ function Stage({
           {zoomed ? <ZoomOut /> : <ZoomIn />}
         </button>}
         <button type="button" className="model-reset" title="Reset view" aria-label="Reset view" onClick={() => changeView(false)}><RotateCcw /></button>
-        {view ? (
+        {view && (!phone || view === 'home') && (
           <button type="button" data-tour={ready ? 'inside' : undefined} className="model-detail enter-room"
             onClick={toggleInside}>
-            {inside ? <LogOut /> : <DoorOpen />}{inside ? 'Exit room' : 'Enter room'}
+            {inside ? <LogOut /> : <DoorOpen />}{phone ? (inside ? 'Outside view' : 'Inside view') : (inside ? 'Exit room' : 'Enter room')}
           </button>
-        ) : <button type="button" className="model-detail" aria-pressed={detail} onClick={() => changeView(!detail)}>
+        )}
+        {!view && <button type="button" className="model-detail" aria-pressed={detail} onClick={() => changeView(!detail)}>
           <RoomMark />Desk view
         </button>}
       </div>

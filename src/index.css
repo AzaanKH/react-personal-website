@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './studio/studio.css';
+@import './studio/mobileRoom.css';
 
 @font-face {
   font-family: 'Space Grotesk';

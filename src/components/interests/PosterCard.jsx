@@ -89,7 +89,7 @@ export default function PosterCard({ title, subtitle, src, fallbackSrc, href, on
         poster
       )}
       <div className="mt-2.5 min-w-0">
-        <p className="truncate text-sm font-medium" style={{ color: 'var(--color-text)' }} title={title}>
+        <p className="poster-title truncate text-sm font-medium" style={{ color: 'var(--color-text)' }} title={title}>
           {title}
         </p>
         {(subtitle || rating != null) && (
@@ -125,17 +125,20 @@ const GRID_CLASSES = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-4
 // `title` names a shelf when a section has several (Gaming); `label` names it for screen
 // readers when it has no visible title.
 // `level` is the title's heading level (a shelf inside a subsection is an h4).
-export function PosterShelf({ title, label, description, children, footer, rotate = false, reverse = false, level = 3 }) {
+// The phone room starts each shelf with a single, still row of three posters.
+export function PosterShelf({ title, label, description, children, footer, rotate = false, reverse = false, level = 3, compact = false }) {
   const Heading = `h${level}`
   const [showAll, setShowAll] = useState(false)
   const count = Array.isArray(children) ? children.length : 1
-  const rotating = rotate && count >= ROTATE_MIN_ITEMS && !showAll
+  const expandable = compact ? count > 3 : rotate && count >= ROTATE_MIN_ITEMS
+  const rotating = !compact && expandable && !showAll
+  const visible = compact && expandable && !showAll ? children.slice(0, 3) : children
 
   return (
-    <div className="mt-10 first:mt-0">
-      <div className="mb-4 flex items-baseline justify-between gap-4">
+    <div className={compact ? 'mobile-posters' : 'mt-10 first:mt-0'}>
+      <div className="poster-heading mb-4 flex items-baseline justify-between gap-4">
         {title ? (
-          <Heading className="eyebrow" style={{ color: 'var(--color-text-secondary)' }}>
+          <Heading className={compact && level === 3 ? 'text-xl font-semibold tracking-tight' : 'eyebrow text-(--color-text-secondary)'}>
             {title}
           </Heading>
         ) : (
@@ -147,13 +150,14 @@ export function PosterShelf({ title, label, description, children, footer, rotat
               {description}
             </p>
           )}
-          {rotate && count >= ROTATE_MIN_ITEMS && (
+          {expandable && (
             <button
               type="button"
               onClick={() => setShowAll((previous) => !previous)}
               aria-expanded={showAll}
+              aria-label={compact ? (showAll ? `Collapse ${title ?? label}` : `Show all ${count} ${title ?? label}`) : undefined}
               className="hover-accent cursor-pointer text-[0.7rem] uppercase tracking-[0.12em] underline-offset-4 hover:underline"
-              style={{ color: 'var(--color-text)' }}
+              style={{ color: compact ? 'var(--color-accent)' : 'var(--color-text)' }}
             >
               {/* Both labels share one grid cell, so the toggle keeps one width under the pointer. */}
               <span className="inline-grid">
@@ -170,7 +174,7 @@ export function PosterShelf({ title, label, description, children, footer, rotat
           {children}
         </PosterCarousel>
       ) : (
-        <ul className={GRID_CLASSES}>{children}</ul>
+        <ul className={compact ? 'grid grid-cols-3 gap-x-3 gap-y-5' : GRID_CLASSES}>{visible}</ul>
       )}
       {footer}
     </div>

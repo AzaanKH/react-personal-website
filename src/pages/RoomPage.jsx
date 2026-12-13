@@ -2,15 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowDown } from 'lucide-react'
 import { RoomOverview } from '../studio/Diorama'
 import ErrorBoundary from '../components/ErrorBoundary'
-import FantasySection from '../components/interests/FantasySection'
 import GamingSection from '../components/interests/GamingSection'
-import MediaSection from '../components/interests/MediaSection'
 import InspectCard from '../components/room/InspectCard'
-import RoomProjects from '../components/room/RoomProjects'
-import { DeskLinks, ObjectStrip, WallSection, WindowStrip } from '../components/room/RoomFlat'
+import MobileRoom from '../studio/MobileRoom'
+import { DeskLinks, Football, MediaCredit, MediaShelves, ObjectStrip, WallSection, WindowStrip } from '../components/room/RoomFlat'
 import SecretsHud from '../components/room/SecretsHud'
 import RoomTour from '../components/room/RoomTour'
-import interests from '../data/interests.json'
+import { hashObject, phoneLocation, usePhoneLayout } from '../lib/roomLocation'
 import { objectById, WALLS } from '../data/room'
 import { findSecret } from '../lib/roomSecrets'
 import '../components/room/room.css'
@@ -59,13 +57,6 @@ function useCheatCode() {
   }, [])
 }
 
-// The shelf's media sections, from interests.json. A list with no entries is left out.
-const MEDIA_SECTIONS = [
-  { id: 'movies', label: 'Movies' },
-  { id: 'shows', label: 'TV shows' },
-  { id: 'anime', label: 'Anime' },
-].filter(({ id }) => interests[id].length > 0)
-
 const wall = (id) => WALLS.find((item) => item.id === id)
 
 // Scrolls without touching the URL: a hash change fires `popstate`, which App treats as
@@ -80,19 +71,14 @@ function scrollToWall(id) {
   heading?.focus({ preventScroll: true })
 }
 
-// /room#ddia names an object: the page opens on its card (Home's "currently reading" links
-// here). Object ids never match a section id (a test checks), so a hash is one or the other.
-function hashObject() {
-  try {
-    return objectById(decodeURIComponent(window.location.hash.slice(1)))
-  } catch {
-    return null // a malformed escape, e.g. /room#%E0
+// Remove the card from the URL without triggering another navigation.
+function dropObjectHash(phone) {
+  if (phone) {
+    // Closing a shared card leaves a real area to return to after a refresh.
+    const { view, group } = phoneLocation()
+    window.history.replaceState({ ...window.history.state, roomGroup: group }, '', `#view-${view}`)
+    return
   }
-}
-
-// Removes the hash, keeping any query. replaceState fires no popstate, so App doesn't
-// treat it as navigation.
-function dropHash() {
   window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
 }
 
@@ -119,8 +105,9 @@ function focusObject(object) {
 // key event before it), or a key.
 const LANDING_CANCEL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'click']
 
-function useHashLanding() {
+function useHashLanding(phone) {
   useEffect(() => {
+    if (phone) return
     const id = hashObject()?.wall ?? window.location.hash.slice(1)
     // RoomOverview handles its own camera links on arrival and hash changes.
     if (!id || id.startsWith('view-')) return
@@ -133,15 +120,16 @@ function useHashLanding() {
       cancel()
       for (const type of LANDING_CANCEL_EVENTS) window.removeEventListener(type, cancel)
     }
-  }, [])
+  }, [phone])
 }
 
 export default function RoomPage({ onNavigate }) {
   // The open card: a room.js object (opened by id), or a card built for a poster. A deep
   // link opens with its card up (not in the prerender, which has no URL hash).
   const [openObject, setOpenObject] = useState(() => (typeof window === 'undefined' ? null : hashObject()))
+  const phone = usePhoneLayout()
   useCheatCode()
-  useHashLanding()
+  useHashLanding(phone)
 
   // `linked`: the card the URL's hash opened (/room#ddia), while it's up; Back closes it.
   // `returnTo`: where focus goes when a card with no trigger closes. A card the URL opened
@@ -155,19 +143,19 @@ export default function RoomPage({ onNavigate }) {
   const open = useCallback((target) => {
     if (linked.current) {
       linked.current = null
-      dropHash()
+      dropObjectHash(phone)
     }
     setOpenObject(typeof target === 'string' ? objectById(target) : target)
-  }, [])
+  }, [phone])
 
   // Closing drops an object's hash, so a reload doesn't bring the card back.
   const close = useCallback(() => {
     setOpenObject(null)
     const object = returnTo.current
     linked.current = returnTo.current = null
-    if (hashObject()) dropHash()
+    if (hashObject()) dropObjectHash(phone)
     if (object) focusObject(object)
-  }, [])
+  }, [phone])
 
   // A fragment changed on an open Room page (address bar, a same-page link, Back/Forward):
   // the initializer above only reads it on mount. An object's hash opens its card over its
@@ -178,8 +166,8 @@ export default function RoomPage({ onNavigate }) {
       if (object) {
         linked.current = returnTo.current = object
         setOpenObject(object)
-        document.getElementById(object.wall)?.scrollIntoView?.({ block: 'start' })
-      } else if (linked.current) {
+        if (!phone) document.getElementById(object.wall)?.scrollIntoView?.({ block: 'start' })
+      } else if (linked.current || phone) {
         const previous = linked.current
         linked.current = returnTo.current = null
         // Leave the modal state now: until React removes the dialog, the rest of the page
@@ -187,15 +175,27 @@ export default function RoomPage({ onNavigate }) {
         closeDialogs()
         setOpenObject(null)
         // A section hash (#gaming) is the browser's to land on.
-        if (!window.location.hash) focusObject(previous)
+        if (!phone && !window.location.hash) focusObject(previous)
       }
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
-  }, [])
+  }, [phone])
 
   return (
     <div className="room-page">
+      {phone
+        ? <MobileRoom onOpen={open} onNavigate={onNavigate} />
+        : <DesktopRoom open={open} onNavigate={onNavigate} />}
+      <InspectCard key={openObject?.id} object={openObject} onClose={close} onNavigate={onNavigate} onOpen={open} />
+      {!phone && <RoomTour />}
+    </div>
+  )
+}
+
+function DesktopRoom({ open, onNavigate }) {
+  return (
+    <>
       <div className="page-shell pt-4 md:pt-8">
         <div className="room-header">
           <h1 className="display-heading page-title" style={{ color: 'var(--color-text)' }}>
@@ -224,21 +224,13 @@ export default function RoomPage({ onNavigate }) {
           <ObjectStrip wall="screen" label="Every console I’ve owned" onOpen={open} />
           {/* Each part has its own boundary: Sleeper or Steam failing must not take the
               rest of the wall down with it. */}
-          <ErrorBoundary compact><FantasySection /></ErrorBoundary>
-          <div className="room-project-pair">
-            <h3>My fantasy football tools</h3>
-            <RoomProjects sports onNavigate={onNavigate} />
-          </div>
+          <Football onNavigate={onNavigate} />
           <ErrorBoundary compact><GamingSection onOpen={open} /></ErrorBoundary>
         </WallSection>
 
         <WallSection wall={wall('shelf')}>
           <ObjectStrip wall="shelf" label="Keepsakes and books" onlyOwn onOpen={open} />
-          {MEDIA_SECTIONS.map(({ id, label }, index) => (
-            <ErrorBoundary key={id} compact>
-              <MediaSection id={id} title={label} entries={interests[id]} reverse={index % 2 === 1} onOpen={open} />
-            </ErrorBoundary>
-          ))}
+          <MediaShelves onOpen={open} />
         </WallSection>
 
         <WallSection wall={wall('desk')}>
@@ -251,17 +243,8 @@ export default function RoomPage({ onNavigate }) {
           <WindowStrip onNavigate={onNavigate} />
         </WallSection>
 
-        {MEDIA_SECTIONS.length > 0 && (
-          <p className="mt-16 text-[0.7rem] leading-5" style={{ color: 'var(--color-text-secondary)' }}>
-            Movie, show, and anime posters from{' '}
-            <a className="hover-accent underline" href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a>.
-            This product uses the TMDB API but is not endorsed or certified by TMDB.
-          </p>
-        )}
+        <MediaCredit />
       </div>
-
-      <InspectCard key={openObject?.id} object={openObject} onClose={close} onNavigate={onNavigate} onOpen={open} />
-      <RoomTour />
-    </div>
+    </>
   )
 }

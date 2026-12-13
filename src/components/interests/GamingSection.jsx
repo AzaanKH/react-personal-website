@@ -54,7 +54,7 @@ function NowPlaying({ player }) {
   )
 }
 
-export default function GamingSection({ onOpen }) {
+export default function GamingSection({ onOpen, compact }) {
   const { steamData, loading, error, refreshing, partialFailure, lastUpdated, refetch } = useSteamData(ENDPOINTS)
   const player = steamData.profile
   const recentGames = (steamData.recentGames ?? []).slice(0, SHELF_SIZE)
@@ -108,14 +108,14 @@ export default function GamingSection({ onOpen }) {
       ) : (
         <>
           {recentGames.length > 0 && (
-            <PosterShelf title="Recently played" description="Last two weeks" level={4}>
+            <PosterShelf compact={compact} title="Recently played" description="Last two weeks" level={4}>
               {recentGames.map((game) => (
                 <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_2weeks)} onOpen={onOpen} />
               ))}
             </PosterShelf>
           )}
           {mostPlayed.length > 0 && (
-            <PosterShelf title="Most played" description="All time on Steam" level={4}>
+            <PosterShelf compact={compact} title="Most played" description="All time on Steam" level={4}>
               {mostPlayed.map((game) => (
                 <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_forever)} onOpen={onOpen} />
               ))}
@@ -126,6 +126,7 @@ export default function GamingSection({ onOpen }) {
 
       {interests.games.length > 0 && (
         <PosterShelf
+          compact={compact}
           title="Favorites"
           description="Across every platform"
           level={4}

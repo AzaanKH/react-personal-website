@@ -34,7 +34,7 @@ const formatPoints = (points) => (points == null ? '—' : points.toFixed(2))
 function ScoreRow({ label, points, highlighted, leading, celebrate, onCelebrated }) {
   return (
     <div
-      className="flex items-baseline justify-between gap-4 rounded-lg px-4 py-3"
+      className="fantasy-score flex items-baseline justify-between gap-4 rounded-lg px-4 py-3"
       style={{
         backgroundColor: highlighted ? 'color-mix(in srgb, var(--color-accent) 10%, transparent)' : 'transparent',
         border: `1px solid ${highlighted ? 'color-mix(in srgb, var(--color-accent) 35%, transparent)' : 'var(--color-border)'}`,
@@ -130,7 +130,7 @@ function LineupColumn({ title, lineup, players, gameStatus, highlighted }) {
           return (
             <li
               key={`${slot}-${index}`}
-              className="grid grid-cols-[3rem_auto_1fr_minmax(5.25rem,auto)] items-center gap-3 py-2"
+              className="fantasy-player grid grid-cols-[3rem_auto_1fr_minmax(5.25rem,auto)] items-center gap-3 py-2"
               style={{ borderColor: 'var(--color-border)' }}
             >
               <span
@@ -184,7 +184,7 @@ function Lineups({ matchup, teamName }) {
   }
 
   return (
-    <div className="md:col-span-2">
+    <div className="col-span-full">
       <button
         type="button"
         onClick={toggle}
@@ -223,7 +223,7 @@ function Lineups({ matchup, teamName }) {
                   {playersError}
                 </p>
               )}
-              <div className="grid gap-8 sm:grid-cols-2">
+              <div className="fantasy-lineups grid gap-8 sm:grid-cols-2">
                 <LineupColumn title={teamName} lineup={matchup.myLineup} players={players} gameStatus={matchup.gameStatus} highlighted />
                 <LineupColumn title="Opponent" lineup={matchup.opponentLineup} players={players} gameStatus={matchup.gameStatus} />
               </div>
@@ -286,7 +286,7 @@ function FantasyCard({ summary }) {
 
   return (
     // overflow-clip keeps the confetti from widening <main>'s scroll area.
-    <div ref={cardRef} className="hairline-card relative grid gap-8 overflow-clip p-6 sm:p-8 md:grid-cols-[1fr_1.1fr]">
+    <div ref={cardRef} className="hairline-card relative grid grid-cols-1 gap-8 overflow-clip p-6 sm:p-8 md:grid-cols-[1fr_1.1fr]">
       <div>
         <p className="text-sm font-medium" style={{ color: 'var(--color-accent)' }}>
           {summary.teamName}

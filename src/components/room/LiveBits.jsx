@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArrowRight } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import useWeather from '../../hooks/useWeather'
 import { useSteamData } from '../../hooks/useSteamData'
@@ -22,7 +23,7 @@ const srcSet = (base, ext) => WIDTHS.map((w) => `${base}-${w}.${ext} ${w}w`).joi
 // The view from Kerry Park, shown as shot (no fake daylight on a night photo). December
 // opens on the holiday shot. Clicking looks again (the next photo), which finds a secret.
 // The caption keeps Seattle's time, the next sunrise or sunset, and Bellevue's weather.
-export function SeattleWindow({ className = '', compact = false }) {
+export function SeattleWindow({ className = '', compact = false, phone = false }) {
   const now = useSeattleClock()
   const weather = useWeather()
   const sun = now ? sunLabel(sunPhase(weather, now.at), now.at) : null
@@ -39,15 +40,19 @@ export function SeattleWindow({ className = '', compact = false }) {
 
   return (
     <figure className={`room-window ${className}`}>
-      <button type="button" className="room-window-pane" onClick={swap} aria-label={`The view from Kerry Park, Seattle: ${photo.label}. Click to look again.`}>
+      <button type="button" className="room-window-pane" onClick={swap}
+        aria-label={phone ? `Next photo from Kerry Park, Seattle. Currently showing ${photo.label}.` : `The view from Kerry Park, Seattle: ${photo.label}. Click to look again.`}>
         <picture>
           <source type="image/avif" srcSet={srcSet(base, 'avif')} sizes={sizes} />
           <source type="image/webp" srcSet={srcSet(base, 'webp')} sizes={sizes} />
           <img src={`${base}-1200.jpg`} alt="" width="2400" height="1600" loading="lazy" decoding="async" draggable="false" />
         </picture>
-        <span className="room-window-mullion" aria-hidden="true" />
+        {phone ? (
+          <span className="mobile-photo-next" aria-hidden="true">Next photo <ArrowRight size={16} /></span>
+        ) : <span className="room-window-mullion" aria-hidden="true" />}
       </button>
       <figcaption className="room-window-caption">
+        {phone && <strong>Kerry Park, Seattle</strong>}
         <span>{now ? `${now.label} in Seattle` : 'Seattle'}{sun && ` · ${sun}`}</span>
         {weather.temp != null && <span>{Math.round(weather.temp)}° in Bellevue · {weather.text}</span>}
       </figcaption>

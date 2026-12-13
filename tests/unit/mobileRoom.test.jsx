@@ -1,0 +1,218 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import RoomPage from '../../src/pages/RoomPage'
+import { objectsOnWall } from '../../src/data/room'
+import interests from '../../src/data/interests.json'
+
+const focus = vi.fn()
+vi.mock('../../src/studio/camera', () => ({
+  mountRoom: () => ({ light() {}, focus, dispose() {}, project() {} }),
+}))
+
+function renderPhone(hash = '') {
+  window.history.replaceState(null, '', '/room?ref=test' + hash)
+  const match = window.matchMedia
+  const layout = match('(max-width: 760px)')
+  layout.matches = true
+  window.matchMedia = query => query.includes('max-width: 760px') ? layout : match(query)
+  const result = render(<RoomPage />)
+  return {
+    ...result,
+    desktop() {
+      layout.matches = false
+      act(() => layout.addEventListener.mock.calls[0][1]())
+    },
+  }
+}
+
+function changeHash(hash) {
+  act(() => {
+    window.history.replaceState(null, '', '/room' + hash)
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  })
+}
+
+const button = name => screen.getByRole('button', { name })
+const choose = name => fireEvent.click(button(name))
+
+describe('the room on a phone', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
+  })
+
+  it('starts with just the map and four destinations, even without WebGL', () => {
+    renderPhone()
+    expect(screen.getByRole('navigation', { name: 'Room areas' }).querySelectorAll('a')).toHaveLength(4)
+    expect(screen.queryByRole('region')).toBeNull()
+    expect(screen.queryByText('Scroll to collections')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Inside view' })).toBeNull()
+    choose('Quick tour')
+    const tour = screen.getByRole('dialog', { name: 'Explore the room' })
+    expect(tour.nextElementSibling).toBe(screen.getByRole('navigation', { name: 'Room areas' }))
+    expect(within(tour).getByText(/1 of 2/)).toBeInTheDocument()
+    choose('Next')
+    expect(within(tour).getByText(/2 of 2/)).toBeInTheDocument()
+    expect(document.querySelector('[data-tour=secrets]')).toHaveClass('room-tour-target')
+  })
+
+  it('restores focus to Quick tour after skipping or finishing', async () => {
+    renderPhone()
+    const trigger = button('Quick tour')
+    fireEvent.click(trigger)
+    choose('Skip')
+    await waitFor(() => expect(trigger).toHaveFocus())
+    fireEvent.click(trigger)
+    choose('Next')
+    choose('Start exploring')
+    await waitFor(() => expect(trigger).toHaveFocus())
+  })
+
+  it('selects just one TV collection and returns to the map in a single Back step', async () => {
+    const { container } = renderPhone()
+    fireEvent.click(container.querySelector('[data-wall=screen]'))
+    expect(screen.getByRole('heading', { name: 'TV' })).toHaveFocus()
+    const area = within(screen.getByRole('region', { name: 'TV' }))
+    for (const { title } of objectsOnWall('screen')) expect(area.getByRole('button', { name: title })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Video games' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Fantasy football' })).toBeNull()
+    choose('Games')
+    expect(button('Games')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('heading', { name: 'Video games' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xbox 360' })).toBeNull()
+    choose('Fantasy football')
+    expect(window.location.hash).toBe('#football')
+    expect(screen.getByRole('navigation', { name: 'Fantasy football projects' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Video games' })).toBeNull()
+    choose('Room')
+    await screen.findByRole('navigation', { name: 'Room areas' })
+    expect(window.location.hash).toBe('')
+    expect(window.location.search).toBe('?ref=test')
+  })
+
+  it('keeps both scores, player names and game status available in the expanded matchup', async () => {
+    localStorage.setItem('sleeper_summary_v3', JSON.stringify({
+      fetchedAt: Date.now(), season: '2026', teamName: 'Amon a Plane to London',
+      rank: 2, totalTeams: 10, pointsFor: 1994.3, record: { wins: 18, losses: 8 },
+      matchup: {
+        week: 14, myPoints: 120.1, opponentPoints: 113.4,
+        myLineup: [{ slot: 'RB', playerId: 'one', points: 0 }],
+        opponentLineup: [{ slot: 'QB', playerId: 'two', points: 19.6 }],
+        gameStatus: { KC: 'scheduled', CLE: 'complete' },
+      },
+    }))
+    localStorage.setItem('nfl_players_v1', JSON.stringify({
+      savedAt: Date.now(),
+      players: { one: ['Kenneth Walker III', 'RB', 'KC'], two: ['Shedeur Sanders', 'QB', 'CLE'] },
+    }))
+    renderPhone('#football')
+    choose('Show lineups')
+    const football = within(screen.getByRole('region', { name: 'Fantasy football' }))
+    expect(await football.findByText('Kenneth Walker III')).toBeInTheDocument()
+    expect(football.getByText('Yet to play')).toBeInTheDocument()
+    expect(football.getByText('Shedeur Sanders')).toBeInTheDocument()
+    expect(football.getByText('19.60')).toBeInTheDocument()
+    expect(football.getByText('120.10')).toBeInTheDocument()
+    expect(football.getByText('113.40')).toBeInTheDocument()
+    choose('Hide lineups')
+    expect(button('Show lineups')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('keeps the desk setup, projects and window usable with a still picture', () => {
+    renderPhone('#view-desk')
+    expect(button('The PC')).toBeInTheDocument()
+    choose('Projects')
+    expect(screen.getByRole('link', { name: /Paxos/ })).toHaveAttribute('href', '/projects/paxos')
+    expect(screen.queryByText('More from my desk')).toBeNull()
+    choose('Room')
+    expect(window.location.href).toMatch(/\/room\?ref=test$/)
+    fireEvent.click(screen.getByRole('link', { name: /Window/ }))
+    const photo = button(/Next photo from Kerry Park/)
+    const initial = photo.getAttribute('aria-label')
+    const image = photo.querySelector('img')
+    const firstSrc = image.src
+    fireEvent.click(within(photo).getByText('Next photo'))
+    expect(image.src).not.toBe(firstSrc)
+    expect(photo).not.toHaveAttribute('aria-label', initial)
+    fireEvent.click(photo)
+    fireEvent.click(photo)
+    expect(image.src).toBe(firstSrc)
+    expect(screen.getByRole('link', { name: /Write to me/ })).toHaveAttribute('href', '/contact')
+    expect(screen.queryByRole('navigation', { name: 'Project case studies' })).toBeNull()
+  })
+
+  it('opens object links in the matching collection and restores focus on close', () => {
+    renderPhone('#ddia')
+    expect(screen.getByRole('dialog', { name: /Designing Data/ })).toBeInTheDocument()
+    choose('Close')
+    expect(button(/Designing Data/)).toHaveFocus()
+    expect(window.location.search + window.location.hash).toBe('?ref=test#view-shelf')
+    expect(button('Books')).toHaveAttribute('aria-pressed', 'true')
+    changeHash('#smg2')
+    expect(screen.getByRole('dialog', { name: 'Super Mario Galaxy 2' })).toBeInTheDocument()
+    choose('Close')
+    expect(button('Games')).toHaveAttribute('aria-pressed', 'true')
+    expect(button('Super Mario Galaxy 2')).toHaveFocus()
+    expect(window.history.state.roomGroup).toBe('games')
+    changeHash('#helmet')
+    choose('Close')
+    expect(button('Keepsakes')).toHaveAttribute('aria-pressed', 'true')
+    expect(button('Halo helmet')).toHaveFocus()
+  })
+
+  it('shows one static row per media shelf and expands the full list on demand', () => {
+    const { container } = renderPhone('#shows')
+    expect(button('Film & TV')).toHaveAttribute('aria-pressed', 'true')
+    expect(container.querySelector('.carousel-viewport')).toBeNull()
+    for (const id of ['movies', 'shows', 'anime']) {
+      const shelf = within(document.getElementById(id))
+      expect(shelf.getAllByRole('link')).toHaveLength(3)
+      fireEvent.click(shelf.getByRole('button', { name: /Show all/ }))
+      expect(shelf.getAllByRole('link')).toHaveLength(interests[id].length)
+      fireEvent.click(shelf.getByRole('button', { name: /Collapse/ }))
+    }
+    const movie = screen.getByRole('link', { name: 'The Dark Knight' })
+    expect(movie.querySelector('img')).toHaveAttribute('src', '/room/movies/dark-knight.jpg')
+    fireEvent.click(movie)
+    expect(screen.getByRole('dialog', { name: 'The Dark Knight' })).toBeInTheDocument()
+    choose('Close')
+    changeHash('#gaming')
+    expect(button('Games')).toHaveAttribute('aria-pressed', 'true')
+    expect(document.getElementById('movies')).toBeNull()
+  })
+
+  it('keeps camera, shelf labels and filters in sync on a single canvas', async () => {
+    vi.stubGlobal('WebGL2RenderingContext', class {})
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
+    try {
+      const { container } = renderPhone()
+      const canvas = container.querySelector('canvas')
+      fireEvent.click(await screen.findByRole('button', { name: 'Inside view' }))
+      fireEvent.click(screen.getByRole('link', { name: /Shelf/ }))
+      expect(focus).toHaveBeenLastCalledWith('shelf', true)
+      fireEvent.click(container.querySelector('[data-wall=games]'))
+      expect(button('Games')).toHaveFocus()
+      expect(button('Super Mario Galaxy 2')).toBeInTheDocument()
+      expect(container.querySelector('canvas')).toBe(canvas)
+      fireEvent.keyDown(button('Games'), { key: 'Escape' })
+      await waitFor(() => expect(focus).toHaveBeenLastCalledWith('home', true))
+      choose('Outside view')
+      expect(focus).toHaveBeenLastCalledWith('home', false)
+    } finally {
+      context.mockRestore()
+    }
+  })
+
+  it('restores the original directory and every section on a wide display', () => {
+    const { desktop, container } = renderPhone()
+    choose('Quick tour')
+    desktop()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Scroll to collections' })).toBeInTheDocument()
+    expect(container.querySelectorAll('.room-wall-section')).toHaveLength(4)
+    expect(container.querySelector('.mobile-room')).toBeNull()
+    choose('Show me around')
+    const tour = screen.getByRole('dialog', { name: 'This is my room' })
+    expect(container).not.toContainElement(tour)
+    expect(tour.closest('.room-overlay')).toBeInTheDocument()
+  })
+})

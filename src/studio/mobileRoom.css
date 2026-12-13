@@ -1,0 +1,301 @@
+:root #main:has(.mobile-room) { padding-top: 0 }
+.room-page:has(.mobile-room) { padding-top: var(--header) }
+/* The only scroll container is #main. Keep a way out of long collections
+   immediately below the site navigation, even when the camera scrolls away. */
+.room-page > .mobile-room:first-child {
+  --area-bar: 60px;
+  padding: 0 0 28px;
+  scroll-margin-top: var(--header);
+}
+.mobile-room-bar, .mobile-room-guide, .mobile-back, .mobile-room-bar h1,
+.mobile-directory a, .mobile-choices {
+  display: flex;
+  align-items: center;
+}
+.mobile-room-bar {
+  position: sticky;
+  top: var(--header);
+  z-index: 6;
+  background: var(--color-bg);
+  min-height: var(--area-bar);
+  gap: 12px;
+}
+.mobile-room-bar h1 { font-size: clamp(1.75rem, 8.6vw, 2.5rem); gap: 8px }
+.mobile-room-bar h1 em, .mobile-room-bar h1 svg, .mobile-back { color: var(--color-accent) }
+.mobile-room-bar h1 em { margin-left: -.1em }
+.mobile-room-bar [data-tour=secrets] { margin-left: auto }
+.mobile-room-bar .room-chip {
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: 500 13px var(--font-body);
+  gap: 5px;
+  letter-spacing: 0;
+}
+.mobile-room-bar .room-secrets-panel {
+  max-height: calc(100dvh - var(--header) - var(--area-bar) - var(--bottom) - 10px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mobile-room-bar .room-chip svg { color: var(--color-accent) }
+.mobile-room-bar .room-chip[aria-expanded=true] { color: var(--color-accent); background: transparent }
+.mobile-room-guide { justify-content: space-between; color: var(--muted); font-size: 14px; margin-top: -8px }
+.mobile-room-guide button, .mobile-back { color: var(--color-accent); min-height: 44px; font-weight: 600 }
+.mobile-back { font-size: 14px; gap: 5px }
+.mobile-back + h1 { font-size: 1.75rem; border-left: 1px solid var(--hairline); padding-left: 12px }
+.room-page .mobile-room .clay-overview { margin: 0; gap: 10px }
+.mobile-room .clay-overview[data-focus=home] .area-pin { width: 44px }
+.mobile-room .clay-overview[data-focus=home] .area-pin > span {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  width: 36px;
+  background: #211918eb;
+  color: #ffb08e;
+  padding: 0;
+  gap: 0;
+  box-shadow: 0 2px 6px #170d0c55;
+}
+.mobile-room .clay-overview[data-focus=home] .area-pin > span::before { content: none }
+.mobile-room .clay-overview[data-focus=home] .area-pin:is(:hover,:active) > span { background: #fff4e9; color: #963817 }
+.mobile-room .clay-overview[data-focus=home] .model-toolbar {
+  gap: 6px;
+  margin: 0 auto;
+  padding: 0 4px;
+}
+.mobile-room .model-toolbar > :not(.model-reset, .enter-room, span) { display: none }
+.mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: flex; margin-right: auto; font-size: 13px }
+.mobile-room .clay-overview[data-inside][data-focus=home] .model-toolbar { margin-top: 6px }
+.mobile-room .clay-overview .model-toolbar button { min-width: 44px; height: 44px }
+.mobile-room .clay-overview[data-focus=home] .model-toolbar .enter-room {
+  background: transparent;
+  border-color: var(--hairline);
+  color: var(--color-text);
+  padding-inline: 14px;
+  font-size: 13px;
+}
+.mobile-room .clay-overview[data-focus=home] .enter-room svg { display: block; flex: none; color: var(--color-accent) }
+.mobile-destinations { width: 100%; min-width: 0 }
+.mobile-directory { border-top: 1px solid var(--hairline) }
+.mobile-directory a {
+  min-height: 58px;
+  gap: 14px;
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--hairline);
+  line-height: 1.3;
+}
+.mobile-directory strong { font-size: 16px; font-weight: 600 }
+.mobile-directory small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px }
+.mobile-directory svg { flex: none; color: var(--color-accent) }
+.mobile-directory svg:last-child { margin-left: auto; color: var(--muted) }
+.mobile-directory a:hover strong { color: var(--color-accent) }
+.mobile-collection {
+  min-width: 0;
+  width: 100%;
+  padding-bottom: 12px;
+  scroll-margin-top: calc(var(--header) + var(--area-bar) - 1rem);
+}
+.mobile-choices {
+  position: sticky;
+  top: calc(var(--header) + var(--area-bar));
+  z-index: 4;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--color-bg);
+  justify-content: space-around;
+}
+.mobile-choices button {
+  flex: auto;
+  min-width: 44px;
+  min-height: 46px;
+  font-weight: 600;
+  font-size: clamp(13px, 3.7vw, 16px);
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.mobile-choices button[aria-pressed=true] { color: var(--color-accent); border-bottom-color: currentColor }
+.mobile-room .mobile-objects .room-objects { display: block }
+.mobile-room [data-browse=consoles] .room-objects { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px }
+.mobile-room .mobile-objects .room-object {
+  flex-direction: row;
+  align-items: center;
+  justify-content: start;
+  padding: 10px 4px;
+  gap: 12px;
+  background: transparent;
+  color: var(--color-text);
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+}
+.mobile-objects .room-object img { width: 32px; height: 44px; object-fit: contain; border-radius: 4px; flex: none }
+.mobile-objects .room-object svg { color: var(--muted); margin-left: auto; flex: none }
+.mobile-objects .room-object .room-label { display: block; color: var(--color-accent); margin-bottom: 3px }
+.mobile-room .mobile-objects .room-object-title { display: block; font-size: 15px; font-weight: 500; line-height: 1.35 }
+.mobile-collection :is(button, a, section) { scroll-margin-top: calc(var(--header) + var(--area-bar) + 48px - 1rem) }
+.mobile-collection > section { padding-top: 20px }
+.mobile-collection > .room-strip-foot { margin-top: 16px }
+@media (max-width: 370px) {
+  .mobile-directory a { gap: 10px }
+  .mobile-directory small { font-size: 12px }
+  .mobile-back + h1 svg, .mobile-room .clay-overview[data-focus=home] .enter-room svg { display: none }
+  .mobile-room-bar { gap: 7px }
+  .mobile-room-bar .room-chip { font-size: 12px; padding: 0 }
+  .mobile-room .clay-overview[data-focus=home] .model-toolbar span { font-size: 12px }
+  .mobile-room .clay-overview[data-focus=home] .model-toolbar .enter-room { padding-inline: 10px }
+}
+/* Reserve space for the four destinations. On short phones the map stays
+   large enough for the icons, and the directory can scroll. */
+@media (orientation: portrait) {
+  .mobile-room .clay-overview[data-focus=home] .model-stage {
+    margin-inline: auto;
+    width: min(100%, 440px, max(270px, (100svh - var(--header) - 416px) * 1.16));
+  }
+}
+@media (max-height: 720px) and (orientation: portrait) {
+  .mobile-room .clay-overview:not([data-focus=home]) .seasonal-studio { width: min(100%, max(254px, 42svh)) }
+}
+@media (orientation: landscape) and (min-width: 620px) and (max-height: 500px) {
+  .room-page > .mobile-room:first-child { --area-bar: 48px }
+  .room-page .mobile-room .clay-overview .seasonal-studio { top: calc(var(--header) + var(--area-bar)) }
+  .room-page .mobile-room .clay-overview .seasonal-studio .model { width: min(100%, max(205px, (100dvh - 178px) * 1.16)) }
+  .mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: none }
+  .mobile-room .mobile-room-bar h1 { font-size: 1.75rem }
+  .mobile-room-guide { margin: 0 }
+  .mobile-directory a { gap: 9px; padding: 5px 2px; min-height: 50px }
+  .mobile-directory small { font-size: 12px }
+  .mobile-choices button { font-size: 13px }
+}
+.mobile-room .clay-overview[data-focus=desk] .monitor-switch {
+  position: absolute;
+  bottom: 4%;
+  width: min(86%, 320px);
+  margin: 0;
+  transform: translateX(-50%);
+}
+/* The phone tour shares the directory's column so the room stays unobstructed. */
+.mobile-room:has(.room-tour) .mobile-room-guide { display: none }
+.mobile-room .room-tour {
+  position: static;
+  width: 100%;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  box-shadow: none;
+  scroll-margin-top: calc(var(--header) + var(--area-bar));
+}
+.mobile-room .room-tour-target { animation: none; outline-offset: 2px }
+.mobile-room .model-view.room-tour-target { outline-offset: -2px }
+.mobile-room .room-tour .room-label { float: right; margin-top: 4px }
+.mobile-room .room-tour-title { margin: 0 0 4px; font-size: 16px; line-height: 1.3 }
+.mobile-room .room-tour-text { font-size: 14px; line-height: 1.4 }
+.mobile-room .room-tour-actions { margin-top: 6px }
+.mobile-room .room-tour .room-cta { padding-inline: 14px; letter-spacing: .08em }
+@media (orientation: portrait) and (max-height: 590px) {
+  .mobile-room .clay-overview:has(.room-tour) .model-stage {
+    width: min(100%, clamp(220px, (100svh - var(--header) - var(--area-bar) - 196px - var(--bottom)) * 1.16, 270px));
+  }
+}
+@media (orientation: landscape) and (min-width: 520px) and (max-height: 500px) {
+  .room-page > .mobile-room:first-child:has(.room-tour) { --area-bar: 46px }
+  .mobile-room .clay-overview:has(.room-tour) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(248px, 1fr);
+    align-items: start;
+  }
+  .mobile-room .clay-overview:has(.room-tour) .seasonal-studio { width: 100%; margin: 0 }
+  .mobile-room .clay-overview:has(.room-tour) .model-stage {
+    margin-inline: auto;
+    width: min(100%, max(192px, (100svh - var(--header) - var(--area-bar) - 56px) * 1.16));
+  }
+  /* Allow all four pins to fit the shortest landscape map, retaining
+     a 44px hit area at the edges. */
+  .mobile-room .clay-overview:has(.room-tour) .area-pin { width: 40px }
+  .mobile-room .clay-overview:has(.room-tour) .area-pin::after { content: ''; position: absolute; inset: 0 -2px }
+  .mobile-room .clay-overview:has(.room-tour) .model-toolbar span { display: none }
+  .mobile-room .clay-overview:has(.room-tour) .model-toolbar { justify-content: center }
+}
+/* Keep the camera's native proportions. Frame the live window as a panorama
+   above the photos, leaving the rotation and reset controls in place. */
+.mobile-room [data-focus=window] .model-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 2.25;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.mobile-room [data-focus=window] .model-view { flex: none; width: 106% }
+.mobile-room [data-focus=window] .model-poster { object-fit: contain; height: 48%; top: 26% }
+.mobile-room .clay-overview[data-focus=window] .seasonal-studio { width: min(100%, 440px) }
+.mobile-room .mobile-collection .room-strip--window {
+  gap: 16px;
+  --room-muted: var(--muted);
+  --room-text: var(--color-text);
+  --room-accent: var(--color-accent);
+  --room-line: var(--hairline);
+  --room-bg: var(--color-bg);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.mobile-collection .room-panel-blurb { color: var(--muted) }
+.mobile-collection .room-window-pane { border-radius: 12px; border: none }
+.mobile-photo-next {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--button-radius);
+  padding: 8px 12px;
+  background: #161213de;
+  border: 1px solid #fff6;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mobile-collection .room-window-caption strong { width: 100%; font-size: 16px; color: var(--color-text) }
+.mobile-collection .room-window-caption { font: 400 13px/1.4 var(--font-body); gap: 2px 8px }
+.mobile-collection .room-window-side { padding-top: 4px; gap: 10px }
+.mobile-collection .room-window-side a { font: 500 14px var(--font-body); text-transform: none; letter-spacing: 0 }
+.mobile-collection :is(#gaming,#football) button, .mobile-posters button { min-height: 44px }
+/* Landscape puts football in half the screen. Size by the available card
+   width so names can wrap without displacing the score or game status. */
+.mobile-collection #football .hairline-card {
+  container: matchup / inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px;
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+.mobile-collection .fantasy-score { align-items: center; gap: 8px; padding-inline: 12px }
+.mobile-collection .fantasy-score .truncate, .mobile-collection .fantasy-player .truncate {
+  white-space: normal;
+  overflow: visible;
+}
+.mobile-collection .fantasy-player { grid-template-columns: 2.75rem auto minmax(0, 1fr) 5.25rem; gap: 8px }
+@container matchup (width < 560px) {
+  .mobile-collection .fantasy-lineups { grid-template-columns: minmax(0, 1fr) }
+}
+@container matchup (width < 295px) {
+  .mobile-collection .fantasy-player { grid-template-columns: 2.5rem minmax(0, 1fr) 5.25rem }
+  .mobile-collection .fantasy-player > [aria-hidden] { display: none }
+}
+.mobile-posters { margin-top: 18px }
+.mobile-posters:first-child { margin-top: 0 }
+.mobile-posters .poster-heading { align-items: center; margin-bottom: 10px; min-height: 44px; gap: 8px }
+.mobile-posters .poster-heading > div { align-items: center; gap: 10px }
+.mobile-posters .poster-heading button { font: 600 13px var(--font-body); text-transform: none; letter-spacing: 0; flex: none }
+.mobile-posters .poster-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+}
+.mobile-posters li:only-child { grid-column: 1/-1; display: flex; gap: 14px; align-items: center }
+.mobile-posters li:only-child > :first-child { width: 84px; flex: none }
+.mobile-posters li:only-child > div:last-child { margin-top: 0 }
+.mobile-posters li:only-child .poster-title { font-size: 17px }

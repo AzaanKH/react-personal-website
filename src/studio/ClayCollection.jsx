@@ -1,11 +1,10 @@
-import { ArrowDown, BookOpen, ChevronRight, Gamepad2, Monitor, PanelsTopLeft, Sun } from 'lucide-react'
+import { ArrowDown, ChevronRight, PanelsTopLeft } from 'lucide-react'
 import { WALLS, SHELF_GROUPS, objectsOnWall, CONTACT_LINKS } from '../data/room'
 import RoomProjects from '../components/room/RoomProjects'
 import { RecentlyPlayed, ScoreBug, SeattleWindow } from '../components/room/LiveBits'
 import RouteLink from '../components/RouteLink'
 import ErrorBoundary from '../components/ErrorBoundary'
-
-const wallIcons = { desk: Monitor, screen: Gamepad2, shelf: BookOpen, window: Sun }
+import AreaIcon from './AreaIcon'
 
 const sectionLinks = {
   shelf: 'Browse the full shelf',
@@ -100,7 +99,6 @@ export default function ClayCollection({ inside, highlight, setHighlight, view, 
           </button>
         )}
         {WALLS.map(item => {
-          const Icon = wallIcons[item.id]
           if (!tabs) return (
             <a key={item.id} data-view={item.id} href={`#${item.id}`}
               onClick={event => {
@@ -108,7 +106,7 @@ export default function ClayCollection({ inside, highlight, setHighlight, view, 
                 event.preventDefault()
                 select(item.id)
               }}>
-              <Icon size={21} aria-hidden="true" />
+              <AreaIcon id={item.id} size={21} />
               <span><strong>{item.title}</strong><small>{item.blurb}</small></span>
               <ChevronRight size={18} />
             </a>
@@ -116,7 +114,7 @@ export default function ClayCollection({ inside, highlight, setHighlight, view, 
           return (
             <button type="button" key={item.id} data-view={item.id} onClick={() => select(item.id)}
               aria-pressed={view === item.id} aria-label={item.title} title={item.title}>
-              <Icon size={17} />{item.pin ?? item.name}
+              <AreaIcon id={item.id} size={17} />{item.pin ?? item.name}
             </button>
           )
         })}
