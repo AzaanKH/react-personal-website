@@ -1,4 +1,7 @@
-import { shelfOrigin, keepsakes } from './shelfLayout'
+import { shelfOrigin } from './shelfLayout'
+import { OBJECTS } from '../data/room'
+import { plushies } from './minions'
+import { headset } from './headset'
 import { buildSetup } from './setup'
 import { studios } from './studioDecor'
 import * as T from 'three'
@@ -116,15 +119,32 @@ export function buildRoom(season) {
   groups.shelves.position.set(...shelfOrigin)
   groups.shelves.rotation.y = Math.PI / 2
   left.add(groups.shelves)
-  for (const { id } of keepsakes) {
-    groups[id] = new T.Group()
-    groups[id].name = id
-    groups.shelves.add(groups[id])
-  }
   groups.consoles = new T.Group()
   groups.consoles.position.set(3.03,0,0)
   groups.consoles.rotation.y = -Math.PI / 2
   media.add(groups.consoles)
+  // Keep each interactive prop together, including its label and any
+  // asynchronously loaded meshes. The cabinet's local X points at the viewer.
+  const holders = { screen: groups.consoles, desk, shelf: groups.shelves }
+  const props = OBJECTS.map(({ id, wall }) => {
+    const holder = new T.Group()
+    holder.name = id
+    holders[wall].add(holder)
+    groups[id] = holder
+    return { holder, wall, amount: 0 }
+  })
+  const toys = plushies(12)
+  // The shelf light sits directly above the white petals and the goggles.
+  toys.material.color.setScalar(.74)
+  toys.position.set(.22, 2.24, .04)
+  toys.scale.setScalar(.78)
+  groups.minions.add(toys)
+  // Only the headset lifts on hover. Its hook stays attached to the desk.
+  const headphones = headset(true)
+  headphones.position.set(-.32, .891, -.866)
+  headphones.rotation.y = -.43
+  headphones.scale.setScalar(.34)
+  groups.headset.add(headphones)
   buildSetup(parts, setWall, palette, season)
   group = foreground
   // Ottoman and a book.
@@ -221,5 +241,19 @@ export function buildRoom(season) {
     canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
     monitor.needsUpdate = true
   }
-  return { scene, left, back, enclosure, shelf: groups.shelves, illuminate, isolate, showProject }
+  function lift(id, easing) {
+    let moving = false
+    for (const prop of props) {
+      const { holder, wall } = prop
+      const goal = holder.name === id ? 1 : 0
+      if (goal === prop.amount) continue
+      const delta = goal - prop.amount
+      const amount = Math.abs(delta) < .006 ? goal : prop.amount + delta * easing
+      prop.amount = amount
+      if (amount !== goal) moving = true
+      holder.position.set(wall === 'screen' ? amount * .13 : 0, amount * .046, wall === 'screen' ? 0 : amount * .14)
+    }
+    return moving
+  }
+  return { scene, left, back, enclosure, lift, shelf: groups.shelves, illuminate, isolate, showProject }
 }

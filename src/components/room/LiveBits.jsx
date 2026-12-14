@@ -3,10 +3,8 @@ import { ArrowRight } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import useWeather from '../../hooks/useWeather'
 import { useSteamData } from '../../hooks/useSteamData'
-import { useSleeper } from '../../hooks/useSleeper'
-import { matchupResult } from '../../lib/sleeper'
 import { findSecret } from '../../lib/roomSecrets'
-import { formatHours } from '../../lib/posters'
+import { formatHours, steamHeader } from '../../lib/posters'
 import { gameObject } from '../../data/room'
 import { useSeattleClock } from '../../lib/seattleTime'
 import { sunLabel, sunPhase } from '../../lib/sun'
@@ -27,14 +25,16 @@ export function SeattleWindow({ className = '', compact = false, phone = false }
   const now = useSeattleClock()
   const weather = useWeather()
   const sun = now ? sunLabel(sunPhase(weather, now.at), now.at) : null
-  const [looks, setLooks] = useState(0)
+  const [looks, setLooks] = useState(() => typeof window === 'undefined' ? 0 : window.history.state?.roomPhoto ?? 0)
   const start = now?.month === 12 ? 1 : 0
   const photo = PHOTOS[(start + looks) % PHOTOS.length]
   const sizes = compact ? '(min-width: 761px) min(44vw, 1024px), 90vw' : '(min-width: 1024px) 720px, 90vw'
   const base = `/room/${photo.id}`
 
   const swap = () => {
-    setLooks((value) => value + 1)
+    const next = (looks + 1) % PHOTOS.length
+    window.history.replaceState({ ...window.history.state, roomPhoto: next }, '')
+    setLooks(next)
     findSecret('window')
   }
 
@@ -54,7 +54,7 @@ export function SeattleWindow({ className = '', compact = false, phone = false }
       <figcaption className="room-window-caption">
         {phone && <strong>Kerry Park, Seattle</strong>}
         <span>{now ? `${now.label} in Seattle` : 'Seattle'}{sun && ` · ${sun}`}</span>
-        {weather.temp != null && <span>{Math.round(weather.temp)}° in Bellevue · {weather.text}</span>}
+        {weather.temp != null && <span>{Math.round(weather.temp)}°F in Bellevue · {weather.text}</span>}
       </figcaption>
     </figure>
   )
@@ -90,8 +90,9 @@ export function GameShelf({ games, onOpen, label }) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ type: 'spring', duration: 0.45, bounce: 0.25, delay: reducedMotion ? 0 : 0.05 + i * 0.06 }}
         >
-          <button type="button" className="room-game" onClick={() => onOpen(game)}>
-            <Cover key={`${game.stage.src}|${game.stage.fallbackSrc}`} src={game.stage.src} fallbackSrc={game.stage.fallbackSrc} />
+          <button type="button" className="room-game" data-game={game.id} onClick={() => onOpen(game)}>
+            <Cover key={`${game.stage.src}|${game.stage.fallbackSrc}`} src={game.stage.src}
+              fallbackSrc={game.stage.fallbackSrc} className={game.stage.credit === 'igdb' ? 'is-igdb' : ''} />
             <span className="room-game-title">{game.title}</span>
             {game.meta && <span className="room-game-meta">{game.meta}</span>}
           </button>
@@ -102,64 +103,34 @@ export function GameShelf({ games, onOpen, label }) {
 }
 
 // ---------------------------------------------------------------------------------
-// On the TV: what Steam says I'm playing now, and what I've played in the last two weeks.
-// Each one opens its own card.
-
+// A live Steam session wins even if it isn't in the recent-games response yet.
 const STEAM_ENDPOINTS = ['profile', 'recent']
 
-export function RecentlyPlayed({ onOpen, limit = 4 }) {
-  const { steamData, loading } = useSteamData(STEAM_ENDPOINTS)
-  const playing = steamData.profile?.gameextrainfo
-  const games = (steamData.recentGames ?? []).slice(0, limit).map((game) => ({
-    ...gameObject({ title: game.name, appid: game.appid, art: game.art, platform: 'steam', minutes2w: game.playtime_2weeks, minutesTotal: game.playtime_forever }),
-    meta: game.playtime_2weeks ? `${formatHours(game.playtime_2weeks)} in 2 weeks` : null,
-  }))
-  return (
-    <div className="room-recent" aria-live="polite">
-      <p className="room-label">
-        {playing ? (
-          <>
-            <span className="room-live-dot" aria-hidden="true" />
-            Playing now · {playing}
-          </>
-        ) : 'Played recently'}
-      </p>
-      {games.length > 0 ? (
-        <GameShelf games={games} onOpen={onOpen} label="Played recently on Steam" />
-      ) : (
-        <p className="room-now-meta">{loading ? 'Checking Steam…' : 'Nothing on Steam in the last two weeks.'}</p>
-      )}
-    </div>
+export function SteamStatus({ onOpen }) {
+  const { steamData: { profile, recentGames = [] } } = useSteamData(STEAM_ENDPOINTS)
+  const live = profile?.gameextrainfo
+  const game = live ? recentGames.find(item => String(item.appid) === String(profile.gameid)) : recentGames[0]
+  const title = live || game?.name
+  if (!title) return null
+  const appid = live ? Number(profile.gameid) : game.appid
+  const art = (live && profile.gameart) || game?.art
+  const details = (
+    <>
+      {appid > 0 && <img src={art?.header ?? steamHeader(appid)} alt="" onError={e => { e.currentTarget.hidden = true }} />}
+      <span>
+        <span className="shelf-kicker">{live ? 'Now playing' : 'Recently played'} · Steam</span>
+        <strong>{title}</strong>
+        {game?.playtime_2weeks > 0 && <small>{formatHours(game.playtime_2weeks)} in the last two weeks</small>}
+      </span>
+    </>
   )
-}
-
-// ---------------------------------------------------------------------------------
-// This week's fantasy score. Opponents are a score only (see CLAUDE.md, Sleeper).
-
-export function ScoreBug() {
-  const { summary } = useSleeper()
-  if (!summary) return null
-  const { matchup, record } = summary
-  const recordText = `${record.wins}–${record.losses}${record.ties ? `–${record.ties}` : ''}`
-  if (!matchup) {
-    return (
-      <div className="room-score">
-        <p className="room-label">Fantasy football</p>
-        <p className="room-score-line">{summary.season} record {recordText}</p>
-      </div>
-    )
-  }
-  const result = matchupResult(matchup)
-  const fmt = (value) => (value == null ? '–' : value.toFixed(1))
+  if (!appid) return <div className="desk-activity">{details}</div>
   return (
-    <div className="room-score">
-      <p className="room-label">Fantasy · week {matchup.week}{result ? ` · ${result === 'won' ? 'Won' : result === 'lost' ? 'Lost' : 'Tied'}` : ''}</p>
-      <p className="room-score-line">
-        <span>Me {fmt(matchup.myPoints)}</span>
-        <span className="room-score-vs">vs</span>
-        <span>{fmt(matchup.opponentPoints)}</span>
-      </p>
-      <p className="room-now-meta">Record {recordText}</p>
-    </div>
+    <button type="button" className="desk-activity" aria-haspopup="dialog"
+      onClick={() => onOpen(gameObject({ title, appid, art, platform: 'steam',
+        minutes2w: game?.playtime_2weeks, minutesTotal: game?.playtime_forever }))}>
+      {details}
+      <ArrowRight size={17} aria-hidden="true" />
+    </button>
   )
 }

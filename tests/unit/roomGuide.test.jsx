@@ -1,15 +1,20 @@
 import { expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import RoomPage from '../../src/pages/RoomPage'
 
-it('offers a keyboard-accessible jump to the collections without launching the tour', () => {
+it('offers a keyboard-accessible collection index without opening the tour', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
-  const scroll = vi.fn()
-  const { container } = render(<RoomPage />)
-  const section = container.querySelector('#screen')
-  section.scrollIntoView = scroll
-  fireEvent.click(screen.getByRole('button', { name: 'Scroll to collections' }))
-  expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }))
-  expect(section.querySelector('h2')).toHaveFocus()
+  const user = userEvent.setup()
+  render(<RoomPage />)
+  const summary = screen.getByText('Browse all collections')
+  summary.focus()
+  await user.keyboard('{Enter}')
+  const index = within(screen.getByRole('navigation', { name: 'All collections' }))
+  expect(index.getByRole('link', { name: 'TV shows' })).toHaveAttribute('href', '#shows')
+  expect(index.getByRole('link', { name: 'Keepsakes' })).toHaveAttribute('href', '#shelf-keepsakes')
+  fireEvent.keyDown(summary, { key: 'Escape' })
+  expect(summary.closest('details')).not.toHaveAttribute('open')
+  expect(summary).toHaveFocus()
   expect(screen.queryByText('This is my room')).toBeNull()
 })

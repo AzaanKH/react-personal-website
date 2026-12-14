@@ -9,7 +9,7 @@ export default function PageTransition({ children, focusHeading = false }) {
   // reader and keyboard users land on the new content instead of the old nav link.
   useEffect(() => {
     if (!focusHeading) return
-    const heading = ref.current?.querySelector('h1')
+    const heading = ref.current?.querySelector('[data-page-focus]') ?? ref.current?.querySelector('h1')
     if (!heading) return
 
     heading.setAttribute('tabindex', '-1')

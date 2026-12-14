@@ -50,7 +50,18 @@ describe('useDarkMode', () => {
 })
 
 describe('DarkModeToggle', () => {
-  it('cycles system -> light -> dark -> system and saves each step', async () => {
+  it('switches to dark on the first click when the system is light', async () => {
+    installMatchMedia(false)
+    const user = userEvent.setup()
+    render(<ThemeHarness />)
+    await user.click(screen.getByRole('button', { name: 'Switch to dark mode' }))
+    expect(document.documentElement).toHaveClass('dark')
+    await user.click(screen.getByRole('button', { name: 'Switch to light mode' }))
+    expect(screen.getByRole('button', { name: 'Switch to system theme' })).toBeInTheDocument()
+  })
+
+  it('cycles system -> light -> dark -> system on a dark system and saves each step', async () => {
+    installMatchMedia(true)
     const user = userEvent.setup()
     render(<ThemeHarness />)
 

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 
 const noSubscribe = () => () => {}
 
-// Fixed overlays (the tour, the secret toast) render on <body>: the page wrapper has
+// Fixed overlays (such as the secret toast) render on <body>: the page wrapper has
 // `will-change: transform`, which would pin "fixed" to the page instead of the screen.
 // `.room-overlay` carries the room's colour tokens. The server renderer can't portal (and
 // these render nothing there anyway), so it renders them in place.

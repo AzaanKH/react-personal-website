@@ -54,7 +54,8 @@ function NowPlaying({ player }) {
   )
 }
 
-export default function GamingSection({ onOpen, compact }) {
+export default function GamingSection({ onOpen, compact, pcOnly = false }) {
+  const favorites = pcOnly ? interests.games.filter(game => ['pc', 'steam'].includes(game.platform)) : interests.games
   const { steamData, loading, error, refreshing, partialFailure, lastUpdated, refetch } = useSteamData(ENDPOINTS)
   const player = steamData.profile
   const recentGames = (steamData.recentGames ?? []).slice(0, SHELF_SIZE)
@@ -124,23 +125,23 @@ export default function GamingSection({ onOpen, compact }) {
         </>
       )}
 
-      {interests.games.length > 0 && (
+      {favorites.length > 0 && (
         <PosterShelf
           compact={compact}
           title="Favorites"
-          description="Across every platform"
+          description={pcOnly ? 'On PC' : 'Across every platform'}
           level={4}
           rotate
           reverse
           footer={
-            interests.games.some((game) => !game.appid) && (
+            favorites.some((game) => !game.appid) && (
               <p className="mt-6 text-[0.7rem]" style={{ color: 'var(--color-text-secondary)' }}>
                 Non-Steam covers from <a className="hover-accent underline" href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB</a>.
               </p>
             )
           }
         >
-          {interests.games.map((game) => {
+          {favorites.map((game) => {
             // Steam hours stay live; other platforms use the number typed into the data file.
             const minutes = game.appid ? libraryMinutes.get(game.appid) : game.hours * 60
             return (

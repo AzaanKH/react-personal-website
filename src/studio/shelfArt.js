@@ -62,7 +62,7 @@ export function dressShelf(shelf, draw) {
     map.anisotropy = 4
     const face = new T.Mesh(new T.PlaneGeometry(width - .012, height - .014), new T.MeshBasicMaterial({ map }))
     face.position.set(x, y, .321)
-    shelf.add(face)
+    shelf.getObjectByName(item.id).add(face)
     return { map, item }
   })
 
@@ -84,14 +84,16 @@ export function dressShelf(shelf, draw) {
     import('./shelfModels').then(({ loadKeepsake }) => {
       if (disposed) return
       for (const entry of keepsakes) {
-        const src = objectById(entry.id).stage.model.src
+        const src = objectById(entry.id).stage.model?.src
+        if (!src) continue
         loadKeepsake(src).then(model => {
           if (disposed) {
             disposeMeshes(model)
             return
           }
-          shelf.getObjectByName(entry.id).visible = false
-          shelf.add(fitKeepsake(model, entry))
+          const holder = shelf.getObjectByName(entry.id)
+          for (const child of holder.children) child.visible = false
+          holder.add(fitKeepsake(model, entry))
           draw()
         }).catch(error => console.warn('Using the built-in shelf miniature', entry.id, error))
       }

@@ -1,10 +1,9 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import RoomOverlay from './RoomOverlay'
 
 // The guided tour only opens when a visitor chooses “Show me around”.
 const STEPS = [
-  { target: 'walls', title: 'This is my room', text: 'Choose the TV, shelf, desk or window. Select an object to see its story, or scroll down for the full collection.' },
+  { target: 'walls', title: 'This is my room', text: 'Choose an area, then select an object to see its story. Use Room overview to come back.' },
   { target: 'secrets', title: 'Six secrets', text: 'They’re hidden around the room. Find all six to join the people who have.' },
   { target: 'inside', title: 'Enter room', text: 'Look around from inside the studio. Choose an area to move closer, or exit to return to the overview.' },
 ]
@@ -25,7 +24,6 @@ export default function RoomTour({ phone, triggerRef }) {
   const [steps, setSteps] = useState(STEPS)
   const current = steps[step]
   const panel = useRef(null)
-  const Container = phone ? Fragment : RoomOverlay
 
   useEffect(() => {
     const replay = () => {
@@ -50,7 +48,7 @@ export default function RoomTour({ phone, triggerRef }) {
     return () => element.classList.remove(RING_CLASS)
   }, [current, reducedMotion, run, phone])
 
-  // The phone's Quick tour button is hidden until the exiting card leaves the DOM.
+  // Restore focus once the exiting card uncovers the trigger.
   const restoreFocus = () => {
     if (triggerRef) requestAnimationFrame(() => triggerRef.current?.focus())
   }
@@ -58,43 +56,47 @@ export default function RoomTour({ phone, triggerRef }) {
   const next = () => (step + 1 < steps.length ? setStep(step + 1) : finish())
 
   return (
-    <Container>
-      <AnimatePresence onExitComplete={restoreFocus}>
-        {current && (
-          <motion.div
-            key="tour"
-            ref={panel}
-            className="room-tour"
-            role="dialog"
-            aria-modal="false"
-            aria-labelledby="room-tour-title"
-            initial={{ opacity: 0, y: phone ? 0 : 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            transition={{ type: 'spring', duration: 0.4, bounce: 0.15 }}
-          >
-            <p className="room-label room-label--accent">{!phone && 'Quick tour · '}{step + 1} of {steps.length}</p>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={current.target}
-                initial={{ opacity: 0, x: 8 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -8 }}
-                transition={{ duration: 0.18 }}
-              >
-                <p id="room-tour-title" className="room-tour-title">{current.title}</p>
-                <p className="room-tour-text">{current.text}</p>
-              </motion.div>
-            </AnimatePresence>
-            <div className="room-tour-actions">
-              <button type="button" className="room-tour-skip" onClick={finish}>Skip</button>
-              <button type="button" className="room-cta" onClick={next} autoFocus>
-                {step + 1 < steps.length ? 'Next' : 'Start exploring'}
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </Container>
+    <AnimatePresence onExitComplete={restoreFocus}>
+      {current && (
+        <motion.div
+          key="tour"
+          ref={panel}
+          className="room-tour"
+          role="dialog"
+          onKeyDown={event => {
+            if (event.key === 'Escape') {
+              event.stopPropagation()
+              finish()
+            }
+          }}
+          aria-modal="false"
+          aria-labelledby="room-tour-title"
+          initial={{ opacity: 0, y: phone ? 0 : 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 8 }}
+          transition={{ type: 'spring', duration: 0.4, bounce: 0.15 }}
+        >
+          <p className="room-label room-label--accent">{!phone && 'Quick tour · '}{step + 1} of {steps.length}</p>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={current.target}
+              initial={{ opacity: 0, x: 8 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -8 }}
+              transition={{ duration: 0.18 }}
+            >
+              <p id="room-tour-title" className="room-tour-title">{current.title}</p>
+              <p className="room-tour-text">{current.text}</p>
+            </motion.div>
+          </AnimatePresence>
+          <div className="room-tour-actions">
+            <button type="button" className="room-tour-skip" onClick={finish}>Skip</button>
+            <button type="button" className="room-cta" onClick={next} autoFocus>
+              {step + 1 < steps.length ? 'Next' : 'Start exploring'}
+            </button>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

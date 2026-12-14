@@ -9,7 +9,7 @@ export function mountRoom(canvas, season, light) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
-  const { scene, left, back, enclosure, shelf, illuminate, isolate, showProject } = buildRoom(season)
+  const { scene, left, back, enclosure, shelf, lift, illuminate, isolate, showProject } = buildRoom(season)
   const ortho = new T.OrthographicCamera(-bounds.width/2, bounds.width/2, bounds.height/2, -bounds.height/2, .1, 60)
   const perspective = new T.PerspectiveCamera()
   const eye = new T.Vector3()
@@ -24,7 +24,7 @@ export function mountRoom(canvas, season, light) {
     size: sizes.get(element.dataset.wall),
     label: element.classList.contains('area-pin'),
     point: new T.Vector3(...points[element.dataset.wall]),
-    onLeft: ['window', 'shelf', 'helmet', 'cap', 'books', 'games', 'movies'].includes(element.dataset.wall) || element.hasAttribute('data-narrow'),
+    onLeft: sizes.has(element.dataset.wall) || ['window', 'shelf', 'books', 'games', 'movies'].includes(element.dataset.wall),
   }))
   const projected = new T.Vector3()
   const defaultView = { ...views.home, overview: 1, inside: 0, yaw: 0, tilt: 0 }
@@ -33,6 +33,7 @@ export function mountRoom(canvas, season, light) {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
   let frame
   let drag
+  let highlighted
   let activeProject
   let width, height
   function draw() {
@@ -142,7 +143,7 @@ export function mountRoom(canvas, season, light) {
     const elapsed = lastFrame ? Math.min(64, now - lastFrame) : 16
     lastFrame = now
     const easing = 1 - Math.exp(-elapsed / (target.inside || current.inside ? 108 : 67))
-    let moving = false
+    let moving = lift(reduce.matches ? null : highlighted, reduce.matches ? 1 : easing)
     for (const key of Object.keys(current)) {
       const delta = target[key]-current[key]
       if (reduce.matches || drag || Math.abs(delta) < .002) current[key] = target[key]
@@ -156,6 +157,11 @@ export function mountRoom(canvas, season, light) {
     else lastFrame = 0
   }
   return {
+    lift(id) {
+      if (highlighted === id) return
+      highlighted = id
+      move()
+    },
     project(value) {
       if (activeProject === value) return
       activeProject = value

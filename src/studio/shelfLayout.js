@@ -19,6 +19,7 @@ export const titles = [
 ]
 
 export const keepsakes = [
+  { id: 'minions', x: .22, y: 2.753, width: 1.96, height: 1.05 },
   { id: 'cap', x: .53, y: 1.38, angle: .29, size: .88, width: .78, height: .64 },
   { id: 'helmet', x: 1.47, y: 1.57, angle: -.17, size: .98, width: .85, height: .98 },
 ]

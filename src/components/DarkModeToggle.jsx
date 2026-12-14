@@ -1,30 +1,25 @@
 import { motion, AnimatePresence } from 'motion/react'
 import { Sun, Moon, Monitor } from 'lucide-react'
+import { useSystemTheme } from '../hooks/useDarkMode'
 
-const themeOrder = ['system', 'light', 'dark']
 const themeIcons = {
   system: Monitor,
   light: Sun,
   dark: Moon,
 }
-const themeLabels = {
-  system: 'Switch to light mode',
-  light: 'Switch to dark mode',
-  dark: 'Switch to system theme',
-}
 
 export default function DarkModeToggle({ theme, setTheme }) {
-  const cycle = () => {
-    const idx = themeOrder.indexOf(theme)
-    const next = themeOrder[(idx + 1) % themeOrder.length]
-    setTheme(next)
-  }
+  const system = useSystemTheme()
+  // Make the first click visibly change the theme. Keep all three modes reachable.
+  const opposite = system === 'dark' ? 'light' : 'dark'
+  const next = theme === 'system' ? opposite : theme === opposite ? system : 'system'
+  const label = next === 'system' ? 'Switch to system theme' : 'Switch to ' + next + ' mode'
 
   const Icon = themeIcons[theme] || Monitor
   return (
     <button
-      onClick={cycle}
-      aria-label={themeLabels[theme] || 'Toggle theme'}
+      onClick={() => setTheme(next)}
+      aria-label={label}
       title={`Theme · ${theme}`}
       className="press theme-switch"
     >

@@ -14,7 +14,6 @@
   --color-border-subtle: color-mix(in srgb,var(--color-accent) 9%, transparent);
 }
 :root #main { padding-block:var(--header) var(--bottom); scroll-padding-block:1rem var(--bottom) }
-:root .room-tour { bottom:var(--bottom) }
 :root :is(.room-page,.room-overlay) {
   --room-accent:#ffc07f;
   --room-accent-2:var(--room-accent);
@@ -38,6 +37,11 @@
   content:''; position:absolute; bottom:2px; width:5px; height:5px; border-radius:50%;
   left:calc(50% - 2.5px); background:var(--color-accent)
 }
+#site-links .room-return {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  min-height:44px; color:var(--color-accent); white-space:nowrap;
+}
+#site-links .room-return:hover { text-decoration:underline; text-underline-offset:4px }
 .site-actions { gap:16px }
 .site-actions button,.model-toolbar button { display:grid; place-items:center; width:40px; height:40px; border-radius:50% }
 .site-actions button svg { width:20px; stroke-width:1.7 }
@@ -169,10 +173,21 @@
   .site-actions a { gap:6px; margin-inline:4px }
   .site-actions .site-menu { display:grid; margin-right:-8px }
   #site-links { display:none; left:0; width:100%; transform:none; top:100%; background:var(--color-surface); border-block:1px solid var(--hairline); box-shadow:var(--shadow-md) }
+  /* Keep the return link in the header while the rest of the menu is closed. */
+  #site-links:has(.room-return):not(.menu-open) { display:contents }
+  #site-links:has(.room-return):not(.menu-open) a:not(.room-return) { display:none }
+  .site-bar:has(.room-return) .site-actions { order:1 }
+  #site-links:not(.menu-open) .room-return { font-size:14px; text-transform:capitalize; gap:3px }
+  #site-links:not(.menu-open) .room-return span span { display:none }
   #site-links.menu-open { display:flex; flex-direction:column; align-items:stretch; gap:0; padding:10px 5.5vw }
   #site-links a { text-align:center }
   #site-links [aria-current]::after { display:none }
   #site-links [aria-current] { color:var(--color-accent) }
+}
+@media (max-width:375px) {
+  .site-bar:has(.room-return) .site-brand { font-size:0; gap:0 }
+  .site-bar:has(.room-return) .site-actions { gap:0 }
+  .site-bar:has(.room-return) .site-actions a { padding-inline:7px; margin:0 }
 }
 @media (max-width:619px), (max-width:760px) and (min-height:501px) {
   .home-hero { display:flex; flex-direction:column; justify-content:center; gap:14px; padding-top:26px; text-align:center }
@@ -228,6 +243,7 @@
   border:1px solid #ffffffad; background:#141223c9; color:white; border-radius:50%;
   opacity:0; box-shadow:0 2px 8px #1114; transition:opacity .18s,background .18s;
 }
+.desk-hint { font-size:13px; color:var(--muted); text-align:center; margin-top:6px }
 .model-view:hover .model-object,.model-view:focus-within .model-object { opacity:1 }
 .model-view:has(canvas:active) .model-object { opacity:0 }
 .model-object:hover,.model-object:focus-visible { background:var(--color-accent); color:var(--color-bg) }
@@ -240,7 +256,8 @@
 :root .room-card-stage { background:radial-gradient(circle,var(--room-wall),var(--room-bg) 80%) }
 :root .room-toast-slot { bottom:var(--bottom) }
 @media (hover:none) {
-  .model-view .model-object { opacity:.9 }
+  .model-view .model-object { opacity:.95 }
+  .model-object::after { content:""; position:absolute; inset:-7px }
 }
 @media (max-width:1000px) {
   .model-toolbar { gap:0 }
@@ -378,10 +395,12 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
 .clay-directory strong { display:block; font-size:18px; letter-spacing:-.02em; margin-bottom:4px; color:var(--color-text) }
 .clay-directory a:hover strong,.clay-project:hover { color:var(--color-accent) }
 .clay-tabs { display:flex; justify-content:space-between; gap:2px; border-bottom:1px solid var(--hairline); padding-bottom:14px }
-.clay-tabs button,.clay-jump,.clay-project { display:flex; align-items:center; gap:6px; min-height:44px; font-size:14px; font-weight:500 }
+.clay-tabs button,.clay-project { display:flex; align-items:center; gap:6px; min-height:44px; font-size:14px; font-weight:500 }
 .clay-tabs button { padding:0 7px; border-radius:10px }
-.clay-tabs button span { display:none }
-.clay-tabs button:hover,.clay-items :is(button,a):hover { background:var(--color-border-subtle) }
+.clay-tabs .clay-back { color:var(--color-accent); white-space:nowrap }
+@media (hover:hover) and (pointer:fine) {
+  .clay-tabs button:hover,.clay-items :is(button,a):hover { background:var(--color-border-subtle) }
+}
 .clay-tabs button[aria-pressed=true] { background:var(--color-accent); color:var(--color-bg) }
 .clay-selection h2 { font:600 2.35rem/1.12 var(--font-display); letter-spacing:-.035em; margin:18px 0 }
 .clay-selection h3 { font-weight:600; font-size:16px; margin:18px 0 8px }
@@ -391,7 +410,7 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
   text-align:left; padding:7px 11px; font-size:13px; font-weight:500;
 }
 .shelf-filters {
-  display:flex; align-items:center; justify-content:space-between; gap:2px;
+  display:flex; align-items:center; justify-content:space-between; gap:2px; flex-wrap:wrap;
   border-bottom:1px solid var(--hairline);
 }
 .shelf-filters button {
@@ -407,7 +426,6 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
   gap:12px; font-size:15px; border:0; border-radius:0; border-bottom:1px solid var(--hairline);
   padding:9px 4px; line-height:1.3; min-height:52px;
 }
-.clay-items[data-browse] img { border-radius:3px; height:36px; object-fit:cover; flex:none }
 .clay-items[data-browse] svg { flex:none; margin-left:auto; color:var(--muted) }
 .clay-items[data-browse=Consoles] { grid-template-columns:1fr 1fr; column-gap:14px }
 .clay-items[data-browse=Consoles] button { gap:4px }
@@ -422,10 +440,9 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
 .clay-project svg { flex:none; color:var(--muted) }
 .clay-project:is([data-active],:hover,:focus-visible) { background:var(--color-border-subtle); color:var(--color-accent) }
 .clay-project:is([data-active],:hover,:focus-visible) svg { color:inherit }
-.room-strip .room-projects,.room-project-pair .room-projects {
+.room-project-pair .room-projects {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); column-gap:24px;
 }
-.room-strip .room-projects { --muted:var(--room-muted); --color-accent:var(--room-accent); --hairline:var(--room-line) }
 .room-project-pair { margin-block:28px 48px }
 .room-project-pair h3 { font-weight:600; font-size:20px; margin-bottom:6px }
 .monitor-link { display:grid; place-items:center }
@@ -434,63 +451,48 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
   display:flex; align-items:center; padding:2px; background:var(--wash);
   border:1px solid var(--hairline); border-radius:25px; color:var(--color-text); box-shadow:var(--shadow-sm)
 }
+/* Keep the project selector between the tower and the headset. */
+@media (min-width:761px) {
+  .clay-overview:not([data-inside]) .monitor-switch, .hero-art .monitor-switch {
+    width:clamp(186px,41%,340px); left:49%;
+  }
+}
 .monitor-switch button,.monitor-switch a { display:flex; align-items:center; justify-content:center; min-height:44px }
 .monitor-switch button { width:44px; flex-shrink:0; border-radius:50% }
 .monitor-switch a { flex:1; gap:6px; text-align:center; font-weight:600; font-size:14px; line-height:1.2 }
 .monitor-switch a svg { flex:none; color:var(--color-accent) }
 .monitor-switch :is(a,button):hover { color:var(--color-accent) }
-@container (max-width:380px) {
-  .monitor-switch a { font-size:12px }
+@container (max-width:560px) {
+  .monitor-switch a { min-width:0; font-size:12px; overflow-wrap:anywhere }
+  .monitor-switch a svg { display:none }
 }
-.clay-jump { margin-top:12px; color:var(--color-accent) }
-.clay-broadcast { padding:16px; background:var(--room-panel); color:var(--room-text); border-radius:16px; margin-top:16px }
-.clay-broadcast .room-score { margin-bottom:12px }
-.clay-broadcast .room-shelf-games { gap:8px; margin-top:6px }
-.clay-broadcast .room-shelf-games li { width:calc((100% - 16px)/3); min-width:0 }
-.clay-broadcast :is(.room-game,.room-game img,.room-cover-blank) { width:100% }
-.clay-broadcast .room-game-title { overflow-wrap:anywhere }
 /* Let the panel adapt to its own width in both the split and inside views. */
 @container (min-width:500px) {
   .clay-directory a { padding-block:clamp(18px,3.2cqw,28px) }
   .clay-directory strong { font-size:clamp(20px,3.4cqw,26px) }
   .clay-directory small, .clay-project small { font-size:clamp(15px,2.4cqw,18px) }
-  .clay-tabs button, .clay-jump, .clay-project, .shelf-filters button, .clay-items :is(button,a) {
+  .clay-tabs button, .clay-project, .shelf-filters button, .clay-items :is(button,a) {
     font-size:clamp(15px,2.5cqw,18px);
   }
   .clay-tabs button { padding-inline:clamp(8px,1.7cqw,16px); min-height:48px }
   .clay-selection h2 { font-size:clamp(2.6rem,7cqw,3.6rem); margin-block:24px }
   .clay-selection h3 { font-size:clamp(18px,3cqw,22px); margin-top:24px }
   .clay-items[data-browse] button { min-height:clamp(56px,9cqw,72px); font-size:clamp(16px,2.6cqw,20px) }
-  .clay-items[data-browse] img { width:34px; height:48px }
   .clay-items[data-browse=Consoles] { column-gap:4cqw }
   .clay-project { padding-block:14px }
 }
-@container (min-width:440px) {
-  .clay-broadcast { display:flex; gap:4cqw; align-items:center; padding:3.4cqw; margin-top:24px }
-  .clay-broadcast .room-score { flex:0 0 41%; margin:0 }
-  .clay-broadcast .room-score-line { flex-wrap:wrap; font-size:clamp(20px,3.7cqw,30px) }
-  .clay-broadcast .room-recent { flex:1 }
-  .clay-broadcast .room-score + .room-recent { border-left:1px solid var(--room-line); padding-left:4cqw }
-  .clay-broadcast .room-label, .clay-broadcast .room-now-meta { font-size:clamp(12px,1.9cqw,15px) }
-  .clay-broadcast .room-game-meta { font-size:clamp(11px,1.65cqw,13px) }
-  .clay-broadcast .room-game-title { font-size:clamp(13px,2.2cqw,18px) }
-  .clay-broadcast .room-shelf-games li { flex:1; max-width:128px }
-  .clay-broadcast .room-shelf-games li:only-child { max-width:none }
-  .clay-broadcast li:only-child .room-game {
-    display:grid; grid-template-columns:clamp(62px,11cqw,90px) 1fr; column-gap:2cqw; align-items:end;
-  }
-  .clay-broadcast li:only-child :is(img,.room-cover-blank) { grid-row:1/3 }
-  .clay-broadcast li:only-child .room-game-meta { align-self:start; font-size:clamp(12px,1.9cqw,15px) }
-  .clay-broadcast ~ .room-projects { display:grid; grid-template-columns:1fr 1fr; gap:16px }
+/* Keep the return action readable even when the room takes up most of the width. */
+@container (max-width:560px) {
+  .clay-tabs [data-view] svg { display:none }
 }
-@container (min-width:620px) {
-  .clay-tabs button span { display:inline }
+@container (max-width:410px) {
+  .clay-tabs { display:grid; grid-template-columns:repeat(4,auto) }
+  .clay-tabs .clay-back { grid-column:1 / -1; justify-self:start }
 }
 .clay-selection .room-window { --room-muted:var(--muted); margin-bottom:16px }
 @media(max-width:1100px) {
   .clay-tabs { justify-content:space-between; gap:1px }
   .clay-tabs button { padding-inline:6px; font-size:13px }
-  .clay-tabs [data-view] svg { display:none }
 }
 @media(max-width:760px) {
   .clay-overview { display:flex; flex-direction:column; align-items:stretch; gap:18px; margin-top:20px }
@@ -504,8 +506,6 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
   .clay-directory a strong { margin:0; font-size:14px; line-height:1.25 }
   .clay-tabs { padding-bottom:6px }
   .clay-tabs button { min-width:44px; justify-content:center }
-  .clay-tabs button:first-child svg { display:none }
-  .clay-tabs button span { display:inline }
   .clay-selection h2 { font-size:2rem; margin:14px 0 6px }
   .clay-overview:is([data-focus=shelf],[data-focus=screen]) .clay-selection h2 { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
   .model-toolbar button { width:44px; height:44px }
@@ -586,7 +586,7 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
 .clay-pin[data-keepsake=cap][data-game-day] { filter:drop-shadow(0 0 4px #85fc60) }
 .clay-pin[data-keepsake=cap][data-game-day] svg { border-color:#98ff78 }
 .shelf-caption {
-  position:absolute; left:50%; transform:translateX(-50%); top:5%; z-index:3;
+  position:absolute; left:50%; transform:translateX(-50%); bottom:3%; z-index:3;
   background:#211918f2; border:1px solid #fff5; color:#fff; border-radius:12px;
   padding:8px 14px; font-weight:600; font-size:14px; text-align:center;
   pointer-events:none; width:max-content; max-width:90%; box-shadow:0 4px 16px #0003;
@@ -602,6 +602,7 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
   color:white; border-radius:50%; border:1px solid #fff9; background:#251d1cdb;
 }
 .clay-pin[data-keepsake=cap] svg { top:-12px }
+.clay-pin[data-keepsake=minions] svg { top:0; right:-9px }
 .clay-pin[data-keepsake][data-highlight] { outline:2px solid white }
 .clay-pin[data-keepsake][data-highlight] svg { background:var(--color-accent) }
 .clay-overview[data-focus=home] .model-toolbar .enter-room {
@@ -623,7 +624,15 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
   .clay-overview[data-focus=shelf] .area-pin { transition:none }
 }
 
-/* On phones, keep the project selector clear of the PC in the desk close-up. */
+/* On narrow home scenes the space between desk accessories is too small for the selector. */
+@container (max-width:460px) {
+  .hero-art .model-stage:has(.monitor-switch) .model-view { border-radius:16px; overflow:hidden }
+  .hero-art .monitor-switch { top:4px; bottom:auto; left:50%; width:min(92%,280px); padding:0 }
+  /* The project link in the switcher takes the place of the two covered pins. */
+  .hero-art .monitor-link, .hero-art .model-object[data-wall=notchrouter] { display:none }
+  .hero-art .monitor-switch a svg { display:block }
+}
+
 @media (max-width:760px), (orientation:landscape) and (max-height:500px) {
   .clay-overview:not([data-focus=home]) .model-toolbar {
     position:absolute; top:8px; right:8px; margin:0; z-index:3;
@@ -632,12 +641,6 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
   .clay-overview:not([data-focus=home]) .model-toolbar :is(.model-reset,.enter-room) {
     background:#211918cc; color:white; border:1px solid #fff8;
   }
-  .hero-art .model-stage:has(.monitor-switch) .model-view { border-radius:16px; overflow:hidden }
-  .hero-art .monitor-switch {
-    left:62%; width:min(69%, 280px); bottom:3%;
-  }
-  .hero-art .monitor-switch a { min-width:0; font-size:12px; gap:2px; overflow-wrap:anywhere }
-  .hero-art .monitor-switch a svg { display:none }
   .clay-overview[data-focus=desk] .monitor-switch {
     position:static; transform:none; margin:8px auto 0; width:100%;
   }
@@ -663,8 +666,6 @@ button:hover .project-toggle { text-decoration:underline; text-underline-offset:
   .clay-overview .model-toolbar span { display:none }
   .clay-overview .model-toolbar button { min-width:44px; height:44px }
   .clay-overview .clay-tabs { padding-bottom:5px }
-  .clay-tabs button:first-child svg { display:none }
-  .clay-tabs button span { display:inline }
   .clay-overview .clay-tabs button, .shelf-filters button {
     font-size:12px; padding-inline:4px; min-width:44px; justify-content:center;
   }

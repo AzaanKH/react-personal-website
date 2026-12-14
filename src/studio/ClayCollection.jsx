@@ -1,106 +1,132 @@
-import { ArrowDown, ChevronRight, PanelsTopLeft } from 'lucide-react'
-import { WALLS, SHELF_GROUPS, objectsOnWall, CONTACT_LINKS } from '../data/room'
-import RoomProjects from '../components/room/RoomProjects'
-import { RecentlyPlayed, ScoreBug, SeattleWindow } from '../components/room/LiveBits'
-import RouteLink from '../components/RouteLink'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { WALLS, SHELF_GROUPS, MEDIA_SECTIONS, objectsOnWall, objectById, withGameDay, CURRENT_READ } from '../data/room'
+import interests from '../data/interests.json'
+import useCurrentRead from '../lib/currentRead'
+import useGameDay from '../lib/gameDay'
+import { DeskLinks, Football, MediaCredit, WindowStrip } from '../components/room/RoomFlat'
+import { SteamStatus } from '../components/room/LiveBits'
+import GamingSection from '../components/interests/GamingSection'
+import MediaSection from '../components/interests/MediaSection'
 import ErrorBoundary from '../components/ErrorBoundary'
 import AreaIcon from './AreaIcon'
+import { collections } from './collections'
 
-const sectionLinks = {
-  shelf: 'Browse the full shelf',
-  screen: 'Football and gaming',
-  desk: 'More from my desk',
-  window: 'Contact links',
+function ObjectButton({ item, highlight, setHighlight, onOpen, children, className }) {
+  return (
+    <button type="button" className={className} data-inspect={item.id} data-object={item.id} aria-label={item.title}
+      data-highlight={highlight === item.id ? '' : undefined}
+      onPointerEnter={e => { if (e.pointerType === 'mouse') setHighlight?.(item.id) }}
+      onPointerLeave={() => setHighlight?.(null)}
+      onFocus={() => setHighlight?.(item.id)} onBlur={() => setHighlight?.(null)}
+      aria-haspopup="dialog" onClick={() => onOpen(item.id)}>
+      {children}
+    </button>
+  )
 }
 
-function Items({ items, label, onOpen, browse = false, highlight, setHighlight }) {
+function GameCount({ platform }) {
+  const count = interests.games.filter(game => game.platform === platform).length
+  return <small>{count} {count === 1 ? 'game' : 'games'}</small>
+}
+
+function Items({ wall, label, ...actions }) {
   return (
-    <div className="clay-items" role="group" aria-label={label}
-      data-browse={browse ? label : undefined} tabIndex={browse ? -1 : undefined}>
-      {items.map(item => (
-        <button type="button" key={item.id} data-inspect={item.id}
-          data-highlight={highlight === item.id ? '' : undefined}
-          onPointerEnter={e => { if (e.pointerType === 'mouse') setHighlight?.(item.id) }}
-          onPointerLeave={() => setHighlight?.(null)}
-          onFocus={() => setHighlight?.(item.id)} onBlur={() => setHighlight?.(null)}
-          aria-haspopup="dialog" onClick={() => onOpen(item.id)}>
-          {item.stage.type === 'poster' && (
-            <img src={item.stage.src} alt="" width="26" height="36" onError={e => { e.currentTarget.hidden = true }} />
-          )}
+    <div className="clay-items" role="group" aria-label={label} data-browse={label}>
+      {objectsOnWall(wall).filter(item => item.stage.type !== 'clip').map(item => (
+        <ObjectButton key={item.id} item={item} {...actions}>
           {item.title}
-          {browse && <ChevronRight size={16} aria-hidden="true" />}
-        </button>
+          {item.platform && <GameCount platform={item.platform} />}
+          <ChevronRight size={16} aria-hidden="true" />
+        </ObjectButton>
       ))}
     </div>
   )
 }
 
-function Collection({ highlight, setHighlight, wall, group, setGroup, onOpen, onNavigate, project, preview }) {
-  const objects = objectsOnWall(wall)
-  switch (wall) {
-    case 'desk':
-      return (
-        <>
-          <Items items={objects} label="Equipment" onOpen={onOpen} />
-          <h3>Projects on the left monitor</h3>
-          <RoomProjects active={project} preview={preview} onNavigate={onNavigate} />
-        </>
-      )
-    case 'shelf': {
-      const active = SHELF_GROUPS.find(item => item.id === group)
-      return (
-        <>
-          <div className="shelf-filters" role="group" aria-label="Browse the shelf">
-            {SHELF_GROUPS.map(({ id, label }) => (
-              <button type="button" key={id} aria-pressed={id === group} onClick={() => setGroup(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <Items items={objects.filter(active.matches)} label={active.label} onOpen={onOpen} browse highlight={highlight} setHighlight={setHighlight} />
-        </>
-      )
-    }
-    case 'screen':
-      return (
-        <>
-          <Items items={objects} label="Consoles" onOpen={onOpen} browse />
-          <div className="clay-broadcast">
-            <ErrorBoundary compact><ScoreBug /></ErrorBoundary>
-            <ErrorBoundary compact><RecentlyPlayed limit={3} onOpen={onOpen} /></ErrorBoundary>
-          </div>
-          <h3>My fantasy football tools</h3>
-          <RoomProjects sports onNavigate={onNavigate} />
-        </>
-      )
-    case 'window':
-      return (
-        <>
-          <SeattleWindow compact />
-          <div className="clay-items">
-            <RouteLink to="about" onNavigate={onNavigate}>About me</RouteLink>
-            <RouteLink to="contact" onNavigate={onNavigate}>Contact</RouteLink>
-            {CONTACT_LINKS.map(link => <a href={link.href} key={link.label} target="_blank" rel="noopener noreferrer">{link.label}</a>)}
-          </div>
-        </>
-      )
-  }
+function Shelf({ group, ...actions }) {
+  const read = useCurrentRead()
+  const game = useGameDay()
+  const active = SHELF_GROUPS.find(entry => entry.id === group)
+  const items = objectsOnWall('shelf').filter(active.matches)
+  const current = read?.id ? read : CURRENT_READ
+  const book = group === 'books' && objectById(current?.id)
+  return (
+    <div role="group" aria-label={active.label} data-browse={group} className="shelf-gallery">
+      {book && (
+        <ObjectButton item={book} {...actions} className="shelf-feature">
+          <img src={book.stage.src} alt="" />
+          <span>
+            <span className="shelf-kicker">{read && !read.id ? 'From my shelf' : 'Currently reading'}</span>
+            <strong>{book.title}</strong>
+            <span className="shelf-note">{book.line?.split(/(?<=\.) /)[0] ?? current.by}</span>
+            <span className="shelf-more">Open book <ChevronRight size={14} aria-hidden="true" /></span>
+          </span>
+        </ObjectButton>
+      )}
+      <div className="shelf-covers" data-group={group}>
+        {items.filter(item => item !== book).map(item => {
+          const { stage, kicker } = withGameDay(item, game)
+          const image = stage.thumbnail ?? (stage.views ? stage.views[0].base + '-640.webp' : stage.src)
+          return (
+            <ObjectButton key={item.id} item={item} {...actions}>
+              <span className="shelf-art">
+                <img src={image} alt="" onError={event => {
+                  const img = event.currentTarget
+                  if (stage.fallbackSrc && img.src !== stage.fallbackSrc) img.src = stage.fallbackSrc
+                  else img.hidden = true
+                }} />
+              </span>
+              <span>{item.title}</span>
+              {kicker !== item.kicker && <span className="shelf-kicker">{kicker}</span>}
+            </ObjectButton>
+          )
+        })}
+      </div>
+    </div>
+  )
 }
 
-export default function ClayCollection({ inside, highlight, setHighlight, view, group, setGroup, select, onOpen, onGo, onNavigate, project, preview }) {
+export function Collection({ wall, group, phone = false, onNavigate, project, preview, ...actions }) {
+  const { onOpen } = actions
+  if (wall === 'shelf') return <Shelf group={group} {...actions} />
+  if (wall === 'window') return <WindowStrip phone={phone} onNavigate={onNavigate} />
+  if (wall === 'desk') {
+    if (group === 'gaming') return <GamingSection compact pcOnly onOpen={onOpen} />
+    const links = <DeskLinks onOpen={onOpen} active={project} preview={preview} onNavigate={onNavigate} />
+    if (group === 'projects') return links
+    return (
+      <>
+        <SteamStatus onOpen={onOpen} />
+        <Items wall={wall} label="Equipment" {...actions} />
+        {!phone && <><h3>Projects on the left monitor</h3>{links}</>}
+      </>
+    )
+  }
+  if (group === 'football') return <Football onNavigate={onNavigate} />
+  if (group === 'consoles') return <Items wall={wall} label="Consoles" {...actions} />
+  const media = MEDIA_SECTIONS.find(item => item.id === group)
+  return (
+    <>
+      <MediaSection compact id={group} title={media.label} entries={interests[group]} onOpen={onOpen} />
+      <MediaCredit />
+    </>
+  )
+}
+
+export default function ClayCollection({ inside, view, group, browse, select, ...actions }) {
   const tabs = inside || view !== 'home'
   const wall = WALLS.find(w => w.id === view)
   return (
-    <div className="clay-collection" data-tour="walls">
-      <nav aria-label="Walls" className={tabs ? 'clay-tabs' : 'clay-directory'}>
+    <div className="clay-collection">
+      <nav data-tour="walls" aria-label="Walls" className={tabs ? 'clay-tabs' : 'clay-directory'}>
         {tabs && (
-          <button type="button" aria-label="Room overview" title="Room overview" aria-pressed={view === 'home'} onClick={() => select('home')}>
-            <PanelsTopLeft size={18} /><span>Room</span>
+          <button type="button" className="clay-back" onClick={() => select('home')}>
+            <ArrowLeft size={17} aria-hidden="true" /> Room overview
           </button>
         )}
         {WALLS.map(item => {
           if (!tabs) return (
-            <a key={item.id} data-view={item.id} href={`#${item.id}`}
+            <a key={item.id} data-view={item.id} href={'#' + item.id}
               onClick={event => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                 event.preventDefault()
@@ -113,19 +139,27 @@ export default function ClayCollection({ inside, highlight, setHighlight, view, 
           )
           return (
             <button type="button" key={item.id} data-view={item.id} onClick={() => select(item.id)}
-              aria-pressed={view === item.id} aria-label={item.title} title={item.title}>
-              <AreaIcon id={item.id} size={17} />{item.pin ?? item.name}
+              aria-pressed={view === item.id} aria-label={item.title}>
+              <AreaIcon id={item.id} size={17} />{item.name}
             </button>
           )
         })}
       </nav>
       {wall && (
-        <section aria-label={wall.title} className="clay-selection">
-          <h2>{wall.title}</h2>
-          <Collection highlight={highlight} setHighlight={setHighlight} group={group} setGroup={setGroup} project={project} preview={preview} key={view} wall={view} onOpen={onOpen} onNavigate={onNavigate} />
-          <button type="button" className="clay-jump" onClick={() => onGo(view === 'screen' ? 'football' : view)}>
-            {sectionLinks[view]} <ArrowDown size={15} />
-          </button>
+        <section id={view} aria-label={wall.title} className="clay-selection">
+          <h2 data-page-focus tabIndex={-1}>{wall.title}</h2>
+          {collections[view].length > 0 && (
+            <div className="shelf-filters" role="group" aria-label={view === 'shelf' ? 'Browse the shelf' : 'Browse ' + wall.title}>
+              {collections[view].map(({ id, label }) => (
+                <button type="button" key={id} aria-pressed={id === group} onClick={() => browse(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          <ErrorBoundary compact key={view + group}>
+            <Collection wall={view} group={group} {...actions} />
+          </ErrorBoundary>
         </section>
       )}
     </div>

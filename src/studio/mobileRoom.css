@@ -76,6 +76,47 @@
   font-size: 13px;
 }
 .mobile-room .clay-overview[data-focus=home] .enter-room svg { display: block; flex: none; color: var(--color-accent) }
+/* Keep reset opposite the plushies, including in a short landscape viewport. */
+.mobile-room .clay-overview[data-focus=shelf] .model-toolbar { right: auto; left: 8px }
+.mobile-room .clay-overview[data-focus=desk] .clay-pin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: #ffcfb7;
+  background: #211918ed;
+}
+.mobile-room .clay-overview[data-focus=desk] .clay-pin::after { content: ''; position: absolute; inset: -7px }
+.mobile-room .clay-pin[data-keepsake] { min-width: 44px; min-height: 44px }
+.keepsake-label {
+  position: absolute;
+  top: -8px;
+  right: 0;
+  padding: 4px 8px;
+  font: 600 11px/1.3 var(--font-body);
+  color: white;
+  border-radius: 20px;
+  border: 1px solid #fff8;
+  background: #211918ed;
+}
+[data-keepsake=minions] .keepsake-label { right: -14px; top: 0 }
+[data-keepsake=cap] .keepsake-label { top: -12px; left: 50%; right: auto; transform: translateX(-50%) }
+[data-keepsake][data-game-day] .keepsake-label { border-color: #98ff78 }
+.mobile-room .clay-overview:has([data-group=keepsakes][aria-pressed=true]) .keepsake-label {
+  color: #251d1c;
+  background: #fff4e9;
+}
+/* In a short landscape layout the shelf itself can be only 205px wide.
+   Keep the full 44px hit areas for Books, Reset, the cap and the helmet apart. */
+.mobile-room [data-focus=shelf] .model-stage { container-type: inline-size }
+@container (max-width: 278px) {
+  .mobile-room .area-pin[data-wall=books] { translate: -9px 19px }
+  .mobile-room [data-keepsake=cap] { translate: -7px 0 }
+  .mobile-room [data-keepsake=minions] .keepsake-label { top: -10px; right: -24px }
+}
+.mobile-room .clay-pin[data-bank=consoles] { display: none }
+.mobile-room [data-focus=screen] .area-pin[data-wall=consoles] { display: flex }
 .mobile-destinations { width: 100%; min-width: 0 }
 .mobile-directory { border-top: 1px solid var(--hairline) }
 .mobile-directory a {
@@ -89,8 +130,11 @@
 .mobile-directory small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px }
 .mobile-directory svg { flex: none; color: var(--color-accent) }
 .mobile-directory svg:last-child { margin-left: auto; color: var(--muted) }
-.mobile-directory a:hover strong { color: var(--color-accent) }
+@media (hover: hover) and (pointer: fine) {
+  .mobile-directory a:hover strong { color: var(--color-accent) }
+}
 .mobile-collection {
+  container-type: inline-size;
   min-width: 0;
   width: 100%;
   padding-bottom: 12px;
@@ -114,24 +158,29 @@
   border-bottom: 2px solid transparent;
 }
 .mobile-choices button[aria-pressed=true] { color: var(--color-accent); border-bottom-color: currentColor }
-.mobile-room .mobile-objects .room-objects { display: block }
-.mobile-room [data-browse=consoles] .room-objects { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px }
-.mobile-room .mobile-objects .room-object {
-  flex-direction: row;
-  align-items: center;
-  justify-content: start;
-  padding: 10px 4px;
-  gap: 12px;
-  background: transparent;
-  color: var(--color-text);
-  border: none;
-  border-bottom: 1px solid var(--hairline);
-  border-radius: 0;
+.mobile-collection .clay-items[data-browse=Equipment] { grid-template-columns: 1fr }
+.mobile-collection .clay-items[data-browse=Consoles] { grid-template-columns: 1fr 1fr; column-gap: 14px }
+.mobile-collection .clay-items[data-browse=Consoles] button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 6px;
+  padding-block: 11px;
 }
-.mobile-objects .room-object img { width: 32px; height: 44px; object-fit: contain; border-radius: 4px; flex: none }
-.mobile-objects .room-object svg { color: var(--muted); margin-left: auto; flex: none }
-.mobile-objects .room-object .room-label { display: block; color: var(--color-accent); margin-bottom: 3px }
-.mobile-room .mobile-objects .room-object-title { display: block; font-size: 15px; font-weight: 500; line-height: 1.35 }
+.mobile-collection .clay-items small { grid-row: 2; font-size: 12px; color: var(--muted) }
+.mobile-collection .clay-items svg { grid-area: 1/2/3; color: var(--muted) }
+.mobile-collection .shelf-gallery { padding-top: 16px }
+.mobile-collection .shelf-covers button { font-size: 13px }
+.mobile-collection .shelf-covers[data-group=books] { grid-template-columns: repeat(2, minmax(0,1fr)) }
+.mobile-collection .media-credit { margin-top: 20px }
+.mobile-collection .desk-activity { margin-top: 12px }
+.mobile-collection .desk-activity .shelf-kicker { letter-spacing: .04em }
+.mobile-collection .room-project-row .clay-project { gap: 8px }
+@container (max-width: 320px) {
+  .mobile-collection .room-project-row .clay-project > svg:first-child { display: none }
+}
+.mobile-collection .shelf-note { display: none }
+.mobile-choices:has([data-group=football]) { padding-inline: 4px }
+.mobile-choices:has([data-group=football]) button { font-size: clamp(12px, 3.4vw, 15px) }
 .mobile-collection :is(button, a, section) { scroll-margin-top: calc(var(--header) + var(--area-bar) + 48px - 1rem) }
 .mobile-collection > section { padding-top: 20px }
 .mobile-collection > .room-strip-foot { margin-top: 16px }
@@ -218,7 +267,7 @@
    above the photos, leaving the rotation and reset controls in place. */
 .mobile-room [data-focus=window] .model-stage {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   aspect-ratio: 2.25;
   overflow: hidden;
@@ -229,16 +278,10 @@
 .mobile-room .clay-overview[data-focus=window] .seasonal-studio { width: min(100%, 440px) }
 .mobile-room .mobile-collection .room-strip--window {
   gap: 16px;
-  --room-muted: var(--muted);
-  --room-text: var(--color-text);
-  --room-accent: var(--color-accent);
-  --room-line: var(--hairline);
-  --room-bg: var(--color-bg);
   padding: 0;
   border: 0;
   background: transparent;
 }
-.mobile-collection .room-panel-blurb { color: var(--muted) }
 .mobile-collection .room-window-pane { border-radius: 12px; border: none }
 .mobile-photo-next {
   position: absolute;
@@ -260,27 +303,27 @@
 .mobile-collection .room-window-side { padding-top: 4px; gap: 10px }
 .mobile-collection .room-window-side a { font: 500 14px var(--font-body); text-transform: none; letter-spacing: 0 }
 .mobile-collection :is(#gaming,#football) button, .mobile-posters button { min-height: 44px }
-/* Landscape puts football in half the screen. Size by the available card
+/* Both layouts can put football in half the screen. Size by the available card
    width so names can wrap without displacing the score or game status. */
-.mobile-collection #football .hairline-card {
+:is(.mobile-collection, .clay-selection) #football .hairline-card {
   container: matchup / inline-size;
   grid-template-columns: minmax(0, 1fr);
   padding: 16px;
   gap: 24px;
   overflow-wrap: anywhere;
 }
-.mobile-collection .fantasy-score { align-items: center; gap: 8px; padding-inline: 12px }
-.mobile-collection .fantasy-score .truncate, .mobile-collection .fantasy-player .truncate {
+:is(.mobile-collection, .clay-selection) .fantasy-score { align-items: center; gap: 8px; padding-inline: 12px }
+:is(.mobile-collection, .clay-selection) .fantasy-score .truncate, :is(.mobile-collection, .clay-selection) .fantasy-player .truncate {
   white-space: normal;
   overflow: visible;
 }
-.mobile-collection .fantasy-player { grid-template-columns: 2.75rem auto minmax(0, 1fr) 5.25rem; gap: 8px }
+:is(.mobile-collection, .clay-selection) .fantasy-player { grid-template-columns: 2.75rem auto minmax(0, 1fr) 5.25rem; gap: 8px }
 @container matchup (width < 560px) {
-  .mobile-collection .fantasy-lineups { grid-template-columns: minmax(0, 1fr) }
+  :is(.mobile-collection, .clay-selection) .fantasy-lineups { grid-template-columns: minmax(0, 1fr) }
 }
 @container matchup (width < 295px) {
-  .mobile-collection .fantasy-player { grid-template-columns: 2.5rem minmax(0, 1fr) 5.25rem }
-  .mobile-collection .fantasy-player > [aria-hidden] { display: none }
+  :is(.mobile-collection, .clay-selection) .fantasy-player { grid-template-columns: 2.5rem minmax(0, 1fr) 5.25rem }
+  :is(.mobile-collection, .clay-selection) .fantasy-player > [aria-hidden] { display: none }
 }
 .mobile-posters { margin-top: 18px }
 .mobile-posters:first-child { margin-top: 0 }

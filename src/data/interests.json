@@ -539,6 +539,126 @@
       "cover": "coaarl",
       "url": "https://www.igdb.com/games/the-witcher-3-wild-hunt",
       "rating": null
+    },
+    {
+      "igdbId": 26758,
+      "title": "Super Mario Odyssey",
+      "platform": "switch",
+      "cover": "co1mxf",
+      "url": "https://www.igdb.com/games/super-mario-odyssey",
+      "rating": null
+    },
+    {
+      "igdbId": 26845,
+      "title": "Fire Emblem: Three Houses",
+      "platform": "switch",
+      "cover": "co1n8t",
+      "url": "https://www.igdb.com/games/fire-emblem-three-houses",
+      "rating": null
+    },
+    {
+      "igdbId": 152354,
+      "title": "Mario Party Superstars",
+      "platform": "switch",
+      "cover": "cob9yl",
+      "url": "https://www.igdb.com/games/mario-party-superstars",
+      "rating": null
+    },
+    {
+      "igdbId": 138227,
+      "title": "Super Mario 3D World + Bowser's Fury",
+      "platform": "switch",
+      "cover": "cobb2d",
+      "url": "https://www.igdb.com/games/super-mario-3d-world-plus-bowsers-fury",
+      "rating": null
+    },
+    {
+      "igdbId": 2607,
+      "title": "Sonic Lost World",
+      "platform": "wiiu",
+      "cover": "co1tzk",
+      "url": "https://www.igdb.com/games/sonic-lost-world",
+      "rating": null
+    },
+    {
+      "igdbId": 20834,
+      "title": "Batman: Arkham City - Armored Edition",
+      "platform": "wiiu",
+      "cover": "co1vol",
+      "url": "https://www.igdb.com/games/batman-arkham-city-armored-edition",
+      "rating": null
+    },
+    {
+      "igdbId": 1628,
+      "title": "Super Smash Bros. Brawl",
+      "platform": "wii",
+      "cover": "co221w",
+      "url": "https://www.igdb.com/games/super-smash-bros-brawl",
+      "rating": null
+    },
+    {
+      "igdbId": 2191,
+      "title": "Super Paper Mario",
+      "platform": "wii",
+      "cover": "coba44",
+      "url": "https://www.igdb.com/games/super-paper-mario",
+      "rating": null
+    },
+    {
+      "igdbId": 2178,
+      "title": "New Super Mario Bros. Wii",
+      "platform": "wii",
+      "cover": "co21tj",
+      "url": "https://www.igdb.com/games/new-super-mario-bros-wii",
+      "rating": null
+    },
+    {
+      "igdbId": 2267,
+      "title": "Sonic Colors",
+      "platform": "wii",
+      "cover": "co4wdr",
+      "url": "https://www.igdb.com/games/sonic-colors",
+      "rating": null
+    },
+    {
+      "igdbId": 3987,
+      "title": "Mario Super Sluggers",
+      "platform": "wii",
+      "cover": "co2235",
+      "url": "https://www.igdb.com/games/mario-super-sluggers",
+      "rating": null
+    },
+    {
+      "igdbId": 2181,
+      "title": "Wii Sports",
+      "platform": "wii",
+      "cover": "co3vge",
+      "url": "https://www.igdb.com/games/wii-sports",
+      "rating": null
+    },
+    {
+      "igdbId": 274397,
+      "title": "Plants vs. Zombies",
+      "platform": "ds",
+      "cover": "co98cm",
+      "url": "https://www.igdb.com/games/plants-vs-zombies--12",
+      "rating": null
+    },
+    {
+      "igdbId": 217,
+      "title": "Sonic Chronicles: The Dark Brotherhood",
+      "platform": "ds",
+      "cover": "co845t",
+      "url": "https://www.igdb.com/games/sonic-chronicles-the-dark-brotherhood",
+      "rating": null
+    },
+    {
+      "igdbId": 2321,
+      "title": "Pokémon Mystery Dungeon: Explorers of Time",
+      "platform": "ds",
+      "cover": "co1yzu",
+      "url": "https://www.igdb.com/games/pokemon-mystery-dungeon-explorers-of-time",
+      "rating": null
     }
   ]
 }

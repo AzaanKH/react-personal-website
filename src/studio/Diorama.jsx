@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, DoorOpen, LogOut, ChevronLeft, ChevronRight, Plus, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
+import { ArrowUpRight, DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Play, Plus, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
 import RoomMark from '../components/RoomMark'
 import RouteLink from '../components/RouteLink'
 import SeasonalStudio from './SeasonalStudio'
 import ClayCollection from './ClayCollection'
 import AreaIcon from './AreaIcon'
+import { collections, collectionHash, collectionLocation } from './collections'
 import { OBJECTS, SHELF_GROUPS, WALLS, objectById } from '../data/room'
 import { projects } from '../data/projects'
 
@@ -25,18 +26,25 @@ export function StudioScene(props) {
 // On the room page these pointer shortcuts repeat the accessible controls below.
 const pointerOnly = { tabIndex: -1, 'aria-hidden': true }
 
+const deskIcons = { headset: Headphones, controller: Gamepad2, keyboard: Keyboard, pc: PcCase, notchrouter: Play }
+const keepsakeLabels = { minions: 'Minions', cap: 'Cap', helmet: 'Halo' }
+
+function ObjectMark({ id, phone }) {
+  if (phone && keepsakeLabels[id]) return <span className="keepsake-label">{keepsakeLabels[id]}</span>
+  const Icon = deskIcons[id] ?? Plus
+  return <Icon size={16} aria-hidden="true" />
+}
+
 function OverviewPins({ visible, onGo, onNavigate, phone }) {
-  return WALLS.map(({ id, name, pin }) => {
+  return WALLS.map(({ id, name }) => {
     const props = {
       className: 'area-pin',
       'data-wall': id,
       style: { visibility: visible ? 'visible' : 'hidden' },
-      children: <span>{phone ? <AreaIcon id={id} /> : pin ?? name}</span>,
+      children: <span>{phone ? <AreaIcon id={id} /> : name}</span>,
       'aria-label': phone ? name : undefined,
     }
     if (onGo) return <button type="button" key={id} {...props} {...pointerOnly} onClick={() => onGo(id)} />
-    // Home highlights the three collections. Window is on the full room map.
-    if (id === 'window') return null
     return <RouteLink key={id} {...props} to="room" hash={`view-${id}`} onNavigate={onNavigate} />
   })
 }
@@ -86,6 +94,10 @@ function Stage({
     if (ready) engine.current.project(project)
   }, [ready, project])
 
+  useEffect(() => {
+    if (ready) engine.current.lift?.(highlight)
+  }, [ready, highlight])
+
   function look(event) {
     if (!(inside || phone) || !ready || event.altKey || event.metaKey || event.ctrlKey) return
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -125,7 +137,7 @@ function Stage({
           <RouteLink className="clay-pin monitor-link" data-wall="projects" to="projects"
             slug={project?.slug} onNavigate={onNavigate} title={project?.name}
             aria-label={project && `Open ${project.name} case study`}
-            style={{ visibility: ready && project ? 'visible' : 'hidden' }}>
+            style={{ visibility: ready && project && (!phone || group === 'projects') ? 'visible' : 'hidden' }}>
             <ArrowUpRight size={16} />
           </RouteLink>
           <OverviewPins phone={phone} visible={!detail && (!view || view === 'home')} onGo={onGo} onNavigate={onNavigate} />
@@ -133,37 +145,43 @@ function Stage({
             <button type="button" key={id} data-wall={id} className="area-pin" {...pointerOnly}
               style={{ visibility: ready && view === 'shelf' ? 'visible' : 'hidden' }}
               aria-pressed={group === id} onClick={() => browse(id)}>
-              <span>{phone && id === 'movies' ? 'Film & TV' : label}</span>
+              <span>{label}</span>
             </button>
           ))}
+          {onGo && <button type="button" data-wall="watch" className="area-pin" {...pointerOnly}
+            style={{ visibility: ready && view === 'screen' && group === 'consoles' ? 'visible' : 'hidden' }}
+            onClick={() => browse('movies')}><span>Watch on TV</span></button>}
           {onGo && <button type="button" data-wall="consoles" className="area-pin" {...pointerOnly}
-            style={{ visibility: ready && view === 'screen' && !(phone && group === 'consoles') ? 'visible' : 'hidden' }}
-            onClick={() => browse('consoles')}><span>{phone ? 'Consoles' : 'All consoles'}</span></button>}
+            style={{ visibility: ready && view === 'screen' && group !== 'consoles' ? 'visible' : 'hidden' }}
+            onClick={() => browse('consoles')}><span>{phone ? 'See consoles' : 'All consoles'}</span></button>}
           {OBJECTS.map(item => {
             if (!onGo && item.wall !== 'desk') return null
+            const visible = item.stage.type === 'clip'
+              ? project?.slug === item.id && (!phone || group === 'projects')
+              : (detail || view === item.wall) && group !== 'projects'
             const props = {
               'data-wall': item.id,
               'aria-label': item.title,
               title: item.wall === 'shelf' ? undefined : item.title,
-              style: { visibility: ready && (detail || view === item.wall) && group !== 'projects' ? 'visible' : 'hidden' },
+              style: { visibility: ready && visible ? 'visible' : 'hidden' },
             }
             if (!onGo) return (
               <RouteLink key={item.id} {...props} to="room" hash={item.id} onNavigate={onNavigate} className="model-object">
-                <Plus size={15} />
+                <ObjectMark id={item.id} />
               </RouteLink>
             )
             return (
               <button type="button" key={item.id} {...props} className="clay-pin" aria-haspopup="dialog" {...pointerOnly}
                 data-highlight={highlight === item.id ? '' : undefined}
                 onPointerEnter={e => {
-                  if (item.wall === 'shelf' && e.pointerType === 'mouse') previewItem?.(item)
+                  if (e.pointerType === 'mouse') previewItem?.(item)
                 }}
                 onPointerLeave={() => previewItem?.(null)}
-                data-keepsake={item.stage.model ? item.id : undefined}
+                data-keepsake={item.stage.model || item.stage.type === 'plush' ? item.id : undefined}
                 data-game-day={gameDay && item.team === gameDay ? '' : undefined}
                 data-narrow={item.book || item.source ? '' : undefined}
                 data-bank={item.wall === 'screen' ? 'consoles' : SHELF_GROUPS.find(group => group.matches(item) && group.id !== 'keepsakes')?.id}
-                onClick={() => onOpen(item.id)}><Plus size={14} /></button>
+                onClick={() => onOpen(item.id)}><ObjectMark id={item.id} phone={phone} /></button>
             )
           })}
           {highlight && view === 'shelf' && (
@@ -180,6 +198,7 @@ function Stage({
           </div>
         )}
       </div>
+      {ready && detail && <p className="desk-hint">Select gear to open it in the Room.</p>}
       <div className="model-toolbar" style={{ visibility: ready ? 'visible' : 'hidden' }}>
         <button type="button" title="Turn left" aria-label="Turn left" onClick={() => engine.current.turn(-1)}><ChevronLeft /></button>
         <span>{inside ? 'Drag to look' : 'Drag to rotate'}</span>
@@ -204,16 +223,11 @@ function Stage({
   )
 }
 
-// #view-shelf opens the close-up. #shelf still links to the full section,
-// and an object link like #ddia still opens its individual card.
-function linkedView() {
-  if (typeof window === 'undefined') return 'home'
-  return WALLS.find(wall => window.location.hash === `#view-${wall.id}`)?.id ?? 'home'
-}
-
-export function RoomOverview({ onGo, onOpen, onNavigate }) {
-  const [view, setView] = useState(linkedView)
-  const [group, setGroup] = useState('books')
+export function RoomOverview({ onOpen, onNavigate }) {
+  const [location, setLocation] = useState(collectionLocation)
+  const { view } = location
+  // Desktop shows the desk setup and its projects side by side with the scene.
+  const group = location.group === 'projects' ? 'setup' : location.group ?? collections[view]?.[0]?.id
   const [highlight, setHighlight] = useState(null)
   const [inside, setInside] = useState(false)
   const game = useGameDay()
@@ -222,58 +236,65 @@ export function RoomOverview({ onGo, onOpen, onNavigate }) {
   const overview = useRef(null)
   useEffect(() => {
     function followLink() {
-      const id = linkedView()
-      setView(id)
+      const next = collectionLocation()
+      setLocation(next)
       setHighlight(null)
-      if (id !== 'home') overview.current?.scrollIntoView?.({ block: 'start' })
+      if (next.view === 'home') setInside(false)
+      else overview.current?.scrollIntoView?.({ block: 'start' })
+    }
+    function navigate() {
+      followLink()
+      if (document.querySelector('dialog[open]')) return
+      requestAnimationFrame(() => {
+        if (document.querySelector('dialog[open]')) return
+        overview.current?.querySelector('.shelf-filters [aria-pressed=true], .clay-directory a, .clay-selection h2')?.focus({ preventScroll: true })
+      })
     }
     followLink()
-    window.addEventListener('hashchange', followLink)
-    return () => window.removeEventListener('hashchange', followLink)
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
   }, [])
 
   function previewItem(item) {
     setHighlight(item?.id ?? null)
-    if (item) setGroup(SHELF_GROUPS.find(group => group.matches(item)).id)
   }
 
   function toggleInside() {
-    setInside(!inside)
+    if (inside) return select('home', '.enter-room')
+    setInside(true)
     setHighlight(null)
-    if (inside) select('home')
     requestAnimationFrame(() => {
       overview.current?.scrollIntoView?.({ block: 'start' })
-      const target = inside ? '.enter-room' : 'canvas'
-      overview.current?.querySelector(target)?.focus({ preventScroll: true })
+      overview.current?.querySelector('canvas')?.focus({ preventScroll: true })
     })
+  }
+
+  // Switching filters stays within one desktop visit. Shareable hashes also
+  // restore the right collection when a visitor changes their window size.
+  function changeArea(id, section) {
+    const hash = collectionHash(id, section)
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + hash)
+    setLocation({ view: id, group: section })
+    setHighlight(null)
   }
 
   function browse(id) {
-    if (id !== 'consoles') setGroup(id)
+    changeArea(view, id)
     requestAnimationFrame(() => {
-      const list = overview.current?.querySelector('[data-browse]')
-      list?.focus({ preventScroll: true })
-      // Reveal the first choice without scrolling the other image labels
-      // behind the fixed header on shorter phones.
-      list?.firstElementChild?.scrollIntoView?.({ block: 'nearest' })
+      const target = overview.current?.querySelector('.shelf-filters [aria-pressed=true]')
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView?.({ block: 'nearest' })
     })
   }
 
-  function select(id) {
-    // When the static poster is in use the shelf and console pickers still work.
-    if ((id === 'desk' || id === 'window') && !overview.current.querySelector('canvas.loaded')) {
-      onGo(id)
-      return
-    }
-    if (linkedView() !== 'home') {
-      const hash = id === 'home' ? '' : `#view-${id}`
-      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + hash)
-    }
-    setHighlight(null)
-    setView(id)
-    overview.current.scrollIntoView?.({ block: 'start' })
+  function select(id, focusTarget) {
+    if (id === 'home') setInside(false)
+    changeArea(id)
     requestAnimationFrame(() => {
-      const target = id === 'home' && !inside ? '.clay-directory a' : '.clay-tabs [aria-pressed=true]'
+      // The close-up can be taller than the overview on a short laptop.
+      overview.current?.scrollIntoView?.({ block: 'start' })
+      const origin = view === 'home' ? '.clay-directory a' : `.clay-directory [data-view="${view}"]`
+      const target = focusTarget ?? (id === 'home' ? origin : '.clay-tabs [aria-pressed=true]')
       overview.current?.querySelector(target)?.focus({ preventScroll: true })
     })
   }
@@ -286,7 +307,7 @@ export function RoomOverview({ onGo, onOpen, onNavigate }) {
         view={view} group={group} browse={browse} onGo={select} onOpen={onOpen} onNavigate={onNavigate}
         selected={project} setProject={setProject} />
       <ClayCollection inside={inside} highlight={highlight} setHighlight={setHighlight}
-        view={view} group={group} setGroup={setGroup} select={select} onGo={onGo} onOpen={onOpen} onNavigate={onNavigate}
+        view={view} group={group} browse={browse} select={select} onOpen={onOpen} onNavigate={onNavigate}
         project={project} preview={setProject} />
     </div>
   )

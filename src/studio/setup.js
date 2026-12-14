@@ -67,11 +67,11 @@ export function buildSetup(parts, setWall, palette, season) {
   panel('game',2.33,2.26,-2.48,3.16,1.76)
   ball(3.84,1.338,-2.48,.021,.021,.021,'#ff5546',0,0,true)
   setWall('consoles')
-  cabinet(parts)
+  cabinet(parts, setWall)
   setWall('shelves')
   bookcase(parts, setWall)
   setWall('desk')
-  workstation(parts, pop)
+  workstation(parts, pop, setWall)
   setWall('chair')
   officeChair(parts)
   setWall('foreground')
@@ -86,9 +86,11 @@ function bookcase({ box, ball, cylinder, plant, shade }, setWall) {
   box(0,1.6,0,.08,1.06,.78,ivory,.014)
   box(-.47,.57,0,.054,.8,.74,ivory,.012)
   for (const { item, x, y, width, height } of titles) {
+    setWall(item.id)
     const color = item.spine?.bg ?? (item.trilogy ? dark : '#423744')
     box(x,y,item.book ? .02 : .26,width,height,item.book ? .6 : .12,color,.012)
   }
+  setWall('shelves')
   shade(.53,1.078,.08,1.08,.8)
   shade(1.47,1.078,.07,1,.79)
   // Small built-in silhouettes stay available while the detailed models load.
@@ -106,15 +108,14 @@ function bookcase({ box, ball, cylinder, plant, shade }, setWall) {
   box(1.47,1.405,.393,.223,.144,.084,'#666343',.023)
   setWall('shelves')
   plant(-1.59,2.24,0,.46,'#c46440')
-  for (let i=0;i<7;i++) box(-.56,2.248+.033*i,0,.91,.03,.58,i===2 ? walnut : ivory,0,i*.062)
-  for (let i=0;i<3;i++) box(.55,2.28+.1*i,0,.93,.09,.56,[dark,'#388e85',ash][i],.014)
+  shade(.22,2.241,.03,2.3,.78,.38)
   cylinder(1.57,2.45,0,.16,.129,.44,'#c35636')
   for (let i=-1;i<=1;i++) cylinder(1.57+i*.067,2.66,0,.019,.019,.38+i*.081,walnut)
 }
 
 // The two panels share a central post. Bring their outer edges forward to
 // echo the shallow V in the photos, leaving space below for the desk mat.
-function workstation({ box, add, cylinder, ball, panel, shade }, pop) {
+function workstation({ box, add, cylinder, ball, panel, shade }, pop, setWall) {
   const center = -1.76
   shade(center,.03,-2,5.41,3.6)
   box(center,1.41,-2.03,4.14,.144,1.91,walnut,.045)
@@ -129,10 +130,13 @@ function workstation({ box, add, cylinder, ball, panel, shade }, pop) {
     const x=center+.96*side, a=-side*.29
     add(new BoxGeometry(1.09,.107,.126).rotateZ(.44*side),center+.457*side,2.217,-2.57,dark)
     box(x,2.49,-2.464,.15,.15,.39,dark,.032)
+    setWall(side < 0 ? 'notchrouter' : 'desk')
     box(x,2.52,-2.25,1.97,1.14,.087,dark,.035,a)
     panel(side<0?'stream':'code',x+.05*Math.sin(a),2.52,-2.25+.05*Math.cos(a),1.888,1.059,a)
   }
+  setWall('desk')
   box(center,1.496,-1.738,3.92,.023,1.236,'#3d3032',.011)
+  setWall('keyboard')
   // RGB backplate and dark keycaps.
   box(-1.94,1.545,-1.978,1.54,.073,.444,dark,.019)
   for (let i=0;i<15;i++) {
@@ -144,6 +148,7 @@ function workstation({ box, add, cylinder, ball, panel, shade }, pop) {
     }
   }
   box(-2.087,1.608,-1.832,.56,.044,.077,dark)
+  setWall('desk')
   ball(-.94,1.568,-1.559,.109,.074,.169,ivory)
   box(-.94,1.638,-1.606,.021,.018,.056,dark)
   box(-1.94,1.538,-1.396,1.24,.065,.61,'#c2b2ab',.032)
@@ -152,6 +157,7 @@ function workstation({ box, add, cylinder, ball, panel, shade }, pop) {
     cylinder(x,1.58,z,r,r,.008,c)
     box(x,1.587,z,.062,.006,.017,ivory,0,-.3)
   }
+  setWall('controller')
   box(-3.18,1.617,-1.86,.51,.149,.25,dark,.073)
   for (const side of [-1,1]) {
     const x=-3.18+.215*side
@@ -159,6 +165,7 @@ function workstation({ box, add, cylinder, ball, panel, shade }, pop) {
     ball(x,1.693,-1.867,.037,.019,.037,dark)
     cylinder(-3.18+.085*side,1.7,-1.784,.05,.039,.053,dark)
   }
+  setWall('desk')
   box(-.46,1.543,-1.482,.53,.067,.547,'#f5c326',.028,.15)
   box(-.483,1.594,-1.445,.18,.047,.53,dark,.019,-.26)
   for (let j=0;j<4;j++) box(-.483+.025*(j-1),1.62,-1.554+j*.089,.101,.01,.028,ash,0,-.26)
@@ -167,6 +174,11 @@ function workstation({ box, add, cylinder, ball, panel, shade }, pop) {
   cylinder(.043,2.35,-1.422,.115,.121,.118,dark)
   add(new TorusGeometry(.069,.019,8,16),.09,2.412,-1.417,dark)
   box(.043,1.99,-1.28,.046,.071,.01,ash)
+  // Headset hook beneath the front lip, clear of the chair and leg.
+  box(-.32,1.266,-1.18,.126,.19,.09,dark,.018)
+  box(-.32,1.18,-.996,.126,.058,.461,'#8f8683',.021)
+  box(-.32,1.211,-.776,.126,.101,.048,dark,.014)
+  setWall('pc')
   // Tower tucked into the left leg of the desk.
   box(-3.245,.687,-2.081,.721,1.273,1.15,dark,.058)
   box(-3.245,.687,-1.499,.62,1.141,.029,'#161623',.014)
@@ -199,12 +211,13 @@ function officeChair({ box, ball, cylinder, shade }) {
   for (const y of [1.594,1.64]) box(x-.065,y,z+.701,1.074,.022,.011,'#c5a375')
 }
 
-function cabinet({ box }) {
+function cabinet({ box }, setWall) {
   // The cabinet's bays run from left to right when facing the TV.
   box(-2.24,.48,.7,.05,.68,3.55,walnut)
   box(-2.18,.158,.7,.43,.08,3.58,ivory,.012)
   for (let i=0;i<=7;i++) box(-2.22,.48,2.45-i*.5,.14,.66,.035,ivory)
   objectsOnWall('screen').forEach(({ id }, i) => {
+    setWall(id)
     const z = 2.2-i*.5
     if (id === 'switch' || id === 'ds') {
       box(-2.17,.32,z,.18,.24,.4,dark,.024)

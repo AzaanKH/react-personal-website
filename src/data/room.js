@@ -5,6 +5,7 @@
 // on the card. `stage` is what the card shows next to the text:
 //   model  a .glb in public/room/models (see credits.json for each one's author/licence)
 //   pc     the PC, built in code (components/room/stages/pcScene.js)
+//   headset and plush use the same geometry as their studio props
 //   photos My own photos, with optional custom 3D models and matching camera angles
 //   clip   a looping screen recording
 //   poster a movie/game poster from TMDB or IGDB (same entries as the shelves on the page), or a
@@ -36,14 +37,12 @@ export const BOOKS = [
 const readingBook = BOOKS.find((book) => book.id === status.reading?.book)
 export const CURRENT_READ = readingBook ? { ...readingBook, progress: status.reading.progress ?? null } : null
 
-// The walls, in page order: each is a section of /room and
-// a wall of the 3D view. `heading` is its
-// title on the page, with the last word in the accent colour.
+// The room directory and its matching camera views.
 export const WALLS = [
-  { id: 'screen', name: 'TV', pin: 'Consoles', title: 'TV and consoles', heading: ['Screen', 'time.'], blurb: 'Every console I’ve owned, Steam games and fantasy football.' },
-  { id: 'shelf', name: 'Shelf', title: 'The shelf', heading: ['Shelf', 'life.'], blurb: 'Books, games, movies and keepsakes.' },
-  { id: 'desk', name: 'Desk', title: 'The desk', heading: ['Desk', 'job.'], blurb: 'My setup and the projects on my monitors.' },
-  { id: 'window', name: 'Window', title: 'Out the window', heading: ['Out the', 'window.'], blurb: 'The Seattle skyline, local weather and contact links.' },
+  { id: 'screen', name: 'TV', title: 'TV and consoles', blurb: 'Console games, movies, TV shows, anime and fantasy football.' },
+  { id: 'shelf', name: 'Shelf', title: 'The shelf', blurb: 'What I’m reading, favorite games, movies and keepsakes.' },
+  { id: 'desk', name: 'Desk', title: 'The desk', blurb: 'My PC, Steam games, setup and projects.' },
+  { id: 'window', name: 'Window', title: 'Out the window', blurb: 'The Seattle skyline, local weather and contact links.' },
 ].map((wall, index) => ({ ...wall, num: String(index + 1).padStart(2, '0') }))
 
 const MODEL = (file, extra = {}) => ({ type: 'model', src: `/room/models/${file}`, file, ...extra })
@@ -72,8 +71,8 @@ export const OBJECTS = [
   {
     id: 'notchrouter',
     wall: 'desk',
-    title: 'NotchRouter',
-    kicker: 'On the monitor',
+    title: 'NotchRouter demo',
+    kicker: 'On the left monitor',
     line: 'I built NotchRouter so I could see when a coding agent needs me, even when its terminal is on another desktop.',
     facts: [
       { k: 'Built with', v: 'Swift 6, AppKit, SwiftUI' },
@@ -118,7 +117,29 @@ export const OBJECTS = [
     stage: MODEL('dualsense.glb', { label: 'A white and black game controller' }),
   },
 
+  {
+    id: 'headset',
+    wall: 'desk',
+    title: 'Audeze Maxwell headset',
+    kicker: 'Under the desk',
+    line: 'The soft strap sits just below the steel headband. Turn the headset to see how the mic curves around the left earcup.',
+    facts: [
+      { k: 'Drivers', v: '90 mm planar magnetic' },
+      { k: 'Wireless', v: 'Bluetooth 5.3' },
+      { k: 'Battery life', v: 'Rated for 80+ hours' },
+    ],
+    stage: { type: 'headset', label: 'A charcoal wireless headset with a suspension strap and a curved boom mic' },
+  },
+
   // 02 Shelf
+  {
+    id: 'minions',
+    wall: 'shelf',
+    title: 'Minion plushies',
+    kicker: 'Top shelf · keepsakes',
+    line: 'I love Minions. These three have a spot together on my shelf.',
+    stage: { type: 'plush', thumbnail: '/room/minions.png', label: 'My two Minion plushies and a little flower Minion' },
+  },
   {
     id: 'helmet',
     wall: 'shelf',
@@ -312,6 +333,12 @@ export function withGameDay(object, game) {
 
 export const objectsOnWall = (wall) => OBJECTS.filter((object) => object.wall === wall)
 
+export const MEDIA_SECTIONS = [
+  { id: 'movies', label: 'Movies' },
+  { id: 'shows', label: 'TV shows' },
+  { id: 'anime', label: 'Anime' },
+].filter(({ id }) => interests[id].length > 0)
+
 export const SHELF_GROUPS = [
   { id: 'books', label: 'Books', matches: item => item.book },
   { id: 'games', label: 'Games', matches: item => item.source?.startsWith('games:') },
@@ -333,6 +360,18 @@ export const CONTACT_LINKS = [
 // clicked. `href` is the outbound link the card offers (TMDB, Steam, or IGDB).
 
 const shelfObject = (key) => (key ? OBJECTS.find((object) => object.source === key) : null)
+
+// A featured object and its appearance in a full collection open the same card.
+export function roomCard(id) {
+  const item = objectById(id)
+  if (!item?.source) return item
+  if (item.source.startsWith('games:')) {
+    const game = interests.games.find(entry => gameKey(entry) === item.source)
+    return game ? gameObject(game) : item
+  }
+  const movie = interests.movies.find(entry => mediaKey('movies', entry) === item.source)
+  return movie ? mediaObject('movies', movie) : item
+}
 
 const ratingFacts = ({ rating }) => (rating != null ? [{ k: 'My rating', v: `${rating} / 5` }] : [])
 
@@ -363,7 +402,7 @@ export function mediaObject(list, entry) {
   if (shelf) return onShelf(shelf, entry, href)
   return {
     id: `${list}-${entry.tmdbId}`,
-    wall: 'shelf',
+    wall: 'screen',
     title: entry.title,
     kicker,
     line: entry.review || null,

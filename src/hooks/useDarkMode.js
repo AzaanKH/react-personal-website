@@ -25,10 +25,13 @@ function readStoredTheme() {
   }
 }
 
+export function useSystemTheme() {
+  return useSyncExternalStore(subscribeToSystemTheme, getSystemTheme, () => 'light')
+}
+
 export function useDarkMode() {
   const [theme, setThemeState] = useState(readStoredTheme)
-  // The third argument is the prerender's value (no matchMedia at build time).
-  const systemTheme = useSyncExternalStore(subscribeToSystemTheme, getSystemTheme, () => 'light')
+  const systemTheme = useSystemTheme()
   const resolvedTheme = theme === 'system' ? systemTheme : theme
 
   useEffect(() => {

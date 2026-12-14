@@ -15,6 +15,8 @@
   --room-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+.room-page > .page-shell { --room-accent-2: var(--color-accent); }
+
 .room-header { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem; }
 .room-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; }
 .room-guide { display:flex; align-items:center; gap:18px; margin-top:8px; color:var(--color-text-secondary) }
@@ -53,47 +55,34 @@
   .room-chip:hover { border-color: var(--room-muted); }
   .room-cta:hover { background: var(--color-accent-hover); }
 }
-.room-page :is(button, a):focus-visible, .room-overlay :is(button, a):focus-visible { outline: 2px solid var(--room-accent-2); outline-offset: 3px; }
+.room-page :is(button, a, summary):focus-visible, .room-overlay :is(button, a):focus-visible { outline: 2px solid var(--room-accent-2); outline-offset: 3px; }
 
 .room-panel { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; border-radius: 1.25rem; background: var(--room-panel); border: 1px solid var(--room-line); color: var(--room-text); }
-.room-panel-blurb { margin: 0; font-size: 0.95rem; line-height: 1.6; color: #c4c7d2; }
+.room-panel-blurb { margin: 0; font-size: 0.95rem; line-height: 1.6; color: var(--room-muted); }
 
-/* One section per wall. The objects on it sit in a strip lit like the room. */
-.room-page .room-wall-section { margin-top: clamp(3rem, 6vw, 5rem); scroll-margin-top:var(--header) }
 @media (max-width:760px) {
   .room-page .room-panel.room-strip { padding:1rem }
-  .room-page .room-objects { grid-template-columns:repeat(2, minmax(0,1fr)) }
-  .room-page .room-object { padding:10px; overflow-wrap:anywhere }
-  .room-page .room-object-title { font-size:14px }
 }
 @media (max-width:370px) {
   .room-page .room-header h1 { font-size:clamp(1.35rem,6.8vw,1.65rem) }
   .room-header .room-chip svg { display:none }
   .room-page .room-header { gap:2px }
 }
-.room-strip { margin-top: 3.5rem; }
-.room-wall-section > h2 + .room-strip { margin-top: 0; }
-.room-wall-section > h2 + section { padding-top: 0; }
 .room-strip-foot { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.25rem; }
-.room-strip--window { margin-top: 0; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 1.5rem; }
+.room-strip--window {
+  --room-muted: var(--muted);
+  --room-text: var(--color-text);
+  --room-accent: var(--color-accent);
+  --room-line: var(--hairline);
+  --room-bg: var(--color-bg);
+  margin-top: 0; flex-direction: row; flex-wrap: wrap; align-items: flex-start;
+}
 .room-strip--window .room-window { flex: 1 1 340px; min-width: 0; }
 .room-window-side { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
-
-.room-objects { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.5rem; }
-/* height: 100% so every card in a grid row matches the tallest (a two-line title). */
-.room-object { width: 100%; height: 100%; min-height: 52px; justify-content: center; text-align: left; display: flex; flex-direction: column; gap: 0.35rem; padding: 0.75rem 0.85rem; border-radius: 0.75rem; border: 1px solid var(--room-line); background: #20242f; color: var(--room-text); cursor: pointer; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s; }
-.room-object-title { font-weight: 600; font-size: 0.95rem; line-height: 1.2; }
-@media (hover: hover) and (pointer: fine) { .room-object:hover { border-color: var(--room-accent); transform: translateY(-2px); } }
-.room-object:active { transform: scale(0.98); }
 
 .room-contact { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 /* Live bits */
-.room-now-title { margin: 0.35rem 0 0; font-size: 1.35rem; font-weight: 700; line-height: 1.1; }
-.room-now-meta { margin: 0.35rem 0 0; font: 400 0.72rem/1.5 var(--room-mono); color: var(--room-muted); }
-.room-live-dot { width: 7px; height: 7px; border-radius: 999px; background: #7ee0a1; box-shadow: 0 0 8px #7ee0a1; }
-.room-score-line { margin: 0.35rem 0 0; display: flex; align-items: baseline; gap: 0.6rem; font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.room-score-vs { font: 400 0.75rem/1 var(--room-mono); color: var(--room-muted); }
 
 .room-window { margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .room-window-pane { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; padding: 0; border: 10px solid #3a4056; border-radius: 4px; overflow: hidden; cursor: pointer; background: #1d2440; }
@@ -126,7 +115,20 @@
 .room-card-stage { position: relative; background: radial-gradient(circle at 50% 40%, #2b3042, #14161f 70%); min-height: 360px; }
 /* contain: scrolling to the end of the card never scrolls the page behind it. */
 .room-card-body { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; overflow-y: auto; overscroll-behavior: contain; }
-/* Keep Close reachable when the photo or the description scrolls. */
+/* Give long game lists a separate toolbar so scrolling never hides text under Close. */
+.room-card-actions { display: contents; }
+.room-dialog[data-library][open] {
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  border-radius: 1.25rem; overflow: hidden; background: var(--room-panel); border: 1px solid var(--room-line);
+}
+.room-dialog[data-library] .room-card-actions {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .5rem .75rem .5rem 1.25rem; border-bottom: 1px solid var(--room-line);
+}
+.room-dialog[data-library] .room-card-close { position: static; }
+.room-dialog[data-library] .room-card { border: 0; border-radius: 0; max-height: 100%; min-height: 0; }
+.room-game-back { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; font-weight: 600; font-size: .94rem; color: var(--room-accent); }
+.room-game-back:hover { text-decoration: underline; text-underline-offset: 4px; }
 .room-card-close { position: absolute; top: 1rem; right: 1rem; z-index: 2; }
 .room-card-head { display: flex; align-items: center; padding-right: 3rem; min-height: 2rem; }
 .room-card-title { margin: 0; font-size: clamp(1.8rem, 1.2rem + 2vw, 2.4rem); line-height: 1.02; font-weight: 700; letter-spacing: -0.015em; }
@@ -134,9 +136,6 @@
 .room-card-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.75rem 1rem; }
 .room-card-facts dt { font: 500 0.66rem/1.3 var(--room-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--room-muted); }
 .room-card-facts dd { margin: 0.2rem 0 0; font-size: 0.92rem; font-weight: 600; }
-.room-card-games ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.room-card-games li { width: 76px; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.7rem; line-height: 1.25; color: #c4c7d2; }
-.room-card-games img, .room-game-blank { width: 76px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 4px; background: #2a2e3c; display: block; }
 .room-card-body .room-cta { align-self: flex-start; }
 .room-card-out { align-self: flex-start; gap: 0.35rem; text-decoration: none; }
 .room-stage-title { margin: 0; padding: 2rem; text-align: center; font: 700 1.6rem/1.1 var(--font-display, inherit); color: var(--room-text); }
@@ -166,32 +165,40 @@
 .room-life { position: absolute; transform: translateX(-50%); white-space: nowrap; font: 700 1rem/1 var(--room-mono); color: #7ee0a1; text-shadow: 0 2px 0 #0008; }
 
 @media (prefers-reduced-motion: reduce) {
-  .room-object { transition:none }
   .room-dialog[open] { animation:none }
 }
 
 /* Game covers (recently played, a console's games) */
 .room-recent { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
-.room-shelf-games { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
-.room-game { width: 96px; border: 0; padding: 0; background: none; color: var(--room-text); cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 0.35rem; }
-.room-game img, .room-cover-blank { width: 96px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; display: block; background: #2a2e3c; box-shadow: 0 8px 18px #0007; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.room-shelf-games {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(5.4rem, 100%), 1fr));
+  gap: 1.25rem .875rem; list-style: none; margin: .75rem 0 0; padding: 0;
+}
+.room-game { width: 100%; border: 0; padding: 0; background: none; color: var(--room-text); cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 0.35rem; }
+.room-game img, .room-cover-blank { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; display: block; background: #2a2e3c; box-shadow: 0 8px 18px #0007; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.room-game img.is-igdb { aspect-ratio: 3 / 4; }
 .room-game img.is-fallback { object-fit: contain; background: #0d1220; }
-.room-game-title { font-size: 0.78rem; font-weight: 600; line-height: 1.2; }
+.room-game-title { font-size: .8125rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .room-game-meta { font: 400 0.68rem/1.3 var(--room-mono); color: var(--room-muted); }
 @media (hover: hover) and (pointer: fine) { .room-game:hover img { transform: translateY(-4px) scale(1.03); } }
 .room-game:active img { transform: scale(0.97); }
-.room-card-games .room-shelf-games { margin-top: 0.5rem; }
-.room-card-games .room-game, .room-card-games .room-game img, .room-card-games .room-cover-blank { width: 84px; }
 
 /* Guided tour */
-.room-tour { position: fixed; right: max(1.5rem, env(safe-area-inset-right, 0px)); bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); z-index: 70; width: min(340px, calc(100vw - 2rem)); padding: 1.1rem 1.2rem; border-radius: 1rem; background: var(--room-panel); border: 1px solid var(--room-line); color: var(--room-text); box-shadow: 0 20px 50px #000a; }
+.room-tour { border-radius: 1rem; background: var(--room-panel); border: 1px solid var(--room-line); color: var(--room-text); }
+.room-guide:has(+ .room-tour) { display:none }
+.page-shell > .room-tour {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 1rem;
+  padding:12px 18px; margin-top:12px;
+}
+.page-shell > .room-tour .room-tour-title { margin:0 }
+.page-shell > .room-tour .room-tour-actions { grid-area:1/2/3; margin:0 }
+.page-shell [data-tour] { scroll-margin-top:calc(var(--header) + 10px) }
 .room-tour-title { margin: 0.6rem 0 0.35rem; font-size: 1.15rem; font-weight: 700; }
 .room-tour-text { margin: 0; font-size: 0.9rem; line-height: 1.55; color: #c4c7d2; }
 .room-tour-actions { margin-top: 1rem; display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; }
 .room-tour-skip { min-height: 44px; padding: 0 0.5rem; border: 0; background: none; color: var(--room-muted); cursor: pointer; font: 500 0.75rem/1 var(--room-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .room-tour-target { outline: 2px solid var(--room-accent) !important; outline-offset: 6px; border-radius: 1rem; animation: room-tour-ring 1.6s ease-in-out infinite; }
 @keyframes room-tour-ring { 50% { outline-offset: 10px; outline-color: #f2a65a66; } }
-@media (max-width: 639px) { .room-tour { right: 1rem; left: 1rem; bottom: 1rem; width: auto; } }
 @media (prefers-reduced-motion: reduce) { .room-tour-target { animation: none; } .room-game img { transition: none; } }
 
 /* Personal photos use the site's paper and ink with a backdrop picked from each object. */
@@ -257,7 +264,7 @@
 [data-gallery=cap] .room-photo-frame [data-angle=straight] {
   clip-path: polygon(0 12%, 44% 8.6%, 48% 5.9%, 100% 4%, 100% 100%, 0 100%);
 }
-.room-dialog[data-gallery] .room-stage-canvas { height: calc(100% - 58px); align-self: flex-start; }
+.room-stage--model .room-stage-canvas { height: calc(100% - 58px); align-self: flex-start; }
 .room-spin-controls { position: absolute; top: .8rem; left: .8rem; display: flex; gap: .5rem; }
 .room-dialog[data-gallery] .room-stand { font: 500 .85rem var(--font-body); letter-spacing: 0; color: var(--room-text); }
 .room-stand span { width: 1.6rem; height: .95rem; padding: 2px; border-radius: 1rem; background: var(--room-muted); }

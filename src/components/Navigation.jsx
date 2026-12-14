@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
-import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Menu, X } from 'lucide-react'
 import { pageIds, routes } from '../lib/routes'
 import DarkModeToggle from './DarkModeToggle'
 import RouteLink from './RouteLink'
 import RoomMark from './RoomMark'
 
-export default function Navigation({ activePage, onNavigate, theme, setTheme }) {
+export default function Navigation({ activePage, roomReturn, onNavigate, theme, setTheme }) {
   const [open, setOpen] = useState(false)
   const menu = useRef(null)
   const links = useRef(null)
@@ -41,7 +41,13 @@ export default function Navigation({ activePage, onNavigate, theme, setTheme }) 
         </div>
         <div ref={links} id="site-links" className={open ? 'menu-open' : undefined}>
           {pageIds.filter(id => id !== 'contact' && !routes[id].navHidden).map(id => (
-            <RouteLink key={id} to={id} onClick={close} onNavigate={onNavigate}
+            id === 'room' && roomReturn ? (
+              <RouteLink key={id} className="room-return" to="room" hash={roomReturn.hash}
+                aria-label="Back to room" onClick={close} onNavigate={() => window.history.go(-roomReturn.steps)}>
+                <ArrowLeft size={16} aria-hidden="true" />
+                <span><span>Back to </span>room</span>
+              </RouteLink>
+            ) : <RouteLink key={id} to={id} onClick={close} onNavigate={onNavigate}
               aria-current={activePage === id ? 'page' : undefined}>
               {routes[id].label}
             </RouteLink>

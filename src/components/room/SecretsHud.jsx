@@ -77,6 +77,21 @@ function useFinishers(complete, open) {
 export default function SecretsHud() {
   const { found, latest, total, complete } = useRoomSecrets()
   const [open, setOpen] = useState(false)
+  const panel = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    const dismiss = event => {
+      if (!panel.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
+    }
+  }, [open])
+
   const { count, mine } = useFinishers(complete, open)
   const latestSecret = SECRETS.find((secret) => secret.id === latest)
 
@@ -87,7 +102,12 @@ export default function SecretsHud() {
   }, [latest])
 
   return (
-    <div className="room-secrets">
+    <div className="room-secrets" ref={panel} onKeyDown={event => {
+      if (open && event.key === 'Escape') {
+        event.stopPropagation()
+        setOpen(false)
+      }
+    }}>
       <button
         type="button"
         className="room-chip room-chip--wide tabular-nums"

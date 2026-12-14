@@ -1,33 +1,28 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import ErrorBoundary from '../components/ErrorBoundary'
-import GamingSection from '../components/interests/GamingSection'
-import { DeskLinks, Football, MediaCredit, MediaShelves, ObjectStrip, WindowStrip } from '../components/room/RoomFlat'
+import { Collection } from './ClayCollection'
+import { collectionHash, collectionLocation, collections } from './collections'
 import SecretsHud from '../components/room/SecretsHud'
 import RoomTour from '../components/room/RoomTour'
-import { SHELF_GROUPS, WALLS } from '../data/room'
+import { WALLS } from '../data/room'
 import { projects } from '../data/projects'
 import useGameDay from '../lib/gameDay'
-import { phoneLocation } from '../lib/roomLocation'
 import AreaIcon from './AreaIcon'
 import { StudioScene } from './Diorama'
 
 const areas = {
   screen: {
-    description: 'Consoles, Steam & fantasy football',
-    groups: [
-      { id: 'consoles', label: 'Consoles' },
-      { id: 'gaming', label: 'Games' },
-      { id: 'football', label: 'Fantasy football' },
-    ],
+    description: 'Consoles, movies, shows & football',
+    groups: collections.screen,
   },
   shelf: {
-    description: 'Books, games, movies & keepsakes',
-    groups: SHELF_GROUPS.map(group => group.id === 'movies' ? { ...group, label: 'Film & TV' } : group),
+    description: 'Books, favorite games & keepsakes',
+    groups: collections.shelf,
   },
   desk: {
-    description: 'My setup & projects',
-    groups: [{ id: 'setup', label: 'Setup' }, { id: 'projects', label: 'Projects' }],
+    description: 'My setup, PC games & projects',
+    groups: [{ id: 'setup', label: 'Setup' }, { id: 'gaming', label: 'PC games' }, { id: 'projects', label: 'Projects' }],
   },
   window: { description: 'Seattle views & contact links', groups: [] },
 }
@@ -50,51 +45,35 @@ function Directory({ select }) {
   )
 }
 
-function Collection({ view, group, onOpen, onNavigate, project }) {
-  if (view === 'window') return <WindowStrip phone onNavigate={onNavigate} />
-  switch (group.id) {
-    case 'football':
-      return <Football onNavigate={onNavigate} />
-    case 'gaming':
-      return <GamingSection compact onOpen={onOpen} />
-    case 'movies':
-      return <><MediaShelves compact onOpen={onOpen} /><MediaCredit /></>
-    case 'projects':
-      return <DeskLinks onNavigate={onNavigate} active={project} />
-    default:
-      return <ObjectStrip wall={view} group={group} label={group.label} onOpen={onOpen} />
-  }
-}
+const shortLabels = { football: 'Fantasy', shows: 'Shows' }
 
 // One history entry per area. Changing the collection inside an area doesn't add
 // steps to Safari's Back gesture. A shared link can return to the map in place.
 export default function MobileRoom({ onOpen, onNavigate }) {
-  const [location, setLocation] = useState(phoneLocation)
+  const [location, setLocation] = useState(collectionLocation)
   const [inside, setInside] = useState(false)
   const [project, setProject] = useState(projects[0])
   const room = useRef(null)
   const tourButton = useRef(null)
   const game = useGameDay()
-  const { view, section } = location
+  const { view } = location
   const area = areas[view]
   const name = WALLS.find(item => item.id === view)?.name
   const group = area?.groups.find(item => item.id === location.group) ?? area?.groups[0]
 
   useEffect(() => {
-    const follow = () => setLocation(phoneLocation())
+    const follow = () => setLocation(collectionLocation())
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
   }, [])
 
   useLayoutEffect(() => {
-    const target = section && document.getElementById(section)
-    if (target) target.scrollIntoView?.({ block: 'start' })
-    else room.current.scrollIntoView?.({ block: 'start' })
+    room.current.scrollIntoView?.({ block: 'start' })
     if (!document.querySelector('dialog[open]')) room.current.querySelector('h1').focus({ preventScroll: true })
-  }, [view, section])
+  }, [view])
 
   function select(id) {
-    window.history.pushState({ ...window.history.state, fromRoomMap: true, roomGroup: null }, '', `#view-${id}`)
+    window.history.pushState({ ...window.history.state, fromRoomMap: true }, '', `#view-${id}`)
     setLocation({ view: id })
   }
 
@@ -108,9 +87,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   }
 
   function browse(id) {
-    // Replace old section hashes so a reload doesn't reopen an unrelated collection.
-    const hash = ['gaming', 'football', 'movies'].includes(id) ? id : `view-${view}`
-    window.history.replaceState({ ...window.history.state, roomGroup: id }, '', `#${hash}`)
+    window.history.replaceState(window.history.state, '', collectionHash(view, id))
     setLocation({ view, group: id })
     const collection = room.current.querySelector('.mobile-collection')
     const choices = collection.querySelector('.mobile-choices')
@@ -163,12 +140,12 @@ export default function MobileRoom({ onOpen, onNavigate }) {
               <div className="mobile-choices" role="group" aria-label={`Browse ${name}`}>
                 {area.groups.map(item => (
                   <button type="button" key={item.id} data-group={item.id} aria-pressed={group === item}
-                    onClick={() => browse(item.id)}>{item.label}</button>
+                    aria-label={item.label} onClick={() => browse(item.id)}>{shortLabels[item.id] ?? item.label}</button>
                 ))}
               </div>
             )}
             <ErrorBoundary compact key={group?.id}>
-              <Collection view={view} group={group} onOpen={onOpen} onNavigate={onNavigate} project={project} />
+              <Collection phone wall={view} group={group?.id} onOpen={onOpen} onNavigate={onNavigate} project={project} />
             </ErrorBoundary>
           </section>
         )}

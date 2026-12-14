@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDown } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { RoomOverview } from '../studio/Diorama'
-import ErrorBoundary from '../components/ErrorBoundary'
-import GamingSection from '../components/interests/GamingSection'
+import { collections, collectionHash, collectionLocation } from '../studio/collections'
 import InspectCard from '../components/room/InspectCard'
 import MobileRoom from '../studio/MobileRoom'
-import { DeskLinks, Football, MediaCredit, MediaShelves, ObjectStrip, WallSection, WindowStrip } from '../components/room/RoomFlat'
 import SecretsHud from '../components/room/SecretsHud'
 import RoomTour from '../components/room/RoomTour'
-import { hashObject, phoneLocation, usePhoneLayout } from '../lib/roomLocation'
-import { objectById, WALLS } from '../data/room'
+import { hashObject, usePhoneLayout } from '../lib/roomLocation'
+import { roomCard, WALLS } from '../data/room'
 import { findSecret } from '../lib/roomSecrets'
 import '../components/room/room.css'
 
@@ -57,29 +55,10 @@ function useCheatCode() {
   }, [])
 }
 
-const wall = (id) => WALLS.find((item) => item.id === id)
-
-// Scrolls without touching the URL: a hash change fires `popstate`, which App treats as
-// navigation (and would move focus back to the h1).
-function scrollToWall(id) {
-  const target = document.getElementById(id)
-  if (!target) return
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  target.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
-  const heading = target.querySelector('h2, h3')
-  heading?.setAttribute('tabindex', '-1')
-  heading?.focus({ preventScroll: true })
-}
-
 // Remove the card from the URL without triggering another navigation.
-function dropObjectHash(phone) {
-  if (phone) {
-    // Closing a shared card leaves a real area to return to after a refresh.
-    const { view, group } = phoneLocation()
-    window.history.replaceState({ ...window.history.state, roomGroup: group }, '', `#view-${view}`)
-    return
-  }
-  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+function dropObjectHash() {
+  const { view, group } = collectionLocation()
+  window.history.replaceState(window.history.state, '', collectionHash(view, group))
 }
 
 function closeDialogs() {
@@ -97,39 +76,12 @@ function focusObject(object) {
   target?.focus()
 }
 
-// /room#gaming (and the old /gaming and /interests#… URLs, which land here) scrolls to
-// that section; an object's hash scrolls to its wall, so closing the card leaves the
-// visitor beside it. Sleeper and Steam load above the later sections and push them down,
-// so it re-aligns once they've had a moment to arrive. Any input from the visitor wins: a
-// scroll, a click (say on a wall link; screen readers can send a click with no pointer or
-// key event before it), or a key.
-const LANDING_CANCEL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'click']
-
-function useHashLanding(phone) {
-  useEffect(() => {
-    if (phone) return
-    const id = hashObject()?.wall ?? window.location.hash.slice(1)
-    // RoomOverview handles its own camera links on arrival and hash changes.
-    if (!id || id.startsWith('view-')) return
-    const align = () => document.getElementById(id)?.scrollIntoView?.({ block: 'start' })
-    align()
-    const timer = setTimeout(align, 1200)
-    const cancel = () => clearTimeout(timer)
-    for (const type of LANDING_CANCEL_EVENTS) window.addEventListener(type, cancel, { once: true, passive: true })
-    return () => {
-      cancel()
-      for (const type of LANDING_CANCEL_EVENTS) window.removeEventListener(type, cancel)
-    }
-  }, [phone])
-}
-
 export default function RoomPage({ onNavigate }) {
   // The open card: a room.js object (opened by id), or a card built for a poster. A deep
   // link opens with its card up (not in the prerender, which has no URL hash).
   const [openObject, setOpenObject] = useState(() => (typeof window === 'undefined' ? null : hashObject()))
   const phone = usePhoneLayout()
   useCheatCode()
-  useHashLanding(phone)
 
   // `linked`: the card the URL's hash opened (/room#ddia), while it's up; Back closes it.
   // `returnTo`: where focus goes when a card with no trigger closes. A card the URL opened
@@ -143,19 +95,19 @@ export default function RoomPage({ onNavigate }) {
   const open = useCallback((target) => {
     if (linked.current) {
       linked.current = null
-      dropObjectHash(phone)
+      dropObjectHash()
     }
-    setOpenObject(typeof target === 'string' ? objectById(target) : target)
-  }, [phone])
+    setOpenObject(typeof target === 'string' ? roomCard(target) : target)
+  }, [])
 
   // Closing drops an object's hash, so a reload doesn't bring the card back.
   const close = useCallback(() => {
     setOpenObject(null)
     const object = returnTo.current
     linked.current = returnTo.current = null
-    if (hashObject()) dropObjectHash(phone)
+    if (hashObject()) dropObjectHash()
     if (object) focusObject(object)
-  }, [phone])
+  }, [])
 
   // A fragment changed on an open Room page (address bar, a same-page link, Back/Forward):
   // the initializer above only reads it on mount. An object's hash opens its card over its
@@ -166,7 +118,6 @@ export default function RoomPage({ onNavigate }) {
       if (object) {
         linked.current = returnTo.current = object
         setOpenObject(object)
-        if (!phone) document.getElementById(object.wall)?.scrollIntoView?.({ block: 'start' })
       } else if (linked.current || phone) {
         const previous = linked.current
         linked.current = returnTo.current = null
@@ -174,7 +125,6 @@ export default function RoomPage({ onNavigate }) {
         // is inert and can't take focus.
         closeDialogs()
         setOpenObject(null)
-        // A section hash (#gaming) is the browser's to land on.
         if (!phone && !window.location.hash) focusObject(previous)
       }
     }
@@ -188,12 +138,12 @@ export default function RoomPage({ onNavigate }) {
         ? <MobileRoom onOpen={open} onNavigate={onNavigate} />
         : <DesktopRoom open={open} onNavigate={onNavigate} />}
       <InspectCard key={openObject?.id} object={openObject} onClose={close} onNavigate={onNavigate} onOpen={open} />
-      {!phone && <RoomTour />}
     </div>
   )
 }
 
 function DesktopRoom({ open, onNavigate }) {
+  const tourButton = useRef(null)
   return (
     <>
       <div className="page-shell pt-4 md:pt-8">
@@ -208,42 +158,37 @@ function DesktopRoom({ open, onNavigate }) {
           </div>
         </div>
         <div className="room-guide">
-          <button type="button" onClick={() => scrollToWall('screen')}>
-            <ArrowDown size={17} aria-hidden="true" /> Scroll to collections
-          </button>
-          <button type="button" onClick={() => window.dispatchEvent(new Event('room-tour'))}>
+          <details className="room-index" onKeyDown={event => {
+            if (event.key === 'Escape') {
+              event.currentTarget.open = false
+              event.currentTarget.querySelector('summary').focus()
+            }
+          }}>
+            <summary>Browse all collections <ChevronDown size={16} aria-hidden="true" /></summary>
+            <nav aria-label="All collections">
+              {WALLS.map(({ id, title }) => (
+                <div key={id}>
+                  <strong>{title}</strong>
+                  {(collections[id].length ? collections[id] : [{ label: 'Seattle & contact' }]).map(item => (
+                    <a key={item.label} href={collectionHash(id, item.id)} onClick={event => {
+                      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+                        event.currentTarget.closest('details').open = false
+                      }
+                    }}>{item.label}</a>
+                  ))}
+                </div>
+              ))}
+            </nav>
+          </details>
+          <button type="button" ref={tourButton} onClick={() => window.dispatchEvent(new Event('room-tour'))}>
             Show me around
           </button>
         </div>
+        <RoomTour triggerRef={tourButton} />
       </div>
 
       <div className="page-shell pb-16">
-        <RoomOverview onGo={scrollToWall} onOpen={open} onNavigate={onNavigate} />
-
-        <WallSection wall={wall('screen')}>
-          <ObjectStrip wall="screen" label="Every console I’ve owned" onOpen={open} />
-          {/* Each part has its own boundary: Sleeper or Steam failing must not take the
-              rest of the wall down with it. */}
-          <Football onNavigate={onNavigate} />
-          <ErrorBoundary compact><GamingSection onOpen={open} /></ErrorBoundary>
-        </WallSection>
-
-        <WallSection wall={wall('shelf')}>
-          <ObjectStrip wall="shelf" label="Keepsakes and books" onlyOwn onOpen={open} />
-          <MediaShelves onOpen={open} />
-        </WallSection>
-
-        <WallSection wall={wall('desk')}>
-          <ObjectStrip wall="desk" label="On the desk" onOpen={open}>
-            <DeskLinks onNavigate={onNavigate} />
-          </ObjectStrip>
-        </WallSection>
-
-        <WallSection wall={wall('window')}>
-          <WindowStrip onNavigate={onNavigate} />
-        </WallSection>
-
-        <MediaCredit />
+        <RoomOverview onOpen={open} onNavigate={onNavigate} />
       </div>
     </>
   )

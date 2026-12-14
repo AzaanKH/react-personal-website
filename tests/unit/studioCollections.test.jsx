@@ -17,8 +17,9 @@ describe('room collections', () => {
 
   it('links to whole collections from the home poster, including without WebGL', () => {
     render(<Diorama />)
-    expect(screen.getByRole('link', { name: 'Consoles' })).toHaveAttribute('href', '/room#view-screen')
-    expect(screen.getByRole('link', { name: 'Shelf' })).toHaveAttribute('href', '/room#view-shelf')
+    for (const [name, view] of [['TV', 'screen'], ['Shelf', 'shelf'], ['Desk', 'desk'], ['Window', 'window']]) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/room#view-' + view)
+    }
     expect(screen.queryByRole('link', { name: 'PS5' })).toBeNull()
   })
 
@@ -33,7 +34,10 @@ describe('room collections', () => {
       fireEvent.click(consoles.getByRole('button', { name: item.title }))
       expect(onOpen).toHaveBeenLastCalledWith(item.id)
     }
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Room overview' }))
+    const overview = screen.getByRole('button', { name: 'Room overview' })
+    expect(overview).toHaveTextContent('Room overview')
+    expect(overview).not.toHaveAttribute('aria-pressed')
+    await userEvent.setup().click(overview)
     expect(window.location.hash).toBe('')
     fireEvent.click(document.querySelector('[data-wall=shelf]'))
     expect(screen.getByRole('group', { name: 'Books' })).toBeInTheDocument()
@@ -69,6 +73,23 @@ describe('room collections', () => {
         }
       }
       expect(seen.sort()).toEqual(objectsOnWall('shelf').map(item => item.id).sort())
+    } finally {
+      context.mockRestore()
+    }
+  })
+
+  it('returns from inside the room to the overview and the area that opened it', async () => {
+    vi.stubGlobal('WebGL2RenderingContext', class {})
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
+    try {
+      render(<RoomOverview />)
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole('button', { name: 'Enter room' }))
+      await user.click(screen.getByRole('button', { name: 'The shelf' }))
+      await user.click(screen.getByRole('button', { name: 'Room overview' }))
+      expect(focus).toHaveBeenLastCalledWith('home', false)
+      expect(screen.getByRole('button', { name: 'Enter room' })).toBeInTheDocument()
+      await vi.waitFor(() => expect(screen.getByRole('link', { name: /The shelf/ })).toHaveFocus())
     } finally {
       context.mockRestore()
     }
@@ -112,6 +133,11 @@ describe('room collections', () => {
       fireEvent.pointerOver(pin, { pointerType: 'mouse' })
       expect(pin).not.toHaveAttribute('title')
       expect(container.querySelector('.shelf-caption')).toHaveTextContent('The Dark Knight Rises')
+      // Passing over an object must not silently switch the visitor's collection.
+      expect(screen.getByRole('button', { name: 'Books' })).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.pointerOut(pin, { pointerType: 'mouse' })
+      fireEvent.click(screen.getByRole('button', { name: 'Movies' }))
+      fireEvent.pointerOver(pin, { pointerType: 'mouse' })
       expect(container.querySelector('[data-inspect=dark-knight-rises]')).toHaveAttribute('data-highlight')
       fireEvent.pointerOut(pin, { pointerType: 'mouse' })
       fireEvent.focus(container.querySelector('[data-inspect=batman-begins]'))

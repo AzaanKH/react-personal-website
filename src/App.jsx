@@ -32,11 +32,15 @@ const pages = {
   contact: ContactPage,
 }
 
+function browserRoute() {
+  return { ...parseLocation(window.location.pathname), roomReturn: window.history.state?.roomReturn }
+}
+
 // `initialPath` is set only by the build-time prerender (entry-server.jsx), where there
 // is no window; in the browser the route comes from the address bar.
 export default function App({ initialPath }) {
   // { page, slug }: slug is set on /blog/<slug> (a post) and /projects/<slug> (an open card).
-  const [route, setRoute] = useState(() => parseLocation(initialPath ?? window.location.pathname))
+  const [route, setRoute] = useState(() => initialPath == null ? browserRoute() : parseLocation(initialPath))
   const { page: activePage, slug } = route
   const postSlug = activePage === 'blog' ? slug : null
   const { theme, resolvedTheme, setTheme } = useDarkMode()
@@ -56,7 +60,7 @@ export default function App({ initialPath }) {
     const canonicalPath = locationPath(current)
 
     if (window.location.pathname !== canonicalPath) {
-      // Keep the hash: /interests#gaming (now /room#gaming) scrolls to that section.
+      // Preserve collection links such as /interests#gaming, now /room#gaming.
       window.history.replaceState(current, '', canonicalPath + window.location.hash)
     }
   }, [])
@@ -72,7 +76,7 @@ export default function App({ initialPath }) {
   useEffect(() => {
     const handlePopState = () => {
       setHasNavigated(true)
-      setRoute(parseLocation(window.location.pathname))
+      setRoute(browserRoute())
     }
 
     window.addEventListener('popstate', handlePopState)
@@ -92,6 +96,16 @@ export default function App({ initialPath }) {
     }
 
     const next = { page, slug: nextSlug }
+    // Keep a route back to the original room entry and its selected collection.
+    // Opening and closing a case study replaces the same history entry.
+    if (['projects', 'about', 'contact'].includes(page)) {
+      if (activePage === 'room') {
+        next.roomReturn = { hash: window.location.hash.slice(1), steps: 1 }
+      } else if (route.roomReturn) {
+        const { hash, steps } = route.roomReturn
+        next.roomReturn = { hash, steps: replace ? steps : steps + 1 }
+      }
+    }
     const url = locationPath(next) + (hash ? `#${hash}` : '')
     if (replace) {
       window.history.replaceState(next, '', url)
@@ -100,7 +114,7 @@ export default function App({ initialPath }) {
       setHasNavigated(true)
     }
     setRoute(next)
-  }, [activePage, slug])
+  }, [activePage, slug, route.roomReturn])
 
   return (
     <MotionConfig reducedMotion="user">
@@ -135,7 +149,7 @@ export default function App({ initialPath }) {
           }}
         />
 
-        <Navigation activePage={activePage} onNavigate={navigateToPage} theme={theme} setTheme={setTheme} />
+        <Navigation activePage={activePage} roomReturn={route.roomReturn} onNavigate={navigateToPage} theme={theme} setTheme={setTheme} />
 
         {/* Page Content. <main> is the scroller (the shell is h-dvh and clipped), so the
             gutter is reserved here: short and long pages get the same width, and

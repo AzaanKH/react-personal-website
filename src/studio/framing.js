@@ -18,18 +18,18 @@ export function overviewZoom(angle, pitch) {
 // The camera looks at x,y,z. Angles are in radians from the front (+Z).
 export const views = {
   home: { angle: .616, pitch: .442, zoom: .935, x: 0, y: 2.29, z: 0 },
-  window: { angle: 1.586, pitch: .1, zoom: 1.73, x: -3.9, y: 3.8, z: .02 },
-  desk: { angle: .06, pitch: .39, zoom: 2.35, x: -1.76, y: 1.67, z: -2.02 },
+  window: { angle: 1.586, pitch: .045, zoom: 1.87, x: -3.9, y: 2.61, z: .02 },
+  desk: { angle: .06, pitch: .39, zoom: 2.35, x: -1.76, y: 1.88, z: -2.02 },
   screen: { angle: .075, pitch: .128, zoom: 2.42, x: 2.33, y: 1.78, z: -2.51 },
-  shelf: { angle: 1.49, pitch: .14, zoom: 2.41, x: -3.65, y: 1.34, z: .96 },
+  shelf: { angle: 1.49, pitch: .14, zoom: 2.38, x: -3.65, y: 1.47, z: .96 },
 }
 
 // Eye positions in the same room. Span is the desired width at the focus
 // distance, with enough vertical space for landscape screens too.
 export const insideViews = {
   home:   { eye: [1.22, 3.06, 2.91], angle: .475, pitch: .19, distance: 5.35, span: 10.5, height: 5.9 },
-  shelf:  { eye: [-.52, 2.11, 1.26], angle: 1.464, pitch: .268, distance: 2.94, span: 4.92, height: 3.22 },
-  desk:   { eye: [-1.18, 2.94, .9], angle: .19, pitch: .276, distance: 3.28, span: 5.38, height: 3.72 },
+  shelf:  { eye: [-.3, 2.11, 1.18], angle: 1.5, pitch: .12, distance: 2.94, span: 5.1, height: 3.55 },
+  desk:   { eye: [-1.25, 2.65, 1.75], angle: .14, pitch: .335, distance: 3.93, span: 5.85, height: 4.1 },
   screen: { eye: [1.81, 2.5, .96], angle: -.15, pitch: .228, distance: 3.5, span: 5.18, height: 4.12 },
   window: { eye: [-.48, 3.12, .63], angle: 1.39, pitch: -.204, distance: 3.53, span: 6.09, height: 3.62 },
 }
@@ -37,16 +37,18 @@ export const insideViews = {
 export function objectPositions() {
   const points = {
     screen: [2.33,2.25,-2.47],
+    watch: [2.33,1.61,-2.47],
     window: [-3.74,4.26,.66],
     shelf: [-3.24,1.28,.95],
     desk: [-1.76,2.18,-2.05],
     keyboard: [-1.94,1.62,-1.98],
     controller: [-3.18,1.67,-1.81],
+    headset: [-.11,1.064,-.799],
     pc: [-3.245,.74,-1.463],
-    notchrouter: [-.8,2.55,-2.18],
-    projects: [-2.03,2.12,-2.38],
+    notchrouter: [-3.32,3.12,-2.02],
+    projects: [-2.03,3.12,-2.38],
     reading: [1.91,.86,1.18],
-    books: onShelf(-1, 2.22, .4),
+    books: onShelf(-1.31, 2.22, .4),
     games: onShelf(.74, .095, .4),
     movies: onShelf(-1.2, .095, .4),
     consoles: [2.33,.43,-2.11],

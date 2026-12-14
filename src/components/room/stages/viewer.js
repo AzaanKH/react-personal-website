@@ -106,6 +106,16 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
       pivot.add(pc.group)
       return
     }
+    if (sceneName === 'headset') {
+      const { headset } = await import('../../../studio/headset')
+      if (!disposed) pivot.add(normalize(headset()))
+      return
+    }
+    if (sceneName === 'plush') {
+      const { plushies } = await import('../../../studio/minions')
+      if (!disposed) pivot.add(normalize(plushies()))
+      return
+    }
     const gltf = await loader.loadAsync(src)
     if (disposed) return
     const model = normalize(gltf.scene)
@@ -129,7 +139,7 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
 
   // Orbit state: yaw/pitch with a little momentum.
   // The PC's glass side faces +x, so it starts turned to show it.
-  let yaw = pose?.yaw ?? (sceneName === 'pc' ? -1.05 : -0.5)
+  let yaw = pose?.yaw ?? (sceneName === 'pc' ? -1.05 : sceneName === 'plush' ? -.12 : -.5)
   let pitch = pose?.pitch ?? 0.12
   let spinning = false
   let velocity = 0
@@ -184,11 +194,11 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
     if (!width || !height) return
     renderer.setSize(width, height, false)
     camera.aspect = width / height
-    if (pose) {
-      // The feet sweep a wider arc than the shell when tilted or turned.
-      camera.position.z = (stand?.base.visible ? 5.32 : 4.28) / Math.min(1, camera.aspect)
-      camera.lookAt(0, 0, 0)
-    }
+    // A long games list can make the stage taller than it is wide.
+    // Fit the shorter axis, allowing extra clearance for a visible stand.
+    const distance = pose ? (stand?.base.visible ? 5.32 : 4.28) : 5.2
+    camera.position.z = distance / Math.min(1, camera.aspect)
+    camera.lookAt(0, 0, 0)
     camera.updateProjectionMatrix()
     wake()
   }

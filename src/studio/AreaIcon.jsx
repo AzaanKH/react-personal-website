@@ -1,6 +1,6 @@
-import { BookOpen, Gamepad2, Monitor, Sun } from 'lucide-react'
+import { BookOpen, Monitor, Sun, Tv } from 'lucide-react'
 
-const icons = { desk: Monitor, screen: Gamepad2, shelf: BookOpen, window: Sun }
+const icons = { desk: Monitor, screen: Tv, shelf: BookOpen, window: Sun }
 
 export default function AreaIcon({ id, size = 20 }) {
   const Icon = icons[id]

@@ -1,10 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, ArrowUpRight, Box, Gift, Images, Trophy, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Box, Gift, Images, Trophy, X } from 'lucide-react'
 import RouteLink from '../RouteLink'
 import interests from '../../data/interests.json'
 import modelCredits from '../../data/modelCredits.json'
 import { findSecret } from '../../lib/roomSecrets'
-import { gameObject, withCurrentRead, withGameDay } from '../../data/room'
+import { gameObject, objectById, withCurrentRead, withGameDay } from '../../data/room'
 import useCurrentRead from '../../lib/currentRead'
 import useGameDay from '../../lib/gameDay'
 import { ClipStage, PhotoStage, PosterStage } from './stages/MediaStages'
@@ -19,6 +19,8 @@ const seenFilms = new Set()
 function Stage({ object, stage, pose, onUnavailable }) {
   switch (stage.type) {
     case 'model':
+    case 'headset':
+    case 'plush':
     case 'pc':
       return (
         <Suspense fallback={<div className="room-stage room-stage--model"><p className="room-stage-note">Loading…</p></div>}>
@@ -84,6 +86,11 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
       if (typeof dialog.showModal === 'function') dialog.showModal()
       else dialog.setAttribute('open', '')
     }
+    if (object.returnGame) {
+      const games = dialog.querySelectorAll('[data-game]')
+      const trigger = [...games].find(button => button.dataset.game === object.returnGame)
+      trigger?.focus()
+    }
     // Consoles carry a `platform`; game cards (also on the screen wall) don't.
     if (object.platform) findSecret('console')
     if (object.trilogy) {
@@ -100,6 +107,9 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
   const stage = in3d && object.stage.model ? object.stage.model : object.stage
 
   const isGallery = object.stage.type === 'photos'
+  const library = objectById(object.libraryId)
+  const hasGames = Boolean(object.platform || object.games)
+  const openGame = game => onOpen({ ...game, libraryId: object.id })
   const ShelfIcon = object.team ? Trophy : Gift
 
   function browsePhotos(event) {
@@ -124,6 +134,7 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
       ref={dialogRef}
       className="room-dialog"
       data-gallery={isGallery ? object.id : undefined}
+      data-library={hasGames || library ? '' : undefined}
       onKeyDown={browsePhotos}
       aria-labelledby="room-card-title"
       onCancel={(event) => {
@@ -135,9 +146,18 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
         if (event.target === event.currentTarget) close()
       }}
     >
-      <button type="button" className="room-chip room-card-close" aria-label="Close" onClick={close} autoFocus>
-        <X size={18} strokeWidth={1.75} aria-hidden="true" />
-      </button>
+      <div className="room-card-actions">
+        {hasGames && <p className="room-label room-label--accent">{kicker}</p>}
+        {library && (
+          <button type="button" className="room-game-back"
+            onClick={() => onOpen({ ...library, returnGame: object.id })}>
+            <ArrowLeft size={16} aria-hidden="true" /> {library.platform ? library.title : 'PC'} games
+          </button>
+        )}
+        <button type="button" className="room-chip room-card-close" aria-label="Close" onClick={close} autoFocus>
+          <X size={18} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </div>
       <div className="room-card">
         <div className="room-card-stage">
           {stage.type === 'photos'
@@ -146,12 +166,14 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
               onUnavailable={isGallery ? showPhotos : undefined} />}
         </div>
         <div className="room-card-body">
-          <div className="room-card-head">
-            <p className="room-label room-label--accent">
-              {isGallery && <ShelfIcon size={17} aria-hidden="true" />}
-              {kicker}
-            </p>
-          </div>
+          {!hasGames && (
+            <div className="room-card-head">
+              <p className="room-label room-label--accent">
+                {isGallery && <ShelfIcon size={17} aria-hidden="true" />}
+                {kicker}
+              </p>
+            </div>
+          )}
           <h2 id="room-card-title" className="room-card-title">{object.title}</h2>
           {object.line && <blockquote className="room-card-line">{object.line}</blockquote>}
           {facts?.length > 0 && (
@@ -164,8 +186,8 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
               ))}
             </dl>
           )}
-          {object.platform && <Games platforms={[object.platform]} title={object.title} onOpen={onOpen} />}
-          {object.games && <Games platforms={object.games.platforms} label={object.games.label} title={object.title} onOpen={onOpen} />}
+          {object.platform && <Games platforms={[object.platform]} title={object.title} onOpen={openGame} />}
+          {object.games && <Games platforms={object.games.platforms} label={object.games.label} title={object.title} onOpen={openGame} />}
           {object.link && (
             <RouteLink
               to={object.link.page}
