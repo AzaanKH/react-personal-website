@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Play, Plus, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
+import { useRoomSecrets } from '../lib/roomSecrets'
+import SecretsHud, { SecretsTally } from '../components/room/SecretsHud'
 import RoomMark from '../components/RoomMark'
 import RouteLink from '../components/RouteLink'
 import SeasonalStudio from './SeasonalStudio'
@@ -47,6 +49,16 @@ function OverviewPins({ visible, onGo, onNavigate, phone }) {
     if (onGo) return <button type="button" key={id} {...props} {...pointerOnly} onClick={() => onGo(id)} />
     return <RouteLink key={id} {...props} to="room" hash={`view-${id}`} onNavigate={onNavigate} />
   })
+}
+
+// Home's count of the room's secrets. They're found in the Room, so it links there.
+function SecretsLink({ onNavigate }) {
+  const { found, total } = useRoomSecrets()
+  return (
+    <RouteLink to="room" className="secrets-key" onNavigate={onNavigate}>
+      <SecretsTally found={found.length} total={total} />
+    </RouteLink>
+  )
 }
 
 function Stage({
@@ -218,6 +230,9 @@ function Stage({
         {!view && <button type="button" className="model-detail" aria-pressed={detail} onClick={() => changeView(!detail)}>
           <RoomMark />Desk view
         </button>}
+        {/* Shown before the scene is ready too, so it works with the static fallback. */}
+        {!view && <div className="secrets-slot" style={{ visibility: 'visible' }}><SecretsLink onNavigate={onNavigate} /></div>}
+        {view && !phone && <div className="secrets-slot" style={{ visibility: 'visible' }} data-tour="secrets"><SecretsHud placement="toolbar" /></div>}
       </div>
     </div>
   )

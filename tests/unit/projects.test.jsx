@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../../src/App'
 import ErrorBoundary from '../../src/components/ErrorBoundary'
@@ -58,6 +58,30 @@ describe('project links', () => {
     expect(document.title).toBe(routes.projects.title)
     expect(window.history.length).toBe(entries)
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  it('lists every project above the cards, each row opening its card in place', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/projects')
+    render(<App />)
+    await screen.findByRole('heading', { level: 1, name: 'Projects' })
+    const entries = window.history.length
+
+    const rows = within(screen.getByRole('navigation', { name: 'Project index' })).getAllByRole('link')
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual(projects.map(({ slug }) => `/projects/${slug}`))
+    // Each row names its hover card (components/HoverPreview.jsx).
+    expect(rows.map((row) => row.dataset.preview)).toEqual(projects.map(({ slug }) => slug))
+
+    await user.click(rows.at(-1))
+    expect(window.location.pathname).toBe(`/projects/${projects.at(-1).slug}`)
+    expect(card(projects.at(-1).name)).toHaveAttribute('aria-expanded', 'true')
+    expect(window.history.length).toBe(entries)
+    await waitFor(() => expect(card(projects.at(-1).name)).toHaveFocus())
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+
+    // A row for the card that's already open keeps it open.
+    await user.click(rows.at(-1))
+    expect(card(projects.at(-1).name)).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('shows the list with nothing open for an unknown project', async () => {

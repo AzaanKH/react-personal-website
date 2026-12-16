@@ -314,6 +314,33 @@ describe('room page', () => {
     expect(screen.getByText(/3 people have, you included/)).toBeInTheDocument()
   })
 
+  it('keeps the secrets counter in the room controls, bumping only on a new find', async () => {
+    localStorage.setItem('room_secrets_v1', JSON.stringify(['window']))
+    resetRoomSecrets()
+    const user = userEvent.setup()
+    renderRoom()
+    const counter = screen.getByRole('button', { name: 'Secrets 1/6' })
+    expect(counter.closest('.model-toolbar')).not.toBeNull()
+    expect(counter.closest('[data-tour=secrets]')).not.toBeNull()
+    // A stored count isn't news.
+    expect(counter.querySelector('[data-bump]')).toBeNull()
+    act(() => findSecret('code'))
+    expect(counter).toHaveAccessibleName('Secrets 2/6')
+    expect(counter.querySelector('.secrets-key-tile')).toHaveAttribute('data-bump')
+
+    await user.click(counter)
+    expect(counter).toHaveAttribute('aria-expanded', 'true')
+    expect(document.getElementById('room-secrets-list')).toHaveClass('room-secrets-panel--up')
+  })
+
+  it('says Hints on the counter until the first find, and the toast points to them', () => {
+    renderRoom()
+    const counter = screen.getByRole('button', { name: 'Secrets 0/6 Hints' })
+    act(() => findSecret('code'))
+    expect(counter).toHaveAccessibleName('Secrets 1/6')
+    expect(screen.getByText('Hints for the rest are under Secrets.')).toBeInTheDocument()
+  })
+
   it('finds the cheat code from swipes on a touch screen', () => {
     renderRoom()
     const swipe = (dx, dy) => {

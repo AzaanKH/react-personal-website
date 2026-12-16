@@ -23,7 +23,7 @@ const TITLE_SIZES = [92, 80, 70, 62, 54]
 const MAX_TITLE_LINES = 4
 
 // Light-theme colours from src/index.css.
-const COLOR = { bg: '#f5f0eb', bgEnd: '#e9dfd3', text: '#1a1a1a', secondary: '#5e6b80', accent: '#b04e32' }
+const COLOR = { bg: '#fdfbf7', bgEnd: '#f1eadf', text: '#231d19', secondary: '#6b6156', accent: '#b04e32' }
 
 const escapeXml = (value) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 

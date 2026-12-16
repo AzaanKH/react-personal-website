@@ -12,6 +12,8 @@ export default [
       'node_modules', 
       'netlify/functions/**/*.cjs',
       'tests/live/**/*.js',
+      // Taste canvases (extract-taste): vendored canvas.js/annotate.js, never edited.
+      'taste/**',
     ] 
   },
   {

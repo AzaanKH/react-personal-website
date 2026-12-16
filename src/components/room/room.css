@@ -103,7 +103,8 @@
 .room-secret-hint { font: 400 0.72rem/1.4 var(--room-mono); color: var(--room-muted); }
 .room-secrets-count { margin: 0.9rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--room-line); font-size: 0.82rem; line-height: 1.5; }
 .room-toast-slot { position: fixed; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; pointer-events: none; }
-.room-toast { margin: 0; padding: 0.7rem 1rem; border-radius: 999px; background: var(--room-paper); color: var(--room-ink); font-size: 0.85rem; box-shadow: 0 12px 30px #0006; white-space: nowrap; }
+.room-toast { margin: 0; padding: 0.7rem 1.1rem; border-radius: 1.25rem; background: var(--room-paper); color: var(--room-ink); font-size: 0.85rem; text-align: center; box-shadow: 0 12px 30px #0006; white-space: nowrap; }
+.room-toast small { display: block; margin-top: 0.1rem; font-size: 0.74rem; opacity: 0.72; }
 
 /* The card. margin: auto centres it: Tailwind 4's preflight zeroes every margin, including the browser's centring of a modal dialog.
    The safe-area insets keep it off a notch and the home indicator (viewport-fit=cover). */
