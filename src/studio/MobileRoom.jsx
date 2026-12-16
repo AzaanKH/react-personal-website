@@ -120,7 +120,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
       </div>
       {!area && (
         <div className="mobile-room-guide">
-          <p>Tap an icon to explore.</p>
+          <p>Tap a label to explore.</p>
           <button type="button" ref={tourButton} onClick={() => window.dispatchEvent(new Event('room-tour'))}>Quick tour</button>
         </div>
       )}

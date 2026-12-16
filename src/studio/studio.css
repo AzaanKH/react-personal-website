@@ -802,3 +802,26 @@
   .secrets-key-tile[data-bump] { animation:none }
   .model-toolbar .secrets-slot .secrets-key { transition:none }
 }
+
+/* The overview's one-off peek (Stage in Diorama.jsx): while the room swings,
+   each label's dot sends out two rings, left to right, to say it can be tapped. */
+.model-view[data-peek] .area-pin span::before { animation:pin-ping .9s cubic-bezier(.22,1,.36,1) 2 }
+.model-view[data-peek] .area-pin[data-wall=desk] span::before { animation-delay:.12s }
+.model-view[data-peek] .area-pin[data-wall=screen] span::before { animation-delay:.24s }
+.model-view[data-peek] .area-pin[data-wall=shelf] span::before { animation-delay:.36s }
+@keyframes pin-ping {
+  from { box-shadow:0 0 0 0 #ff9676cc }
+  to { box-shadow:0 0 0 9px #ff967600 }
+}
+@media (prefers-reduced-motion:reduce) {
+  .model-view[data-peek] .area-pin span::before { animation:none }
+}
+
+/* On a phone, Home's scene is the way into the Room, so its toolbar matches the
+   Room's map: the drag hint and Reset. Turning, zoom, Desk view and the secrets
+   count are all in the Room itself. */
+@media (max-width:760px), (pointer:coarse) and (max-height:500px) {
+  :root .hero-art .model-toolbar { flex-wrap:nowrap; gap:4px }
+  :root .hero-art .model-toolbar > :not(.model-reset, span) { display:none }
+  :root .hero-art .model-toolbar > span { display:flex; font-size:13px }
+}

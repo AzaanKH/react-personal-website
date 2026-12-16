@@ -9,7 +9,7 @@ const STEPS = [
 ]
 
 const PHONE_STEPS = [
-  { target: 'walls', title: 'Explore the room', text: 'Tap an icon or a row to explore. Tap Room to come back.' },
+  { target: 'walls', title: 'Explore the room', text: 'Tap a label or a row to explore. Tap Room to come back.' },
   { target: 'secrets', title: 'Six secrets', text: 'Explore the room to find all six. Check your progress here.' },
   { target: 'inside', title: 'Switch views', text: 'Tap Inside view and drag to look around. Tap Outside view to return.' },
 ]
