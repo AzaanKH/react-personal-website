@@ -91,6 +91,28 @@ describe('navigation', () => {
     expect(menu).toHaveFocus()
   })
 
+  it('keeps the mobile menu open through a Safari tap and closes it on a press outside', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const menu = within(nav()).getByRole('button', { name: 'Menu' })
+    await user.click(menu)
+    await waitFor(() => expect(navLink('Home')).toHaveFocus())
+
+    // Safari doesn't focus a tapped link, so the focused one blurs with no relatedTarget
+    // before the click arrives. The menu must still be open for the click to land on it.
+    fireEvent.blur(navLink('Home'), { relatedTarget: null })
+    expect(menu).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.pointerDown(navLink('Projects'))
+    expect(menu).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(navLink('Projects'))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument()
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(menu)
+    fireEvent.pointerDown(screen.getByRole('main'))
+    expect(menu).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('links to the About page from the home page', async () => {
     const user = userEvent.setup()
     render(<App />)
