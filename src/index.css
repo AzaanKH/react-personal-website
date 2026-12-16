@@ -195,14 +195,14 @@
   html, body, #root { @apply h-full m-0 p-0; }
 
   /* The theme switch's top-down wipe (DarkModeToggle): the new page is revealed over
-     the old snapshot, which stays still underneath. Expo-out, so most of the reveal
-     happens early and it settles gently. */
+     the old snapshot, which stays still underneath. Keep most movement mid-wipe in case
+     Safari drops the first frames while capturing the page. */
   html.theme-wiping, html.theme-wiping *, html.theme-wiping *::before, html.theme-wiping *::after {
     transition: none !important;
   }
   html.theme-wiping::view-transition-old(root) { animation: none; z-index: -1; }
   html.theme-wiping::view-transition-new(root) {
-    animation: theme-wipe 1s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: theme-wipe 650ms cubic-bezier(0.65, 0, 0.35, 1);
     mix-blend-mode: normal;
   }
 

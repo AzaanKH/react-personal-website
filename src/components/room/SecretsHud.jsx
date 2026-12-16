@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Sparkles } from 'lucide-react'
 import { SECRETS } from '../../data/room'
-import RoomOverlay from './RoomOverlay'
 import { dismissLatestSecret, useRoomSecrets } from '../../lib/roomSecrets'
 
 const FINISHED_KEY = 'room_finished_v1'
@@ -117,7 +116,6 @@ export default function SecretsHud({ placement }) {
   }, [open])
 
   const { count, mine } = useFinishers(complete, open)
-  const latestSecret = SECRETS.find((secret) => secret.id === latest)
 
   useEffect(() => {
     if (!latest) return
@@ -171,26 +169,32 @@ export default function SecretsHud({ placement }) {
           </p>
         </div>
       )}
+    </div>
+  )
+}
 
-      <RoomOverlay>
-        <div className="room-toast-slot" aria-live="polite">
-          <AnimatePresence>
-            {latestSecret && (
-              <motion.p
-                key={latestSecret.id}
-                className="room-toast"
-                initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 6 }}
-                transition={{ type: 'spring', duration: 0.4, bounce: 0.2 }}
-              >
-                Secret found: <strong>{latestSecret.name}</strong> · {found.length}/{total}
-                {!complete && <small>Hints for the rest are under Secrets.</small>}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
-      </RoomOverlay>
+// A modal makes the body overlay inert. Keep the same timeout in the HUD as the
+// toast moves between the dialog and the page.
+export function SecretToast() {
+  const { found, latest, total, complete } = useRoomSecrets()
+  const latestSecret = SECRETS.find((secret) => secret.id === latest)
+  return (
+    <div className="room-toast-slot" aria-live="polite">
+      <AnimatePresence>
+        {latestSecret && (
+          <motion.p
+            key={latestSecret.id}
+            className="room-toast"
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ type: 'spring', duration: 0.4, bounce: 0.2 }}
+          >
+            Secret found: <strong>{latestSecret.name}</strong> · {found.length}/{total}
+            {!complete && <small>Hints for the rest are under Secrets.</small>}
+          </motion.p>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

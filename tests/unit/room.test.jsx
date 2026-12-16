@@ -219,7 +219,9 @@ describe('room page', () => {
     expect(within(card('DS')).getByText(/Pokémon Diamond/, { selector: 'blockquote' })).toBeInTheDocument()
     expect(within(card('DS')).getByText(/CC BY 4.0/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Secrets 1\/6/ })).toBeInTheDocument()
+    expect(within(card('DS')).getByText('Player two')).toBeInTheDocument()
     await closeCard('DS')
+    expect(screen.getByText('Player two').closest('.room-overlay')).not.toBeNull()
     expect(screen.queryByRole('heading', { level: 2, name: 'DS' })).toBeNull()
   })
 

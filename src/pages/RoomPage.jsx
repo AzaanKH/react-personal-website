@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { RoomOverview } from '../studio/Diorama'
 import { collections, collectionHash, collectionLocation } from '../studio/collections'
+import RoomOverlay from '../components/room/RoomOverlay'
+import { SecretToast } from '../components/room/SecretsHud'
 import InspectCard from '../components/room/InspectCard'
 import MobileRoom from '../studio/MobileRoom'
 import RoomTour from '../components/room/RoomTour'
@@ -136,6 +138,7 @@ export default function RoomPage({ onNavigate }) {
       {phone
         ? <MobileRoom onOpen={open} onNavigate={onNavigate} />
         : <DesktopRoom open={open} onNavigate={onNavigate} />}
+      {!openObject && <RoomOverlay><SecretToast /></RoomOverlay>}
       <InspectCard key={openObject?.id} object={openObject} onClose={close} onNavigate={onNavigate} onOpen={open} />
     </div>
   )
