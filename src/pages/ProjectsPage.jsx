@@ -9,6 +9,9 @@ import {
   Play,
 } from 'lucide-react'
 import { GithubIcon } from '../components/BrandIcons'
+import HoverPreview from '../components/HoverPreview'
+import RouteLink from '../components/RouteLink'
+import { isPlainLeftClick } from '../lib/routes'
 import ProjectIcon from '../components/projects/ProjectIcon'
 import ArchitectureFlow from '../components/projects/ArchitectureFlow'
 import NotchDemo from '../components/projects/NotchDemo'
@@ -57,6 +60,96 @@ function ProofVisual({ screenshot, name, paused }) {
     <PanelFrame title={screenshot.title} status={screenshot.status} label={`${name}: ${screenshot.title}`}>
       {screenshot.type === 'quorum' ? <QuorumDiagram {...screenshot} /> : <TerminalSession session={screenshot.session} />}
     </PanelFrame>
+  )
+}
+
+// What the index's hover card shows: the screenshot at its own shape (portrait ones
+// narrower), or the drawn panel at card size, laid out at 480px and scaled to fit.
+const PREVIEW_WIDTH = 280
+const PANEL = { width: 480, height: 300 }
+
+function ProjectPreview({ project }) {
+  const shot = project.screenshot
+  if (shot.type === 'image') {
+    const width = shot.height > shot.width ? 190 : PREVIEW_WIDTH
+    return (
+      <img
+        src={shot.src}
+        alt=""
+        width={width}
+        height={Math.round((width * shot.height) / shot.width)}
+        className="object-contain"
+        style={{ backgroundColor: shot.background ?? 'var(--color-surface)' }}
+      />
+    )
+  }
+  const scale = PREVIEW_WIDTH / PANEL.width
+  return (
+    <div style={{ width: PREVIEW_WIDTH, height: PANEL.height * scale }}>
+      <div style={{ ...PANEL, scale: String(scale), transformOrigin: '0 0' }}>
+        <ProofVisual screenshot={shot} name={project.name} paused={false} />
+      </div>
+    </div>
+  )
+}
+
+const previewImages = projects.flatMap(({ screenshot }) => (screenshot.type === 'image' ? [screenshot.src] : []))
+
+// A short list of every project above the cards, with its picture following the cursor
+// (HoverPreview). A row opens that project's card and takes you to it. From md up:
+// below that the cards follow straight after the header, and touch has no hover.
+function ProjectIndex({ expandedSlug, onNavigate }) {
+  const open = (event, slug) => {
+    if (!isPlainLeftClick(event)) return
+    event.preventDefault()
+    if (slug !== expandedSlug) onNavigate('projects', slug, { replace: true })
+    requestAnimationFrame(() => {
+      const card = document.getElementById(`project-${slug}`)
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      card?.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
+      card?.querySelector('button')?.focus({ preventScroll: true })
+    })
+  }
+
+  return (
+    <HoverPreview
+      as="nav"
+      aria-label="Project index"
+      className="project-index mb-10 hidden md:block"
+      preload={previewImages}
+      render={(slug) => {
+        const project = projects.find((entry) => entry.slug === slug)
+        return project ? <ProjectPreview project={project} /> : null
+      }}
+    >
+      <ol>
+        {projects.map((project, i) => (
+          <li key={project.slug}>
+            <RouteLink
+              to="projects"
+              slug={project.slug}
+              onNavigate={onNavigate}
+              onClick={(event) => open(event, project.slug)}
+              data-preview={project.slug}
+              className="preview-row group grid grid-cols-[2.25rem_auto_minmax(0,1fr)_auto] items-baseline gap-x-4 px-4 py-3.5"
+            >
+              <span className="font-mono text-[0.68rem] tabular-nums" style={{ color: 'var(--color-text-secondary)' }}>
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <span className="font-semibold transition-colors group-hover:text-(--color-accent)" style={{ color: 'var(--color-text)' }}>
+                {project.name}
+              </span>
+              <span className="truncate" style={{ color: 'var(--color-text-secondary)' }}>
+                {project.short}
+              </span>
+              <span className="font-mono text-[0.66rem] uppercase tracking-[0.12em]" style={{ color: 'var(--color-text-secondary)' }}>
+                {project.eyebrow}
+              </span>
+            </RouteLink>
+          </li>
+        ))}
+      </ol>
+    </HoverPreview>
   )
 }
 
@@ -382,6 +475,8 @@ export default function ProjectsPage({ slug, onNavigate }) {
           I build tools for my development workflow and my fantasy football league. At UW, I also built a distributed key-value store.
         </p>
       </div>
+
+      <ProjectIndex expandedSlug={slug} onNavigate={onNavigate} />
 
       <div className="space-y-5">
         {projects.map((project, i) => {

@@ -45,20 +45,6 @@
 .mobile-back { font-size: 14px; gap: 5px }
 .mobile-back + h1 { font-size: 1.75rem; border-left: 1px solid var(--hairline); padding-left: 12px }
 .room-page .mobile-room .clay-overview { margin: 0; gap: 10px }
-.mobile-room .clay-overview[data-focus=home] .area-pin { width: 44px }
-.mobile-room .clay-overview[data-focus=home] .area-pin > span {
-  display: grid;
-  place-items: center;
-  height: 36px;
-  width: 36px;
-  background: #211918eb;
-  color: #ffb08e;
-  padding: 0;
-  gap: 0;
-  box-shadow: 0 2px 6px #170d0c55;
-}
-.mobile-room .clay-overview[data-focus=home] .area-pin > span::before { content: none }
-.mobile-room .clay-overview[data-focus=home] .area-pin:is(:hover,:active) > span { background: #fff4e9; color: #963817 }
 .mobile-room .clay-overview[data-focus=home] .model-toolbar {
   gap: 6px;
   margin: 0 auto;
@@ -256,10 +242,6 @@
     margin-inline: auto;
     width: min(100%, max(192px, (100svh - var(--header) - var(--area-bar) - 56px) * 1.16));
   }
-  /* Allow all four pins to fit the shortest landscape map, retaining
-     a 44px hit area at the edges. */
-  .mobile-room .clay-overview:has(.room-tour) .area-pin { width: 40px }
-  .mobile-room .clay-overview:has(.room-tour) .area-pin::after { content: ''; position: absolute; inset: 0 -2px }
   .mobile-room .clay-overview:has(.room-tour) .model-toolbar span { display: none }
   .mobile-room .clay-overview:has(.room-tour) .model-toolbar { justify-content: center }
 }

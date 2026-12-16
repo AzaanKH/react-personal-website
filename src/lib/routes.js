@@ -227,3 +227,9 @@ export function renderHead(html, metadata) {
   )
   return html
 }
+
+// A click the app handles itself: anything with a modifier, or another button, is left
+// to the browser (new tab, new window, download).
+export function isPlainLeftClick(event) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+}

@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · Daniel In, isometric world portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+  :root { --canvas: #e9e9ec; --canvas-ink: #6e6e73; }
+  :root {
+    --taste-ground: #fbf7f0;
+    --taste-ground-2: #f3ece1;
+    --taste-ground-3: #eae0d0;
+    --taste-edge: #dccfbb;
+    --taste-ink: #2a2521;
+    --taste-ink-soft: #5a5148;
+    --taste-ink-mute: #6b6156;
+    --taste-accent: #b8432f;
+    --taste-accent-edge: #8b2f20;
+    --taste-sans: 'Figtree', system-ui, sans-serif;
+    --taste-ease: cubic-bezier(.23, 1, .32, 1);
+    --taste-lift: 0 3px 0 #dccfbb, 0 14px 26px -14px rgba(58, 40, 24, .34);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · Daniel In, isometric world portfolio
+Source:   https://www.danielyesung.com (captured 2026-12-15, 1440×900, headless; the welcome card and HUD read from One Page Love's 1280 capture)
+Feels:    a toy world on a sky-to-sea gradient; every control is a little clay key that sinks when pressed
+Rules:    - Ink is warm brown, never grey: #2a2521 / #5a5148 / #6b6156 on clay #fbf7f0; panels #f3ece1, wells #eae0d0
+          - Every raised control carries a solid edge: 0 3px 0 #dccfbb, plus 0 14px 26px -14px rgba(58,40,24,.34) to float
+          - Press = sink: translateY(2px) and the edge drops to 1px, 140ms cubic-bezier(.23,1,.32,1); no scale
+          - One seal red #b8432f (edge #8b2f20) only for "your work" pins and the collect counter; never body text
+          - Figtree throughout: 800 at 26/30 −0.02em for the greeting, 400 at 16/24 body, 700 at 15 on buttons
+          - The world fills the screen; UI sits in its corners as small cards ≈ 24% of the width, radius 11–22
+Swaps:    none (Figtree is OFL, from Google Fonts)
+Avoid:    cool greys, hairline-only buttons, drop shadows without an edge, more than one saturated colour on screen
+Notes:    source.png is the reference: not committed, remove it before sharing. Card and HUD sizes are read by eye (≈) from a 0.89× thumbnail.
+-->
+
+<template id="source" data-name="Source · first desktop screen, 1440×900" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); font: 13px/18px var(--taste-sans); color: var(--taste-ink-soft); }
+    img { display: block; width: 100%; height: auto; }
+    p { margin: 0; padding: 12px 16px; }
+  </style>
+  <img src="source.png" alt="Daniel In's site: four isometric city islands joined by bridges on a sand-to-sea gradient, with cream place pills">
+  <p>danielyesung.com · first screen at 1440×900 · for comparison only</p>
+</template>
+
+<template id="palette" data-name="Palette · clay, warm ink and one seal red" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 28px; }
+    .strip { display: flex; height: 120px; border-radius: 14px; overflow: hidden; box-shadow: 0 3px 0 var(--taste-edge); }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
+    .keys i { display: block; width: 16px; height: 16px; border-radius: 5px; margin-bottom: 8px; box-shadow: inset 0 0 0 1px rgba(42,37,33,.12); }
+    .role { color: var(--taste-ink-mute); }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:30;background:linear-gradient(#ebd5bb,#d6d3c5 50%,#baced0)"></div>
+      <div style="flex:26;background:#fbf7f0"></div><div style="flex:9;background:#f3ece1"></div><div style="flex:5;background:#eae0d0"></div>
+      <div style="flex:5;background:#dccfbb"></div><div style="flex:9;background:#5a5148"></div><div style="flex:5;background:#6b6156"></div>
+      <div style="flex:6;background:#2a2521"></div><div style="flex:3;background:#b8432f"></div><div style="flex:2;background:#8b2f20"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:linear-gradient(#ebd5bb,#baced0)"></i>#ebd5bb → #baced0<div class="role">sky to sea, behind the world</div></div>
+      <div><i style="background:#fbf7f0"></i>#fbf7f0<div class="role">clay · cards, pills, keys</div></div>
+      <div><i style="background:#f3ece1"></i>#f3ece1<div class="role">clay 2 · secondary buttons</div></div>
+      <div><i style="background:#eae0d0"></i>#eae0d0<div class="role">clay 3 · wells, dividers</div></div>
+      <div><i style="background:#dccfbb"></i>#dccfbb<div class="role">edge · the 2–4px under every key</div></div>
+      <div><i style="background:#2a2521"></i>#2a2521<div class="role">ink · headings, dark button</div></div>
+      <div><i style="background:#5a5148"></i>#5a5148<div class="role">ink 2 · body</div></div>
+      <div><i style="background:#6b6156"></i>#6b6156<div class="role">ink 3 · hints, captions</div></div>
+      <div><i style="background:#b8432f"></i>#b8432f<div class="role">seal · work pins, counter</div></div>
+      <div><i style="background:#8b2f20"></i>#8b2f20<div class="role">seal edge · under red keys</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Figtree, four weights" data-w="600">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .card { padding: 28px; display: grid; grid-template-columns: auto 1fr; gap: 6px 28px; align-items: end; }
+    .aa { font-size: 120px; line-height: .8; letter-spacing: -0.03em; font-weight: 800; }
+    .set { font-size: 15px; line-height: 22px; color: var(--taste-ink-soft); word-break: break-all; }
+    .weights { grid-column: 1 / -1; margin-top: 22px; border-top: 1px solid var(--taste-ground-3); }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--taste-ground-3); font-size: 22px; }
+    .weights span { font-size: 12px; font-weight: 500; color: var(--taste-ink-mute); }
+    .name { grid-column: 1 / -1; margin-top: 14px; font-size: 13px; color: var(--taste-ink-mute); }
+  </style>
+  <div class="card">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="weights">
+      <div style="font-weight:800">Walk to the harbour <span>800 · greeting, card titles</span></div>
+      <div style="font-weight:700">Walk to the harbour <span>700 · buttons, place names</span></div>
+      <div style="font-weight:600">Walk to the harbour <span>600 · nav, pills</span></div>
+      <div style="font-weight:400">Walk to the harbour <span>400 · body, hints</span></div>
+    </div>
+    <div class="name">Figtree (Google Fonts, OFL). Pretendard Variable covers Hangul only.</div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · greeting to key cap" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 230px; align-items: baseline; gap: 24px; padding: 14px 28px; border-top: 1px solid var(--taste-ground-3); }
+    .row:first-child { border-top: 0; padding-top: 28px; }
+    .row:last-child { padding-bottom: 28px; }
+    .label { font-size: 12px; line-height: 16px; color: var(--taste-ink-mute); font-variant-numeric: tabular-nums; }
+  </style>
+  <div class="row"><span style="font:800 26px/30px var(--taste-sans);letter-spacing:-0.02em">Welcome to the lighthouse</span><span class="label">greeting · 800 · 26/30 · −0.02em</span></div>
+  <div class="row"><span style="font:800 17px/25px var(--taste-sans)">How to get around</span><span class="label">card title · 800 · 17/25 · 0</span></div>
+  <div class="row"><span style="font:400 16px/24px var(--taste-sans);color:var(--taste-ink-soft)">Three summers spent drawing ferry schedules for an island town.</span><span class="label">body · 400 · 16/24 · 0</span></div>
+  <div class="row"><span style="font:700 15px/18px var(--taste-sans)">Look around</span><span class="label">button · 700 · 15/18 · 0</span></div>
+  <div class="row"><span style="font:600 15px/22px var(--taste-sans)">Postcards</span><span class="label">nav · 600 · 15/22 · 0</span></div>
+  <div class="row"><span style="font:400 14px/19px var(--taste-sans);color:var(--taste-ink-mute)">Tap a pin to open it, or drag to look around</span><span class="label">hint · 400 · 14/19 · 0</span></div>
+  <div class="row"><span style="font:500 13px/17px var(--taste-sans);color:var(--taste-ink-mute)">Ferry designer · 2023–now</span><span class="label">meta · 500 · 13/17 · 0</span></div>
+</template>
+
+<template id="signature" data-name="Signature · welcome card on the toy world" data-w="960">
+  <style>
+    :host { display: block; position: relative; height: 540px; overflow: hidden; font-family: var(--taste-sans); color: var(--taste-ink);
+            background: linear-gradient(#ebd5bb, #d6d3c5 50%, #baced0); }
+    svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .card { position: absolute; right: 64px; top: 112px; width: 340px; padding: 22px 22px 20px; border-radius: 22px; background: var(--taste-ground);
+            box-shadow: 0 4px 0 var(--taste-edge), 0 26px 52px -22px rgba(58,40,24,.42); animation: welcome-in .42s var(--taste-ease) both; }
+    @keyframes welcome-in { from { opacity: 0; transform: translateX(22px) scale(.92); } }
+    h2 { margin: 0 44px 10px 0; font: 800 26px/30px var(--taste-sans); letter-spacing: -0.02em; }
+    p { margin: 0; font: 400 16px/24px var(--taste-sans); color: var(--taste-ink-soft); }
+    .hint { margin-top: 12px; font: 400 14px/19px var(--taste-sans); color: var(--taste-ink-mute); }
+    .sound { position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border: 0; border-radius: 11px; display: grid; place-items: center;
+             background: var(--taste-ground-2); color: var(--taste-ink-soft); box-shadow: 0 3px 0 var(--taste-edge); cursor: pointer;
+             transition: transform .14s var(--taste-ease), box-shadow .14s var(--taste-ease); }
+    .row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 18px; }
+    .btn { height: 44px; border: 0; border-radius: 13px; font: 700 15px/18px var(--taste-sans); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+           transition: transform .14s var(--taste-ease), box-shadow .14s var(--taste-ease), background-color .14s var(--taste-ease); }
+    .clay { background: var(--taste-ground-2); color: var(--taste-ink); box-shadow: 0 3px 0 var(--taste-edge); }
+    .ink { background: var(--taste-ink); color: var(--taste-ground); box-shadow: 0 3px 0 #0f0d0b; }
+    kbd { font: 700 13px/1 var(--taste-sans); padding: 5px 7px; border-radius: 7px; background: rgba(255,255,255,.16); }
+    .btn:active, .sound:active { transform: translateY(2px); }
+    .clay:active, .sound:active { box-shadow: 0 1px 0 var(--taste-edge); }
+    .ink:active { box-shadow: 0 1px 0 #0f0d0b; }
+    :is(.btn, .sound):focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 3px; }
+    @media (hover: hover) { .clay:hover { background: var(--taste-ground-3); } .ink:hover { background: #3a332e; } }
+    @media (prefers-reduced-motion: reduce) { .card { animation: none; } .btn, .sound { transition: none; } }
+  </style>
+  <svg viewBox="0 0 960 540" aria-hidden="true">
+    <!-- an island block in the source's isometric light: sand top, stone sides lit from the left -->
+    <g transform="translate(300 250)">
+      <polygon points="0,-120 240,0 0,120 -240,0" fill="#efe6d7"/>
+      <polygon points="-240,0 0,120 0,152 -240,32" fill="#d8c9b2"/>
+      <polygon points="0,120 240,0 240,32 0,152" fill="#c3b198"/>
+      <polygon points="-150,-12 -30,48 -30,52 -150,-8" fill="#e2d6c4"/>
+      <polygon points="0,-60 90,-15 0,30 -90,-15" fill="#e6dccb"/>
+      <polygon points="-90,-15 0,30 0,88 -90,43" fill="#dccfbb"/><polygon points="0,30 90,-15 90,43 0,88" fill="#cbbba4"/>
+      <polygon points="0,-60 90,-15 0,30 -90,-15" fill="#f6efe3" transform="translate(0 -58)"/>
+      <polygon points="-90,-73 0,-28 0,30 -90,-15" fill="#e9dfcf"/>
+      <polygon points="0,-28 90,-73 90,-15 0,30" fill="#d4c5ae"/>
+      <g fill="#7f9b63"><circle cx="-160" cy="-8" r="16"/><circle cx="-142" cy="-20" r="12"/><circle cx="150" cy="18" r="15"/></g>
+      <g fill="#6a8752"><circle cx="-150" cy="2" r="9"/><circle cx="160" cy="26" r="8"/></g>
+      <rect x="-155" y="6" width="3" height="12" fill="#8a6a4c"/><rect x="153" y="30" width="3" height="10" fill="#8a6a4c"/>
+      <polygon points="-34,-112 -34,-150 -2,-150 -2,-112 -18,-102" fill="#b8432f"/>
+      <rect x="-28" y="-142" width="20" height="14" rx="2" fill="#f7e6df"/>
+      <rect x="-19" y="-104" width="2" height="22" fill="#8b2f20"/>
+    </g>
+    <g fill="#fbf7f0" opacity=".45"><rect x="70" y="440" width="54" height="2" rx="1"/><rect x="520" y="470" width="40" height="2" rx="1"/><rect x="160" y="500" width="30" height="2" rx="1"/></g>
+  </svg>
+  <div class="card">
+    <h2>Hi, I’m Mira</h2>
+    <button class="sound" type="button" aria-label="Sound on">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:static"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+    </button>
+    <p>I draw maps for a ferry company. This island is where I grew up, and the red flags are the projects I made here.</p>
+    <p class="hint">Click anywhere to walk.<br>The red flags are my work.</p>
+    <div class="row">
+      <button class="btn clay" type="button">Look around</button>
+      <button class="btn ink" type="button">See my work <kbd>Enter</kbd></button>
+    </div>
+  </div>
+</template>
+
+<template id="button" data-name="Button · clay key and ink key, every state" data-w="600">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); color: var(--taste-ink); }
+    .grid { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 14px 18px; padding: 28px; align-items: center; }
+    .label { font: 500 12px/16px var(--taste-sans); color: var(--taste-ink-mute); }
+    button { height: 44px; padding: 0 18px; border: 0; border-radius: 13px; font: 700 15px/18px var(--taste-sans); cursor: pointer;
+             transition: transform .14s var(--taste-ease), box-shadow .14s var(--taste-ease), background-color .14s var(--taste-ease); }
+    .clay { background: var(--taste-ground-2); color: var(--taste-ink); box-shadow: 0 3px 0 var(--taste-edge); }
+    .clay:hover, .clay.is-hover { background: var(--taste-ground-3); }
+    .ink { background: var(--taste-ink); color: var(--taste-ground); box-shadow: 0 3px 0 #0f0d0b; }
+    .ink:hover, .ink.is-hover { background: #3a332e; }
+    .seal { background: var(--taste-accent); color: #fff; box-shadow: 0 3px 0 var(--taste-accent-edge); }
+    .seal:hover, .seal.is-hover { background: #c64d38; }
+    button:active, button.is-press { transform: translateY(2px); }
+    .clay:active, .clay.is-press { box-shadow: 0 1px 0 var(--taste-edge); }
+    .ink:active, .ink.is-press { box-shadow: 0 1px 0 #0f0d0b; }
+    .seal:active, .seal.is-press { box-shadow: 0 1px 0 var(--taste-accent-edge); }
+    button:focus-visible, button.is-focus { outline: 2px solid var(--taste-accent); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="grid">
+    <span class="label">rest</span><span class="label">hover</span><span class="label">press</span><span class="label">focus</span>
+    <button class="clay" type="button">Look around</button><button class="clay is-hover" type="button">Look around</button><button class="clay is-press" type="button">Look around</button><button class="clay is-focus" type="button">Look around</button>
+    <button class="ink" type="button">See my work</button><button class="ink is-hover" type="button">See my work</button><button class="ink is-press" type="button">See my work</button><button class="ink is-focus" type="button">See my work</button>
+    <button class="seal" type="button">Open postcard</button><button class="seal is-hover" type="button">Open postcard</button><button class="seal is-press" type="button">Open postcard</button><button class="seal is-focus" type="button">Open postcard</button>
+  </div>
+</template>
+
+<template id="place-pill" data-name="Pill · place label on the world, rest and hover" data-w="440">
+  <style>
+    :host { display: block; background: linear-gradient(#e0d7c8, #cfd3cb); font-family: var(--taste-sans); }
+    .row { display: flex; gap: 18px; padding: 40px 28px; align-items: center; justify-content: center; }
+    a { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px 5px 9px; border-radius: 999px; text-decoration: none;
+        font: 600 14px/19px var(--taste-sans); color: var(--taste-ink-soft); background: var(--taste-ground);
+        box-shadow: 0 2px 0 var(--taste-edge), 0 6px 6px -2px rgba(58,40,24,.2);
+        transition: transform .14s var(--taste-ease), color .14s var(--taste-ease); }
+    a::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #a79d91; transition: background-color .14s var(--taste-ease); }
+    a:hover, a.is-hover { color: var(--taste-ink); transform: translateY(-1px); }
+    a:hover::before, a.is-hover::before { background: var(--taste-accent); }
+    a:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { a { transition: none; } }
+  </style>
+  <div class="row"><a href="#harbour">Harbour</a><a href="#lighthouse" class="is-hover">Lighthouse</a><a href="#market">Market</a></div>
+</template>
+
+<template id="hud" data-name="HUD · corner keys and the collect counter" data-w="520">
+  <style>
+    :host { display: block; background: #9fbcbc; font-family: var(--taste-sans); }
+    .wrap { display: flex; justify-content: space-between; align-items: flex-end; padding: 28px; gap: 24px; }
+    .left { display: flex; gap: 12px; }
+    .stack { display: grid; gap: 10px; }
+    button { border: 0; cursor: pointer; background: var(--taste-ground); color: var(--taste-ink); border-radius: 12px;
+             box-shadow: 0 3px 0 var(--taste-edge), 0 14px 26px -14px rgba(58,40,24,.34);
+             transition: transform .14s var(--taste-ease), box-shadow .14s var(--taste-ease); }
+    button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--taste-edge); }
+    button:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 3px; }
+    .sq { width: 42px; height: 42px; display: grid; place-items: center; font: 800 18px/1 var(--taste-sans); }
+    .count { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px 0 6px; font: 800 18px/1 var(--taste-sans); font-variant-numeric: tabular-nums; border-radius: 14px; }
+    .count i { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--taste-accent); box-shadow: 0 2px 0 var(--taste-accent-edge); }
+    .help { width: 52px; height: 52px; border-radius: 14px; font: 800 18px/1 var(--taste-sans); }
+    svg { display: block; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="wrap">
+    <div class="left">
+      <button class="help" type="button" aria-label="How to explore">?</button>
+      <button class="count" type="button" aria-label="3 of 14 postcards found"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f7e6df" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h5M7 14h3"/><rect x="14" y="9" width="4" height="4"/></svg></i>3/14</button>
+    </div>
+    <div class="stack">
+      <button class="sq" type="button" aria-label="Zoom in">+</button>
+      <button class="sq" type="button" aria-label="Zoom out">−</button>
+      <button class="sq" type="button" aria-label="Recenter"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</template>
+
+<template id="keys" data-name="Key cap · keyboard hints in a help card" data-w="420">
+  <style>
+    :host { display: block; background: var(--taste-ground); font-family: var(--taste-sans); color: var(--taste-ink); }
+    dl { margin: 0; padding: 24px 28px; display: grid; grid-template-columns: auto 1fr; gap: 12px 18px; align-items: center; }
+    dt { display: flex; gap: 5px; font: 700 14px/21px var(--taste-sans); }
+    dd { margin: 0; font: 400 14px/19px var(--taste-sans); color: var(--taste-ink-soft); }
+    kbd { min-width: 26px; padding: 3px 7px; text-align: center; border-radius: 8px; font: 700 13px/19px var(--taste-sans);
+          background: var(--taste-ground-2); box-shadow: 0 2px 0 var(--taste-edge); }
+  </style>
+  <dl>
+    <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk the boardwalk</dd>
+    <dt>Drag · scroll</dt><dd>Look around and zoom</dd>
+    <dt><kbd>Enter</kbd></dt><dd>Open the nearest flag</dd>
+  </dl>
+</template>
+
+<template id="motion" data-name="Motion · collect bump and idle bob" data-w="420" data-h="220">
+  <style>
+    :host { display: block; position: relative; height: 100%; background: #9fbcbc; font-family: var(--taste-sans); }
+    .stage { display: flex; align-items: center; justify-content: center; gap: 48px; height: 100%; }
+    .count { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px 0 6px; border-radius: 14px; background: var(--taste-ground);
+             box-shadow: 0 3px 0 var(--taste-edge), 0 14px 26px -14px rgba(58,40,24,.34); font: 800 18px/1 var(--taste-sans); color: var(--taste-ink); font-variant-numeric: tabular-nums; }
+    .count i { width: 40px; height: 40px; border-radius: 10px; background: var(--taste-accent); box-shadow: 0 2px 0 var(--taste-accent-edge); }
+    .count.bump i { animation: bump .52s var(--taste-ease); }
+    @keyframes bump { 30% { transform: scale(1.45) rotate(-6deg); } }
+    .flag { width: 22px; height: 30px; background: var(--taste-accent); clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%); animation: bob 3.6s ease-in-out infinite; }
+    @keyframes bob { 50% { translate: 0 -3px; } }
+    .pause { position: absolute; right: 12px; bottom: 10px; font: 600 12px var(--taste-sans); background: none; border: 0; color: #2a2521; cursor: pointer; }
+    .pause:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; border-radius: 2px; }
+    :host(.paused) .flag { animation-play-state: paused; }
+    @media (prefers-reduced-motion: reduce) { .flag, .count.bump i { animation: none; } }
+  </style>
+  <div class="stage"><div class="flag" role="img" aria-label="A red work flag bobbing"></div><div class="count"><i></i><span>3/14</span></div></div>
+  <button class="pause" type="button">Pause</button>
+</template>
+<script>
+  taste.setup('motion', (root) => {
+    const count = root.querySelector('.count'), num = count.querySelector('span'), btn = root.querySelector('.pause')
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { btn.hidden = true; return }
+    let n = 3, paused = false
+    const tick = () => { if (paused) return; n = n >= 14 ? 3 : n + 1; num.textContent = n + '/14'; count.classList.remove('bump'); void count.offsetWidth; count.classList.add('bump') }
+    const id = setInterval(tick, 2200)
+    btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play' : 'Pause'; root.host.classList.toggle('paused', paused) })
+    return () => clearInterval(id)
+  })
+</script>
+
+<template id="application" data-name="Application · a now-playing card for a record shelf" data-w="420">
+  <style>
+    :host { display: block; background: linear-gradient(#ebd5bb, #d6d3c5); font-family: var(--taste-sans); color: var(--taste-ink); }
+    .wrap { padding: 32px 28px 36px; }
+    .card { padding: 18px; border-radius: 18px; background: var(--taste-ground); box-shadow: var(--taste-lift); display: grid; grid-template-columns: 72px 1fr; gap: 14px; }
+    .sleeve { width: 72px; height: 72px; border-radius: 10px; background: radial-gradient(circle at 50% 50%, #2a2521 0 18%, #b8432f 19% 34%, #2a2521 35%); box-shadow: 0 3px 0 var(--taste-edge); }
+    small { font: 500 13px/17px var(--taste-sans); color: var(--taste-ink-mute); }
+    h3 { margin: 2px 0 4px; font: 800 17px/22px var(--taste-sans); }
+    p { margin: 0; font: 400 14px/19px var(--taste-sans); color: var(--taste-ink-soft); }
+    .bar { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: var(--taste-ground-3); overflow: hidden; }
+    .bar i { display: block; width: 42%; height: 100%; background: var(--taste-ink-soft); border-radius: inherit; }
+    .row { grid-column: 1 / -1; display: flex; gap: 10px; }
+    button { flex: 1; height: 40px; border: 0; border-radius: 12px; font: 700 14px/1 var(--taste-sans); cursor: pointer; background: var(--taste-ground-2); color: var(--taste-ink);
+             box-shadow: 0 3px 0 var(--taste-edge); transition: transform .14s var(--taste-ease), box-shadow .14s var(--taste-ease); }
+    button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--taste-edge); }
+    button:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="wrap"><div class="card">
+    <div class="sleeve" role="img" aria-label="A record sleeve"></div>
+    <div><small>On the turntable · side B</small><h3>Low Tide Songs</h3><p>Fourth spin this week. The harbour track is the one.</p></div>
+    <div class="bar" aria-hidden="true"><i></i></div>
+    <div class="row"><button type="button">Previous</button><button type="button">Next record</button></div>
+  </div></div>
+</template>
+</body>
+</html>

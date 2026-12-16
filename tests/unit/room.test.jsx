@@ -219,7 +219,9 @@ describe('room page', () => {
     expect(within(card('DS')).getByText(/Pokémon Diamond/, { selector: 'blockquote' })).toBeInTheDocument()
     expect(within(card('DS')).getByText(/CC BY 4.0/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Secrets 1\/6/ })).toBeInTheDocument()
+    expect(within(card('DS')).getByText('Player two')).toBeInTheDocument()
     await closeCard('DS')
+    expect(screen.getByText('Player two').closest('.room-overlay')).not.toBeNull()
     expect(screen.queryByRole('heading', { level: 2, name: 'DS' })).toBeNull()
   })
 
@@ -312,6 +314,33 @@ describe('room page', () => {
     await user.click(screen.getByRole('button', { name: /Secrets 6\/6/ }))
     await act(async () => {})
     expect(screen.getByText(/3 people have, you included/)).toBeInTheDocument()
+  })
+
+  it('keeps the secrets counter in the room controls, bumping only on a new find', async () => {
+    localStorage.setItem('room_secrets_v1', JSON.stringify(['window']))
+    resetRoomSecrets()
+    const user = userEvent.setup()
+    renderRoom()
+    const counter = screen.getByRole('button', { name: 'Secrets 1/6' })
+    expect(counter.closest('.model-toolbar')).not.toBeNull()
+    expect(counter.closest('[data-tour=secrets]')).not.toBeNull()
+    // A stored count isn't news.
+    expect(counter.querySelector('[data-bump]')).toBeNull()
+    act(() => findSecret('code'))
+    expect(counter).toHaveAccessibleName('Secrets 2/6')
+    expect(counter.querySelector('.secrets-key-tile')).toHaveAttribute('data-bump')
+
+    await user.click(counter)
+    expect(counter).toHaveAttribute('aria-expanded', 'true')
+    expect(document.getElementById('room-secrets-list')).toHaveClass('room-secrets-panel--up')
+  })
+
+  it('says Hints on the counter until the first find, and the toast points to them', () => {
+    renderRoom()
+    const counter = screen.getByRole('button', { name: 'Secrets 0/6 Hints' })
+    act(() => findSecret('code'))
+    expect(counter).toHaveAccessibleName('Secrets 1/6')
+    expect(screen.getByText('Hints for the rest are under Secrets.')).toBeInTheDocument()
   })
 
   it('finds the cheat code from swipes on a touch screen', () => {

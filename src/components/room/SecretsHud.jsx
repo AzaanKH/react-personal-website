@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Sparkles } from 'lucide-react'
 import { SECRETS } from '../../data/room'
-import RoomOverlay from './RoomOverlay'
 import { dismissLatestSecret, useRoomSecrets } from '../../lib/roomSecrets'
 
 const FINISHED_KEY = 'room_finished_v1'
@@ -74,7 +73,31 @@ function useFinishers(complete, open) {
   return { count, mine }
 }
 
-export default function SecretsHud() {
+// The count with its icon tile, as on a game HUD (plus "Hints" until the first find). The tile bumps when the count goes up
+// (not on load: the first render already has the stored count). Restarting the CSS
+// animation takes a new element, so the tile is keyed by the number of bumps.
+export function SecretsTally({ found, total }) {
+  const [shown, setShown] = useState(found)
+  const [bumps, setBumps] = useState(0)
+  if (found !== shown) {
+    setShown(found)
+    if (found > shown) setBumps(bumps + 1)
+  }
+  return (
+    <>
+      <span key={bumps} className="secrets-key-tile" data-bump={bumps ? '' : undefined}>
+        <Sparkles aria-hidden="true" />
+      </span>
+      <span><span className="sr-only">Secrets</span> {found}/{total}</span>
+      {/* Until the first find, say what's inside: the list has a hint for each one. */}
+      {found === 0 && <> <span className="secrets-key-hint">Hints</span></>}
+    </>
+  )
+}
+
+// `placement="toolbar"` is the clay key in the room's controls, whose list opens upward.
+export default function SecretsHud({ placement }) {
+  const toolbar = placement === 'toolbar'
   const { found, latest, total, complete } = useRoomSecrets()
   const [open, setOpen] = useState(false)
   const panel = useRef(null)
@@ -93,7 +116,6 @@ export default function SecretsHud() {
   }, [open])
 
   const { count, mine } = useFinishers(complete, open)
-  const latestSecret = SECRETS.find((secret) => secret.id === latest)
 
   useEffect(() => {
     if (!latest) return
@@ -110,17 +132,21 @@ export default function SecretsHud() {
     }}>
       <button
         type="button"
-        className="room-chip room-chip--wide tabular-nums"
+        className={toolbar ? 'secrets-key' : 'room-chip room-chip--wide tabular-nums'}
         aria-expanded={open}
         aria-controls="room-secrets-list"
         onClick={() => setOpen((value) => !value)}
       >
-        <Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />
-        Secrets {found.length}/{total}
+        {toolbar ? <SecretsTally found={found.length} total={total} /> : (
+          <>
+            <Sparkles size={14} strokeWidth={1.75} aria-hidden="true" />
+            Secrets {found.length}/{total}
+          </>
+        )}
       </button>
 
       {open && (
-        <div id="room-secrets-list" className="room-secrets-panel">
+        <div id="room-secrets-list" className={toolbar ? 'room-secrets-panel room-secrets-panel--up' : 'room-secrets-panel'}>
           <ul>
             {SECRETS.map((secret) => {
               const isFound = found.includes(secret.id)
@@ -143,25 +169,32 @@ export default function SecretsHud() {
           </p>
         </div>
       )}
+    </div>
+  )
+}
 
-      <RoomOverlay>
-        <div className="room-toast-slot" aria-live="polite">
-          <AnimatePresence>
-            {latestSecret && (
-              <motion.p
-                key={latestSecret.id}
-                className="room-toast"
-                initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 6 }}
-                transition={{ type: 'spring', duration: 0.4, bounce: 0.2 }}
-              >
-                Secret found: <strong>{latestSecret.name}</strong> · {found.length}/{total}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
-      </RoomOverlay>
+// A modal makes the body overlay inert. Keep the same timeout in the HUD as the
+// toast moves between the dialog and the page.
+export function SecretToast() {
+  const { found, latest, total, complete } = useRoomSecrets()
+  const latestSecret = SECRETS.find((secret) => secret.id === latest)
+  return (
+    <div className="room-toast-slot" aria-live="polite">
+      <AnimatePresence>
+        {latestSecret && (
+          <motion.p
+            key={latestSecret.id}
+            className="room-toast"
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ type: 'spring', duration: 0.4, bounce: 0.2 }}
+          >
+            Secret found: <strong>{latestSecret.name}</strong> · {found.length}/{total}
+            {!complete && <small>Hints for the rest are under Secrets.</small>}
+          </motion.p>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

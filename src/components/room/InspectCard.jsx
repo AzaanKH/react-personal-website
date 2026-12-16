@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Box, Gift, Images, Trophy, X } from 'lucide-react'
+import { SecretToast } from './SecretsHud'
 import RouteLink from '../RouteLink'
 import interests from '../../data/interests.json'
 import modelCredits from '../../data/modelCredits.json'
@@ -220,6 +221,7 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
           <Credit stage={stage} />
         </div>
       </div>
+      <SecretToast />
     </dialog>
   )
 }

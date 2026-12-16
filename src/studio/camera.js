@@ -36,8 +36,13 @@ export function mountRoom(canvas, season, light) {
   let highlighted
   let activeProject
   let width, height
+  // A one-off swing added on top of the camera's angle (see peek).
+  let sway = 0
+  let peekFrame = 0
+  let settlePeek
   function draw() {
-    const { pitch, angle, zoom, x, y, z, inside: t, yaw, tilt } = current
+    const { pitch, zoom, x, y, z, inside: t, yaw, tilt } = current
+    const angle = current.angle + sway
     const camera = t > 0 ? perspective : ortho
     const fit = overviewZoom(angle, pitch) / defaultView.zoom
     const scale = zoom * T.MathUtils.lerp(1, fit, current.overview)
@@ -156,7 +161,38 @@ export function mountRoom(canvas, season, light) {
     if (moving) frame = requestAnimationFrame(move)
     else lastFrame = 0
   }
+  // Fold an unfinished swing into the camera so the next move starts from what's on screen.
+  function stopPeek() {
+    if (!peekFrame) return
+    cancelAnimationFrame(peekFrame)
+    peekFrame = 0
+    current.angle += sway
+    target.angle += sway
+    sway = 0
+    settlePeek(false)
+  }
   return {
+    // Turn the room a little way and let it settle back, to show that it turns.
+    // Resolves true once it has played; false if it was skipped or interrupted.
+    peek() {
+      if (reduce.matches || drag || peekFrame || target.inside) return Promise.resolve(false)
+      return new Promise(resolve => {
+        const begin = performance.now()
+        const step = now => {
+          const t = Math.min(1, (now - begin) / 1800)
+          sway = .42 * Math.sin(2 * Math.PI * t) * (1 - t) ** 1.5
+          draw()
+          if (t < 1) peekFrame = requestAnimationFrame(step)
+          else {
+            peekFrame = 0
+            sway = 0
+            resolve(true)
+          }
+        }
+        settlePeek = resolve
+        peekFrame = requestAnimationFrame(step)
+      })
+    },
     lift(id) {
       if (highlighted === id) return
       highlighted = id
@@ -171,6 +207,7 @@ export function mountRoom(canvas, season, light) {
     light(value, sky, festive) { illuminate(value, sky, festive); draw() },
     start(e) {
       if (!e.isPrimary || e.button !== 0) return
+      stopPeek()
       canvas.setPointerCapture(e.pointerId)
       drag = { x:e.clientX, y:e.clientY, angle:current.angle, pitch:current.pitch, yaw:current.yaw, tilt:current.tilt }
     },
@@ -214,12 +251,14 @@ export function mountRoom(canvas, season, light) {
     },
     end() { drag = null },
     turn(sign) {
+      stopPeek()
       if (target.inside) target.yaw = T.MathUtils.clamp(target.yaw - sign * .36, -.88, .88)
       else target.angle += sign * Math.PI / 6
       move()
     },
-    zoom(close) { target.zoom = defaultView.zoom * (close ? 1.52 : 1); move() },
+    zoom(close) { stopPeek(); target.zoom = defaultView.zoom * (close ? 1.52 : 1); move() },
     focus(view, inside = false) {
+      stopPeek()
       isolate(view, inside)
       const pose = views[view]
       current.angle = pose.angle + T.MathUtils.euclideanModulo(current.angle-pose.angle+Math.PI,Math.PI*2)-Math.PI
@@ -233,6 +272,7 @@ export function mountRoom(canvas, season, light) {
       move()
     },
     dispose() {
+      stopPeek()
       document.fonts?.removeEventListener('loadingdone', fontLoaded)
       observer.disconnect()
       cancelAnimationFrame(resizeFrame)

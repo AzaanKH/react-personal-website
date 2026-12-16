@@ -85,6 +85,15 @@ describe('parsePostMeta', () => {
     expect(parsePostMeta(withDate(date), 'a.mdx').date).toBe(date)
   })
 
+  it('takes an optional preview image, as a path relative to the post', () => {
+    expect(parsePostMeta(post(valid), 'a.mdx')).not.toHaveProperty('preview')
+    const preview = '../assets/blog/a/shot.webp'
+    expect(parsePostMeta(post(`${valid}\npreview: ${preview}`), 'a.mdx').preview).toBe(preview)
+    for (const bad of ['/abs/shot.webp', 'https://x.test/a.png', '../assets/notes.txt', 'true']) {
+      expect(() => parsePostMeta(post(`${valid}\npreview: ${bad}`), 'a.mdx')).toThrow(/"preview"/)
+    }
+  })
+
   it('rejects file names that are not URL slugs', () => {
     expect(() => parsePostMeta(post(valid), 'My Post.mdx')).toThrow(/My Post\.mdx: file name/)
   })

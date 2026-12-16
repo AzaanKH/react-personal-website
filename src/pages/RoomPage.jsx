@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { RoomOverview } from '../studio/Diorama'
 import { collections, collectionHash, collectionLocation } from '../studio/collections'
+import RoomOverlay from '../components/room/RoomOverlay'
+import { SecretToast } from '../components/room/SecretsHud'
 import InspectCard from '../components/room/InspectCard'
 import MobileRoom from '../studio/MobileRoom'
-import SecretsHud from '../components/room/SecretsHud'
 import RoomTour from '../components/room/RoomTour'
 import { hashObject, usePhoneLayout } from '../lib/roomLocation'
 import { roomCard, WALLS } from '../data/room'
@@ -137,6 +138,7 @@ export default function RoomPage({ onNavigate }) {
       {phone
         ? <MobileRoom onOpen={open} onNavigate={onNavigate} />
         : <DesktopRoom open={open} onNavigate={onNavigate} />}
+      {!openObject && <RoomOverlay><SecretToast /></RoomOverlay>}
       <InspectCard key={openObject?.id} object={openObject} onClose={close} onNavigate={onNavigate} onOpen={open} />
     </div>
   )
@@ -151,11 +153,6 @@ function DesktopRoom({ open, onNavigate }) {
           <h1 className="display-heading page-title" style={{ color: 'var(--color-text)' }}>
             Azaan’s <em style={{ color: 'var(--color-accent)' }}>room.</em>
           </h1>
-          <div className="room-header-actions">
-            <div data-tour="secrets">
-              <SecretsHud />
-            </div>
-          </div>
         </div>
         <div className="room-guide">
           <details className="room-index" onKeyDown={event => {

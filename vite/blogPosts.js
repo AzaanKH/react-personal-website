@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { parsePostMeta } from '../src/lib/postMeta.js'
 
@@ -14,11 +14,15 @@ export function readPosts(dir) {
     .filter((name) => name.endsWith('.mdx'))
     .map((name) => {
       const file = path.join(dir, name)
-      return { file, meta: parsePostMeta(readFileSync(file, 'utf8'), file) }
+      const meta = parsePostMeta(readFileSync(file, 'utf8'), file)
+      if (meta.preview && !existsSync(path.resolve(dir, meta.preview))) {
+        throw new Error(`${name}: "preview" ${meta.preview} does not exist`)
+      }
+      return { file, meta }
     })
 }
 
-// `import posts from 'virtual:blog-posts'` → [{ meta, load }], used by lib/posts.js.
+// `import posts from 'virtual:blog-posts'` → [{ meta, preview, load }], used by lib/posts.js.
 // `meta` is inlined frontmatter, so the index never bundles a post body; `load` is a
 // lazy import, one chunk per post. In a build, drafts are left out of this list, so they
 // are never imported and no chunk is emitted for them. While serving (`netlify dev`,
@@ -33,11 +37,18 @@ export function blogPosts({ dir }) {
 
   const generate = () => {
     const posts = readPosts(dir).filter((post) => includeDrafts || !post.meta.draft)
-    const entries = posts.map(({ file, meta }) => {
-      const importPath = `/${path.relative(root, file).split(path.sep).join('/')}`
-      return `  { meta: ${JSON.stringify(meta)}, load: () => import(${JSON.stringify(importPath)}) },`
+    const fromRoot = (file) => `/${path.relative(root, file).split(path.sep).join('/')}`
+    const imports = []
+    const entries = posts.map(({ file, meta: { preview, ...meta } }) => {
+      // The preview image is imported, so the index gets its fingerprinted URL.
+      let image = 'null'
+      if (preview) {
+        image = `preview${imports.length}`
+        imports.push(`import ${image} from ${JSON.stringify(fromRoot(path.resolve(path.dirname(file), preview)))}\n`)
+      }
+      return `  { meta: ${JSON.stringify(meta)}, preview: ${image}, load: () => import(${JSON.stringify(fromRoot(file))}) },`
     })
-    return { posts, code: `export default [\n${entries.join('\n')}\n]\n` }
+    return { posts, code: `${imports.join('')}export default [\n${entries.join('\n')}\n]\n` }
   }
 
   return {

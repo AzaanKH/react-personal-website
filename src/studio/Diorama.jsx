@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Play, Plus, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
+import { useRoomSecrets } from '../lib/roomSecrets'
+import SecretsHud, { SecretsTally } from '../components/room/SecretsHud'
 import RoomMark from '../components/RoomMark'
 import RouteLink from '../components/RouteLink'
 import SeasonalStudio from './SeasonalStudio'
 import ClayCollection from './ClayCollection'
-import AreaIcon from './AreaIcon'
 import { collections, collectionHash, collectionLocation } from './collections'
 import { OBJECTS, SHELF_GROUPS, WALLS, objectById } from '../data/room'
 import { projects } from '../data/projects'
@@ -23,6 +24,10 @@ export function StudioScene(props) {
   )
 }
 
+// Each surface (Home, the Room's map) shows the peek once per page load, and
+// not at all after the visitor has turned a room themselves.
+const peeked = new Set()
+
 // On the room page these pointer shortcuts repeat the accessible controls below.
 const pointerOnly = { tabIndex: -1, 'aria-hidden': true }
 
@@ -35,18 +40,27 @@ function ObjectMark({ id, phone }) {
   return <Icon size={16} aria-hidden="true" />
 }
 
-function OverviewPins({ visible, onGo, onNavigate, phone }) {
+function OverviewPins({ visible, onGo, onNavigate }) {
   return WALLS.map(({ id, name }) => {
     const props = {
       className: 'area-pin',
       'data-wall': id,
       style: { visibility: visible ? 'visible' : 'hidden' },
-      children: <span>{phone ? <AreaIcon id={id} /> : name}</span>,
-      'aria-label': phone ? name : undefined,
+      children: <span>{name}</span>,
     }
     if (onGo) return <button type="button" key={id} {...props} {...pointerOnly} onClick={() => onGo(id)} />
     return <RouteLink key={id} {...props} to="room" hash={`view-${id}`} onNavigate={onNavigate} />
   })
+}
+
+// Home's count of the room's secrets. They're found in the Room, so it links there.
+function SecretsLink({ onNavigate }) {
+  const { found, total } = useRoomSecrets()
+  return (
+    <RouteLink to="room" className="secrets-key" onNavigate={onNavigate}>
+      <SecretsTally found={found.length} total={total} />
+    </RouteLink>
+  )
 }
 
 function Stage({
@@ -58,6 +72,7 @@ function Stage({
   const [ready, setReady] = useState(false)
   const [detail, setDetail] = useState(false)
   const [zoomed, setZoomed] = useState(false)
+  const [peeking, setPeeking] = useState(false)
   const [initialLight] = useState([dark, sky, festive])
   const project = detail || view === 'desk' ? selected : undefined
 
@@ -98,6 +113,31 @@ function Stage({
     if (ready) engine.current.lift?.(highlight)
   }, [ready, highlight])
 
+  // Once the overview is mostly on screen, swing the room and ping the labels
+  // so it reads as something to turn and tap, not a picture.
+  const surface = onGo ? 'room' : 'home'
+  const overview = !view || view === 'home'
+  useEffect(() => {
+    if (!ready || !overview || inside || peeked.has(surface) || !engine.current?.peek) return
+    let timer
+    const watcher = new IntersectionObserver(([entry]) => {
+      clearTimeout(timer)
+      if (!entry.isIntersecting) return
+      timer = setTimeout(() => {
+        if (peeked.has(surface)) return
+        peeked.add(surface)
+        watcher.disconnect()
+        setPeeking(true)
+        engine.current?.peek().then(() => setPeeking(false))
+      }, 500)
+    }, { threshold: .6 })
+    watcher.observe(canvas.current)
+    return () => {
+      clearTimeout(timer)
+      watcher.disconnect()
+    }
+  }, [ready, overview, inside, surface])
+
   function look(event) {
     if (!(inside || phone) || !ready || event.altKey || event.metaKey || event.ctrlKey) return
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
@@ -122,12 +162,15 @@ function Stage({
   return (
     <div className="model">
       <div className="model-stage">
-        <div className="model-view" data-preview={highlight || undefined} data-tour={phone && view === 'home' ? 'walls' : undefined}>
+        <div className="model-view" data-preview={highlight || undefined} data-peek={peeking || undefined} data-tour={phone && view === 'home' ? 'walls' : undefined}>
           {!ready && <img className="model-poster" src={`/room/studio/${season}.webp`} alt="" />}
           <canvas ref={canvas} className={ready ? 'loaded' : ''} role="img"
             aria-label={inside ? 'Inside Azaan’s studio. Drag or use the left and right arrows to look around.' : 'Azaan’s desk and gaming setup in 3D'}
             tabIndex={inside || (phone && ready) ? 0 : undefined} onKeyDown={look}
-            onPointerDown={event => engine.current?.start(event)}
+            onPointerDown={event => {
+              peeked.add(surface)
+              engine.current?.start(event)
+            }}
             onPointerMove={event => engine.current?.drag(event)}
             onPointerUp={event => {
               const bank = browse && engine.current?.tapBank(event)
@@ -140,7 +183,7 @@ function Stage({
             style={{ visibility: ready && project && (!phone || group === 'projects') ? 'visible' : 'hidden' }}>
             <ArrowUpRight size={16} />
           </RouteLink>
-          <OverviewPins phone={phone} visible={!detail && (!view || view === 'home')} onGo={onGo} onNavigate={onNavigate} />
+          <OverviewPins visible={!detail && (!view || view === 'home')} onGo={onGo} onNavigate={onNavigate} />
           {onGo && SHELF_GROUPS.filter(item => item.id !== 'keepsakes').map(({ id, label }) => (
             <button type="button" key={id} data-wall={id} className="area-pin" {...pointerOnly}
               style={{ visibility: ready && view === 'shelf' ? 'visible' : 'hidden' }}
@@ -200,9 +243,9 @@ function Stage({
       </div>
       {ready && detail && <p className="desk-hint">Select gear to open it in the Room.</p>}
       <div className="model-toolbar" style={{ visibility: ready ? 'visible' : 'hidden' }}>
-        <button type="button" title="Turn left" aria-label="Turn left" onClick={() => engine.current.turn(-1)}><ChevronLeft /></button>
+        <button type="button" title="Turn left" aria-label="Turn left" onClick={() => { peeked.add(surface); engine.current.turn(-1) }}><ChevronLeft /></button>
         <span>{inside ? 'Drag to look' : 'Drag to rotate'}</span>
-        <button type="button" title="Turn right" aria-label="Turn right" onClick={() => engine.current.turn(1)}><ChevronRight /></button>
+        <button type="button" title="Turn right" aria-label="Turn right" onClick={() => { peeked.add(surface); engine.current.turn(1) }}><ChevronRight /></button>
         <i />
         {!view && <button type="button" title={zoomed ? 'Zoom out' : 'Zoom in'} aria-label={zoomed ? 'Zoom out' : 'Zoom in'}
           onClick={() => { if (detail) changeView(false); engine.current.zoom(!zoomed); setZoomed(!zoomed) }}>
@@ -218,6 +261,9 @@ function Stage({
         {!view && <button type="button" className="model-detail" aria-pressed={detail} onClick={() => changeView(!detail)}>
           <RoomMark />Desk view
         </button>}
+        {/* Shown before the scene is ready too, so it works with the static fallback. */}
+        {!view && <div className="secrets-slot" style={{ visibility: 'visible' }}><SecretsLink onNavigate={onNavigate} /></div>}
+        {view && !phone && <div className="secrets-slot" style={{ visibility: 'visible' }} data-tour="secrets"><SecretsHud placement="toolbar" /></div>}
       </div>
     </div>
   )

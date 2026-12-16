@@ -10,8 +10,8 @@ import entries from 'virtual:blog-posts'
 // without a Suspense fallback. The prerender needs that to emit the post's text, and
 // main.jsx uses it on a direct visit so prerendered text isn't replaced by "Loading…".
 export const posts = entries
-  .map(({ meta, load }) => {
-    const post = { ...meta, load, Content: lazy(load) }
+  .map(({ meta, preview, load }) => {
+    const post = { ...meta, preview, load, Content: lazy(load) }
     post.ready = () => load().then((module) => { post.Content = module.default })
     return post
   })

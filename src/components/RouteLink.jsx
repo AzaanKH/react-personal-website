@@ -1,8 +1,4 @@
-import { locationPath } from '../lib/routes'
-
-function isPlainLeftClick(event) {
-  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
-}
+import { isPlainLeftClick, locationPath } from '../lib/routes'
 
 // A real <a href> (so middle-click, "open in new tab", and crawlers work) that
 // performs client-side navigation on a plain click. Pass `slug` with to="blog" to link a post,

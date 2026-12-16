@@ -1,6 +1,14 @@
 import { ArrowUpRight, Rss } from 'lucide-react'
+import HoverPreview from '../components/HoverPreview'
 import RouteLink from '../components/RouteLink'
 import { formatPostDate, posts } from '../lib/posts'
+
+// A post with a `preview` image in its frontmatter shows it under the cursor (HoverPreview).
+const previewImages = posts.flatMap((post) => (post.preview ? [post.preview] : []))
+const renderPreview = (slug) => {
+  const src = posts.find((post) => post.slug === slug)?.preview
+  return src ? <img src={src} alt="" width={280} height={175} className="object-cover object-top" /> : null
+}
 
 export default function BlogPage({ onNavigate }) {
   return (
@@ -25,7 +33,7 @@ export default function BlogPage({ onNavigate }) {
           No posts yet. Check back soon.
         </p>
       ) : (
-        <ol className="divide-y" style={{ borderColor: 'var(--color-border)' }}>
+        <HoverPreview as="ol" className="divide-y" style={{ borderColor: 'var(--color-border)' }} preload={previewImages} render={renderPreview}>
           {posts.map((post) => (
             <li key={post.slug} style={{ borderColor: 'var(--color-border)' }}>
               <RouteLink
@@ -35,6 +43,7 @@ export default function BlogPage({ onNavigate }) {
                 // Start fetching the post's chunk on intent, so opening it rarely waits.
                 onPointerEnter={post.load}
                 onFocus={post.load}
+                data-preview={post.preview ? post.slug : undefined}
                 className="post-row group grid gap-2 py-7 md:grid-cols-[10rem_1fr_auto] md:items-baseline md:gap-8"
               >
                 <time dateTime={post.date} className="eyebrow" style={{ color: 'var(--color-text-secondary)' }}>
@@ -58,7 +67,7 @@ export default function BlogPage({ onNavigate }) {
               </RouteLink>
             </li>
           ))}
-        </ol>
+        </HoverPreview>
       )}
     </div>
   )

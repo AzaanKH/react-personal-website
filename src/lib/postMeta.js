@@ -7,6 +7,7 @@ import { headingId } from './headingId.js'
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const WORDS_PER_MINUTE = 225
+const PREVIEW = /^\.{1,2}\/[^\s]+\.(?:webp|png|jpe?g|avif|svg)$/i
 
 // Throws (failing the build or dev reload) on a missing or malformed field, so a typo in
 // frontmatter can't ship as "undefined" in the blog index.
@@ -28,6 +29,10 @@ export function parsePostMeta(source, file) {
   if (typeof data.date !== 'string' || !DATE.test(data.date)) fail('"date" must be YYYY-MM-DD')
   if (!isCalendarDate(data.date)) fail(`"date" ${data.date} is not a real calendar date`)
   if (data.draft !== undefined && typeof data.draft !== 'boolean') fail('"draft" must be true or false')
+  // The blog index's hover card (vite/blogPosts.js imports it, so Vite fingerprints it).
+  if (data.preview !== undefined && (typeof data.preview !== 'string' || !PREVIEW.test(data.preview))) {
+    fail('"preview" must be a relative path to an image, e.g. ../assets/blog/my-post/shot.webp')
+  }
 
   const body = source.slice(match[0].length)
   const headings = sectionHeadings(body)
@@ -41,6 +46,7 @@ export function parsePostMeta(source, file) {
     description: data.description.trim(),
     date: data.date,
     draft: data.draft ?? false,
+    ...(data.preview && { preview: data.preview }),
     readingMinutes: readingMinutes(body),
     headings,
   }
