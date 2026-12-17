@@ -1,17 +1,27 @@
 # Agent Instructions
 
+`CLAUDE.md` is the full guide to this project; this file covers the essentials for agents that don't read it.
+
 ## Local Development
 
-Always use `netlify dev` to run the development server for this project. Do not use `npm run dev` as the primary local server.
+Run the development server with `netlify dev`, not `npm run dev`:
 
 ```bash
 netlify dev
 ```
 
-`netlify dev` loads `.env`, starts Netlify Functions, and proxies the Vite app through:
+`netlify dev` loads `.env`, runs the Netlify Functions (Steam, weather, reading, contact, NFL players, finishers), and proxies the Vite app at:
 
 ```text
 http://localhost:8888
 ```
 
-Running `npm run dev` directly only starts Vite, so Netlify Functions for Steam API, weather, and rate limiting will not be available.
+`npm run dev` starts Vite alone, so every `/api/*` call fails and the pages that use them show their fallback states.
+
+## Before calling a change done
+
+```bash
+npm run verify
+```
+
+It runs lint, unit tests, the build and the browser suite (Playwright), then lists the manual checks the changed files call for. `.claude/skills/verify/SKILL.md` explains the failures, the screenshot gallery (`npm run shots`), and the phone and iOS Safari checks.

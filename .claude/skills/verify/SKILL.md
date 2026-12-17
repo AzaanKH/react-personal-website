@@ -1,0 +1,42 @@
+---
+name: verify
+description: Check a change to this portfolio before calling it done - the automated suite, screenshots, and the phone and iOS Safari checks automated tests can't do. Use at the end of any change to the site, or when asked to verify, test, check on mobile or iOS, or look for regressions.
+---
+
+# Verifying a change
+
+The site's bugs have mostly been ones jsdom can't see: iOS Safari behaviour, focus after a tap or Escape, layout at narrow widths, contrast, the CSP blocking something, and docs that drifted from the code. The checks below are layered by what each can see; finish with the report at the end.
+
+## 1. Automated: `npm run verify`
+
+Runs lint, unit tests, the build, and the browser suite, then prints a summary and a list of manual checks picked from the files changed against `main`. While iterating, `npm run verify -- --quick` (lint and unit only) and `npx playwright test <spec> --project=desktop-chromium` are faster.
+
+Reading a browser-suite failure:
+
+- `page-problems` in the failure output is what the page itself reported: an uncaught error, a console error, or `CSP: <directive> blocked <url>`. A CSP line means `netlify.toml` needs the host (`connect-src` for an API the browser calls, `img-src`/`font-src`/`style-src` for assets), or an inline script's hash changed.
+- axe failures list the rule, impact and selectors. Contrast failures name the element; fix the colour token in `src/index.css`, not the one element, and recheck both themes.
+- `npx playwright show-report` has every failure's screenshot and trace; `npx playwright show-trace <trace.zip>` steps through one.
+- A Room test timing out under load is usually the software WebGL, not the app: rerun it alone (`-g "deep link" --project=desktop-chromium`) before treating it as a bug.
+
+If the suite reports `WebKit projects skipped`, Safari coverage didn't run. Say so in the report; `sudo npx playwright install-deps webkit` adds it (CI runs WebKit regardless).
+
+## 2. Look at it: `npm run shots`
+
+For any visual change, take screenshots and look at the pages you touched, both themes, phone and desktop. Read the PNGs under `test-results/shots/<project>/` directly, or open `test-results/shots/index.html`. Check what the tests can't judge: alignment, wrapping, truncated text, things overlapping, and whether the change looks intended. `npm run shots -- -g room` limits it to matching pages.
+
+## 3. On a phone
+
+Emulation runs our code at phone sizes with touch events; it is not iOS Safari. When the change touches layout, CSS, motion, focus, the header, dialogs or the Room, check it on the iOS Simulator on the linked Mac (T3 Code device tools), or on a real phone with `npm run phone` (it prints the URL, and the WSL steps when needed). Debug a real device with Safari's Develop menu on a Mac (iOS) or `chrome://inspect` (Android).
+
+What to look at on iOS Safari, each from a bug this site has shipped:
+
+- **Taps**: a tapped link or button doesn't take focus in Safari. Menus and popovers must not close on blur alone (the menu closed and the tap landed on the page underneath), and nothing should show a focus ring after a tap.
+- **Theme and bars**: switch theme on a page and with a Room card open. The status bar and bottom toolbar follow `theme-color` and the page background; they should change together, at the end of the wipe.
+- **Fades and reduced motion**: with Reduce Motion on, pages and cards appear without blank frames.
+- **Leaving the Room**: the next page isn't drawn too high or under the header (Safari kept `:has()` matches a frame late).
+- **Heavy work**: the Room's 3D and card stages start after their entrance animations, so the animation doesn't stall on the first frame.
+- **Edges**: fixed elements clear the notch and home indicator in portrait and landscape; inputs don't zoom the page on focus; a scroll inside a card doesn't scroll the page behind it.
+
+## 4. Report
+
+Say what ran and what it found: the `npm run verify` summary, which projects ran (with or without WebKit), the screenshots you looked at, and the phone checks you did. List the manual checks from the summary that you did not do, so the user knows what's left.
