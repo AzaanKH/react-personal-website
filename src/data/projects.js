@@ -28,35 +28,40 @@ export const projects = [
         text: 'I built the panel in AppKit and SwiftUI. The challenge was deciding what deserved the tiny strip of space beside the camera.',
         points: [
           'The panel shows one activity at a time. Hovering reveals a preview, and a click opens the full history and controls.',
-          'Codex hooks send updates through a local command-line tool. Each task keeps the same ID from the first prompt to the final result.',
-          'A single spring drives the panel, its outline and its contents so they expand together, even on an external display.',
+          'Codex and Claude Code hooks send updates through a local command-line tool. Each task keeps the same ID from the first prompt to the final result, and a T3 Code thread stays one activity.',
+          'A single spring drives the panel, its outline and its contents so they expand together, even on an external display. Content clears before the outline moves and returns as it settles, so text never reflows mid-spring.',
         ],
       },
       {
         label: 'Edge case',
-        text: 'A quiet agent might have lost its connection. After five minutes without an update, the panel marks it disconnected. Routine heartbeats reset the clock without filling the history with duplicates.',
+        text: 'A quiet agent might have lost its connection. After five minutes without an update, the panel marks it disconnected. Routine heartbeats reset the clock without filling the history with duplicates. When Claude Code hits a usage limit, the activity shows Limited with the reset time instead of staying Working.',
+      },
+      {
+        label: 'Performance',
+        text: 'A working agent’s icon used to pulse forever, so the notch redrew every frame for as long as any agent ran: 20–27% CPU for NotchRouter, plus about 50% for WindowServer. Now it pulses once per update, and NotchRouter idles at 0–1% with five agents running.',
       },
       {
         label: 'Try it',
         text: 'Build the app from source on macOS 14 or later. You can send a sample activity with notchctl before connecting an agent.',
       },
     ],
-    // Commands, states, and paths are from the README; the example follows one Codex turn.
+    // Commands, states, and paths are from the README and PR #5 (agent hooks, the Limited
+    // state, the heat fix); the example follows one Claude Code turn.
     architecture: {
-      scenario: 'a Codex turn that needs your approval',
+      scenario: 'a Claude Code turn that needs your approval',
       lanes: [
         {
           label: 'Agent to notch',
           nodes: [
             {
-              label: 'Codex hooks',
-              detail: 'Installed with notchctl install-codex-hooks. Each lifecycle event maps onto an activity state, and if the app is closed the hook still exits cleanly so it never interrupts the agent.',
-              example: ['UserPromptSubmit  → running', 'PermissionRequest → needs_approval', 'PostToolUse       → running (heartbeat)', 'Stop              → succeeded'],
+              label: 'Agent hooks',
+              detail: 'Installed with notchctl install-claude-hooks or install-codex-hooks. Each lifecycle event maps onto an activity state. Claude’s frequent hooks run in the background, and if the app is closed a hook exits in about 24 ms, so it never holds up the agent.',
+              example: ['UserPromptSubmit  → running', 'PermissionRequest → needs_approval', 'PostToolUse       → running (heartbeat)', 'StopFailure       → limited', 'Stop              → succeeded'],
             },
             {
               label: 'notchctl',
               detail: 'The bundled CLI. Any agent, script, or Shortcut can send an activity with a stable ID and update it as the work changes state.',
-              example: ['$ notchctl send --id checkout-42 \\', '    --source "Codex" \\', '    --title "Review checkout changes" \\', '    --state needs_approval'],
+              example: ['$ notchctl send --id checkout-42 \\', '    --source "Claude Code" \\', '    --title "Review checkout changes" \\', '    --state needs_approval'],
             },
             {
               label: 'Private socket + token',
@@ -76,7 +81,7 @@ export const projects = [
             {
               label: 'Compact surface',
               detail: 'Shows one signal at a time. An agent that needs you takes priority over downloads, the focus timer, and music, and the panel springs open from the notch.',
-              example: ['Codex · Needs review', 'Review checkout changes'],
+              example: ['Claude Code · Needs review', 'Review checkout changes'],
             },
             {
               label: 'Expanded panel',
