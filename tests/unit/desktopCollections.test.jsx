@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import RoomPage from '../../src/pages/RoomPage'
 import { objectById, objectsOnWall, roomCard } from '../../src/data/room'
@@ -19,6 +20,26 @@ describe('desktop room collections', () => {
     expect(toys.querySelector('img')).toHaveAttribute('src', '/room/minions.png')
     fireEvent.click(toys)
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Minion plushies')
+  })
+
+  it('focuses the card itself after a tap, and Close after a keyboard open', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
+    window.history.replaceState(null, '', '/room#view-shelf')
+    render(<RoomPage />)
+    const user = userEvent.setup()
+    const book = screen.getByRole('button', { name: objectById('ddia').title })
+
+    // iOS Safari drew Close's focus ring after a tap.
+    await user.click(book)
+    expect(screen.getByRole('dialog')).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    // A keyboard open leaves focus to showModal, which puts it on Close (jsdom has no
+    // showModal, so only the half that's ours is checked here).
+    book.focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('dialog')).not.toHaveFocus()
   })
 
   it('shows just one TV collection and expands to all its posters', () => {

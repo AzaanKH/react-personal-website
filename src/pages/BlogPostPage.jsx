@@ -8,6 +8,7 @@ function BackLink({ onNavigate }) {
   return (
     <RouteLink
       to="blog"
+      back
       onNavigate={onNavigate}
       className="eyebrow hover-accent inline-flex items-center gap-2"
       style={{ color: 'var(--color-text-secondary)' }}

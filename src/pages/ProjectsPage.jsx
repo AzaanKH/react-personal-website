@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { motion } from 'motion/react'
 import {
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
-  ChevronDown,
   GitBranch,
   Layers,
   Pause,
@@ -11,12 +12,11 @@ import {
 import { GithubIcon } from '../components/BrandIcons'
 import HoverPreview from '../components/HoverPreview'
 import RouteLink from '../components/RouteLink'
-import { isPlainLeftClick } from '../lib/routes'
 import ProjectIcon from '../components/projects/ProjectIcon'
 import ArchitectureFlow from '../components/projects/ArchitectureFlow'
 import NotchDemo from '../components/projects/NotchDemo'
 import { projects } from '../data/projects'
-import { EASE_OUT, usePrefersReducedMotion } from '../lib/motion'
+import { EASE_OUT } from '../lib/motion'
 
 function ProofVisual({ screenshot, name, paused }) {
   if (screenshot.type === 'notch') return <NotchDemo caption={screenshot.caption} paused={paused} />
@@ -63,59 +63,64 @@ function ProofVisual({ screenshot, name, paused }) {
   )
 }
 
-// What the index's hover card shows: the screenshot at its own shape (portrait ones
-// narrower), or the drawn panel at card size, laid out at 480px and scaled to fit.
+// A project's picture at a fixed width: the screenshot at its own shape (portrait ones
+// narrower), or the drawn panel laid out at 480px and scaled down. The index's hover card
+// uses it from md up; phones, which have no hover, get a small one in each row instead.
 const PREVIEW_WIDTH = 280
 const PANEL = { width: 480, height: 300 }
 
-function ProjectPreview({ project }) {
+function ProjectPreview({ project, width = PREVIEW_WIDTH, thumb = false }) {
   const shot = project.screenshot
   if (shot.type === 'image') {
-    const width = shot.height > shot.width ? 190 : PREVIEW_WIDTH
+    if (thumb) {
+      return (
+        <img src={shot.src} alt="" width={width} height={Math.round((width * PANEL.height) / PANEL.width)}
+          loading="lazy" decoding="async" className="h-full w-full object-cover"
+          style={{ objectPosition: shot.position ?? 'top', backgroundColor: shot.background ?? 'var(--color-surface)' }} />
+      )
+    }
+    const w = shot.height > shot.width ? 190 : width
     return (
       <img
         src={shot.src}
         alt=""
-        width={width}
-        height={Math.round((width * shot.height) / shot.width)}
+        width={w}
+        height={Math.round((w * shot.height) / shot.width)}
         className="object-contain"
         style={{ backgroundColor: shot.background ?? 'var(--color-surface)' }}
       />
     )
   }
-  const scale = PREVIEW_WIDTH / PANEL.width
+  const scale = width / PANEL.width
   return (
-    <div style={{ width: PREVIEW_WIDTH, height: PANEL.height * scale }}>
+    <div style={{ width, height: PANEL.height * scale }}>
       <div style={{ ...PANEL, scale: String(scale), transformOrigin: '0 0' }}>
-        <ProofVisual screenshot={shot} name={project.name} paused={false} />
+        {/* A thumbnail holds still: five cycling notches in a list would be noise. */}
+        <ProofVisual screenshot={shot} name={project.name} paused={thumb} />
       </div>
     </div>
   )
 }
 
 const previewImages = projects.flatMap(({ screenshot }) => (screenshot.type === 'image' ? [screenshot.src] : []))
+const THUMB_WIDTH = 104
 
-// A short list of every project above the cards, with its picture following the cursor
-// (HoverPreview). A row opens that project's card and takes you to it. From md up:
-// below that the cards follow straight after the header, and touch has no hover.
-function ProjectIndex({ expandedSlug, onNavigate }) {
-  const open = (event, slug) => {
-    if (!isPlainLeftClick(event)) return
-    event.preventDefault()
-    if (slug !== expandedSlug) onNavigate('projects', slug, { replace: true })
-    requestAnimationFrame(() => {
-      const card = document.getElementById(`project-${slug}`)
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      card?.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
-      card?.querySelector('button')?.focus({ preventScroll: true })
-    })
-  }
+// The list of projects, each row a link to that project's page. From md up a row's picture
+// follows the cursor (HoverPreview); on phones it sits in the row. Coming back from a
+// project, focus lands on its row (PageTransition focuses [data-page-focus]).
+let lastViewed = null
+
+function ProjectIndex({ onNavigate }) {
+  const [returnSlug] = useState(() => lastViewed)
+  useEffect(() => {
+    lastViewed = null
+  }, [])
 
   return (
     <HoverPreview
       as="nav"
       aria-label="Project index"
-      className="project-index mb-10 hidden md:block"
+      className="project-index"
       preload={previewImages}
       render={(slug) => {
         const project = projects.find((entry) => entry.slug === slug)
@@ -129,21 +134,30 @@ function ProjectIndex({ expandedSlug, onNavigate }) {
               to="projects"
               slug={project.slug}
               onNavigate={onNavigate}
-              onClick={(event) => open(event, project.slug)}
               data-preview={project.slug}
-              className="preview-row group grid grid-cols-[2.25rem_auto_minmax(0,1fr)_auto] items-baseline gap-x-4 px-4 py-3.5"
+              data-page-focus={project.slug === returnSlug || undefined}
+              className="preview-row group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-4 md:grid-cols-[2.5rem_auto_minmax(0,1fr)_auto] md:items-baseline md:px-4 md:py-5"
             >
-              <span className="font-mono text-[0.68rem] tabular-nums" style={{ color: 'var(--color-text-secondary)' }}>
+              <span className="hidden font-mono text-[0.68rem] tabular-nums md:block" style={{ color: 'var(--color-text-secondary)' }}>
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <span className="font-semibold transition-colors group-hover:text-(--color-accent)" style={{ color: 'var(--color-text)' }}>
-                {project.name}
+              <span className="flex min-w-0 flex-col gap-1 md:contents">
+                <span className="font-semibold transition-colors group-hover:text-(--color-accent) md:text-xl" style={{ color: 'var(--color-text)' }}>
+                  {project.name}
+                </span>
+                <span className="text-sm leading-5 md:truncate md:text-lg md:leading-normal" style={{ color: 'var(--color-text-secondary)' }}>
+                  {project.short}
+                </span>
+                <span className="mt-1 font-mono text-[0.62rem] uppercase tracking-[0.12em] md:mt-0 md:text-[0.66rem]" style={{ color: 'var(--color-text-secondary)' }}>
+                  {project.eyebrow}
+                </span>
               </span>
-              <span className="truncate" style={{ color: 'var(--color-text-secondary)' }}>
-                {project.short}
-              </span>
-              <span className="font-mono text-[0.66rem] uppercase tracking-[0.12em]" style={{ color: 'var(--color-text-secondary)' }}>
-                {project.eyebrow}
+              <span
+                className="project-thumb overflow-hidden md:hidden"
+                aria-hidden="true"
+                style={{ width: THUMB_WIDTH, height: (THUMB_WIDTH * PANEL.height) / PANEL.width, border: '1px solid var(--color-border)', borderRadius: 8 }}
+              >
+                <ProjectPreview project={project} width={THUMB_WIDTH} thumb />
               </span>
             </RouteLink>
           </li>
@@ -415,7 +429,7 @@ function ProjectLinks({ project, animationPaused, onToggleAnimation }) {
   if (!project.demo && !project.repo && !project.reference && !animated) return null
 
   return (
-    <div className="project-actions flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5 md:px-6">
+    <div className="project-actions flex flex-wrap items-center gap-2">
       {project.demo && (
         <ProjectLink href={project.demo} label={`${project.name} live demo`} primary>
           Live demo
@@ -442,28 +456,169 @@ function ProjectLinks({ project, animationPaused, onToggleAnimation }) {
   )
 }
 
-// The open card is the URL: /projects/<slug>. Opening one swaps the address in place
-// (no history entry), so a case study can be linked and shared; an unknown slug just
-// shows the list with nothing open.
-export default function ProjectsPage({ slug, onNavigate }) {
-  const expandedIndex = projects.findIndex((project) => project.slug === slug)
+function ProjectGallery({ gallery }) {
+  // Two up from sm, so the screenshots don't push the case study a screen down; each
+  // opens at full size, where app text is readable.
+  return (
+    <div className="project-gallery mb-6 grid gap-4 sm:grid-cols-2">
+      {gallery.map((image) => (
+        <figure key={image.src}>
+          <a
+            href={image.src}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group block overflow-hidden"
+            style={{ border: '1px solid var(--color-border)', borderRadius: 10 }}
+          >
+            <img
+              src={image.src}
+              alt={image.alt}
+              width={image.width}
+              height={image.height}
+              loading="lazy"
+              decoding="async"
+              className="h-auto w-full transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.02]"
+            />
+            <span className="sr-only"> (opens full size in a new tab)</span>
+          </a>
+          <figcaption className="mt-2 text-xs leading-5" style={{ color: 'var(--color-text-secondary)' }}>
+            {image.caption}
+            <span className="ml-2 uppercase tracking-[0.12em]" aria-hidden="true">· Click to enlarge</span>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  )
+}
+
+// Previous and next project, so the case studies can be read in a row.
+function ProjectPager({ index, onNavigate }) {
+  const prev = projects[index - 1]
+  const next = projects[index + 1]
+  const cell = (project, label, align) => (
+    <RouteLink
+      to="projects"
+      slug={project.slug}
+      onNavigate={onNavigate}
+      className={`preview-row group flex flex-col gap-1.5 p-4 ${align === 'end' ? 'items-end text-right sm:col-start-2' : 'items-start'}`}
+      style={{ border: '1px solid var(--color-border)' }}
+    >
+      <span className="eyebrow inline-flex items-center gap-2" style={{ color: 'var(--color-text-secondary)' }}>
+        {align === 'end' ? <>{label} <ArrowRight size={14} aria-hidden="true" /></> : <><ArrowLeft size={14} aria-hidden="true" /> {label}</>}
+      </span>
+      <span className="font-semibold transition-colors group-hover:text-(--color-accent)" style={{ color: 'var(--color-text)' }}>
+        {project.name}
+      </span>
+    </RouteLink>
+  )
+  return (
+    <nav aria-label="More projects" className="mt-12 grid gap-3 border-t pt-8 sm:grid-cols-2" style={{ borderColor: 'var(--color-border)' }}>
+      {prev && cell(prev, 'Previous', 'start')}
+      {next && cell(next, 'Next', 'end')}
+    </nav>
+  )
+}
+
+// /projects/<slug>: one project's page. Its own history entry, so Back (the link, the
+// browser, or a swipe) returns to the list.
+function ProjectDetail({ project, onNavigate }) {
+  const index = projects.indexOf(project)
   const [animationPaused, setAnimationPaused] = useState(false)
-  const reduced = usePrefersReducedMotion()
-
-  const toggle = (i) => {
-    onNavigate('projects', expandedIndex === i ? null : projects[i].slug, { replace: true })
-  }
-
-  // Arriving on a project's link lands on its card. Only on arrival: opening a card by
-  // hand shouldn't move the page. useState pins the slug the page mounted with.
-  const [arrivalSlug] = useState(slug)
   useEffect(() => {
-    if (arrivalSlug) document.getElementById(`project-${arrivalSlug}`)?.scrollIntoView({ block: 'start' })
-  }, [arrivalSlug])
+    lastViewed = project.slug
+  }, [project.slug])
+
+  return (
+    <article className="page-shell projects-page project-page pt-4 md:pt-8 pb-12">
+      <RouteLink
+        to="projects"
+        back
+        onNavigate={onNavigate}
+        className="eyebrow hover-accent inline-flex items-center gap-2"
+        style={{ color: 'var(--color-text-secondary)' }}
+      >
+        <ArrowLeft size={14} aria-hidden="true" /> All projects
+      </RouteLink>
+
+      <header className="project-hero mt-8 grid grid-cols-1 gap-6 border-b pb-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]" style={{ borderColor: 'var(--color-border)' }}>
+        <div className="project-summary">
+          <div className="project-kind">
+            <ProjectIcon slug={project.slug} />
+            {project.eyebrow}
+          </div>
+          <h1 className="font-display">{project.name}</h1>
+          <p>{project.description}</p>
+          <div className="project-highlight">
+            {project.highlight}
+            {project.method && <small>{project.method}</small>}
+          </div>
+          <ProjectLinks
+            project={project}
+            animationPaused={animationPaused}
+            onToggleAnimation={() => setAnimationPaused(!animationPaused)}
+          />
+        </div>
+        <ProofVisual screenshot={project.screenshot} name={project.name} paused={animationPaused} />
+      </header>
+
+      <div className="project-details pt-8">
+        {project.gallery && <ProjectGallery gallery={project.gallery} />}
+
+        <section>
+          <SectionHeading icon={Layers}>Case study</SectionHeading>
+          <CaseStudy steps={project.caseStudy} />
+        </section>
+
+        <section
+          className="mt-6 rounded-lg p-4 sm:p-5"
+          style={{
+            backgroundColor: 'var(--color-surface-elevated)',
+            border: '1px solid var(--color-border)',
+          }}
+        >
+          <SectionHeading icon={GitBranch}>
+            Architecture
+            <span className="ml-2 font-normal" style={{ color: 'var(--color-text-secondary)' }}>
+              Select a step or play the sequence
+            </span>
+          </SectionHeading>
+          <ArchitectureFlow flow={project.architecture} name={project.name} />
+
+          <div className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4" style={{ borderColor: 'var(--color-border)' }}>
+            <h4 className="mr-1 font-mono text-[0.6rem] uppercase tracking-[0.14em]" style={{ color: 'var(--color-text-secondary)' }}>
+              Stack
+            </h4>
+            {project.tech.map((t) => (
+              <span
+                key={t}
+                className="rounded-full px-3 py-1.5 text-[0.72rem] font-medium"
+                style={{
+                  backgroundColor: 'var(--color-border-subtle)',
+                  color: 'var(--color-text-secondary)',
+                  border: '1px solid var(--color-border)',
+                }}
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <ProjectPager index={index} onNavigate={onNavigate} />
+    </article>
+  )
+}
+
+// /projects is the list; /projects/<slug> is that project's page. An unknown slug shows
+// the list.
+export default function ProjectsPage({ slug, onNavigate }) {
+  const project = slug && projects.find((entry) => entry.slug === slug)
+  if (project) return <ProjectDetail project={project} onNavigate={onNavigate} />
 
   return (
     <div className="page-shell projects-page pt-4 md:pt-8 pb-12">
-      <div className="mb-10 flex flex-col gap-4 border-b pb-8 md:mb-12 md:flex-row md:items-end md:justify-between" style={{ borderColor: 'var(--color-border)' }}>
+      <div className="mb-6 flex flex-col gap-4 border-b pb-8 md:mb-12 md:flex-row md:items-end md:justify-between" style={{ borderColor: 'var(--color-border)' }}>
         <div>
           <h1 className="display-heading page-title" style={{ color: 'var(--color-text)' }}>
             Projects
@@ -477,160 +632,7 @@ export default function ProjectsPage({ slug, onNavigate }) {
         </p>
       </div>
 
-      <ProjectIndex expandedSlug={slug} onNavigate={onNavigate} />
-
-      <div className="space-y-5">
-        {projects.map((project, i) => {
-          const isExpanded = expandedIndex === i
-
-          return (
-            <motion.article
-              key={project.name}
-              id={`project-${project.slug}`}
-              // No fade under reduced motion: in iOS Safari it ended with a blank frame.
-              initial={reduced ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05, duration: 0.3, ease: EASE_OUT }}
-              className="relative scroll-mt-24 overflow-hidden"
-              style={{
-                backgroundColor: 'var(--color-surface)',
-                border: '1px solid var(--color-border)',
-                boxShadow: isExpanded ? 'var(--shadow-lg)' : 'var(--shadow-sm)',
-                borderRadius: 16,
-              }}
-            >
-              <button
-                type="button"
-                className="block w-full cursor-pointer p-4 text-left sm:p-5 md:p-6"
-                onClick={() => toggle(i)}
-                aria-expanded={isExpanded}
-                aria-describedby={`summary-${project.slug}`}
-                aria-label={`${isExpanded ? 'Close' : 'Read'} ${project.name} case study`}
-              >
-                <div className="project-preview grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-                  <div className="project-summary">
-                    <div className="project-kind">
-                      <ProjectIcon slug={project.slug} />
-                      {project.eyebrow}
-                    </div>
-                    <h2 className="font-display">{project.name}</h2>
-                    <p id={`summary-${project.slug}`}>{project.description}</p>
-                    <div className="project-highlight">
-                      {project.highlight}
-                      {project.method && <small>{project.method}</small>}
-                    </div>
-                    <span className="project-toggle">
-                      {isExpanded ? 'Close case study' : 'Read case study'}
-                      <ChevronDown size={16} aria-hidden="true" />
-                    </span>
-                  </div>
-
-                  <ProofVisual screenshot={project.screenshot} name={project.name} paused={animationPaused} />
-                </div>
-              </button>
-
-              <ProjectLinks
-                project={project}
-                animationPaused={animationPaused}
-                onToggleAnimation={() => setAnimationPaused(!animationPaused)}
-              />
-
-              <AnimatePresence initial={false}>
-                {isExpanded && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.3, ease: EASE_OUT }}
-                    className="overflow-hidden"
-                  >
-                    <div
-                      className="project-details border-t px-4 py-5 sm:px-5 md:px-6 md:py-6"
-                      style={{ borderColor: 'var(--color-border)' }}
-                    >
-                      {/* Two up from sm, so the screenshots don't push the case study a screen
-                          down; each opens at full size, where app text is readable. */}
-                      {project.gallery && (
-                        <div className="project-gallery mb-6 grid gap-4 sm:grid-cols-2">
-                          {project.gallery.map((image) => (
-                            <figure key={image.src}>
-                              <a
-                                href={image.src}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="group block overflow-hidden"
-                                style={{ border: '1px solid var(--color-border)', borderRadius: 10 }}
-                              >
-                                <img
-                                  src={image.src}
-                                  alt={image.alt}
-                                  width={image.width}
-                                  height={image.height}
-                                  loading="lazy"
-                                  decoding="async"
-                                  className="h-auto w-full transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.02]"
-                                />
-                                <span className="sr-only"> (opens full size in a new tab)</span>
-                              </a>
-                              <figcaption
-                                className="mt-2 text-xs leading-5"
-                                style={{ color: 'var(--color-text-secondary)' }}
-                              >
-                                {image.caption}
-                                <span className="ml-2 uppercase tracking-[0.12em]" aria-hidden="true">· Click to enlarge</span>
-                              </figcaption>
-                            </figure>
-                          ))}
-                        </div>
-                      )}
-
-                      <section>
-                        <SectionHeading icon={Layers}>Case study</SectionHeading>
-                        <CaseStudy steps={project.caseStudy} />
-                      </section>
-
-                      <section
-                        className="mt-6 rounded-lg p-4 sm:p-5"
-                        style={{
-                          backgroundColor: 'var(--color-surface-elevated)',
-                          border: '1px solid var(--color-border)',
-                        }}
-                      >
-                        <SectionHeading icon={GitBranch}>
-                          Architecture
-                          <span className="ml-2 font-normal" style={{ color: 'var(--color-text-secondary)' }}>
-                            Select a step or play the sequence
-                          </span>
-                        </SectionHeading>
-                        <ArchitectureFlow flow={project.architecture} name={project.name} />
-
-                        <div className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4" style={{ borderColor: 'var(--color-border)' }}>
-                          <h4 className="mr-1 font-mono text-[0.6rem] uppercase tracking-[0.14em]" style={{ color: 'var(--color-text-secondary)' }}>
-                            Stack
-                          </h4>
-                          {project.tech.map((t) => (
-                            <span
-                              key={t}
-                              className="rounded-full px-3 py-1.5 text-[0.72rem] font-medium"
-                              style={{
-                                backgroundColor: 'var(--color-border-subtle)',
-                                color: 'var(--color-text-secondary)',
-                                border: '1px solid var(--color-border)',
-                              }}
-                            >
-                              {t}
-                            </span>
-                          ))}
-                        </div>
-                      </section>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.article>
-          )
-        })}
-      </div>
+      <ProjectIndex onNavigate={onNavigate} />
     </div>
   )
 }

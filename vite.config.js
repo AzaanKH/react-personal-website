@@ -72,7 +72,7 @@ function homeHead() {
 }
 
 // After the client build, writes one HTML file per URL: every page, every published
-// post (blog/<slug>.html), and every project (projects/<slug>.html, its case study open).
+// post (blog/<slug>.html), and every project (projects/<slug>.html, that project's page).
 // Each is the built index.html with that URL's head tags (title, description, canonical,
 // social tags, JSON-LD) and the app's rendered HTML inside #root, so crawlers and link
 // unfurlers that don't run JavaScript get real content. Netlify serves /projects from

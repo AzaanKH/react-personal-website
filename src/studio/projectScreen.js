@@ -35,7 +35,7 @@ export function projectScreen(project) {
     label('Draft Assistant', 30, 77, 65)
     const picks = [violet, coral, green, green, gold, violet, coral, green, gold, violet]
     picks.forEach((color,i) => box(30+(i%5)*118, 110+Math.floor(i/5)*82, 104, 70, color, 11))
-    label('Pick 2.06', 35, 326, 46, gold)
+    label('Pick 2.08', 35, 326, 46, gold)
   } else if (slug === 'start-sit') {
     box(0, 0, 640, 360, '#143d32')
     label('Start / Sit', 31, 80, 71, green)

@@ -10,12 +10,10 @@ import { projects } from '../../src/data/projects'
 import { routes } from '../../src/lib/routes'
 
 const root = path.resolve(import.meta.dirname, '../..')
-const card = (name) => screen.getByRole('heading', { level: 2, name }).closest('button')
 
 describe('project links', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
-    Element.prototype.scrollIntoView = vi.fn()
   })
 
   it('gives every project a unique URL-safe slug that no screenshot path uses', () => {
@@ -29,38 +27,21 @@ describe('project links', () => {
     }
   })
 
-  it('opens the linked project on a direct visit, with its own title', async () => {
+  it('shows the linked project as its own page on a direct visit, with its own title', async () => {
     window.history.replaceState(null, '', '/projects/paxos')
     render(<App />)
 
-    await screen.findByRole('heading', { level: 1, name: 'Projects' })
-    expect(card('Paxos Replicated State Machine')).toHaveAttribute('aria-expanded', 'true')
-    expect(card('NotchRouter')).toHaveAttribute('aria-expanded', 'false')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Paxos Replicated State Machine' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 3, name: /case study/i })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: 'Projects' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'NotchRouter' })).toBeNull()
     expect(document.title).toBe('Paxos Replicated State Machine | Projects | Azaan Khalfe')
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+    // Paxos is last: a previous link and no next.
+    const pager = screen.getByRole('navigation', { name: 'More projects' })
+    expect(within(pager).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([`/projects/${projects.at(-2).slug}`])
   })
 
-  it('puts the open card in the URL without adding history or moving focus', async () => {
-    const user = userEvent.setup()
-    window.history.replaceState(null, '', '/projects')
-    render(<App />)
-    await screen.findByRole('heading', { level: 1, name: 'Projects' })
-    const entries = window.history.length
-
-    await user.click(card('DevEnv MCP Server'))
-    expect(window.location.pathname).toBe('/projects/devenv-mcp')
-    expect(card('DevEnv MCP Server')).toHaveAttribute('aria-expanded', 'true')
-    expect(card('DevEnv MCP Server')).toHaveFocus()
-
-    await user.click(card('DevEnv MCP Server'))
-    expect(window.location.pathname).toBe('/projects')
-    expect(document.title).toBe(routes.projects.title)
-    expect(window.history.length).toBe(entries)
-    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
-  })
-
-  it('lists every project above the cards, each row opening its card in place', async () => {
+  it('lists every project, each row opening its page; All projects goes back in history', async () => {
     const user = userEvent.setup()
     window.history.replaceState(null, '', '/projects')
     render(<App />)
@@ -72,19 +53,43 @@ describe('project links', () => {
     // Each row names its hover card (components/HoverPreview.jsx).
     expect(rows.map((row) => row.dataset.preview)).toEqual(projects.map(({ slug }) => slug))
 
-    await user.click(rows.at(-1))
-    expect(window.location.pathname).toBe(`/projects/${projects.at(-1).slug}`)
-    expect(card(projects.at(-1).name)).toHaveAttribute('aria-expanded', 'true')
-    expect(window.history.length).toBe(entries)
-    await waitFor(() => expect(card(projects.at(-1).name)).toHaveFocus())
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+    await user.click(rows[1])
+    expect(window.location.pathname).toBe('/projects/devenv-mcp')
+    expect(window.history.length).toBe(entries + 1)
+    const title = await screen.findByRole('heading', { level: 1, name: 'DevEnv MCP Server' })
+    await waitFor(() => expect(title).toHaveFocus())
 
-    // A row for the card that's already open keeps it open.
-    await user.click(rows.at(-1))
-    expect(card(projects.at(-1).name)).toHaveAttribute('aria-expanded', 'true')
+    const back = vi.spyOn(window.history, 'back')
+    await user.click(screen.getByRole('link', { name: 'All projects' }))
+    expect(back).toHaveBeenCalled()
   })
 
-  it('shows the list with nothing open for an unknown project', async () => {
+  it('links All projects to the list when the visitor arrived elsewhere', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/projects/devenv-mcp')
+    render(<App />)
+    await screen.findByRole('heading', { level: 1, name: 'DevEnv MCP Server' })
+    const back = vi.spyOn(window.history, 'back')
+
+    await user.click(screen.getByRole('link', { name: 'All projects' }))
+    expect(back).not.toHaveBeenCalled()
+    expect(window.location.pathname).toBe('/projects')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument()
+  })
+
+  it('returns focus to the row of the project just read', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/projects/start-sit')
+    render(<App />)
+    await screen.findByRole('heading', { level: 1, name: 'Start/Sit Predictor' })
+
+    await user.click(screen.getByRole('link', { name: 'All projects' }))
+    const index = await screen.findByRole('navigation', { name: 'Project index' })
+    const row = within(index).getAllByRole('link').find((link) => link.dataset.preview === 'start-sit')
+    await waitFor(() => expect(row).toHaveFocus())
+  })
+
+  it('shows the list for an unknown project', async () => {
     window.history.replaceState(null, '', '/projects/nope')
     render(<App />)
 

@@ -28,7 +28,7 @@ describe('projects in the room', () => {
     expect(links('Fantasy football projects')).toEqual(['/projects/draft-assistant', '/projects/start-sit'])
   })
 
-  it('returns from About and Projects to the original Window, including after closing a case study', async () => {
+  it('returns from About and Projects to the original Window, including after reading a case study', async () => {
     const user = userEvent.setup()
     render(<App />)
     await user.click(screen.getByRole('link', { name: /Out the window/ }))
@@ -39,8 +39,10 @@ describe('projects in the room', () => {
     const back = () => screen.getByRole('link', { name: 'Back to room' })
     expect(back()).toHaveAttribute('href', '/room#view-window')
     await user.click(await screen.findByRole('link', { name: /View projects/i }))
-    await user.click(await screen.findByRole('button', { name: 'Read NotchRouter case study' }))
-    await user.click(screen.getByRole('button', { name: 'Close NotchRouter case study' }))
+    const index = await screen.findByRole('navigation', { name: 'Project index' })
+    await user.click(within(index).getByRole('link', { name: /NotchRouter/ }))
+    await user.click(await screen.findByRole('link', { name: 'All projects' }))
+    await screen.findByRole('navigation', { name: 'Project index' })
     expect(back()).toHaveAttribute('href', '/room#view-window')
     await user.click(back())
     expect(await screen.findByRole('region', { name: 'Out the window' })).toBeInTheDocument()
@@ -61,7 +63,7 @@ describe('projects in the room', () => {
     await user.click(screen.getByRole('button', { name: 'Projects' }))
     const links = within(screen.getByRole('navigation', { name: 'Project case studies' }))
     await user.click(links.getByRole('link', { name: /NotchRouter/ }))
-    await screen.findByRole('button', { name: 'Close NotchRouter case study' })
+    await screen.findByRole('heading', { level: 1, name: 'NotchRouter' })
     await user.click(screen.getByRole('link', { name: 'Back to room' }))
     expect(await screen.findByRole('button', { name: 'Projects', pressed: true })).toBeInTheDocument()
     expect(window.location.hash).toBe('#desk-projects')
@@ -74,8 +76,7 @@ describe('projects in the room', () => {
     const link = within(screen.getByRole('dialog')).getByRole('link', { name: 'My Paxos case study' })
     expect(link).toHaveAttribute('href', '/projects/paxos')
     await userEvent.setup().click(link)
-    expect(await screen.findByRole('button', { name: 'Close Paxos Replicated State Machine case study' }))
-      .toHaveAttribute('aria-expanded', 'true')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Paxos Replicated State Machine' })).toBeInTheDocument()
   })
 
   it('restores the stream when leaving Desk view on the homepage', async () => {

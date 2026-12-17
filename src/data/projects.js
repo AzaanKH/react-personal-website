@@ -182,39 +182,40 @@ export const projects = [
     repo: 'https://github.com/AzaanKH/devenv-mcp',
   },
   {
-    // Copy, facts, and status come from the project's portfolio handoff. The screenshots
-    // are from a Sleeper mock draft (pick 2.06); the card uses a crop of the Assistant's
-    // Best Pick panel, the product's actual answer, whose big numbers stay readable at
-    // card size.
+    // Copy, facts, and status come from the project's portfolio handoff, updated for the
+    // December 2026 redesign (lens names and the call-first Assistant from the repo README
+    // and PRs #167–#188). The screenshots are from a mock draft on the hosted demo (slot 5,
+    // pick 2.08); the card is the Assistant at 680px wide, the product's actual answer,
+    // whose big numbers stay readable at card size.
     slug: 'draft-assistant',
     name: 'Fantasy Draft Assistant',
     eyebrow: 'Fantasy football · TypeScript',
     short: 'Who can I wait to draft?',
-    description: 'While I’m on the clock, the Draft Assistant compares players against my roster and estimates who will still be available when I pick again.',
-    highlight: 'In the mock draft shown here, CeeDee Lamb is the last receiver in his tier. Passing on him could mean a bigger drop at my next pick.',
+    description: 'While I’m on the clock, the Draft Assistant makes one call, explains why it can’t wait, and estimates who will still be available when I pick again.',
+    highlight: 'In the mock draft shown here, Saquon Barkley is the last running back in his tier, and all four teams picking before my next turn still need one. He has a 33% chance of lasting to 3.05.',
     screenshot: {
       type: 'image',
-      src: '/projects/fantasy-draft-assistant/best-pick-card.webp',
-      width: 680,
-      height: 900,
+      src: '/projects/fantasy-draft-assistant/assistant-card.webp',
+      width: 1020,
+      height: 1350,
       position: 'top center',
-      alt: 'Assistant at pick 2.06 recommending CeeDee Lamb: 18.3 points of waiting cost to pick 3.05 and +88 above replacement, with a side-by-side comparison against Justin Jefferson.',
-      caption: 'Mock draft · Pick 2.06',
+      alt: 'Assistant at pick 2.08 saying “Draft Saquon Barkley” because all four teams picking before 3.05 still need a starting RB: 33% available at 3.05, +84 over a fill-in, the last RB in Tier 3, and the quarterbacks likely to last if I wait.',
+      caption: 'Mock draft · Pick 2.08',
     },
     gallery: [
       {
         src: '/projects/fantasy-draft-assistant/board.webp',
         width: 2000,
-        height: 1268,
-        alt: 'Full draft workspace at pick 2.06: the draft board, the Best Pick bar recommending CeeDee Lamb, available players with value and next-pick availability, and the roster panel.',
-        caption: 'Pick 2.06 in a Sleeper mock draft. The board, available players and my roster update together.',
+        height: 1250,
+        alt: 'Full draft workspace at pick 2.08: the draft board with my turn highlighted, available players with Saquon Barkley recommended and each player’s value and chance of lasting to 3.05, and the roster panel.',
+        caption: 'Pick 2.08 in a mock draft. The board, available players and my roster update together.',
       },
       {
         src: '/projects/fantasy-draft-assistant/assistant-compare.webp',
         width: 2000,
-        height: 1264,
-        alt: 'Draft Assistant comparing CeeDee Lamb and Justin Jefferson at pick 2.06 on value above replacement, projected points, availability at the next pick, waiting cost, tier, and ECR.',
-        caption: 'The comparison shows what I give up by waiting until pick 3.05 for a receiver.',
+        height: 1250,
+        alt: 'Compare top 4 at pick 2.08: Saquon Barkley, Kyren Williams, Derrick Henry and Josh Allen side by side on tier, chance of lasting to 3.05, season range, points over a fill-in and expert rank, above the best available players and a panel showing a 22.3-point cost of waiting on Barkley.',
+        caption: 'Compare top 4 lines up the alternatives. Waiting on Barkley until 3.05 would cost about 22 points.',
       },
     ],
     caseStudy: [
@@ -226,7 +227,8 @@ export const projects = [
         label: 'Design',
         text: 'I built a React draft board and a Chrome side panel that share one record of the draft. The panel stays beside the league’s draft room while the clock runs.',
         points: [
-          'The default ranking keeps a legal roster within reach. Best Pick adds roster fit, value and the cost of waiting. Best Player follows expert rankings alone.',
+          'Three ways to rank. Fits my roster, the default, follows expert rankings among players who still fit my lineup. Best value also weighs league value, roster fit and the cost of waiting. Best overall follows the rankings alone.',
+          'The Assistant leads with one call and the reason it can’t wait, then the season range, expert consensus, and who is likely to last until my next pick. A rail shows the teams picking before me and what they still need.',
           'A local server streams picks to both views. During an outage I can enter picks by hand and reconcile them when the connection returns.',
           'The assistant pauses live recommendations if essential data goes stale. I can still follow the board.',
         ],
@@ -238,9 +240,9 @@ export const projects = [
     ],
     // Connection paths follow the repo README ("Provider support and current limits"):
     // Sleeper and Yahoo use local server polling; ESPN uses Chrome extension observations.
-    // The example follows the pick 2.06 mock draft in the screenshots.
+    // The example follows the pick 2.08 mock draft in the screenshots.
     architecture: {
-      scenario: 'your pick at 2.06 in a Sleeper mock draft',
+      scenario: 'your pick at 2.08 in a mock draft',
       lanes: [
         {
           label: 'Player data',
@@ -253,7 +255,7 @@ export const projects = [
             {
               label: 'Refresh + identity scripts',
               detail: 'Rebuild player identities so the same player matches across sources, then validate the Core Draft Data.',
-              example: ['rebuild player identities', '  Sleeper "CeeDee Lamb" = FantasyPros "CeeDee Lamb"', 'validate Core Draft Data'],
+              example: ['rebuild player identities', '  Sleeper "Saquon Barkley" = FantasyPros "Saquon Barkley"', 'validate Core Draft Data'],
             },
             {
               label: 'Readiness gate',
@@ -268,17 +270,17 @@ export const projects = [
             {
               label: 'Provider draft',
               detail: "You connect a draft by URL or ID and confirm your slot, scoring, roster settings, and keepers. Picks are still made in the provider's own draft room.",
-              example: ['$ draft connect sleeper:<draft-id> --slot 5', '2.05  Amon-Ra St. Brown', '2.06  My Team · on the clock'],
+              example: ['$ draft connect sleeper:<draft-id> --slot 5', '2.07  Ashton Jeanty', '2.08  My Team · on the clock'],
             },
             {
               label: 'Local server polling',
               detail: 'For Sleeper and Yahoo, the local server polls the provider for new picks. If the connection stalls, the board flags the delay and you can record provisional picks until it reconnects.',
-              example: ['poll sleeper → 1 new pick (2.05)', '', 'outage during the Sleeper rehearsal:', '  provisional pick 14: Ashton Jeanty', '  reconnect → official pick 14 matches', '→ Confirmed · 1'],
+              example: ['poll sleeper → 1 new pick (2.07)', '', 'outage during the Sleeper rehearsal:', '  provisional pick 14: Ashton Jeanty', '  reconnect → official pick 14 matches', '→ Confirmed · 1'],
             },
             {
               label: 'Canonical draft snapshot',
               detail: 'The server keeps one canonical snapshot of the draft in memory, with picks, keepers, settings, and rosters. Every view reads from it.',
-              example: ['snapshot  picks, keepers, settings, rosters', 'last pick 2.05', 'clock     2.06 → My Team'],
+              example: ['snapshot  picks, keepers, settings, rosters', 'last pick 2.07', 'clock     2.08 → My Team'],
             },
           ],
         },
@@ -307,18 +309,18 @@ export const projects = [
           nodes: [
             {
               label: 'Shared TypeScript calculations',
-              detail: 'Best Pick weighs roster fit, tiers, positional depth and the chance a player lasts to your next pick.',
-              example: ['Best Pick @ 2.06', '  CeeDee Lamb       ↑', '  Justin Jefferson', '→ only one WR left in Tier 2'],
+              detail: 'Three lenses (Fits my roster, Best value, Best overall) weigh roster fit, tiers, positional depth and the chance a player lasts to your next pick.',
+              example: ['Fits my roster @ 2.08', '  Saquon Barkley   Tier 3 · 1 RB left', '  33% available at 3.05', '→ all 4 teams before 3.05 need an RB'],
             },
             {
               label: 'React workspace + Assistant',
-              detail: 'The board, Best Pick bar, available players, shortlist, and roster. The Assistant explains a pick, compares options, says whether you can wait, and reviews roster needs.',
-              example: ['Q: Can I wait on a WR until my next pick?', '→ compares next-pick availability', '  and the cost of waiting'],
+              detail: 'The board, available players with tiers and season ranges, queue, and roster. The Assistant makes one call and says why, compares the top four, says whether you can wait, and shows who picks before you.',
+              example: ['Q: Can I wait on Barkley until 3.05?', '→ 33% he is still there', '  cost of waiting 22.3 pts'],
             },
             {
               label: 'CLI + offline replay',
-              detail: 'The same advice and readiness gates in a terminal. Export a session to replay its picks and run advice offline.',
-              example: ['$ draft recommend --lens best-pick --limit 5', '$ draft export --out session.json', '$ draft replay session.json --pick 24'],
+              detail: 'The same advice and readiness gates in a terminal, plus waiting analysis and an NDJSON watch stream. Export a session to replay its picks offline.',
+              example: ['$ draft recommend --lens ranked-fit --limit 5', '$ draft wait <player-id>', '$ draft replay session.json --pick 24'],
             },
           ],
         },

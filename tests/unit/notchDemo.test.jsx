@@ -21,17 +21,14 @@ describe('NotchRouter demo', () => {
   const caption = (text) => screen.queryByText(text)
   const advance = () => act(() => { vi.advanceTimersByTime(3000) })
 
-  it('cycles while on screen and stops when paused, without toggling the card', () => {
-    render(<ProjectsPage />)
+  it('cycles while on screen and stops when paused', () => {
+    render(<ProjectsPage slug="notchrouter" />)
     expect(caption('Codex hook · Working')).toBeInTheDocument()
 
     advance()
     expect(caption('Hover · peek with shortcuts')).toBeInTheDocument()
 
-    const pause = screen.getByRole('button', { name: 'Pause animation' })
-    expect(pause.closest('button[aria-expanded]')).toBeNull()
-    fireEvent.click(pause)
-    expect(screen.getByRole('button', { name: /NotchRouter/ })).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Pause animation' }))
 
     advance()
     advance()
