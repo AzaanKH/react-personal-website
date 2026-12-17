@@ -52,22 +52,23 @@ export function parsePostMeta(source, file) {
   }
 }
 
-// The post's sections, for the "In this post" list: `#` and `##` headings (both render
-// as h2), skipping code fences. Inline markdown is reduced to its text, which is also
-// what the rendered heading's id is made from.
+// The post's sections, for the "In this post" list and the reading rail: `#` and `##`
+// headings (both render as h2, level 2) and `###` subsections (h3, level 3), skipping code
+// fences. Inline markdown is reduced to its text, which is also what the rendered
+// heading's id is made from.
 function sectionHeadings(body) {
   return body
     .replace(/```[\s\S]*?```/g, '')
     .split(/\r?\n/)
-    .map((line) => /^#{1,2}\s+(.+?)\s*#*$/.exec(line)?.[1])
+    .map((line) => /^(#{1,3})\s+(.+?)\s*#*$/.exec(line))
     .filter(Boolean)
-    .map((raw) => {
+    .map(([, hashes, raw]) => {
       const text = raw
         .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
         .split(/(`[^`]*`)/)
         .map((part) => (part.startsWith('`') ? part.slice(1, -1) : withoutEmphasis(part)))
         .join('')
-      return { id: headingId(text), text }
+      return { id: headingId(text), text, level: hashes.length === 3 ? 3 : 2 }
     })
 }
 

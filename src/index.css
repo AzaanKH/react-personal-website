@@ -371,12 +371,74 @@
    renders (lib/mdxComponents.js); interactive components bring their own. */
 @layer components {
   .post-title { font-size: var(--text-section-title); line-height: 1.02; }
+
+  /* Reading progress (components/blog/PostRail.jsx). Below 75rem: a 2px line pinned under
+     the header. From 75rem: the post moves right of a sticky rail with the post's sections
+     and a progress meter, and wide figures grow only as far as the post's column. */
+  .post-reading-line { position: sticky; top: 0; z-index: 2; height: 0; }
+  .post-reading-line > span {
+    position: absolute; inset: 0 0 auto; height: 2px; background: var(--color-accent);
+    transform-origin: left; transform: scaleX(0);
+  }
+  .post-rail { display: none; }
+  @media (min-width: 75rem) {
+    .post-layout {
+      --rail: 14.5rem; --rail-gap: 2.5rem;
+      --post-room: calc(var(--page-width) - var(--rail) - var(--rail-gap));
+      display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); column-gap: var(--rail-gap);
+    }
+    .post-layout > .post-reading-line, .post-layout .post-contents { display: none; }
+    .post-rail { display: block; grid-column: 1; grid-row: 1; }
+    .post-article { grid-column: 2; grid-row: 1; }
+    .post-layout .post-figure-wide { margin-inline: calc((100% - min(60rem, var(--post-room))) / 2); }
+  }
+  .post-rail-inner {
+    position: sticky; top: 0; display: flex; flex-direction: column; gap: 2rem;
+    max-height: calc(100dvh - var(--header) - var(--bottom)); padding-block: 2rem;
+  }
+  .post-rail-inner > * { flex-shrink: 0; }
+  .post-rail-inner > .post-rail-nav + * { margin-top: -1.5rem; }
+  .post-rail-inner > .post-rail-nav { flex-shrink: 1; min-height: 0; display: flex; flex-direction: column; }
+  .post-rail-title {
+    font-size: 0.95rem; font-weight: 500; line-height: 1.35; letter-spacing: -0.01em; color: var(--color-text);
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  }
+  .post-rail-label { color: var(--color-text-secondary); }
+  /* The fades sit over the tree's padding, so they only touch items when it scrolls. */
+  .post-tree {
+    min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-block: 1rem 1.5rem;
+    mask-image: linear-gradient(transparent, #000 1rem, #000 calc(100% - 1.5rem), transparent);
+    font-family: var(--font-mono); font-size: 0.72rem; line-height: 1.4;
+  }
+  .post-tree ol { padding-left: 1.1rem; }
+  .post-tree-link {
+    /* 24px tall at one line (WCAG 2.5.8); the padding is the gap between items. */
+    display: flex; gap: 0.6em; padding-block: 0.25rem; color: var(--color-text-secondary);
+    transition: color 150ms var(--ease-out);
+  }
+  .post-tree-mark { flex: none; opacity: 0.6; }
+  .post-tree li[data-open] > .post-tree-link, .post-tree-link[aria-current] { color: var(--color-text); }
+  .post-tree-link[aria-current] .post-tree-mark { color: var(--color-accent); opacity: 1; }
+  @media (hover: hover) and (pointer: fine) { .post-tree-link:hover { color: var(--color-text); } }
+  .post-meter { display: flex; align-items: center; gap: 0.75rem; }
+  .post-meter-track {
+    position: relative; flex: 1; height: 0.6rem;
+    background: repeating-linear-gradient(90deg, var(--color-border) 0 1px, transparent 1px 4px);
+  }
+  .post-meter-fill {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, var(--color-accent) 0 2px, transparent 2px 4px);
+  }
+  .post-meter-value {
+    min-width: 2.6em; text-align: right; font-family: var(--font-mono); font-size: 0.72rem;
+    font-variant-numeric: tabular-nums; color: var(--color-text-secondary);
+  }
   .post-prose { max-width: 42rem; font-size: clamp(1rem, 0.92rem + 0.25vw, 1.1rem); line-height: 1.75; color: var(--color-text); }
   .post-prose > * + * { margin-top: 1.25em; }
   .post-prose h2, .post-prose h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
   .post-prose h2 { font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.5rem); margin-top: 2em; scroll-margin-top: 6rem; }
-  .post-prose h2[tabindex="-1"]:focus { outline: none; }
-  .post-prose h3 { font-size: clamp(1.45rem, 1.2rem + 0.7vw, 1.8rem); margin-top: 1.75em; }
+  .post-prose h2[tabindex="-1"]:focus, .post-prose h3[tabindex="-1"]:focus { outline: none; }
+  .post-prose h3 { font-size: clamp(1.45rem, 1.2rem + 0.7vw, 1.8rem); margin-top: 1.75em; scroll-margin-top: 6rem; }
   .post-prose h2 + *, .post-prose h3 + * { margin-top: 0.75em; }
   .post-prose a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
   .post-prose strong { font-weight: 600; }

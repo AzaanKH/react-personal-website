@@ -16,7 +16,8 @@ describe('posts', () => {
     const { container } = render(<Content components={mdxComponents} />)
     expect(container.textContent.trim()).not.toBe('')
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
-    // Every "In this post" link has its section: the listed ids are the rendered h2 ids.
-    expect([...container.querySelectorAll('h2')].map((h2) => h2.id)).toEqual(post.headings.map((h) => h.id))
+    // Every contents link has its section: the listed ids are the rendered h2/h3 ids.
+    const rendered = [...container.querySelectorAll('h2, h3')].map((h) => [h.id, Number(h.tagName[1])])
+    expect(rendered).toEqual(post.headings.map((h) => [h.id, h.level]))
   })
 })

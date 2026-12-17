@@ -51,6 +51,10 @@ describe('blog', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Inside the post' })).toBeInTheDocument()
     const contents = within(screen.getByRole('navigation', { name: 'In this post' })).getAllByRole('link')
     expect(contents.map((link) => link.getAttribute('href'))).toEqual(['#one', '#two', '#inside-the-post'])
+    // The reading rail (shown from 75rem) lists the same sections and starts at 0%.
+    const rail = within(screen.getByRole('navigation', { name: 'Contents' })).getAllByRole('link')
+    expect(rail.map((link) => link.getAttribute('href'))).toEqual(['#one', '#two', '#inside-the-post'])
+    expect(screen.getByRole('progressbar', { name: 'Reading progress' })).toHaveAttribute('aria-valuenow', '0')
     expect(screen.getByText('Rendered via the components map.')).toBeInTheDocument()
     expect(within(nav()).getByRole('link', { name: 'Blog' })).toHaveAttribute('aria-current', 'page')
     await waitFor(() => expect(heading).toHaveFocus())

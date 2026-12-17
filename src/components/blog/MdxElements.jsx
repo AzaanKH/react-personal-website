@@ -12,9 +12,14 @@ const textOf = (node) => {
 
 // The post title is the page's one h1 (PageTransition focuses it), so `#` renders as h2,
 // the same as `##`. Its id comes from its text, matching the post's `headings` list
-// (lib/postMeta.js), which the "In this post" links point at.
+// (lib/postMeta.js), which the "In this post" list and the reading rail link to.
 export function SectionHeading({ children, ...props }) {
   return <h2 id={headingId(textOf(children))} {...props}>{children}</h2>
+}
+
+// `###`: listed under its section in the reading rail.
+export function SubsectionHeading({ children, ...props }) {
+  return <h3 id={headingId(textOf(children))} {...props}>{children}</h3>
 }
 
 export function Link({ href = '', ...props }) {

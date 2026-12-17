@@ -51,8 +51,12 @@ function Zoomable({ image, label }) {
   }
   const close = () => dialog.current?.close?.()
 
+  // The wrapper gets the figure's width up front (max-width: 100% caps it). Left to fit its
+  // content, it was 0 wide until the lazy image loaded, so the aspect-ratio reserved nothing
+  // and every figure grew from 0 to full height as it scrolled in: section links landed
+  // short and the reading progress jumped.
   return (
-    <div className="post-zoomable">
+    <div className="post-zoomable" style={{ width: `${image.width}px` }}>
       <Picture
         {...image}
         className="post-figure-img"
