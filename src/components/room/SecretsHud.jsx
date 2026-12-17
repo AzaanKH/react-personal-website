@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Sparkles } from 'lucide-react'
 import { SECRETS } from '../../data/room'
 import { dismissLatestSecret, useRoomSecrets } from '../../lib/roomSecrets'
+import VictoryBurst from '../interests/VictoryBurst'
 
 const FINISHED_KEY = 'room_finished_v1'
 const TOAST_MS = 4000
@@ -177,6 +178,7 @@ export default function SecretsHud({ placement }) {
 // toast moves between the dialog and the page.
 export function SecretToast() {
   const { found, latest, total, complete } = useRoomSecrets()
+  const reducedMotion = useReducedMotion()
   const latestSecret = SECRETS.find((secret) => secret.id === latest)
   return (
     <div className="room-toast-slot" aria-live="polite">
@@ -185,6 +187,7 @@ export function SecretToast() {
           <motion.p
             key={latestSecret.id}
             className="room-toast"
+            style={{ position: 'relative', isolation: 'isolate' }}
             initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6 }}
@@ -192,6 +195,13 @@ export function SecretToast() {
           >
             Secret found: <strong>{latestSecret.name}</strong> · {found.length}/{total}
             {!complete && <small>Hints for the rest are under Secrets.</small>}
+            {/* The sixth find is the only toast with `complete` set (`latest` is never
+                restored on load), so the confetti marks finishing the room, once. Its own
+                presence boundary; see VictoryBurst. Behind the text (z -1 inside the
+                isolated toast), so falling pieces don't cover it. */}
+            <span className="absolute inset-0 -z-10">
+              <AnimatePresence>{complete && !reducedMotion && <VictoryBurst key="burst" />}</AnimatePresence>
+            </span>
           </motion.p>
         )}
       </AnimatePresence>

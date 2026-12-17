@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import sunset from './notch-sunset.svg'
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
+import { EASE_OUT } from '../../lib/motion'
 import {
   Check,
   ClipboardList,
@@ -78,9 +79,9 @@ function Bars({ active, tint }) {
       {[0, 1, 2, 3].map((bar) => (
         <motion.span
           key={bar}
-          className="w-[2px] rounded-full"
+          className="h-full w-[2px] origin-bottom rounded-full"
           style={{ backgroundColor: tint }}
-          animate={{ height: active ? ['30%', '100%', '45%', '80%', '30%'] : '55%' }}
+          animate={{ scaleY: active ? [0.3, 1, 0.45, 0.8, 0.3] : 0.55 }}
           transition={active ? { duration: 1.1, repeat: Infinity, delay: bar * 0.15, ease: 'easeInOut' } : { duration: 0.2 }}
         />
       ))}
@@ -274,7 +275,7 @@ function Surface({ state, active }) {
             initial={{ opacity: 0, y: -6, filter: 'blur(4px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             exit={{ opacity: 0, y: -6, filter: 'blur(4px)' }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.25, ease: EASE_OUT }}
           >
             <NotchContent state={state} active={active} />
           </motion.div>

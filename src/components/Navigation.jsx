@@ -23,10 +23,14 @@ export default function Navigation({ activePage, roomReturn, onNavigate, theme, 
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [open])
-  function toggleMenu() {
-    setOpen(!open)
-    if (!open) requestAnimationFrame(() => links.current?.querySelector('a')?.focus())
-  }
+  // Focus the first link a frame after opening. Cancelled if the menu closes first, or a quick
+  // Escape had its focus on the Menu button taken back by the late frame.
+  useEffect(() => {
+    if (!open) return
+    const frame = requestAnimationFrame(() => links.current?.querySelector('a')?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [open])
+  const toggleMenu = () => setOpen(!open)
 
   return (
     <header ref={header} className="site-header"
@@ -53,7 +57,8 @@ export default function Navigation({ activePage, roomReturn, onNavigate, theme, 
           </RouteLink>
           <button ref={menu} className="site-menu" type="button" onClick={toggleMenu}
             aria-expanded={open} aria-label="Menu" aria-controls="site-links">
-            {open ? <X /> : <Menu />}
+            <Menu aria-hidden="true" data-hidden={open || undefined} />
+            <X aria-hidden="true" data-hidden={!open || undefined} />
           </button>
         </div>
         <div ref={links} id="site-links" className={open ? 'menu-open' : undefined}>

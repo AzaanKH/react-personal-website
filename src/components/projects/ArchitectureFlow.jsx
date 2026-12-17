@@ -99,7 +99,7 @@ export default function ArchitectureFlow({ flow, name }) {
                             border: `1px solid ${visited ? 'color-mix(in srgb, var(--color-accent) 40%, var(--color-border))' : 'var(--color-border)'}`,
                             borderRadius: 10,
                             boxShadow: isActive ? 'var(--shadow-md)' : 'none',
-                            transition: 'transform 0.15s ease, color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
+                            transition: 'translate 0.15s var(--ease-out), color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
                           }}
                         >
                           {isActive && (
@@ -167,7 +167,7 @@ export default function ArchitectureFlow({ flow, name }) {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: 0.18, ease: EASE_OUT }}
             >
               <div className="min-w-0">
                 <p
@@ -240,7 +240,7 @@ function ExampleTrace({ scenario, lines, live }) {
             style={{ color: line.startsWith('→') ? 'var(--color-accent)' : 'var(--color-text)' }}
             initial={{ opacity: 0, x: -6 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.15 + index * 0.22, duration: 0.25 }}
+            transition={{ delay: 0.15 + index * 0.22, duration: 0.25, ease: EASE_OUT }}
           >
             {line || ' '}
             {index === lines.length - 1 && (

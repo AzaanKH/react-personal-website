@@ -1,9 +1,28 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { EASE_OUT } from '../lib/motion'
+import { EASE_OUT, usePrefersReducedMotion } from '../lib/motion'
+import { PageEnteredContext } from '../lib/pageEntered'
 
 export default function PageTransition({ children, focusHeading = false }) {
   const ref = useRef(null)
+  const reduced = usePrefersReducedMotion()
+  // Only an in-app navigation fades the page in (App's AnimatePresence skips the first
+  // one), and that's exactly when focusHeading is set. Fixed at mount: focusHeading also
+  // turns on for a history change within this page, which must not restart anything.
+  // Under reduced motion the page doesn't fade in, so there's nothing to wait for.
+  const [entered] = useState(() => {
+    let resolve
+    const promise = new Promise((done) => { resolve = done })
+    return { promise, resolve, value: focusHeading && !reduced ? promise : null }
+  })
+  // Fixed at mount too: a page doesn't restart its entrance when the setting changes.
+  const [still] = useState(reduced)
+
+  // In case the animation never reports completing (an interrupted navigation).
+  useEffect(() => {
+    const timer = setTimeout(entered.resolve, 800)
+    return () => clearTimeout(timer)
+  }, [entered])
 
   // After client-side navigation, move focus to the new page's heading so screen
   // reader and keyboard users land on the new content instead of the old nav link.
@@ -23,20 +42,24 @@ export default function PageTransition({ children, focusHeading = false }) {
       // enter back to back, so both stay short: ~450ms door to door. The exit is ease-out
       // too; an ease-in exit spends its first frames looking like nothing happened.
       // Fragment targets scroll on mount. A slide would leave them 10px too high.
-      initial={{ opacity: 0, y: typeof window !== 'undefined' && window.location.hash ? 0 : 10 }}
+      // Reduced motion: no fade either way. In iOS Safari both fades ended with a blank
+      // frame or two (the exit flashed the old page back; the entrance blanked the new one,
+      // for ~180ms when the 3D room mounted right after).
+      initial={still ? false : { opacity: 0, y: typeof window !== 'undefined' && window.location.hash ? 0 : 10 }}
       animate={{
         opacity: 1,
         y: 0,
         transition: { duration: 0.3, ease: EASE_OUT },
       }}
-      exit={{
+      exit={reduced ? undefined : {
         opacity: 0,
         transition: { duration: 0.15, ease: 'easeOut' },
       }}
+      onAnimationComplete={entered.resolve}
       className="w-full"
       style={{ willChange: 'opacity, transform' }}
     >
-      {children}
+      <PageEnteredContext value={entered.value}>{children}</PageEnteredContext>
     </motion.div>
   )
 }

@@ -1,4 +1,4 @@
-:root #main:has(.mobile-room) { padding-top: 0 }
+:root #main[data-room=phone] { padding-top: 0 }
 .room-page:has(.mobile-room) { padding-top: var(--header) }
 /* The only scroll container is #main. Keep a way out of long collections
    immediately below the site navigation, even when the camera scrolls away. */
@@ -209,7 +209,12 @@
   transform: translateX(-50%);
 }
 /* The phone tour shares the directory's column so the room stays unobstructed. */
-.mobile-room:has(.room-tour) .mobile-room-guide { display: none }
+/* It folds away rather than vanishing, so the room under it doesn't jump. max-height is
+   its real height (the 44px button), so the fold starts at once, and the curve is gentler
+   than the site's ease-out, which folded most of it in two frames and jolted the room up.
+   Same length as the tour panel growing below. */
+.mobile-room-guide { max-height: 44px; transition: max-height .25s cubic-bezier(.4,0,.2,1), margin .25s cubic-bezier(.4,0,.2,1), opacity .15s ease, visibility .25s }
+.mobile-room:has(.room-tour:not([data-leaving])) .mobile-room-guide { max-height: 0; margin-block: 0; opacity: 0; visibility: hidden; overflow: hidden }
 .mobile-room .room-tour {
   position: static;
   width: 100%;

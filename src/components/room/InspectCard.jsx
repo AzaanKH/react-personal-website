@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Box, Gift, Images, Trophy, X } from 'lucide-react'
 import { SecretToast } from './SecretsHud'
+import { syncThemeColor } from '../../hooks/useDarkMode'
 import RouteLink from '../RouteLink'
 import interests from '../../data/interests.json'
 import modelCredits from '../../data/modelCredits.json'
@@ -17,14 +18,22 @@ const ModelStage = lazy(() => import('./stages/ModelStage'))
 // Trilogy films opened this visit (all three finds a secret).
 const seenFilms = new Set()
 
-function Stage({ object, stage, pose, onUnavailable }) {
+const modelPlaceholder = <div className="room-stage room-stage--model"><p className="room-stage-note">Loading…</p></div>
+
+// How long the card's entrance runs (`room-card-in` in room.css). Setting up WebGL and
+// parsing a model blocks the main thread for a few hundred ms on a phone, which used to
+// swallow most of the entrance, so the 3D stage mounts once it's over.
+const CARD_IN_MS = 320
+
+function Stage({ object, stage, pose, onUnavailable, settled }) {
   switch (stage.type) {
     case 'model':
     case 'headset':
     case 'plush':
     case 'pc':
+      if (!settled) return modelPlaceholder
       return (
-        <Suspense fallback={<div className="room-stage room-stage--model"><p className="room-stage-note">Loading…</p></div>}>
+        <Suspense fallback={modelPlaceholder}>
           <ModelStage stage={stage} pose={pose} onUnavailable={onUnavailable} />
         </Suspense>
       )
@@ -76,8 +85,20 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
     typeof window !== 'undefined' && window.WebGL2RenderingContext ? 'model' : 'unavailable')
   const showPhotos = useCallback(() => setView('unavailable'), [])
   const [photo, setPhoto] = useState(0)
+  const [settled, setSettled] = useState(false)
   const read = useCurrentRead()
   const game = useGameDay()
+
+  // Each card is its own mount (RoomPage keys it by object), so this runs once per card.
+  useEffect(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const timer = setTimeout(() => setSettled(true), reduced ? 0 : CARD_IN_MS)
+    return () => {
+      // Undo the dim below; passive cleanups run once the dialog has left the DOM.
+      clearTimeout(timer)
+      syncThemeColor()
+    }
+  }, [])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -87,6 +108,8 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
       if (typeof dialog.showModal === 'function') dialog.showModal()
       else dialog.setAttribute('open', '')
     }
+    // Dim Safari's bars with the page under the backdrop.
+    syncThemeColor()
     if (object.returnGame) {
       const games = dialog.querySelectorAll('[data-game]')
       const trigger = [...games].find(button => button.dataset.game === object.returnGame)
@@ -147,81 +170,88 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
         if (event.target === event.currentTarget) close()
       }}
     >
-      <div className="room-card-actions">
-        {hasGames && <p className="room-label room-label--accent">{kicker}</p>}
-        {library && (
-          <button type="button" className="room-game-back"
-            onClick={() => onOpen({ ...library, returnGame: object.id })}>
-            <ArrowLeft size={16} aria-hidden="true" /> {library.platform ? library.title : 'PC'} games
-          </button>
-        )}
-        <button type="button" className="room-chip room-card-close" aria-label="Close" onClick={close} autoFocus>
-          <X size={18} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-      </div>
-      <div className="room-card">
-        <div className="room-card-stage">
-          {stage.type === 'photos'
-            ? <PhotoStage stage={stage} index={photo} select={setPhoto} />
-            : <Stage object={object} stage={stage} pose={object.stage.views?.[photo]?.pose}
-              onUnavailable={isGallery ? showPhotos : undefined} />}
-        </div>
-        <div className="room-card-body">
-          {!hasGames && (
-            <div className="room-card-head">
-              <p className="room-label room-label--accent">
-                {isGallery && <ShelfIcon size={17} aria-hidden="true" />}
-                {kicker}
-              </p>
-            </div>
-          )}
-          <h2 id="room-card-title" className="room-card-title">{object.title}</h2>
-          {object.line && <blockquote className="room-card-line">{object.line}</blockquote>}
-          {facts?.length > 0 && (
-            <dl className="room-card-facts">
-              {facts.map(({ k, v }) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {object.platform && <Games platforms={[object.platform]} title={object.title} onOpen={openGame} />}
-          {object.games && <Games platforms={object.games.platforms} label={object.games.label} title={object.title} onOpen={openGame} />}
-          {object.link && (
-            <RouteLink
-              to={object.link.page}
-              slug={object.link.slug}
-              onNavigate={onNavigate}
-              className="room-cta"
-              onClick={(event) => {
-                // A plain click navigates away, so close the card first; a modifier click
-                // opens a new tab and leaves this card open.
-                if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) dialogRef.current?.close?.()
-              }}
-            >
-              {object.link.label}
-              <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
-            </RouteLink>
-          )}
-          {object.href && (
-            <a href={object.href.url} className="room-chip room-chip--wide room-card-out" target="_blank" rel="noopener noreferrer">
-              {object.href.label}
-              <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          )}
-          {object.stage.model && view !== 'unavailable' && (
-            <button type="button" className="room-chip room-chip--wide room-stage-switch" onClick={() => setView(in3d ? 'photos' : 'model')}>
-              {in3d ? <Images size={18} aria-hidden="true" /> : <Box size={18} aria-hidden="true" />}
-              {in3d ? 'View photos' : 'View in 3D'}
+      {/* Phones: Safari colours its status bar from a fixed, opaque element at the top, and
+          while a modal is open it only looks inside the dialog. This dims it with the page.
+          The card's entrance runs on the inner box, so the dialog has no transform and the
+          bar stays pinned to the viewport. */}
+      <div className="room-dialog-bar" aria-hidden="true" />
+      <div className="room-dialog-inner">
+        <div className="room-card-actions">
+          {hasGames && <p className="room-label room-label--accent">{kicker}</p>}
+          {library && (
+            <button type="button" className="room-game-back"
+              onClick={() => onOpen({ ...library, returnGame: object.id })}>
+              <ArrowLeft size={16} aria-hidden="true" /> {library.platform ? library.title : 'PC'} games
             </button>
           )}
-          <Credit stage={stage} />
+          <button type="button" className="room-chip room-card-close" aria-label="Close" onClick={close} autoFocus>
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+          </button>
         </div>
+        <div className="room-card">
+          <div className="room-card-stage">
+            {stage.type === 'photos'
+              ? <PhotoStage stage={stage} index={photo} select={setPhoto} />
+              : <Stage object={object} stage={stage} pose={object.stage.views?.[photo]?.pose}
+                onUnavailable={isGallery ? showPhotos : undefined} settled={settled} />}
+          </div>
+          <div className="room-card-body">
+            {!hasGames && (
+              <div className="room-card-head">
+                <p className="room-label room-label--accent">
+                  {isGallery && <ShelfIcon size={17} aria-hidden="true" />}
+                  {kicker}
+                </p>
+              </div>
+            )}
+            <h2 id="room-card-title" className="room-card-title">{object.title}</h2>
+            {object.line && <blockquote className="room-card-line">{object.line}</blockquote>}
+            {facts?.length > 0 && (
+              <dl className="room-card-facts">
+                {facts.map(({ k, v }) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {object.platform && <Games platforms={[object.platform]} title={object.title} onOpen={openGame} />}
+            {object.games && <Games platforms={object.games.platforms} label={object.games.label} title={object.title} onOpen={openGame} />}
+            {object.link && (
+              <RouteLink
+                to={object.link.page}
+                slug={object.link.slug}
+                onNavigate={onNavigate}
+                className="room-cta"
+                onClick={(event) => {
+                  // A plain click navigates away, so close the card first; a modifier click
+                  // opens a new tab and leaves this card open.
+                  if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) dialogRef.current?.close?.()
+                }}
+              >
+                {object.link.label}
+                <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
+              </RouteLink>
+            )}
+            {object.href && (
+              <a href={object.href.url} className="room-chip room-chip--wide room-card-out" target="_blank" rel="noopener noreferrer">
+                {object.href.label}
+                <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
+            {object.stage.model && view !== 'unavailable' && (
+              <button type="button" className="room-chip room-chip--wide room-stage-switch" onClick={() => setView(in3d ? 'photos' : 'model')}>
+                {in3d ? <Images size={18} aria-hidden="true" /> : <Box size={18} aria-hidden="true" />}
+                {in3d ? 'View photos' : 'View in 3D'}
+              </button>
+            )}
+            <Credit stage={stage} />
+          </div>
+        </div>
+        <SecretToast />
       </div>
-      <SecretToast />
     </dialog>
   )
 }

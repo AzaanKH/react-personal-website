@@ -81,12 +81,22 @@ export function mountRoom(canvas, season, light) {
         || Math.abs(projected.x) > .95 || Math.abs(projected.y) > .94
       let px = (projected.x + 1) * width / 2
       let py = (1 - projected.y) * height / 2
-      // Keep whole labels on the canvas. When the room is turned edge-on,
-      // leave overlapping destinations to the directory below.
+      // Keep whole labels on the canvas. A label that only just overlaps an earlier one
+      // moves clear of it (on a phone's narrow map, Window sat 32px under Desk and was
+      // hidden); when the room is turned edge-on, leave overlapping destinations to the
+      // directory below.
       if (label && !element.hidden && element.style.visibility === 'visible') {
         px = T.MathUtils.clamp(px, halfWidth, width - halfWidth)
         py = T.MathUtils.clamp(py, 22, height - 22)
-        element.hidden = placed.some(p => Math.abs(p.x - px) < p.halfWidth + halfWidth && Math.abs(p.y - py) < 44)
+        const overlaps = y => placed.filter(p => Math.abs(p.x - px) < p.halfWidth + halfWidth && Math.abs(p.y - y) < 44)
+        const hits = overlaps(py)
+        if (hits.length) {
+          const clear = hits.flatMap(p => [p.y + 44, p.y - 44])
+            .filter(y => Math.abs(y - py) <= 20 && y >= 22 && y <= height - 22 && !overlaps(y).length)
+            .sort((a, b) => Math.abs(a - py) - Math.abs(b - py))[0]
+          if (clear === undefined) element.hidden = true
+          else py = clear
+        }
         if (!element.hidden) placed.push({ x: px, y: py, halfWidth })
       }
       if (pin.size && !element.hidden) {
@@ -145,7 +155,10 @@ export function mountRoom(canvas, season, light) {
   function move() {
     cancelAnimationFrame(frame)
     const now = performance.now()
-    const elapsed = lastFrame ? Math.min(64, now - lastFrame) : 16
+    // A long gap is a stalled main thread (a collection mounting beside the room), not
+    // time the viewer saw: count it as one frame, or the move jumps most of the way.
+    const gap = now - lastFrame
+    const elapsed = lastFrame && gap < 50 ? gap : 16
     lastFrame = now
     const easing = 1 - Math.exp(-elapsed / (target.inside || current.inside ? 108 : 67))
     let moving = lift(reduce.matches ? null : highlighted, reduce.matches ? 1 : easing)
@@ -269,7 +282,18 @@ export function mountRoom(canvas, season, light) {
         if (!current.inside) Object.assign(current, position)
         Object.assign(target, position, { angle, pitch, inside: 1 })
       }
-      move()
+      if (reduce.matches) {
+        move()
+        return
+      }
+      // A new area usually arrives with a new layout around the canvas (a phone's
+      // collection), and the ticks before that paints were never seen: on an iPhone the
+      // first visible frame was already most of the way in. Show the start pose now and
+      // begin the move on the frame after the paint, counting from there.
+      cancelAnimationFrame(frame)
+      lastFrame = 0
+      draw()
+      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(move) })
     },
     dispose() {
       stopPeek()

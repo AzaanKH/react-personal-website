@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import { Sun, Moon, Monitor } from 'lucide-react'
-import { useSystemTheme } from '../hooks/useDarkMode'
+import { syncThemeColor, useSystemTheme } from '../hooks/useDarkMode'
 
 const themeIcons = {
   system: Monitor,
@@ -16,16 +16,34 @@ const themeIcons = {
 // this transition and pauses colour transitions, which would otherwise fade the
 // revealed part from the old colours. Reduced motion and browsers without view
 // transitions switch instantly, as does a change that doesn't change what's shown.
+// Safari tints its bottom toolbar from the live body background, outside the snapshot,
+// and its status bar from the theme-color metas. So the root and body keep the old
+// background (`--wipe-from`; #root carries the new one inside the wipe) and the metas
+// change when it ends: both bars switch together at the end, not one before the wipe.
 function wipeTo(apply, changesLook) {
   const root = document.documentElement
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!changesLook || reduced || !document.startViewTransition) {
+  if (!changesLook) {
     apply()
     return
   }
+  if (reduced || !document.startViewTransition) {
+    // Instant: no colour transitions while the theme flips, or text fades from the old
+    // colour over the new background. Reading a style flushes it before the class goes.
+    root.classList.add('theme-instant')
+    flushSync(apply)
+    getComputedStyle(document.body).color
+    root.classList.remove('theme-instant')
+    return
+  }
+  root.style.setProperty('--wipe-from', getComputedStyle(root).getPropertyValue('--color-bg').trim())
   root.classList.add('theme-wiping')
   const transition = document.startViewTransition(() => flushSync(apply))
-  transition.finished.finally(() => root.classList.remove('theme-wiping'))
+  transition.finished.finally(() => {
+    root.classList.remove('theme-wiping')
+    root.style.removeProperty('--wipe-from')
+    syncThemeColor()
+  })
 }
 
 export default function DarkModeToggle({ theme, setTheme }) {
