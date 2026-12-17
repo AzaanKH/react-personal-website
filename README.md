@@ -112,7 +112,7 @@ SPA routes are listed explicitly in `netlify.toml` instead of a `/*` catch-all. 
 
 ## Deployment
 
-Netlify builds `main` with `npm run build`. GitHub Actions runs `npm run check` on every push and PR (`.github/workflows/ci.yml`), and a weekly/manual live check of the deployed Steam endpoint (`live-steam-check.yml`). Neither workflow needs secrets.
+Netlify builds `main` with `npm run build`. GitHub Actions runs lint, unit tests and the build on every push and PR, plus the browser suite as one parallel job per Playwright project (`.github/workflows/ci.yml`; a new push to a PR cancels its previous run), and a weekly/manual live check of the deployed Steam endpoint (`live-steam-check.yml`). Neither workflow needs secrets.
 
 ## Author
 

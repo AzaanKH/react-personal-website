@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR cancels the run for its previous commit. Pushes to main always finish.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     name: Lint, test, build
@@ -26,9 +31,19 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # One job per Playwright project, in parallel: the suite is most of CI's time (the Room's
+  # WebGL draws on the CPU here), and public repos don't pay for runner minutes.
   browser:
-    name: Browser suite (Chromium, WebKit)
+    name: Browser suite (${{ matrix.project }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: desktop-chromium, browser: chromium, webkit: '0' }
+          - { project: phone-chromium, browser: chromium, webkit: '0' }
+          - { project: desktop-webkit, browser: webkit, webkit: '1' }
+          - { project: iphone-webkit, browser: webkit, webkit: '1' }
     steps:
       - uses: actions/checkout@v4
 
@@ -39,15 +54,15 @@ jobs:
 
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npx playwright test
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright test --project=${{ matrix.project }}
         env:
-          E2E_WEBKIT: '1'
+          E2E_WEBKIT: ${{ matrix.webkit }}
 
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: |
             playwright-report
             test-results/e2e
