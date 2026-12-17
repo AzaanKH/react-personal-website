@@ -48,7 +48,8 @@ describe('the room on a phone', () => {
     expect(screen.queryByRole('button', { name: 'Inside view' })).toBeNull()
     choose('Quick tour')
     const tour = screen.getByRole('dialog', { name: 'Explore the room' })
-    expect(tour.nextElementSibling).toBe(screen.getByRole('navigation', { name: 'Room areas' }))
+    // Inside the wrapper that animates its height, right above the directory.
+    expect(tour.parentElement.nextElementSibling).toBe(screen.getByRole('navigation', { name: 'Room areas' }))
     expect(within(tour).getByText(/1 of 2/)).toBeInTheDocument()
     choose('Next')
     expect(within(tour).getByText(/2 of 2/)).toBeInTheDocument()

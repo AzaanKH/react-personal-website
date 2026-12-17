@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Play, Plus, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
+import { usePageEntered } from '../lib/pageEntered'
 import { useRoomSecrets } from '../lib/roomSecrets'
 import SecretsHud, { SecretsTally } from '../components/room/SecretsHud'
 import RoomMark from '../components/RoomMark'
@@ -70,10 +71,13 @@ function Stage({
   const canvas = useRef()
   const engine = useRef()
   const [ready, setReady] = useState(false)
+  // The still poster stays under the canvas until the canvas has faded in over it.
+  const [revealed, setRevealed] = useState(false)
   const [detail, setDetail] = useState(false)
   const [zoomed, setZoomed] = useState(false)
   const [peeking, setPeeking] = useState(false)
   const [initialLight] = useState([dark, sky, festive])
+  const entered = usePageEntered()
   const project = detail || view === 'desk' ? selected : undefined
 
   useEffect(() => {
@@ -82,11 +86,13 @@ function Stage({
     const element = canvas.current
     const offline = () => {
       setReady(false)
+      setRevealed(false)
       setDetail(false)
       setInside?.(false)
     }
     element.addEventListener('webglcontextlost', offline)
-    import('./camera').then(({ mountRoom }) => {
+    // After the page's fade-in: mountRoom holds the main thread long enough to swallow it.
+    Promise.all([import('./camera'), entered]).then(([{ mountRoom }]) => {
       if (cancelled || !element.getContext('webgl2', { antialias: true, alpha: true })) return
       engine.current = mountRoom(element, season, initialLight)
       setReady(true)
@@ -97,7 +103,7 @@ function Stage({
       engine.current?.dispose()
       engine.current = null
     }
-  }, [initialLight, season, setInside])
+  }, [entered, initialLight, season, setInside])
   useEffect(() => {
     if (ready) engine.current?.light(dark, sky, festive)
   }, [dark, ready, sky, festive])
@@ -163,8 +169,11 @@ function Stage({
     <div className="model">
       <div className="model-stage">
         <div className="model-view" data-preview={highlight || undefined} data-peek={peeking || undefined} data-tour={phone && view === 'home' ? 'walls' : undefined}>
-          {!ready && <img className="model-poster" src={`/room/studio/${season}.webp`} alt="" />}
+          {!revealed && <img className="model-poster" data-dim={dark || undefined} src={`/room/studio/${season}.webp`} alt="" />}
           <canvas ref={canvas} className={ready ? 'loaded' : ''} role="img"
+            onTransitionEnd={event => {
+              if (ready && event.target === event.currentTarget && event.propertyName === 'opacity') setRevealed(true)
+            }}
             aria-label={inside ? 'Inside Azaan’s studio. Drag or use the left and right arrows to look around.' : 'Azaan’s desk and gaming setup in 3D'}
             tabIndex={inside || (phone && ready) ? 0 : undefined} onKeyDown={look}
             onPointerDown={event => {

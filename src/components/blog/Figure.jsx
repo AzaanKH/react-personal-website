@@ -21,12 +21,34 @@ function Picture({ src, light, dark, alt, width, height, className = '', style }
   )
 }
 
+// The full-size copies in a closed dialog are display:none and lazy, so they only started
+// loading when it opened, and the fade-in was nearly over by the first frame with the
+// picture. Load them on the first sign of intent (hover, focus, press) instead.
+function fullSize(dialog) {
+  const images = [...(dialog?.querySelectorAll('img') ?? [])]
+    .filter((img) => getComputedStyle(img).display !== 'none')
+  for (const img of images) img.loading = 'eager'
+  return images
+}
+
 // The inline image plus its zoom button and dialog. Clicking the image also opens it; the
 // button is the keyboard and screen reader path. Esc, the close button, or a click
 // anywhere in the dialog closes it, and the browser returns focus to the opener.
 function Zoomable({ image, label }) {
   const dialog = useRef(null)
-  const open = () => dialog.current?.showModal?.()
+  const prepare = () => { fullSize(dialog.current) }
+  // Wait (briefly) for the picture to be decoded, so the fade-in shows it from its first frame.
+  const open = () => {
+    const element = dialog.current
+    if (!element?.showModal || element.open) return
+    const decoding = fullSize(element).filter((img) => img.decode).map((img) => img.decode().catch(() => {}))
+    const show = () => { if (!element.open && element.isConnected) element.showModal() }
+    if (!decoding.length) {
+      show()
+      return
+    }
+    Promise.race([Promise.all(decoding), new Promise((done) => setTimeout(done, 300))]).then(show)
+  }
   const close = () => dialog.current?.close?.()
 
   return (
@@ -37,8 +59,9 @@ function Zoomable({ image, label }) {
         style={{ maxWidth: `${image.width}px`, aspectRatio: `${image.width} / ${image.height}` }}
       />
       {/* The image is a mouse/touch shortcut only; the button below is the accessible control. */}
-      <span className="post-zoom-hit" aria-hidden="true" onClick={open} />
-      <button type="button" className="post-zoom-button" onClick={open} aria-label={`View full size: ${label}`}>
+      <span className="post-zoom-hit" aria-hidden="true" onClick={open} onPointerEnter={prepare} onPointerDown={prepare} />
+      <button type="button" className="post-zoom-button" onClick={open} onPointerEnter={prepare} onPointerDown={prepare} onFocus={prepare}
+        aria-label={`View full size: ${label}`}>
         <Maximize2 size={14} aria-hidden="true" />
       </button>
       <dialog ref={dialog} className="post-lightbox" aria-label={label} onClick={close}>

@@ -16,7 +16,7 @@ import ProjectIcon from '../components/projects/ProjectIcon'
 import ArchitectureFlow from '../components/projects/ArchitectureFlow'
 import NotchDemo from '../components/projects/NotchDemo'
 import { projects } from '../data/projects'
-import { EASE_OUT } from '../lib/motion'
+import { EASE_OUT, usePrefersReducedMotion } from '../lib/motion'
 
 function ProofVisual({ screenshot, name, paused }) {
   if (screenshot.type === 'notch') return <NotchDemo caption={screenshot.caption} paused={paused} />
@@ -202,7 +202,7 @@ function TerminalSession({ session }) {
           key={command}
           initial={{ opacity: 0, x: -6 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.08 + index * 0.08, duration: 0.25 }}
+          transition={{ delay: 0.08 + index * 0.08, duration: 0.25, ease: EASE_OUT }}
         >
           <p style={{ color: 'var(--color-text)' }}>
             <span style={{ color: 'var(--color-accent)' }}>$ </span>
@@ -380,7 +380,7 @@ function ProjectLink({ href, label, primary, children }) {
         backgroundColor: primary ? 'var(--color-accent)' : 'var(--color-surface-elevated)',
         border: `1px solid ${primary ? 'transparent' : 'var(--color-border)'}`,
         borderRadius: 9999,
-        transition: 'transform 0.15s ease, opacity 0.2s ease, background-color 0.2s ease',
+        transition: 'translate 0.15s var(--ease-out), opacity 0.2s ease, background-color 0.2s ease',
       }}
     >
       {children}
@@ -448,6 +448,7 @@ function ProjectLinks({ project, animationPaused, onToggleAnimation }) {
 export default function ProjectsPage({ slug, onNavigate }) {
   const expandedIndex = projects.findIndex((project) => project.slug === slug)
   const [animationPaused, setAnimationPaused] = useState(false)
+  const reduced = usePrefersReducedMotion()
 
   const toggle = (i) => {
     onNavigate('projects', expandedIndex === i ? null : projects[i].slug, { replace: true })
@@ -486,9 +487,10 @@ export default function ProjectsPage({ slug, onNavigate }) {
             <motion.article
               key={project.name}
               id={`project-${project.slug}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: i * 0.08, duration: 0.4, ease: EASE_OUT }}
+              // No fade under reduced motion: in iOS Safari it ended with a blank frame.
+              initial={reduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.05, duration: 0.3, ease: EASE_OUT }}
               className="relative scroll-mt-24 overflow-hidden"
               style={{
                 backgroundColor: 'var(--color-surface)',
@@ -566,7 +568,7 @@ export default function ProjectsPage({ slug, onNavigate }) {
                                   height={image.height}
                                   loading="lazy"
                                   decoding="async"
-                                  className="h-auto w-full transition-transform duration-500 group-hover:scale-[1.02]"
+                                  className="h-auto w-full transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.02]"
                                 />
                                 <span className="sr-only"> (opens full size in a new tab)</span>
                               </a>
@@ -606,8 +608,8 @@ export default function ProjectsPage({ slug, onNavigate }) {
                           <h4 className="mr-1 font-mono text-[0.6rem] uppercase tracking-[0.14em]" style={{ color: 'var(--color-text-secondary)' }}>
                             Stack
                           </h4>
-                          {project.tech.map((t, ti) => (
-                            <motion.span
+                          {project.tech.map((t) => (
+                            <span
                               key={t}
                               className="rounded-full px-3 py-1.5 text-[0.72rem] font-medium"
                               style={{
@@ -615,16 +617,9 @@ export default function ProjectsPage({ slug, onNavigate }) {
                                 color: 'var(--color-text-secondary)',
                                 border: '1px solid var(--color-border)',
                               }}
-                              initial={{ opacity: 0, scale: 0.9 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              transition={{
-                                delay: 0.2 + ti * 0.04,
-                                duration: 0.25,
-                                ease: EASE_OUT,
-                              }}
                             >
                               {t}
-                            </motion.span>
+                            </span>
                           ))}
                         </div>
                       </section>

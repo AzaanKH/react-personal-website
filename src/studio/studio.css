@@ -121,8 +121,15 @@
 }
 .dark .model-view::before { background:radial-gradient(ellipse at center,#0009,transparent 69%) }
 .model-view canvas,.model-poster { position:absolute; inset:0; width:100%; height:100%; touch-action:pan-y; user-select:none }
+/* The 3D scene crossfades over the still poster, which unmounts once the fade ends. The
+   poster is daylight, so it's dimmed toward the scene's night lighting (dark theme or
+   after sunset) to keep the swap from flashing. */
+.model-view canvas,.model-poster { transition:opacity .3s var(--ease-out) }
 .model-view canvas { opacity:0 }
 .model-view canvas.loaded { opacity:1; cursor:grab }
+.model-view:has(> canvas.loaded) > .model-poster { opacity:0 }
+/* Night lighting is lavender and pink (model.js illuminate); matched on an iPhone. */
+.model-poster[data-dim] { filter:brightness(.64) saturate(1.1) hue-rotate(-35deg) }
 .model-view canvas:active { cursor:grabbing }
 .model-toolbar { position:relative; gap:3px; justify-content:center; color:var(--muted); margin-top:4px }
 /* On Home the room's controls are small clay keys, like the objects in it. The Room page
@@ -219,6 +226,9 @@
   .site-actions { font-size:13px }
   .site-actions a { gap:6px; margin-inline:4px }
   .site-actions .site-menu { display:grid; margin-right:-8px }
+  /* Menu and X share one cell and crossfade, like the theme icon. */
+  .site-menu svg { grid-area:1/1; transition:opacity .15s var(--ease-out),scale .15s var(--ease-out) }
+  .site-menu svg[data-hidden] { opacity:0; scale:.8 }
   #site-links { display:none; left:0; width:100%; transform:none; top:100%; background:var(--color-surface); border-block:1px solid var(--hairline); box-shadow:var(--shadow-md) }
   /* Keep the return link in the header while the rest of the menu is closed. */
   #site-links:has(.room-return):not(.menu-open) { display:contents }
@@ -226,7 +236,9 @@
   .site-bar:has(.room-return) .site-actions { order:1 }
   #site-links:not(.menu-open) .room-return { font-size:14px; text-transform:capitalize; gap:3px }
   #site-links:not(.menu-open) .room-return span span { display:none }
-  #site-links.menu-open { display:flex; flex-direction:column; align-items:stretch; gap:0; padding:10px 5.5vw }
+  #site-links.menu-open { display:flex; flex-direction:column; align-items:stretch; gap:0; padding:10px 5.5vw; transition:opacity .18s var(--ease-out),translate .18s var(--ease-out) }
+  /* Drops from the bar it belongs to. Closing stays instant: a tapped link is already navigating. */
+  @starting-style { #site-links.menu-open { opacity:0; translate:0 -6px } }
   #site-links a { text-align:center }
   #site-links [aria-current]::after { display:none }
   #site-links [aria-current] { color:var(--color-accent) }
@@ -594,7 +606,7 @@
 .room-header h1 { font-size:clamp(3rem,5.4vw,5rem) }
 @media(min-width:761px) {
   /* Keep the header gap outside the scrollport so sticky offsets agree across browsers. */
-  :root #main:has(.room-page) { padding-top:0 }
+  :root #main[data-room] { padding-top:0 }
   .room-page { padding-top:var(--header) }
   .clay-overview { margin-top:18px }
   /* Reserve space for the controls under the canvas, also on short laptops. */
@@ -723,7 +735,7 @@
 /* In landscape keep the controls and the picker within reach together. */
 @media (orientation:landscape) and (min-width:620px) and (max-height:500px) {
   :root { --header:56px }
-  :root #main:has(.room-page) { padding-top:0 }
+  :root #main[data-room] { padding-top:0 }
   .room-page { padding-top:var(--header) }
   .room-page .clay-overview {
     display:grid; grid-template-columns:minmax(0,1fr) minmax(278px,1fr);
@@ -774,7 +786,7 @@
 .secrets-key-tile[data-bump] { animation:secrets-bump .52s var(--ease-key) }
 @keyframes secrets-bump { 30% { scale:1.45; rotate:-6deg } }
 .model-toolbar .secrets-slot .secrets-key .secrets-key-hint { padding-left:7px; margin-left:1px; border-left:1px solid var(--color-border); color:var(--color-text-secondary); font-weight:500 }
-.room-secrets-panel.room-secrets-panel--up { top:auto; bottom:calc(100% + 8px); text-align:left }
+.room-secrets-panel.room-secrets-panel--up { top:auto; bottom:calc(100% + 8px); text-align:left; transform-origin:bottom right }
 @media (hover:hover) and (pointer:fine) {
   .model-toolbar .secrets-slot .secrets-key:hover { background:var(--color-surface-elevated); color:var(--color-accent) }
 }

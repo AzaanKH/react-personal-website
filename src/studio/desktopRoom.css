@@ -10,7 +10,7 @@
 .room-index nav { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; padding:16px 0; border-block:1px solid var(--hairline) }
 .room-index strong { display:block; font-size:15px; color:var(--color-text); margin-bottom:4px }
 .room-index a { display:block; width:fit-content; padding:6px 0; font-size:14px }
-.room-index :is(a,summary):hover { color:var(--color-accent); text-decoration:underline; text-underline-offset:4px }
+@media (hover:hover) and (pointer:fine) { .room-index :is(a,summary):hover { color:var(--color-accent); text-decoration:underline; text-underline-offset:4px } }
 
 .clay-selection .shelf-filters { margin:0 0 12px; gap:2px 6px }
 .clay-collection .clay-tabs button { justify-content:center; min-width:44px }
@@ -51,12 +51,21 @@
 [data-group=books] .shelf-art { aspect-ratio: .76 }
 [data-group=keepsakes] .shelf-art { aspect-ratio:1 }
 [data-group=keepsakes] .shelf-art img { object-fit:contain; padding:6px }
-.shelf-gallery button:is(:hover,:focus-visible,[data-highlight]) { color:var(--color-accent) }
-.shelf-feature:is(:hover,:focus-visible,[data-highlight]), button.desk-activity:hover { border-color:var(--color-accent) }
-.shelf-covers button:is(:hover,:focus-visible,[data-highlight]) .shelf-art { outline:2px solid var(--color-accent); outline-offset:3px }
+.shelf-gallery button:is(:focus-visible,[data-highlight]) { color:var(--color-accent) }
+.shelf-feature:is(:focus-visible,[data-highlight]) { border-color:var(--color-accent) }
+.shelf-covers button:is(:focus-visible,[data-highlight]) .shelf-art { outline:2px solid var(--color-accent); outline-offset:3px }
+/* Mouse only: on touch, :hover sticks to the last tapped item. */
+@media (hover:hover) and (pointer:fine) {
+  .shelf-gallery button:hover { color:var(--color-accent) }
+  .shelf-feature:hover, button.desk-activity:hover { border-color:var(--color-accent) }
+  .shelf-covers button:hover .shelf-art { outline:2px solid var(--color-accent); outline-offset:3px }
+}
 @media (prefers-reduced-motion:no-preference) {
-  .shelf-art { transition:transform .18s ease }
-  .shelf-covers button:is(:hover,:focus-visible,[data-highlight]) .shelf-art { transform:translateY(-4px) }
+  .shelf-art { transition:transform .18s var(--ease-out) }
+  .shelf-covers button:is(:focus-visible,[data-highlight]) .shelf-art { transform:translateY(-4px) }
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine) {
+  .shelf-covers button:hover .shelf-art { transform:translateY(-4px) }
 }
 .room-project-row { display:flex; align-items:center; border-bottom:1px solid var(--hairline) }
 .room-project-row .clay-project { flex:1; min-width:0; overflow-wrap:anywhere; border-bottom:none }
@@ -64,7 +73,7 @@
   display:inline-flex; align-items:center; gap:7px; padding:0 6px; min-height:44px;
   font-size:14px; font-weight:600; color:var(--color-accent); cursor:pointer;
 }
-.desk-demo:hover { text-decoration:underline; text-underline-offset:4px }
+@media (hover:hover) and (pointer:fine) { .desk-demo:hover { text-decoration:underline; text-underline-offset:4px } }
 .desk-activity { padding:12px; gap:14px; margin-bottom:10px }
 .desk-activity img { flex:none; width:31%; border-radius:7px; aspect-ratio:460/215; object-fit:cover }
 .desk-activity > span { gap:4px }

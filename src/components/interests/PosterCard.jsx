@@ -34,7 +34,7 @@ export default function PosterCard({ title, subtitle, src, fallbackSrc, href, on
           decoding="async"
           draggable={false}
           onError={() => setStage((previous) => (previous === 0 && fallbackSrc ? 1 : 2))}
-          className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.03] ${stage === 1 ? 'object-contain' : 'object-cover'}`}
+          className={`h-full w-full transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03] ${stage === 1 ? 'object-contain' : 'object-cover'}`}
         />
       ) : (
         <div className="flex h-full items-end p-3">
@@ -174,7 +174,7 @@ export function PosterShelf({ title, label, description, children, footer, rotat
           {children}
         </PosterCarousel>
       ) : (
-        <ul className={compact ? 'grid grid-cols-3 gap-x-3 gap-y-5' : GRID_CLASSES}>{visible}</ul>
+        <ul className={compact ? `grid grid-cols-3 gap-x-3 gap-y-5${showAll ? ' poster-reveal' : ''}` : GRID_CLASSES}>{visible}</ul>
       )}
       {footer}
     </div>

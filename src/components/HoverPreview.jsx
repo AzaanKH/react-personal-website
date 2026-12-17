@@ -5,7 +5,8 @@ const FINE_POINTER = '(hover: hover) and (pointer: fine)'
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 const GAP = 12 // between the card and the row
 const EDGE = 8 // the card keeps this far inside the window
-const FOLLOW = 0.16 // how far the card closes on its target each frame
+const FOLLOW = 0.16 // how far the card closes on its target per 60Hz frame
+const FRAME_MS = 1000 / 60
 const MAX_TILT = 6 // degrees, from sideways speed
 const BASE_TILT = 3
 
@@ -63,16 +64,22 @@ export default function HoverPreview({ as: Tag = 'div', render, preload, childre
     if (!preview.on) return
     const state = motion.current
     const still = matches(REDUCED_MOTION)
-    const tick = () => {
+    let last = 0
+    // Scaled by the real frame time, so the follow and the lean feel the same on 60Hz and
+    // 120Hz screens (a fixed per-frame step closes twice as fast at 120Hz, and leans half as far).
+    const tick = (now) => {
+      const frames = last ? Math.min(4, (now - last) / FRAME_MS) : 1
+      last = now
       if (card.current && state.row) {
         const goal = placement(state, card.current, list.current)
         if (!state.placed || still) {
           Object.assign(state, { x: goal.x, y: goal.y, lastX: goal.x, placed: true })
         } else {
-          state.x += (goal.x - state.x) * FOLLOW
-          state.y += (goal.y - state.y) * FOLLOW
+          const k = 1 - (1 - FOLLOW) ** frames
+          state.x += (goal.x - state.x) * k
+          state.y += (goal.y - state.y) * k
         }
-        const lean = still ? 0 : Math.max(-MAX_TILT, Math.min(MAX_TILT, (state.x - state.lastX) * 0.5))
+        const lean = still ? 0 : Math.max(-MAX_TILT, Math.min(MAX_TILT, (state.x - state.lastX) * 0.5 / frames))
         state.lastX = state.x
         card.current.style.transform = `translate(${state.x}px, ${state.y}px) rotate(${BASE_TILT + lean}deg)`
       }

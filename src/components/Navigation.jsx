@@ -53,7 +53,8 @@ export default function Navigation({ activePage, roomReturn, onNavigate, theme, 
           </RouteLink>
           <button ref={menu} className="site-menu" type="button" onClick={toggleMenu}
             aria-expanded={open} aria-label="Menu" aria-controls="site-links">
-            {open ? <X /> : <Menu />}
+            <Menu aria-hidden="true" data-hidden={open || undefined} />
+            <X aria-hidden="true" data-hidden={!open || undefined} />
           </button>
         </div>
         <div ref={links} id="site-links" className={open ? 'menu-open' : undefined}>

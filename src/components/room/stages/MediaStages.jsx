@@ -107,24 +107,26 @@ export function PosterStage({ stage, title, oneUp = false }) {
   const farm = () => {
     taps.current += 1
     if (taps.current >= LIVES_FOR_SECRET) findSecret('one-up')
-    const id = `${Date.now()}-${taps.current}`
-    setLives((current) => [...current, id].slice(-6))
+    // Each life rises from a slightly different spot, so fast taps don't stack them.
+    const life = { id: `${Date.now()}-${taps.current}`, dx: Math.round((Math.random() * 2 - 1) * 36) }
+    setLives((current) => [...current, life].slice(-6))
   }
   return (
     <div className="room-stage room-stage--poster">
-      <button type="button" className="room-poster-button" onClick={farm} aria-label={`${title} cover. Tap it a few times.`}>
+      <button type="button" className="room-poster-button" data-press onClick={farm} aria-label={`${title} cover. Tap it a few times.`}>
         {image}
       </button>
       <div className="room-lives" aria-live="polite">
         <AnimatePresence>
-          {lives.map((id) => (
+          {lives.map(({ id, dx }) => (
             <motion.span
               key={id}
               className="room-life"
+              style={{ left: dx }}
               initial={{ opacity: 0, y: 0, scale: 0.8 }}
               animate={{ opacity: [0, 1, 0], y: -60, scale: 1 }}
               transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }}
-              onAnimationComplete={() => setLives((current) => current.filter((value) => value !== id))}
+              onAnimationComplete={() => setLives((current) => current.filter((life) => life.id !== id))}
             >
               +1 life
             </motion.span>

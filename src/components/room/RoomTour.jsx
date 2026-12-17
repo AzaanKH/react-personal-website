@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
+import { EASE_OUT } from '../../lib/motion'
 
 // The guided tour only opens when a visitor chooses “Show me around”.
 const STEPS = [
@@ -15,6 +16,48 @@ const PHONE_STEPS = [
 ]
 
 const RING_CLASS = 'room-tour-target'
+
+// One step's text. Steps crossfade (popLayout takes the leaving one out of the flow, so the
+// phone tour's floated counter still wraps the new text), and the leaving one gives up the
+// title id and hides from assistive tech as soon as it starts to go.
+function StepText({ step, ref }) {
+  const present = useIsPresent()
+  return (
+    <motion.div
+      ref={ref}
+      aria-hidden={present ? undefined : true}
+      initial={{ opacity: 0, x: 8 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -8 }}
+      transition={{ duration: 0.18, ease: EASE_OUT }}
+    >
+      <p id={present ? 'room-tour-title' : undefined} className="room-tour-title">{step.title}</p>
+      <p className="room-tour-text">{step.text}</p>
+    </motion.div>
+  )
+}
+
+// The phone panel sits in the page above the directory, so it opens by growing its height:
+// the directory slides down instead of jumping. While it leaves it's marked data-leaving, so
+// the guide row above (mobileRoom.css) unfolds as it collapses rather than after.
+// overflow clip, not hidden: Next's autoFocus scrolled a hidden-overflow box to show the
+// bottom first. flow-root keeps the panel's bottom margin inside the measured height (it
+// collapsed through once the height went auto, and the directory jumped 12px). The curve
+// matches the guide row's, so the room and the directory move evenly.
+function PhonePanel({ dialog, children }) {
+  const present = useIsPresent()
+  return (
+    <motion.div
+      style={{ overflow: 'clip', display: 'flow-root' }}
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0 }}
+      transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+    >
+      <div {...dialog} data-leaving={present ? undefined : ''}>{children}</div>
+    </motion.div>
+  )
+}
 
 export default function RoomTour({ phone, triggerRef }) {
   const reducedMotion = useReducedMotion()
@@ -55,48 +98,53 @@ export default function RoomTour({ phone, triggerRef }) {
   const finish = () => setStep(-1)
   const next = () => (step + 1 < steps.length ? setStep(step + 1) : finish())
 
+  const dialog = {
+    ref: panel,
+    className: 'room-tour',
+    role: 'dialog',
+    'aria-modal': 'false',
+    'aria-labelledby': 'room-tour-title',
+    onKeyDown: event => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        finish()
+      }
+    },
+  }
+  const body = current && (
+    <>
+      <p className="room-label room-label--accent">{!phone && 'Quick tour · '}{step + 1} of {steps.length}</p>
+      {/* A crossfade, not mode="wait": waiting left the panel empty between steps. */}
+      <div className="relative">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <StepText key={current.target} step={current} />
+        </AnimatePresence>
+      </div>
+      <div className="room-tour-actions">
+        <button type="button" className="room-tour-skip" onClick={finish}>Skip</button>
+        <button type="button" className="room-cta" onClick={next} autoFocus>
+          {step + 1 < steps.length ? 'Next' : 'Start exploring'}
+        </button>
+      </div>
+    </>
+  )
+
   return (
     <AnimatePresence onExitComplete={restoreFocus}>
-      {current && (
+      {current && (phone ? (
+        <PhonePanel key="tour" dialog={dialog}>{body}</PhonePanel>
+      ) : (
         <motion.div
           key="tour"
-          ref={panel}
-          className="room-tour"
-          role="dialog"
-          onKeyDown={event => {
-            if (event.key === 'Escape') {
-              event.stopPropagation()
-              finish()
-            }
-          }}
-          aria-modal="false"
-          aria-labelledby="room-tour-title"
-          initial={{ opacity: 0, y: phone ? 0 : 16 }}
+          {...dialog}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8 }}
           transition={{ type: 'spring', duration: 0.4, bounce: 0.15 }}
         >
-          <p className="room-label room-label--accent">{!phone && 'Quick tour · '}{step + 1} of {steps.length}</p>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={current.target}
-              initial={{ opacity: 0, x: 8 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -8 }}
-              transition={{ duration: 0.18 }}
-            >
-              <p id="room-tour-title" className="room-tour-title">{current.title}</p>
-              <p className="room-tour-text">{current.text}</p>
-            </motion.div>
-          </AnimatePresence>
-          <div className="room-tour-actions">
-            <button type="button" className="room-tour-skip" onClick={finish}>Skip</button>
-            <button type="button" className="room-cta" onClick={next} autoFocus>
-              {step + 1 < steps.length ? 'Next' : 'Start exploring'}
-            </button>
-          </div>
+          {body}
         </motion.div>
-      )}
+      ))}
     </AnimatePresence>
   )
 }

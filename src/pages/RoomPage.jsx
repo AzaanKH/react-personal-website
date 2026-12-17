@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { RoomOverview } from '../studio/Diorama'
 import { collections, collectionHash, collectionLocation } from '../studio/collections'
@@ -83,6 +83,17 @@ export default function RoomPage({ onNavigate }) {
   const [openObject, setOpenObject] = useState(() => (typeof window === 'undefined' ? null : hashObject()))
   const phone = usePhoneLayout()
   useCheatCode()
+
+  // The Room runs under the header, so <main> drops its header padding (studio.css,
+  // mobileRoom.css). Marked from here, not matched with #main:has(.room-page): iOS Safari
+  // kept that match for a frame after the Room left, and the next page drew 66px too high.
+  // A layout effect, so the mark comes and goes in the same commit as the page.
+  useLayoutEffect(() => {
+    const main = document.getElementById('main')
+    if (!main) return undefined
+    main.dataset.room = phone ? 'phone' : ''
+    return () => { delete main.dataset.room }
+  }, [phone])
 
   // `linked`: the card the URL's hash opened (/room#ddia), while it's up; Back closes it.
   // `returnTo`: where focus goes when a card with no trigger closes. A card the URL opened
