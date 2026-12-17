@@ -23,10 +23,14 @@ export default function Navigation({ activePage, roomReturn, onNavigate, theme, 
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [open])
-  function toggleMenu() {
-    setOpen(!open)
-    if (!open) requestAnimationFrame(() => links.current?.querySelector('a')?.focus())
-  }
+  // Focus the first link a frame after opening. Cancelled if the menu closes first, or a quick
+  // Escape had its focus on the Menu button taken back by the late frame.
+  useEffect(() => {
+    if (!open) return
+    const frame = requestAnimationFrame(() => links.current?.querySelector('a')?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [open])
+  const toggleMenu = () => setOpen(!open)
 
   return (
     <header ref={header} className="site-header"
