@@ -4,6 +4,11 @@
 import AxeBuilder from '@axe-core/playwright'
 import { PAGES, expect, gotoPage, test } from './support.js'
 
+// Chromium only. axe checks the DOM and computed styles, which match across engines, and
+// in headless WebKit under parallel load it sometimes reported links in the UA's
+// black/#0000ee, which the same page in WebKit on its own never showed.
+test.skip(({ browserName }) => browserName !== 'chromium', 'axe runs on Chromium')
+
 for (const theme of ['light', 'dark']) {
   test.describe(`${theme} theme`, () => {
     // axe fetch()es cross-origin stylesheets to read their colours, which connect-src

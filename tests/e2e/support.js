@@ -22,8 +22,9 @@ export const PAGES = [
 ]
 
 // Messages that aren't the site's fault: stubbed requests and the test server's 503s
-// show up as "Failed to load resource".
-const IGNORED_CONSOLE = [/Failed to load resource/i]
+// show up as "Failed to load resource", and WebKit logs viewport keys it doesn't support
+// (interactive-widget is Chromium's, for Android's keyboard; Safari ignores it).
+const IGNORED_CONSOLE = [/Failed to load resource/i, /Viewport argument key "interactive-widget" not recognized/]
 
 const ALLOWED_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com']
 
