@@ -97,7 +97,6 @@ export function PosterStage({ stage, title, oneUp = false }) {
     <img
       src={src}
       alt={`${title} cover`}
-      loading="lazy"
       referrerPolicy="no-referrer"
       onError={() => !failed && stage.fallbackSrc && setFailed(true)}
     />

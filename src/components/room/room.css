@@ -117,6 +117,7 @@
    The safe-area insets keep it off a notch and the home indicator (viewport-fit=cover). */
 .room-dialog { margin: auto; padding: 0; border: 0; background: transparent; max-width: min(980px, calc(100vw - 2rem - 2 * var(--safe-side))); width: 100%; max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow: visible; color: var(--room-text); }
 .room-dialog::backdrop { background: #07080cb3; backdrop-filter: blur(4px); }
+.room-dialog:focus { outline: none; }
 .room-dialog[open] > .room-dialog-inner { animation: room-card-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* The card's box: the same size as the dialog, and positioned so it paints over the bar. */
 .room-dialog-inner { position: relative; }

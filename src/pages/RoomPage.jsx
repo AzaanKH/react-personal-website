@@ -8,7 +8,7 @@ import InspectCard from '../components/room/InspectCard'
 import MobileRoom from '../studio/MobileRoom'
 import RoomTour from '../components/room/RoomTour'
 import { hashObject, usePhoneLayout } from '../lib/roomLocation'
-import { roomCard, WALLS } from '../data/room'
+import { OBJECTS, roomCard, WALLS } from '../data/room'
 import { findSecret } from '../lib/roomSecrets'
 import '../components/room/room.css'
 
@@ -94,6 +94,19 @@ export default function RoomPage({ onNavigate }) {
     main.dataset.room = phone ? 'phone' : ''
     return () => { delete main.dataset.room }
   }, [phone])
+
+  // Book covers are local and small (~130 KB together). Fetched once the page is idle, so a
+  // book's card opens with its cover instead of drawing it a beat later.
+  useEffect(() => {
+    const covers = OBJECTS.flatMap(({ stage }) => (stage.type === 'poster' && stage.src?.startsWith('/') ? [stage.src] : []))
+    const load = () => covers.forEach((src) => { new Image().src = src })
+    if (typeof window.requestIdleCallback !== 'function') {
+      const timer = setTimeout(load, 1500)
+      return () => clearTimeout(timer)
+    }
+    const idle = window.requestIdleCallback(load, { timeout: 4000 })
+    return () => window.cancelIdleCallback(idle)
+  }, [])
 
   // `linked`: the card the URL's hash opened (/room#ddia), while it's up; Back closes it.
   // `returnTo`: where focus goes when a card with no trigger closes. A card the URL opened

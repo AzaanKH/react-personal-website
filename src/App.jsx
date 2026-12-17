@@ -39,10 +39,12 @@ function browserRoute() {
 // `initialPath` is set only by the build-time prerender (entry-server.jsx), where there
 // is no window; in the browser the route comes from the address bar.
 export default function App({ initialPath }) {
-  // { page, slug }: slug is set on /blog/<slug> (a post) and /projects/<slug> (an open card).
+  // { page, slug }: slug is set on /blog/<slug> (a post) and /projects/<slug> (a project).
   const [route, setRoute] = useState(() => initialPath == null ? browserRoute() : parseLocation(initialPath))
   const { page: activePage, slug } = route
   const postSlug = activePage === 'blog' ? slug : null
+  // A project is a page of its own (its own transition, scroll reset and heading focus).
+  const projectSlug = activePage === 'projects' && slug && getProject(slug) ? slug : null
   const { theme, resolvedTheme, setTheme } = useDarkMode()
 
   const mainRef = useRef(null)
@@ -83,8 +85,7 @@ export default function App({ initialPath }) {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  // `replace` swaps the URL without a history entry or a focus move: opening a project
-  // card changes the address to /projects/<slug>, but the visitor hasn't left the page.
+  // `replace` swaps the URL without a history entry or a focus move.
   // `hash` is read by the page it lands on (/room#ddia opens that book's card).
   const navigateToPage = useCallback((page, nextSlug = null, { replace = false, hash = '' } = {}) => {
     if (!pages[page]) return
@@ -97,7 +98,6 @@ export default function App({ initialPath }) {
 
     const next = { page, slug: nextSlug }
     // Keep a route back to the original room entry and its selected collection.
-    // Opening and closing a case study replaces the same history entry.
     if (['projects', 'about', 'contact'].includes(page)) {
       if (activePage === 'room') {
         next.roomReturn = { hash: window.location.hash.slice(1), steps: 1 }
@@ -110,7 +110,8 @@ export default function App({ initialPath }) {
     if (replace) {
       window.history.replaceState(next, '', url)
     } else {
-      window.history.pushState(next, '', url)
+      // Where this entry was reached from, for RouteLink's `back`.
+      window.history.pushState({ ...next, back: window.location.pathname + window.location.hash }, '', url)
       setHasNavigated(true)
     }
     setRoute(next)
@@ -164,7 +165,7 @@ export default function App({ initialPath }) {
             <AnimatePresence mode="wait" initial={false} onExitComplete={() => {
               if (mainRef.current) mainRef.current.scrollTop = 0
             }}>
-              <PageTransition key={postSlug ? `post:${postSlug}` : activePage} focusHeading={hasNavigated}>
+              <PageTransition key={postSlug ? `post:${postSlug}` : projectSlug ? `project:${projectSlug}` : activePage} focusHeading={hasNavigated}>
                 {/* Keyed by the transition's key (its parent), so a page that threw gets a
                     fresh start on the next navigation. */}
                 <ErrorBoundary>

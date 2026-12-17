@@ -79,6 +79,14 @@ function Credit({ stage }) {
 
 // One object's card, as a modal dialog. `object` is a room.js entry (or a card built by
 // mediaObject/gameObject for a poster); null closes it.
+// How the last card was opened. A tap or click focuses the dialog itself rather than Close:
+// iOS Safari drew Close's focus ring after a tap. A keyboard open still lands on Close.
+let pointerInput = false
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', () => { pointerInput = true }, true)
+  document.addEventListener('keydown', () => { pointerInput = false }, true)
+}
+
 export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
   const dialogRef = useRef(null)
   const [view, setView] = useState(() =>
@@ -114,6 +122,8 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
       const games = dialog.querySelectorAll('[data-game]')
       const trigger = [...games].find(button => button.dataset.game === object.returnGame)
       trigger?.focus()
+    } else if (pointerInput) {
+      dialog.focus()
     }
     // Consoles carry a `platform`; game cards (also on the screen wall) don't.
     if (object.platform) findSecret('console')
@@ -157,6 +167,7 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
     <dialog
       ref={dialogRef}
       className="room-dialog"
+      tabIndex={-1}
       data-gallery={isGallery ? object.id : undefined}
       data-library={hasGames || library ? '' : undefined}
       onKeyDown={browsePhotos}

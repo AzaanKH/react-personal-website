@@ -368,17 +368,13 @@
   .about-row h3 { font-size:clamp(1.15rem,1.42cqw,1.5rem) }
   .about-row .text-sm { font-size:clamp(.93rem,1.04cqw,1.125rem); line-height:1.6 }
 
-  .projects-page article { --inset:clamp(1.5rem,2.2cqw,2.75rem) }
-  .projects-page article > button, .project-details { padding:var(--inset) }
-  .project-actions { padding:0 var(--inset) var(--inset) }
-  .project-preview { gap:3cqw; grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
-  .projects-page .project-summary { gap:clamp(14px,1.15cqw,24px) }
-  .projects-page .project-summary h2 { font-size:clamp(3rem,3.6cqw,4rem) }
-  .projects-page .project-summary p { font-size:clamp(1.1rem,1.25cqw,1.4rem) }
-  .projects-page .project-highlight { max-width:65ch; font-size:clamp(.95rem,1.08cqw,1.2rem) }
-  .projects-page .project-toggle { font-size:clamp(.9rem,1cqw,1.125rem) }
-  /* The expanded NotchRouter demo scales with its width. Leave room for its caption. */
-  .project-preview > :is(figure,[role=img]) { min-height:20cqw }
+  .project-hero { gap:3cqw; grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+  .project-page .project-summary { gap:clamp(14px,1.15cqw,24px) }
+  .project-page .project-summary h1 { font-size:clamp(3rem,3.6cqw,4.5rem) }
+  .project-page .project-summary p { font-size:clamp(1.1rem,1.25cqw,1.4rem) }
+  .project-page .project-highlight { max-width:65ch; font-size:clamp(.95rem,1.08cqw,1.2rem) }
+  /* The NotchRouter demo scales with its width. Leave room for its caption. */
+  .project-hero > :is(figure,[role=img]) { min-height:20cqw }
 }
 @container page (68rem <= width < 80rem) {
   .about-details #about-skills + ul .about-row { grid-template-columns:1fr; gap:.25rem }
@@ -393,17 +389,13 @@
 }
 
 .project-summary { display:flex; flex-direction:column; align-items:flex-start; gap:14px; min-width:0; color:var(--color-text) }
-.project-summary h2 { overflow-wrap:anywhere; font-size:var(--text-card-title); font-weight:650; letter-spacing:-.045em; line-height:1.04 }
-.project-kind,.project-toggle { display:flex; align-items:center; gap:8px; color:var(--color-accent); font-size:14px; font-weight:600 }
+.project-summary h1 { overflow-wrap:anywhere; text-wrap:balance; font-size:var(--text-card-title); font-weight:650; letter-spacing:-.045em; line-height:1.04 }
+.project-kind { display:flex; align-items:center; gap:8px; color:var(--color-accent); font-weight:600 }
 .project-kind { font-size:12px; text-transform:uppercase; letter-spacing:.1em }
 .project-summary p { line-height:1.55; font-size:clamp(1rem,1.24vw,1.1rem); max-width:54ch }
 .project-highlight { padding-left:15px; border-left:2px solid var(--color-accent); line-height:1.55; font-size:15px; color:var(--muted) }
 .project-highlight small { display:block; margin-top:6px; font-size:13px }
-.project-toggle { margin-top:auto; padding-top:5px }
-[aria-expanded=true] .project-toggle svg { transform:rotate(180deg) }
-@media (hover:hover) and (pointer:fine) {
-  button:hover .project-toggle { text-decoration:underline; text-underline-offset:4px }
-}
+.project-summary .project-actions { margin-top:auto; padding-top:6px }
 @media (max-width:760px) {
   :root #main { scrollbar-gutter:auto }
   .model-toolbar { white-space:nowrap }
@@ -411,7 +403,7 @@
   .model-toolbar .model-detail { padding-inline:7px }
 }
 @media (max-width:440px) {
-  :root article[id^=project] > button > .grid > .relative { min-height:0 }
+  :root .project-hero > .relative { min-height:0 }
   :root .post-prose :is(h2,h3) { font-size:1.45rem; overflow-wrap:anywhere }
 }
 @media (max-width:370px) {
