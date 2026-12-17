@@ -14,7 +14,12 @@
     "add": "node --env-file=.env scripts/add.js",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "test:live": "node tests/live/steam-api.live.js",
+    "shots": "node scripts/shots.js",
+    "serve:dist": "node scripts/serve-dist.js",
+    "phone": "node scripts/phone.js",
+    "verify": "node scripts/verify.js",
     "check": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
@@ -26,8 +31,10 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
     "@mdx-js/rollup": "^3.1.1",
+    "@playwright/test": "^1.66.0",
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^7.0.1",

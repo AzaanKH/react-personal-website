@@ -12,6 +12,9 @@ export default [
       'node_modules', 
       'netlify/functions/**/*.cjs',
       'tests/live/**/*.js',
+      // Browser-suite output (Playwright reports, traces, screenshots).
+      'test-results/**',
+      'playwright-report/**',
       // Taste canvases (extract-taste): vendored canvas.js/annotate.js, never edited.
       'taste/**',
     ] 
@@ -57,5 +60,10 @@ export default [
     languageOptions: {
       globals: { Netlify: 'readonly' },
     },
+  },
+  {
+    // Playwright fixtures call their own use(), which isn't React's hook.
+    files: ['tests/e2e/**/*.js'],
+    rules: { 'react-hooks/rules-of-hooks': 'off' },
   },
 ]

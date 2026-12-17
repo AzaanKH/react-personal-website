@@ -22,6 +22,12 @@ export function Link({ href = '', ...props }) {
   return <a href={href} {...(external && { target: '_blank', rel: 'noopener noreferrer' })} {...props} />
 }
 
+// Long lines scroll sideways inside the block, so it takes focus: keyboard users can then
+// scroll it with the arrow keys (WCAG 2.1.1; axe's scrollable-region-focusable).
+export function CodeBlock(props) {
+  return <pre tabIndex={0} {...props} />
+}
+
 export function Callout({ title, children }) {
   return (
     <aside className="post-callout">
