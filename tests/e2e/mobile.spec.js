@@ -48,8 +48,10 @@ test('header controls are at least 44px tap targets', async ({ page }) => {
   expect(small).toEqual([])
 })
 
-test('every button on each page is at least 24px (WCAG 2.5.8)', async ({ page }) => {
-  for (const path of ['/', '/room', '/projects', '/blog', '/about', '/contact']) {
+// Navigating away mid-load cancels the studio's blob textures in WebKit. Give each
+// page its own context so real texture errors and CSP violations still fail that page.
+for (const path of ['/', '/room', '/projects', '/blog', '/about', '/contact']) {
+  test(`every button on ${path} is at least 24px (WCAG 2.5.8)`, async ({ page }) => {
     await gotoPage(page, path)
     await page.waitForLoadState('load')
     const small = await page.evaluate(() =>
@@ -61,8 +63,8 @@ test('every button on each page is at least 24px (WCAG 2.5.8)', async ({ page })
         .map(({ element, box }) => `${element.getAttribute('aria-label') || element.textContent.trim().slice(0, 30)} ${Math.round(box.width)}x${Math.round(box.height)}`),
     )
     expect(small, `${path}: buttons under 24px`).toEqual([])
-  }
-})
+  })
+}
 
 test('form fields are at least 16px so iOS does not zoom on focus', async ({ page }) => {
   await gotoPage(page, '/contact')

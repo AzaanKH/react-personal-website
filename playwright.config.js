@@ -32,7 +32,7 @@ export default defineConfig({
   fullyParallel: true,
   // The Room renders WebGL in software in headless browsers, which is CPU- and memory-heavy;
   // more workers than this starve each other and time out.
-  workers: process.env.CI ? 2 : Number(process.env.E2E_WORKERS ?? 4),
+  workers: process.env.CI ? 2 : Number(process.env.E2E_WORKERS ?? (webkit ? 2 : 4)),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],

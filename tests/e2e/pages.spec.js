@@ -25,12 +25,14 @@ test('prerendered HTML has the page content before JavaScript runs', async ({ re
   }
 })
 
-test('unknown paths get the 404 page, renamed pages redirect', async ({ page, request }) => {
+test('unknown paths get the 404 page', async ({ request }) => {
   const missing = await request.get('/this-page-does-not-exist')
   expect(missing.status()).toBe(404)
-
-  await page.goto('/gaming')
-  await expect(page).toHaveURL(/\/room#gaming$/)
-  await page.goto('/interests')
-  await expect(page).toHaveURL(/\/room$/)
 })
+
+for (const [from, to] of [['/gaming', '/room#gaming'], ['/interests', '/room']]) {
+  test(`renamed pages redirect from ${from} to ${to}`, async ({ page }) => {
+    await page.goto(from)
+    await expect(page).toHaveURL(to)
+  })
+}
