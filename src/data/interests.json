@@ -307,6 +307,12 @@
   ],
   "games": [
     {
+      "appid": 2379780,
+      "title": "Balatro",
+      "platform": "steam",
+      "rating": null
+    },
+    {
       "igdbId": 7335,
       "title": "Splatoon",
       "platform": "wiiu",
