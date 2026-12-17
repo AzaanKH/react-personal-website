@@ -16,7 +16,8 @@ Reading a browser-suite failure:
 - `page-problems` in the failure output is what the page itself reported: an uncaught error, a console error, or `CSP: <directive> blocked <url>`. A CSP line means `netlify.toml` needs the host (`connect-src` for an API the browser calls, `img-src`/`font-src`/`style-src` for assets), or an inline script's hash changed.
 - axe failures list the rule, impact and selectors. Contrast failures name the element; fix the colour token in `src/index.css`, not the one element, and recheck both themes.
 - `npx playwright show-report` has every failure's screenshot and trace; `npx playwright show-trace <trace.zip>` steps through one.
-- A Room test timing out under load is usually the software WebGL, not the app: rerun it alone (`-g "deep link" --project=desktop-chromium`) before treating it as a bug.
+- A Room test timing out under load is usually WebGL drawn on the CPU, not the app: rerun it alone (`-g "deep link" --project=desktop-chromium`) before treating it as a bug. Under WSL2 the suite uses the GPU unless `E2E_GPU=0`; if GPU runs fail oddly, compare with `E2E_GPU=0`.
+- Runs keep to half the CPUs so the desktop stays usable (`E2E_CPUS=all` for a faster run when nothing else is open; `E2E_CPUS=4` to leave more free).
 
 If the suite reports `WebKit projects skipped`, Safari coverage didn't run. Say so in the report; `sudo npx playwright install-deps webkit` adds it (CI runs WebKit regardless).
 

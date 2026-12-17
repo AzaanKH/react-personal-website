@@ -7,6 +7,7 @@
 // automated check here can see, picked from the files that changed.
 import { spawnSync } from 'node:child_process'
 import { parseArgs } from 'node:util'
+import { applyCpuBudget } from './lib/cpuBudget.js'
 
 const { values } = parseArgs({
   options: {
@@ -15,6 +16,10 @@ const { values } = parseArgs({
     base: { type: 'string', default: 'main' },
   },
 })
+
+// Half the CPUs at a lower priority, so the machine stays usable; every step inherits it.
+const cpus = applyCpuBudget()
+console.log(`Using ${cpus} CPUs (E2E_CPUS=<n> or E2E_CPUS=all to change)`)
 
 const steps = [
   { name: 'Lint', command: 'npx', args: ['eslint', '.'] },

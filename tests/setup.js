@@ -1,8 +1,12 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, vi } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { MotionGlobalConfig } from 'motion/react'
 import { resetGameDay } from '../src/lib/gameDay'
+
+// findBy*/waitFor give up after 1s by default; the Room tests chain several, and on a
+// busy machine (or one capped to half its CPUs, see scripts/lib/cpuBudget.js) one could miss.
+configure({ asyncUtilTimeout: 3000 })
 
 // Finish animations instantly so AnimatePresence page swaps complete synchronously-ish.
 MotionGlobalConfig.skipAnimations = true
