@@ -18,8 +18,13 @@ export const titles = [
   })),
 ]
 
+export const plushSets = [
+  { id: 'minion-duo', x: -.72, scale: .54, width: 1.28, height: .74 },
+  { id: 'minions', x: .8, scale: .51, width: 1.52, height: .74 },
+].map(set => ({ ...set, y: 2.24 + set.height / 2 }))
+
 export const keepsakes = [
-  { id: 'minions', x: .22, y: 2.753, width: 1.96, height: 1.05 },
+  ...plushSets,
   { id: 'cap', x: .53, y: 1.38, angle: .29, size: .88, width: .78, height: .64 },
   { id: 'helmet', x: 1.47, y: 1.57, angle: -.17, size: .98, width: .85, height: .98 },
 ]

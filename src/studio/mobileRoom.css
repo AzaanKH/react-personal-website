@@ -5,7 +5,6 @@
 .room-page > .mobile-room:first-child {
   --area-bar: 60px;
   padding: 0 0 28px;
-  scroll-margin-top: var(--header);
 }
 .mobile-room-bar, .mobile-room-guide, .mobile-back, .mobile-room-bar h1,
 .mobile-directory a, .mobile-choices {
@@ -86,20 +85,22 @@
   border: 1px solid #fff8;
   background: #211918ed;
 }
-[data-keepsake=minions] .keepsake-label { right: -14px; top: 0 }
+:is([data-keepsake=minions], [data-keepsake=minion-duo]) .keepsake-label {
+  right: 50%; top: -30px; transform: translateX(50%);
+}
 [data-keepsake=cap] .keepsake-label { top: -12px; left: 50%; right: auto; transform: translateX(-50%) }
 [data-keepsake][data-game-day] .keepsake-label { border-color: #98ff78 }
 .mobile-room .clay-overview:has([data-group=keepsakes][aria-pressed=true]) .keepsake-label {
   color: #251d1c;
   background: #fff4e9;
 }
-/* In a short landscape layout the shelf itself can be only 205px wide.
-   Keep the full 44px hit areas for Books, Reset, the cap and the helmet apart. */
+/* Keep the full 44px hit areas for Books, Reset, the cap and the helmet apart. */
 .mobile-room [data-focus=shelf] .model-stage { container-type: inline-size }
+.mobile-room .area-pin[data-wall=books] { translate: 0 12px }
 @container (max-width: 278px) {
-  .mobile-room .area-pin[data-wall=books] { translate: -9px 19px }
+  .mobile-room .area-pin[data-wall=books] { translate: -9px 21px }
   .mobile-room [data-keepsake=cap] { translate: -7px 0 }
-  .mobile-room [data-keepsake=minions] .keepsake-label { top: -10px; right: -24px }
+  .mobile-room :is([data-keepsake=minions], [data-keepsake=minion-duo]) .keepsake-label { top: -20px; padding: 2px 6px }
 }
 .mobile-room .clay-pin[data-bank=consoles] { display: none }
 .mobile-room [data-focus=screen] .area-pin[data-wall=consoles] { display: flex }
@@ -156,6 +157,7 @@
 .mobile-collection .clay-items svg { grid-area: 1/2/3; color: var(--muted) }
 .mobile-collection .shelf-gallery { padding-top: 16px }
 .mobile-collection .shelf-covers button { font-size: 13px }
+.mobile-collection [data-group=keepsakes] .shelf-art { aspect-ratio: 4/3 }
 .mobile-collection .shelf-covers[data-group=books] { grid-template-columns: repeat(2, minmax(0,1fr)) }
 .mobile-collection .media-credit { margin-top: 20px }
 .mobile-collection .desk-activity { margin-top: 12px }
@@ -194,6 +196,8 @@
   .room-page > .mobile-room:first-child { --area-bar: 48px }
   .room-page .mobile-room .clay-overview .seasonal-studio { top: calc(var(--header) + var(--area-bar)) }
   .room-page .mobile-room .clay-overview .seasonal-studio .model { width: min(100%, max(205px, (100dvh - 178px) * 1.16)) }
+  /* Allow room between Reset and the duo on short phones. */
+  .mobile-room .clay-overview[data-focus=shelf] .seasonal-studio .model { min-width: min(100%, 242px) }
   .mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: none }
   .mobile-room .mobile-room-bar h1 { font-size: 1.75rem }
   .mobile-room-guide { margin: 0 }

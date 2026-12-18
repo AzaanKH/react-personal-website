@@ -678,7 +678,7 @@
   color:white; border-radius:50%; border:1px solid #fff9; background:#251d1cdb;
 }
 .clay-pin[data-keepsake=cap] svg { top:-12px }
-.clay-pin[data-keepsake=minions] svg { top:0; right:-9px }
+.clay-pin:is([data-keepsake=minions],[data-keepsake=minion-duo]) svg { top:-16px; right:-4px }
 .clay-pin[data-keepsake][data-highlight] { outline:2px solid white }
 .clay-pin[data-keepsake][data-highlight] svg { background:var(--color-accent) }
 .clay-overview[data-focus=home] .model-toolbar .enter-room {

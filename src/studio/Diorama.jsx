@@ -33,7 +33,7 @@ const peeked = new Set()
 const pointerOnly = { tabIndex: -1, 'aria-hidden': true }
 
 const deskIcons = { headset: Headphones, controller: Gamepad2, keyboard: Keyboard, pc: PcCase, notchrouter: Play }
-const keepsakeLabels = { minions: 'Minions', cap: 'Cap', helmet: 'Halo' }
+const keepsakeLabels = { 'minion-duo': 'Duo', minions: 'Trio', cap: 'Cap', helmet: 'Halo' }
 
 function ObjectMark({ id, phone }) {
   if (phone && keepsakeLabels[id]) return <span className="keepsake-label">{keepsakeLabels[id]}</span>

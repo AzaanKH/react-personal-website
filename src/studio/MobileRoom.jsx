@@ -68,7 +68,10 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   }, [])
 
   useLayoutEffect(() => {
-    room.current.scrollIntoView?.({ block: 'start' })
+    // The parent removes the main header padding later in this layout pass.
+    // Measuring the Room first scrolled the top shelf behind the sticky bar.
+    const main = document.getElementById('main')
+    if (main) main.scrollTop = 0
     if (!document.querySelector('dialog[open]')) room.current.querySelector('h1').focus({ preventScroll: true })
   }, [view])
 

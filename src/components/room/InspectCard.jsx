@@ -18,8 +18,6 @@ const ModelStage = lazy(() => import('./stages/ModelStage'))
 // Trilogy films opened this visit (all three finds a secret).
 const seenFilms = new Set()
 
-const modelPlaceholder = <div className="room-stage room-stage--model"><p className="room-stage-note">Loading…</p></div>
-
 // How long the card's entrance runs (`room-card-in` in room.css). Setting up WebGL and
 // parsing a model blocks the main thread for a few hundred ms on a phone, which used to
 // swallow most of the entrance, so the 3D stage mounts once it's over.
@@ -30,13 +28,17 @@ function Stage({ object, stage, pose, onUnavailable, settled }) {
     case 'model':
     case 'headset':
     case 'plush':
-    case 'pc':
-      if (!settled) return modelPlaceholder
+    case 'pc': {
+      const preview = stage.thumbnail
+        ? <div className="room-stage room-stage--preview"><img src={stage.thumbnail} alt="" /></div>
+        : <div className="room-stage room-stage--model"><p className="room-stage-note">Loading…</p></div>
+      if (!settled) return preview
       return (
-        <Suspense fallback={modelPlaceholder}>
-          <ModelStage stage={stage} pose={pose} onUnavailable={onUnavailable} />
+        <Suspense fallback={preview}>
+          <ModelStage stage={stage} pose={pose} onUnavailable={onUnavailable}>{preview}</ModelStage>
         </Suspense>
       )
+    }
     case 'clip':
       return <ClipStage stage={stage} />
     default:
@@ -79,19 +81,19 @@ function Credit({ stage }) {
 
 // One object's card, as a modal dialog. `object` is a room.js entry (or a card built by
 // mediaObject/gameObject for a poster); null closes it.
-// How the last card was opened. A tap or click focuses the dialog itself rather than Close:
-// iOS Safari drew Close's focus ring after a tap. A keyboard open still lands on Close.
-let pointerInput = false
+// A tap or click focuses the dialog itself to avoid a ring on Close in Safari.
+// Opening with the keyboard still lands on Close.
+let pointerType = null
 if (typeof document !== 'undefined') {
-  document.addEventListener('pointerdown', () => { pointerInput = true }, true)
-  document.addEventListener('keydown', () => { pointerInput = false }, true)
+  document.addEventListener('pointerdown', event => { pointerType = event.pointerType }, true)
+  document.addEventListener('keydown', () => { pointerType = null }, true)
 }
 
 export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
   const dialogRef = useRef(null)
   const [view, setView] = useState(() =>
     typeof window !== 'undefined' && window.WebGL2RenderingContext ? 'model' : 'unavailable')
-  const showPhotos = useCallback(() => setView('unavailable'), [])
+  const showFallback = useCallback(() => setView('unavailable'), [])
   const [photo, setPhoto] = useState(0)
   const [settled, setSettled] = useState(false)
   const read = useCurrentRead()
@@ -122,7 +124,7 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
       const games = dialog.querySelectorAll('[data-game]')
       const trigger = [...games].find(button => button.dataset.game === object.returnGame)
       trigger?.focus()
-    } else if (pointerInput) {
+    } else if (pointerType) {
       dialog.focus()
     }
     // Consoles carry a `platform`; game cards (also on the screen wall) don't.
@@ -140,7 +142,7 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
   const in3d = view === 'model'
   const stage = in3d && object.stage.model ? object.stage.model : object.stage
 
-  const isGallery = object.stage.type === 'photos'
+  const isGallery = object.stage.type === 'photos' || object.stage.type === 'plush'
   const library = objectById(object.libraryId)
   const hasGames = Boolean(object.platform || object.games)
   const openGame = game => onOpen({ ...game, libraryId: object.id })
@@ -161,6 +163,22 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
     if (typeof dialog?.close === 'function') dialog.close()
     else dialog?.removeAttribute('open')
     onClose()
+    // WebKit may paint a keyboard ring on touch dismissal. Keep focus at the
+    // trigger for assistive technology and show the ring again on keyboard input.
+    const trigger = document.activeElement
+    if (pointerType === 'touch' && trigger?.matches('button:focus-visible')) {
+      trigger.focus({ preventScroll: true, focusVisible: false })
+      if (trigger.matches(':focus-visible')) {
+        trigger.dataset.touchReturn = ''
+        const clear = () => {
+          delete trigger.dataset.touchReturn
+          trigger.removeEventListener('blur', clear)
+          trigger.removeEventListener('keydown', clear)
+        }
+        trigger.addEventListener('blur', clear)
+        trigger.addEventListener('keydown', clear)
+      }
+    }
   }
 
   return (
@@ -201,10 +219,14 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
         </div>
         <div className="room-card">
           <div className="room-card-stage">
-            {stage.type === 'photos'
-              ? <PhotoStage stage={stage} index={photo} select={setPhoto} />
-              : <Stage object={object} stage={stage} pose={object.stage.views?.[photo]?.pose}
-                onUnavailable={isGallery ? showPhotos : undefined} settled={settled} />}
+            {stage.type === 'photos' ? (
+              <PhotoStage stage={stage} index={photo} select={setPhoto} />
+            ) : stage.thumbnail && view === 'unavailable' ? (
+              <div className="room-stage room-stage--still"><img src={stage.thumbnail} alt={stage.label} /></div>
+            ) : (
+              <Stage object={object} stage={stage} pose={object.stage.views?.[photo]?.pose ?? stage.pose}
+                onUnavailable={isGallery || stage.thumbnail ? showFallback : undefined} settled={settled} />
+            )}
           </div>
           <div className="room-card-body">
             {!hasGames && (

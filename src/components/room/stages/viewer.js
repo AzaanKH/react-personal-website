@@ -9,6 +9,7 @@ import {
   Group,
   HemisphereLight,
   MathUtils,
+  OrthographicCamera,
   PerspectiveCamera,
   PMREMGenerator,
   PointLight,
@@ -79,6 +80,10 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
   const environment = pmrem.fromScene(room, 0.04)
   room.dispose()
   scene.environment = environment.texture
+  const isDuo = sceneName === 'minion-duo'
+  const isPlush = isDuo || sceneName === 'plush'
+  // Less reflected light keeps the yellow fabric and silver rims distinct.
+  if (isDuo) scene.environmentIntensity = .4
   scene.add(new HemisphereLight('#fff4e0', '#2a2018', 0.6))
   const key = new DirectionalLight('#ffe2bf', 1.6)
   key.position.set(2.5, 3, 2)
@@ -89,18 +94,22 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
     scene.add(rim)
   }
 
-  const camera = new PerspectiveCamera(32, 1, 0.1, 50)
-  camera.position.set(0, 0.35, 5.2)
+  // Orthographic projection keeps the goggles centered even at the ends of a row.
+  const camera = isPlush
+    ? new OrthographicCamera(-1, 1, 1, -1, .1, 50)
+    : new PerspectiveCamera(32, 1, .1, 50)
+  camera.position.set(0, isPlush ? 0 : .35, 5.2)
   camera.lookAt(0, 0, 0)
 
   const pivot = new Group()
+  let turnTargets = [pivot]
   scene.add(pivot)
   const tickGlow = addGlow(scene, glow)
 
   let pc = null
   let stand = null
   let disposed = false
-  const ready = (async () => {
+  const loaded = (async () => {
     if (sceneName === 'pc') {
       pc = buildPc()
       pivot.add(pc.group)
@@ -111,9 +120,13 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
       if (!disposed) pivot.add(normalize(headset()))
       return
     }
-    if (sceneName === 'plush') {
-      const { plushies } = await import('../../../studio/minions')
-      if (!disposed) pivot.add(normalize(plushies()))
+    if (isPlush) {
+      const { minionDuo, plushies } = await import('../../../studio/minions')
+      if (disposed) return
+      const build = isDuo ? minionDuo : plushies
+      const toys = build({ turnable: true })
+      turnTargets = toys.children
+      pivot.add(normalize(toys))
       return
     }
     const gltf = await loader.loadAsync(src)
@@ -139,14 +152,27 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
 
   // Orbit state: yaw/pitch with a little momentum.
   // The PC's glass side faces +x, so it starts turned to show it.
-  let yaw = pose?.yaw ?? (sceneName === 'pc' ? -1.05 : sceneName === 'plush' ? -.12 : -.5)
-  let pitch = pose?.pitch ?? 0.12
-  let spinning = false
+  const initialYaw = pose?.yaw ?? (sceneName === 'pc' ? -1.05 : isPlush ? 0 : -.5)
+  const initialPitch = pose?.pitch ?? 0.12
+  let yaw = initialYaw
+  let pitch = initialPitch
+  const autoSpin = !pose && !reducedMotion
+  let spinning = autoSpin
+  let resumeTimer
   let velocity = 0
   let turned = 0
   let spun = false
   let dragging = null
-  let lastInput = -Infinity
+
+  // A manual turn can stop the render loop. Wake it once when idle spin resumes.
+  function pauseIdleSpin() {
+    if (!autoSpin || !spinning) return
+    clearTimeout(resumeTimer)
+    resumeTimer = setTimeout(() => {
+      resumeTimer = undefined
+      wake()
+    }, 2500)
+  }
 
   const noteTurn = (delta) => {
     turned += Math.abs(delta)
@@ -172,13 +198,13 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
     velocity = reducedMotion ? 0 : MathUtils.clamp(dx / Math.max(now - dragging.t, 1), -.009, .009)
     noteTurn(dx)
     dragging = { ...dragging, x: event.clientX, y: event.clientY, t: now }
-    lastInput = now
     wake()
   }
   const onPointerUp = (event) => {
     if (dragging?.id !== event.pointerId) return
     if (performance.now() - dragging.t > 80) velocity = 0
     dragging = null
+    pauseIdleSpin()
   }
   canvas.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('pointermove', onPointerMove)
@@ -193,12 +219,22 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
     const { clientWidth: width, clientHeight: height } = canvas
     if (!width || !height) return
     renderer.setSize(width, height, false)
-    camera.aspect = width / height
-    // A long games list can make the stage taller than it is wide.
-    // Fit the shorter axis, allowing extra clearance for a visible stand.
-    const distance = pose ? (stand?.base.visible ? 5.32 : 4.28) : 5.2
-    camera.position.z = distance / Math.min(1, camera.aspect)
-    camera.lookAt(0, 0, 0)
+    const aspect = width / height
+    if (isPlush) {
+      // The normalized row is two units wide. Leave vertical room for a tilted turn.
+      const halfHeight = Math.max(isDuo ? .82 : .68, 1.16 / aspect)
+      camera.top = halfHeight
+      camera.bottom = -halfHeight
+      camera.right = halfHeight * aspect
+      camera.left = -camera.right
+    } else {
+      // A long games list can make the stage taller than it is wide.
+      // Fit the shorter axis, allowing extra clearance for a visible stand.
+      camera.aspect = aspect
+      const distance = pose ? (stand?.base.visible ? 5.32 : 4.28) : 5.2
+      camera.position.z = distance / Math.min(1, aspect)
+      camera.lookAt(0, 0, 0)
+    }
     camera.updateProjectionMatrix()
     wake()
   }
@@ -221,7 +257,7 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
       noteTurn(delta)
       velocity *= Math.pow(0.04, dt)
     }
-    if (!dragging && (pose ? spinning : !reducedMotion && now - lastInput > 2500)) {
+    if (!dragging && spinning && !resumeTimer) {
       yaw += (pose ? .65 : IDLE_SPIN) * dt
       moving = true
     }
@@ -230,7 +266,7 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
       pc.setExplode(explode)
     }
     tickGlow(now)
-    pivot.rotation.set(pitch, yaw, 0)
+    for (const target of turnTargets) target.rotation.set(pitch, yaw, 0)
     renderer.render(scene, camera)
     if (moving && visible && !disposed) frame = requestAnimationFrame(loop)
   }
@@ -245,9 +281,20 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
     if (visible) wake()
   })
   intersection.observe(canvas)
-  ready.then(() => {
-    if (!disposed) resize()
-  }, () => {})
+  const ready = loaded.then(() => {
+    if (disposed) return
+    resize()
+    // Keep the still until the frame scheduled by resize has drawn the toys.
+    if (isPlush) return new Promise(resolve => requestAnimationFrame(resolve))
+  })
+
+  function setSpinning(value) {
+    clearTimeout(resumeTimer)
+    resumeTimer = undefined
+    spinning = value
+    velocity = 0
+    wake()
+  }
 
   return {
     ready,
@@ -259,32 +306,26 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
       else stand.model.position.copy(stand.offset)
       resize()
     },
-    setSpinning(value) {
-      spinning = value
-      velocity = 0
-      wake()
-    },
+    setSpinning,
     resetPose() {
-      if (!pose) return
-      spinning = false
-      velocity = 0
-      yaw = pose.yaw
-      pitch = pose.pitch
-      wake()
+      yaw = initialYaw
+      pitch = initialPitch
+      setSpinning(false)
     },
     setExploded(next) {
       explodeTarget = next ? 1 : 0
-      lastInput = performance.now()
+      pauseIdleSpin()
       wake()
     },
     rotateBy(delta) {
       yaw += delta
       noteTurn(delta)
-      lastInput = performance.now()
+      pauseIdleSpin()
       wake()
     },
     dispose() {
       disposed = true
+      clearTimeout(resumeTimer)
       cancelAnimationFrame(frame)
       resizeObserver.disconnect()
       intersection.disconnect()

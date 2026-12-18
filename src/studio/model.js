@@ -1,6 +1,6 @@
-import { shelfOrigin } from './shelfLayout'
+import { plushSets, shelfOrigin } from './shelfLayout'
 import { OBJECTS } from '../data/room'
-import { plushies } from './minions'
+import { minionDuo, plushies } from './minions'
 import { headset } from './headset'
 import { buildSetup } from './setup'
 import { studios } from './studioDecor'
@@ -133,12 +133,15 @@ export function buildRoom(season) {
     groups[id] = holder
     return { holder, wall, amount: 0 }
   })
-  const toys = plushies(12)
-  // The shelf light sits directly above the white petals and the goggles.
-  toys.material.color.setScalar(.74)
-  toys.position.set(.22, 2.24, .04)
-  toys.scale.setScalar(.78)
-  groups.minions.add(toys)
+  for (const { id, x, scale } of plushSets) {
+    const build = id === 'minion-duo' ? minionDuo : plushies
+    const toys = build({ detail: 12 })
+    // The shelf light sits directly above the white petals and the goggles.
+    toys.material.color.setScalar(.74)
+    toys.position.set(x, 2.24, .04)
+    toys.scale.setScalar(scale)
+    groups[id].add(toys)
+  }
   // Only the headset lifts on hover. Its hook stays attached to the desk.
   const headphones = headset(true)
   headphones.position.set(-.32, .891, -.866)
