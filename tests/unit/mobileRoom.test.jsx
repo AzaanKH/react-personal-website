@@ -128,10 +128,10 @@ describe('the room on a phone', () => {
     expect(document.getElementById('movies')).toBeNull()
     choose('Keepsakes')
     expect(window.location.hash).toBe('#shelf-keepsakes')
-    expect(button('Minion plushies').querySelector('img')).toHaveAttribute('src', '/room/minions.png')
+    expect(button('Minion trio').querySelector('img')).toHaveAttribute('src', '/room/minions.png')
     desktop()
     expect(button('Keepsakes')).toHaveAttribute('aria-pressed', 'true')
-    expect(button('Minion plushies')).toBeInTheDocument()
+    expect(button('Minion trio')).toBeInTheDocument()
   })
 
   it('dismisses Secrets without navigating away from an open area', () => {

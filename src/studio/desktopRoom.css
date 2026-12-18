@@ -43,7 +43,7 @@
 .shelf-note { color:var(--muted); font-size:clamp(13px,2.6cqw,16px); line-height:1.5 }
 .shelf-more { display:inline-flex; gap:4px; align-items:center; font-size:14px; font-weight:600; color:var(--color-accent) }
 .shelf-covers { display:grid; gap:clamp(10px,3cqw,24px); grid-template-columns:repeat(4,minmax(0,1fr)) }
-.shelf-covers:is([data-group=movies],[data-group=keepsakes]) { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.shelf-covers[data-group=movies] { grid-template-columns:repeat(3,minmax(0,1fr)) }
 .shelf-covers[data-group=games] { grid-template-columns:repeat(5,minmax(0,1fr)) }
 .shelf-covers button { display:flex; flex-direction:column; gap:9px; font-size:clamp(12px,2.55cqw,16px); font-weight:500; text-align:left; line-height:1.3; overflow-wrap:anywhere }
 .shelf-art { position:relative; display:grid; place-items:center; width:100%; aspect-ratio:2/3; border-radius:7px; background:var(--color-border-subtle) }
@@ -81,6 +81,7 @@
 .desk-activity small { color:var(--muted) }
 .desk-activity svg { flex:none; color:var(--color-accent) }
 @container (max-width:470px) {
+  .shelf-covers[data-group=keepsakes] { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .clay-selection .shelf-filters button { padding-inline:3px; font-size:13px }
   .shelf-covers[data-group=games] { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .clay-items[data-browse=Equipment] { grid-template-columns:1fr }

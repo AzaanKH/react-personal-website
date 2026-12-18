@@ -16,10 +16,10 @@ describe('desktop room collections', () => {
     expect(book.querySelector('img')).toHaveAttribute('src', '/room/books/ddia-2.webp')
     fireEvent.click(screen.getByRole('button', { name: 'Keepsakes' }))
     expect(window.location.hash).toBe('#shelf-keepsakes')
-    const toys = screen.getByRole('button', { name: 'Minion plushies' })
+    const toys = screen.getByRole('button', { name: 'Minion trio' })
     expect(toys.querySelector('img')).toHaveAttribute('src', '/room/minions.png')
     fireEvent.click(toys)
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('Minion plushies')
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Minion trio')
   })
 
   it('focuses the card itself after a tap, and Close after a keyboard open', async () => {

@@ -2,11 +2,62 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { Box3 } from 'three'
 import InspectCard from '../../src/components/room/InspectCard'
 import { createViewer } from '../../src/components/room/stages/viewer'
 import { objectById } from '../../src/data/room'
+import { minionDuo, plushies } from '../../src/studio/minions'
 
 vi.mock('../../src/components/room/stages/viewer', () => ({ createViewer: vi.fn() }))
+
+describe('plush keepsakes', () => {
+  it.each([
+    ['duo', minionDuo, 2],
+    ['trio', plushies, 3],
+  ])('centers the %s on the shelf and leaves space through a full turn', (_, build, count) => {
+    const shelf = new Box3().setFromObject(build({ detail: 12 }))
+    expect(shelf.min.x).toBeCloseTo(-shelf.max.x)
+    const { children } = build({ turnable: true })
+    expect(children).toHaveLength(count)
+    for (let step = 0; step < 16; step++) {
+      const bounds = children.map(toy => {
+        toy.rotation.y = step * Math.PI / 8
+        return new Box3().setFromObject(toy, true)
+      })
+      for (let i = 1; i < count; i++) {
+        expect(bounds[i].min.x - bounds[i - 1].max.x).toBeGreaterThan(.1)
+      }
+    }
+  })
+
+  it.each(['minion-duo', 'minions'])('shows the %s still without WebGL or unusable controls', id => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
+    vi.stubGlobal('WebGL2RenderingContext', undefined)
+    const object = objectById(id)
+    render(<InspectCard object={object} />)
+    const { label, thumbnail } = object.stage
+    expect(screen.getByRole('img', { name: label })).toHaveAttribute('src', thumbnail)
+    expect(readFileSync(resolve(import.meta.dirname, '../../public' + thumbnail)).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Turn left' })).toBeNull()
+  })
+
+  it('opens the pair in its own pose and falls back to the pair on context loss', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
+    vi.stubGlobal('WebGL2RenderingContext', class {})
+    const dispose = vi.fn()
+    createViewer.mockReturnValueOnce({ ready: Promise.resolve(), dispose })
+    const object = objectById('minion-duo')
+    render(<InspectCard object={object} />)
+    await screen.findByRole('button', { name: 'Reset angle' })
+    expect(createViewer).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
+      scene: 'minion-duo', pose: object.stage.pose,
+    }))
+    fireEvent(screen.getByRole('img'), new Event('webglcontextlost'))
+    expect(dispose).toHaveBeenCalledOnce()
+    expect(screen.getByRole('img')).toHaveAttribute('src', '/room/minion-duo.webp')
+    expect(screen.queryByRole('button', { name: 'Turn right' })).toBeNull()
+  })
+})
 
 describe('shelf photo galleries', () => {
   it.each(['cap', 'helmet'])('ships a self-contained 3D %s and a pose for every photo', id => {

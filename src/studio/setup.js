@@ -107,10 +107,10 @@ function bookcase({ box, ball, cylinder, plant, shade }, setWall) {
   box(1.41,1.684,.448,.32,.023,.015,'#ffdc79')
   box(1.47,1.405,.393,.223,.144,.084,'#666343',.023)
   setWall('shelves')
-  plant(-1.59,2.24,0,.46,'#c46440')
-  shade(.22,2.241,.03,2.3,.78,.38)
-  cylinder(1.57,2.45,0,.16,.129,.44,'#c35636')
-  for (let i=-1;i<=1;i++) cylinder(1.57+i*.067,2.66,0,.019,.019,.38+i*.081,walnut)
+  plant(-1.7,2.24,0,.42,'#c46440')
+  shade(.12,2.241,.03,3.5,.78,.38)
+  cylinder(1.8,2.45,0,.16,.129,.44,'#c35636')
+  for (let i=-1;i<=1;i++) cylinder(1.8+i*.067,2.66,0,.019,.019,.38+i*.081,walnut)
 }
 
 // The two panels share a central post. Bring their outer edges forward to

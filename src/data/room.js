@@ -133,9 +133,21 @@ export const OBJECTS = [
 
   // 02 Shelf
   {
+    id: 'minion-duo',
+    wall: 'shelf',
+    title: 'Minion duo',
+    kicker: 'Top shelf · keepsakes',
+    line: 'One has a shiny red lens. The other looks like he’s had enough for today.',
+    stage: {
+      type: 'plush', scene: 'minion-duo', thumbnail: '/room/minion-duo.webp',
+      label: 'An orange plush with a red lens beside a yellow Minion with one half-closed eye',
+      pose: { yaw: 0, pitch: .055 },
+    },
+  },
+  {
     id: 'minions',
     wall: 'shelf',
-    title: 'Minion plushies',
+    title: 'Minion trio',
     kicker: 'Top shelf · keepsakes',
     line: 'I love Minions. These three have a spot together on my shelf.',
     stage: { type: 'plush', thumbnail: '/room/minions.png', label: 'My two Minion plushies and a little flower Minion' },

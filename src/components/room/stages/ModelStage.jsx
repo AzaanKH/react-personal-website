@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { Pause, Play, RotateCcw, RotateCw, Scan } from 'lucide-react'
+import { Pause, Play, RotateCcw, RotateCw, Undo2 } from 'lucide-react'
 import { findSecret } from '../../../lib/roomSecrets'
 
 const TURN = Math.PI / 4
 
 // A 3D object you can drag around. three.js and the viewer load only when this mounts.
 // The viewer loads a glTF asset or builds the named scene in code.
-export default function ModelStage({ stage, pose, onUnavailable }) {
+export default function ModelStage({ stage, pose, onUnavailable, children }) {
   const canvasRef = useRef(null)
   const viewerRef = useRef(null)
   const reducedMotion = useReducedMotion()
   const [status, setStatus] = useState('loading')
   const [exploded, setExploded] = useState(false)
-  const [spinning, setSpinning] = useState(false)
+  const [spinning, setSpinning] = useState(!pose && !reducedMotion)
   const [standVisible, setStandVisible] = useState(null)
   const isPc = stage.type === 'pc'
 
@@ -32,7 +32,7 @@ export default function ModelStage({ stage, pose, onUnavailable }) {
         const viewer = createViewer(canvas, {
           src: stage.src,
           pose,
-          scene: stage.type === 'model' ? undefined : stage.type,
+          scene: stage.type === 'model' ? undefined : stage.scene ?? stage.type,
           glow: stage.glow,
           reducedMotion: Boolean(reducedMotion),
           onSpin: () => findSecret('spin'),
@@ -55,7 +55,7 @@ export default function ModelStage({ stage, pose, onUnavailable }) {
       viewerRef.current?.dispose()
       viewerRef.current = null
     }
-  }, [stage.src, stage.glow, stage.type, reducedMotion, pose, onUnavailable])
+  }, [stage.src, stage.glow, stage.type, stage.scene, reducedMotion, pose, onUnavailable])
 
   const toggleExploded = () => {
     const next = !exploded
@@ -72,11 +72,9 @@ export default function ModelStage({ stage, pose, onUnavailable }) {
         aria-label={`${stage.label}. Drag to turn it around.`}
         data-status={status}
       />
-      {status === 'loading' && <p className="room-stage-note" aria-hidden="true">Loading…</p>}
-      {status === 'error' && (stage.thumbnail
-        ? <img src={stage.thumbnail} alt={stage.label} className="absolute inset-0 m-auto max-h-full" />
-        : <p className="room-stage-note">The 3D view couldn’t load in this browser.</p>)}
-      {pose && status === 'ready' && (
+      {status === 'loading' && children}
+      {status === 'error' && <p className="room-stage-note">The 3D view couldn’t load in this browser.</p>}
+      {(pose || stage.type === 'plush') && status === 'ready' && (
         <div className="room-spin-controls">
           <button type="button" className="room-chip" title={spinning ? 'Pause rotation' : 'Start rotation'} aria-label={spinning ? 'Pause rotation' : 'Start rotation'}
             onClick={() => {
@@ -89,7 +87,7 @@ export default function ModelStage({ stage, pose, onUnavailable }) {
             viewerRef.current.resetPose()
             setSpinning(false)
           }}>
-            <Scan size={18} />
+            <Undo2 size={18} aria-hidden="true" />
           </button>
           {standVisible !== null && (
             <button type="button" className="room-chip room-stand" aria-pressed={standVisible} onClick={() => {
@@ -101,7 +99,7 @@ export default function ModelStage({ stage, pose, onUnavailable }) {
           )}
         </div>
       )}
-      {status !== 'error' && (
+      {status === 'ready' && (
         <div className="room-stage-controls">
           <button type="button" className="room-chip" aria-label="Turn left" onClick={() => viewerRef.current?.rotateBy(-TURN)}>
             <RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />

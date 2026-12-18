@@ -230,6 +230,10 @@
 @keyframes room-tour-ring { 50% { outline-offset: 10px; outline-color: #f2a65a66; } }
 @media (prefers-reduced-motion: reduce) { .room-tour-target { animation: none; } .room-game img { transition: none; } }
 
+/* Suppress only the ring restored by a touch close, never keyboard focus. */
+button[data-touch-return]:focus,
+.shelf-covers button[data-touch-return]:focus .shelf-art { outline: none; }
+
 /* Personal photos use the site's paper and ink with a backdrop picked from each object. */
 .room-dialog[data-gallery] {
   --room-text: var(--color-text);
@@ -243,6 +247,11 @@
   max-width: min(1080px, calc(100vw - 2rem - 2 * var(--safe-side)));
 }
 .room-dialog[data-gallery=cap] { --photo-tone: #729379; }
+.room-dialog:is([data-gallery=minion-duo], [data-gallery=minions]) { --photo-tone: #739bc2; }
+/* The plush stills include the camera's margins. Contain them in the same
+   rectangle as the live canvas until its first frame is drawn. */
+.room-stage--preview { inset: 38px 0 58px; }
+.room-stage--preview img, .room-stage--still img { width: 100%; height: 100%; object-fit: contain; }
 .room-dialog[data-gallery] .room-card {
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   border-radius: 1.6rem;
@@ -296,6 +305,7 @@
   clip-path: polygon(0 12%, 44% 8.6%, 48% 5.9%, 100% 4%, 100% 100%, 0 100%);
 }
 .room-stage--model .room-stage-canvas { height: calc(100% - 58px); align-self: flex-start; }
+[data-model=plush] .room-stage-canvas { height: calc(100% - 96px); margin-top: 38px; }
 .room-spin-controls { position: absolute; top: .8rem; left: .8rem; display: flex; gap: .5rem; }
 .room-dialog[data-gallery] .room-stand { font: 500 .85rem var(--font-body); letter-spacing: 0; color: var(--room-text); }
 .room-stand span { width: 1.6rem; height: .95rem; padding: 2px; border-radius: 1rem; background: var(--room-muted); }
