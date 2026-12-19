@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import { CDN_MAX_AGE, handleReadingRequest, joinNames, READING_QUERY, toReading } from '../../netlify/lib/reading'
 import useCurrentRead, { resetCurrentRead, resolveReading } from '../../src/lib/currentRead'
 import { BOOKS, CURRENT_READ } from '../../src/data/room'
-import StatusCorner from '../../src/components/StatusCorner'
+import { Collection } from '../../src/studio/ClayCollection'
 
 const row = {
   book: {
@@ -161,26 +161,48 @@ describe('useCurrentRead', () => {
   })
 })
 
-describe('Home’s reading corner', () => {
+describe('Shelf reading progress', () => {
   afterEach(() => resetCurrentRead())
 
-  it('links a shelf book to its card, and any other book to Hardcover in a new tab', async () => {
+  async function shelf(reading) {
+    localStorage.setItem('reading_v1', JSON.stringify({ savedAt: Date.now(), reading }))
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503 })))
-    const { unmount } = render(<StatusCorner onNavigate={() => {}} animate={false} />)
-    expect(screen.getByRole('link', { name: new RegExp(CURRENT_READ.title) })).toHaveAttribute('href', `/room#${CURRENT_READ.id}`)
-    unmount()
-    resetCurrentRead()
+    await act(async () => { render(<Collection wall="shelf" group="books" />) })
+  }
 
+  it('moves the only bar to the current book, even at zero percent', async () => {
+    const book = BOOKS.find(book => book.id !== CURRENT_READ.id)
+    await shelf({ title: book.title, progress: 0 })
+    const feature = screen.getByRole('button', { name: /Currently reading.*0% through.*Open book/ })
+    expect(feature).toHaveTextContent(book.title)
+    expect(feature).toHaveTextContent('0% through')
+    expect(feature.querySelector('.book-progress [aria-hidden] > span')).toHaveStyle({ width: '0%' })
+    expect(document.querySelectorAll('.book-progress')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: CURRENT_READ.title })).not.toHaveTextContent('Currently reading')
+  })
+
+  it('omits the bar for unknown progress', async () => {
+    await shelf({ title: CURRENT_READ.title, progress: null })
+    expect(screen.getByText('Currently reading')).toBeInTheDocument()
+    expect(document.querySelector('.book-progress')).toBeNull()
+  })
+
+  it('keeps all covers without featuring a stale book when nothing is being read', async () => {
+    await shelf(null)
+    expect(screen.queryByText('Currently reading')).toBeNull()
+    expect(document.querySelectorAll('.shelf-covers button')).toHaveLength(BOOKS.length)
+    expect(document.querySelector('.book-progress')).toBeNull()
+  })
+
+  it('links off-shelf reads to Hardcover without giving another book their progress', async () => {
     const url = 'https://hardcover.app/books/project-hail-mary'
-    vi.stubGlobal('fetch', vi.fn(async (input) => (
-      input === '/api/reading'
-        ? Response.json({ reading: { title: 'Project Hail Mary', by: 'Andy Weir', url, progress: 10 } })
-        : new Response('', { status: 503 })
-    )))
-    render(<StatusCorner onNavigate={() => {}} animate={false} />)
-    const link = await screen.findByRole('link', { name: /Project Hail Mary.*opens in a new tab/ })
+    await shelf({ title: 'Project Hail Mary', by: 'Andy Weir', url, progress: 10 })
+    const link = screen.getByRole('link', { name: /Project Hail Mary.*opens in a new tab/ })
     expect(link).toHaveAttribute('href', url)
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveTextContent('Andy Weir')
+    expect(link).toHaveTextContent('10% through')
+    expect(document.querySelectorAll('.shelf-covers button')).toHaveLength(BOOKS.length)
+    expect(document.querySelector('.shelf-covers .book-progress')).toBeNull()
   })
 })

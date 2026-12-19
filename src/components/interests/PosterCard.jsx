@@ -126,9 +126,9 @@ const GRID_CLASSES = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-4
 // readers when it has no visible title.
 // `level` is the title's heading level (a shelf inside a subsection is an h4).
 // The phone room starts each shelf with a single, still row of three posters.
-export function PosterShelf({ title, label, description, children, footer, rotate = false, reverse = false, level = 3, compact = false }) {
+export function PosterShelf({ title, label, description, children, footer, rotate = false, reverse = false, level = 3, compact = false, defaultExpanded = false }) {
   const Heading = `h${level}`
-  const [showAll, setShowAll] = useState(false)
+  const [showAll, setShowAll] = useState(defaultExpanded)
   const count = Array.isArray(children) ? children.length : 1
   const expandable = compact ? count > 3 : rotate && count >= ROTATE_MIN_ITEMS
   const rotating = !compact && expandable && !showAll

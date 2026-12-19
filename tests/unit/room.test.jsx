@@ -126,11 +126,11 @@ describe('room data', () => {
     expect(CURRENT_READ?.id, 'status.json reading.book must be an id in BOOKS').toBe(status.reading.book)
     const book = withCurrentRead(objectById(CURRENT_READ.id), CURRENT_READ)
     expect(book.kicker).toBe('Currently reading')
-    expect(book.facts).toContainEqual({ k: 'Progress', v: `${status.reading.progress}% through` })
+    expect(book.progress).toBe(status.reading.progress)
     for (const other of OBJECTS.filter((object) => object.book && object.id !== CURRENT_READ.id)) {
       const card = withCurrentRead(other, CURRENT_READ)
       expect(card.kicker, other.id).toBe('Bookshelf')
-      expect(card.facts.some(({ k }) => k === 'Progress'), other.id).toBe(false)
+      expect(card.progress, other.id).toBeUndefined()
     }
     expect(withCurrentRead(objectById('helmet'), { ...CURRENT_READ, id: 'helmet' })).toBe(objectById('helmet'))
   })
@@ -201,7 +201,8 @@ describe('room page', () => {
       for (const filter of wall.id === 'shelf' ? filters : filters.slice(0, 1)) {
         fireEvent.click(filter)
         for (const item of document.querySelectorAll('[data-object]')) {
-          expect(item).toHaveAccessibleName(objectById(item.dataset.object).title)
+          const { title } = objectById(item.dataset.object)
+          expect(item).toHaveAccessibleName(item.matches('.shelf-feature') ? new RegExp(escape(title)) : title)
           ids.add(item.dataset.object)
         }
       }

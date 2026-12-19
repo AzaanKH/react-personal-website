@@ -9,6 +9,21 @@
   font-weight: 300 700;
   font-display: swap;
 }
+/* Use the same variable fonts preloaded by index.html without waiting for
+   a separate, render-blocking stylesheet from the font provider. */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url("https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtK.woff2") format('woff2');
+  font-weight: 400 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url("https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtImSo.woff2") format('woff2');
+  font-style: italic;
+  font-weight: 400 600;
+  font-display: swap;
+}
 @font-face {
   font-family: 'Space Mono';
   src: url('/fonts/space-mono-latin-400-normal.woff2') format('woff2');
@@ -605,7 +620,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .poster-reveal > li { animation: none !important; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  /* A nonzero duration enables transitions on every element. WebKit then
+     briefly paints inherited text black on dark backgrounds during reload. */
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
 
 @keyframes theme-wipe {

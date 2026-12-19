@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RoomPage from '../../src/pages/RoomPage'
-import { objectsOnWall } from '../../src/data/room'
+import { CURRENT_READ, objectsOnWall } from '../../src/data/room'
 import interests from '../../src/data/interests.json'
 
 const focus = vi.fn()
@@ -122,6 +122,7 @@ describe('the room on a phone', () => {
   it('keeps shelf favorites separate from the TV library when resizing', () => {
     const { desktop } = renderPhone('#view-shelf')
     expect(button(/Designing Data/)).toHaveTextContent('Currently reading')
+    expect(button(/Designing Data/)).toHaveTextContent(`${CURRENT_READ.progress}% through`)
     choose('Movies')
     expect(window.location.hash).toBe('#shelf-movies')
     expect(button('The Dark Knight')).toBeInTheDocument()

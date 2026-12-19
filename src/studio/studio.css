@@ -6,8 +6,6 @@
   --page-width: min(var(--page-fit), 100vw - 2 * var(--safe-side));
   --header: 88px;
   --bottom: calc(20px + env(safe-area-inset-bottom,0px));
-  --status-height: clamp(98px, 10.5dvh, 124px);
-  --status-size: clamp(.8rem, .79vw, 1rem);
   --muted: var(--color-text-secondary);
   --hairline: color-mix(in srgb,var(--color-text) 16%, transparent);
   --wash: color-mix(in srgb,var(--color-bg) 92%, transparent);
@@ -65,22 +63,16 @@
 .site-actions .site-menu { display:none }
 
 .home-page { position:relative; isolation:isolate; overflow-x:clip }
-.home-status {
-  width:var(--page-width); margin:auto; min-height:var(--status-height); display:flex;
-  justify-content:space-between; align-items:center; border-top:1px solid var(--hairline);
-}
-.home-status .status-corner { position:static; min-width:0 }
-.home-status .status-corner:last-child { margin-left:auto }
-@media(max-width:900px), (max-height:720px) {
-  :root { --status-height:0px }
-  .home-status { display:none }
-}
 .theme-switch { color:var(--muted) }
+.theme-switch [data-theme-icon] { display:none }
+html:not([data-initial-theme]) [data-theme-icon=system],
+html[data-initial-theme=light] [data-theme-icon=light],
+html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .site-actions button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px }
 
 .home-hero {
   width:var(--page-width); margin-inline:auto; display:grid; grid-template-columns:44% 56%;
-  align-items:center; min-height:calc(100dvh - var(--header) - var(--bottom) - var(--status-height)); padding:12px 0 24px;
+  align-items:center; min-height:calc(100dvh - var(--header) - var(--bottom)); padding:12px 0 24px;
 }
 .intro { position:relative; z-index:1 }
 .intro h1 {
@@ -112,7 +104,7 @@
   .intro-socials a:hover { color:var(--color-accent) }
 }
 .intro-socials i,.model-toolbar i { height:16px; width:1px; background:var(--hairline); margin:0 8px }
-.hero-art { position:relative; width:min(100%, max(480px, calc((100dvh - var(--header) - var(--status-height) - var(--bottom) - 84px)*1.16))); justify-self:center }
+.hero-art { position:relative; width:min(100%, max(480px, calc((100dvh - var(--header) - var(--bottom) - 84px)*1.16))); justify-self:center }
 .model, .model-stage { position:relative }
 .model-view { width:100%; aspect-ratio:10.6/9.1; position:relative; isolation:isolate }
 .model-view::before {
@@ -121,13 +113,50 @@
 }
 .dark .model-view::before { background:radial-gradient(ellipse at center,#0009,transparent 69%) }
 .model-view canvas,.model-poster { position:absolute; inset:0; width:100%; height:100%; touch-action:pan-y; user-select:none }
-/* The 3D scene crossfades over the still poster, which unmounts once the fade ends. The
-   poster is daylight, so it's dimmed toward the scene's night lighting (dark theme or
-   after sunset) to keep the swap from flashing. */
-.model-view canvas,.model-poster { transition:opacity .3s var(--ease-out) }
+/* Reserve the silhouette until the first 3D frame. The daylight posters use
+   a different camera and are only for browsers without a working renderer. */
+.room-loading { display:none }
+@media (scripting:enabled) {
+  /* The lamp can appear on the compositor while WebGL occupies the main
+     thread. Keep the elapsed state on #root across React replacing the HTML. */
+  #root:has(.room-loading) {
+    --lamp-wait:400ms;
+    animation:room-hint-shown 1ms var(--lamp-wait) forwards;
+  }
+  .room-loading {
+    display:grid; position:absolute; inset:0; pointer-events:none;
+    animation:show-room-hint var(--lamp-wait) var(--ease-out);
+    place-content:center; justify-items:center; gap:8px; color:var(--muted);
+    font:500 14px/1.4 var(--font-body);
+  }
+  .model-view[data-loading]::after {
+    content:''; position:absolute; inset:4% 5%; pointer-events:none;
+    clip-path:polygon(0 21%,44% 0,75% 14%,100% 40%,100% 79%,56% 100%,0 74%);
+    background:color-mix(in srgb,var(--color-accent) 6%,transparent);
+  }
+  .model-view[data-loading] .area-pin { visibility:hidden !important }
+}
+@keyframes room-hint-shown {
+  from { --lamp-opacity:0 }
+  to { --lamp-opacity:1; --lamp-offset:0px }
+}
+@keyframes show-room-hint {
+  0%,75% { opacity:var(--lamp-opacity, 0); transform:translateY(var(--lamp-offset, 3px)) }
+  100% { opacity:1; transform:none }
+}
+@media (prefers-reduced-motion:reduce) {
+  .room-loading {
+    --lamp-offset:0px;
+    animation-duration:var(--lamp-wait) !important;
+    animation-timing-function:step-end;
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .room-loading .lamp-light { animation:lamp-glow 1.6s cubic-bezier(.77,0,.175,1) 3 }
+}
+@keyframes lamp-glow { 50% { opacity:.4 } }
 .model-view canvas { opacity:0 }
 .model-view canvas.loaded { opacity:1; cursor:grab }
-.model-view:has(> canvas.loaded) > .model-poster { opacity:0 }
 /* Night lighting is lavender and pink (model.js illuminate); matched on an iPhone. */
 .model-poster[data-dim] { filter:brightness(.64) saturate(1.1) hue-rotate(-35deg) }
 .model-view canvas:active { cursor:grabbing }
@@ -192,7 +221,6 @@
   .intro-socials svg, .model-toolbar svg { width:21px; height:21px }
   .model-toolbar button { width:44px; height:44px }
   .model-toolbar .model-detail { width:auto; padding-inline:17px }
-  .home-status .status-corner { max-width:25rem }
 }
 @media (max-width:1100px) {
   :root { --page-fit:91vw }

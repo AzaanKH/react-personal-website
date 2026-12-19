@@ -1,6 +1,6 @@
 // Sunrise and sunset over Seattle, from the weather function (Open-Meteo's daily
-// sunrise/sunset for today and tomorrow, as epoch ms). Used by the window caption,
-// Home's weather icon (a moon at night), and the lamp in the 3D room.
+// sunrise/sunset for today and tomorrow, as epoch ms). Used by the window caption
+// and the lighting in the 3D room.
 
 const SEATTLE = 'America/Los_Angeles'
 // Within this long of a sunrise or sunset, the caption counts down instead.

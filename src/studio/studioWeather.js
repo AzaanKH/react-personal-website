@@ -17,5 +17,8 @@ export function studioWeather(mode, weather, clock) {
     Snow: 'snow', Drizzle: 'rain', Rain: 'rain', Thunderstorm: 'rain',
     Fog: 'mist', Clouds: 'cloudy',
   }[condition] ?? 'clear'
-  return { season, sky, night: !!clock && sunPhase(weather, clock.at)?.up === false }
+  // Avoid a daylight flash at midnight if the forecast is slow or offline.
+  const sun = clock && sunPhase(weather, clock.at)
+  const night = sun ? !sun.up : clock?.hour < 6 || clock?.hour >= 18
+  return { season, sky, night }
 }

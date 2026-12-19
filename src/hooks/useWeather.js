@@ -26,7 +26,7 @@ function setCache(data) {
   }
 }
 
-// The scene, status line and Seattle window can all mount together.
+// The scene and Seattle window can all mount together.
 let pending
 function readWeather() {
   if (!pending) {

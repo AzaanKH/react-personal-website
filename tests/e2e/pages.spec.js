@@ -25,6 +25,56 @@ test('prerendered HTML has the page content before JavaScript runs', async ({ re
   }
 })
 
+for (const [theme, icon] of [['dark', 'moon'], ['light', 'sun'], ['system', 'monitor']]) {
+  test.describe(`saved ${theme} theme`, () => {
+    test.use({ theme })
+    test('the prerender and interactive header show the same icon', async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme === 'dark' ? 'light' : 'dark' })
+      const app = Promise.withResolvers()
+      await page.route('**/assets/index-*.js', async route => {
+        await app.promise
+        await route.continue()
+      })
+      const button = page.locator('.theme-switch')
+      const visible = button.locator('svg:visible')
+      // At navigation commit WebKit may still be waiting for the stylesheet.
+      // Match the whole list so the assertion waits for exactly one visible icon.
+      const expectedIcon = [new RegExp(`lucide-${icon}\\b`)]
+      try {
+        await page.goto('/about', { waitUntil: 'commit' })
+        await expect(button).toBeDisabled()
+        await expect(visible).toHaveClass(expectedIcon)
+      } finally {
+        app.resolve()
+      }
+      await expect(button).toBeEnabled()
+      await expect(visible).toHaveClass(expectedIcon)
+    })
+  })
+}
+
+test('reduced motion starts on the saved page color before the main stylesheet arrives', async ({ page }) => {
+  // The fixture saves light while the device itself prefers dark.
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  const css = Promise.withResolvers()
+  await page.route('**/assets/index-*.css', async route => {
+    await css.promise
+    await route.continue()
+  })
+  const root = page.locator('html')
+  try {
+    await page.goto('/about', { waitUntil: 'commit' })
+    await expect(root).toHaveAttribute('data-initial-theme', 'light')
+    await expect(root).toHaveCSS('background-color', 'rgb(253, 251, 247)')
+    await expect(page.locator('meta[name="theme-color"][content="#fdfbf7"]')).toHaveCount(2)
+  } finally {
+    css.resolve()
+  }
+  await expect(page.locator('.theme-switch')).toBeEnabled()
+  await expect(root).toHaveCSS('background-color', 'rgb(253, 251, 247)')
+  await expect(page.locator('#main > div').first()).toHaveCSS('will-change', 'auto')
+})
+
 test('unknown paths get the 404 page', async ({ request }) => {
   const missing = await request.get('/this-page-does-not-exist')
   expect(missing.status()).toBe(404)

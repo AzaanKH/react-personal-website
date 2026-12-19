@@ -13,11 +13,11 @@ import { StudioScene } from './Diorama'
 
 const areas = {
   screen: {
-    description: 'Consoles, movies, shows & football',
+    description: 'Full movie library, shows, consoles & football',
     groups: collections.screen,
   },
   shelf: {
-    description: 'Books, favorite games & keepsakes',
+    description: 'Books, keepsakes & my favorite movies and games',
     groups: collections.shelf,
   },
   desk: {
@@ -148,7 +148,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
               </div>
             )}
             <ErrorBoundary compact key={group?.id}>
-              <Collection phone wall={view} group={group?.id} onOpen={onOpen} onNavigate={onNavigate} project={project} />
+              <Collection phone wall={view} group={group?.id} expandMovies={location.expandMovies} onOpen={onOpen} onNavigate={onNavigate} project={project} />
             </ErrorBoundary>
           </section>
         )}

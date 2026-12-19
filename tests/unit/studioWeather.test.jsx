@@ -28,6 +28,13 @@ describe('Studio in Bellevue', () => {
     expect(studioWeather('summer', weather, { at: 20 })).toEqual({ season: 'summer', sky: 'clear', night: false })
   })
 
+  it('uses the Seattle hour while sunrise and sunset are unavailable', () => {
+    expect(studioWeather('auto', {}, { hour: 1 }).night).toBe(true)
+    expect(studioWeather('auto', {}, { hour: 12 }).night).toBe(false)
+    expect(studioWeather('auto', {}, { hour: 21 }).night).toBe(true)
+    expect(studioWeather('auto', { sunset: [100] }, { hour: 19, at: 99 }).night).toBe(false)
+  })
+
   it('shares in-flight weather and refreshes the scene after the cache expires', async () => {
     vi.useFakeTimers()
     try {

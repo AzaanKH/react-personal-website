@@ -3,6 +3,7 @@
 // (jsdom covers the logic in tests/unit/room*.test.jsx; this covers the native <dialog>,
 // focus, and history, which jsdom only imitates.)
 import { expect, gotoPage, test } from './support.js'
+import interests from '../../src/data/interests.json' with { type: 'json' }
 
 // The 3D scene renders in software here, so the page is slow to answer.
 test.beforeEach(() => test.slow())
@@ -17,6 +18,106 @@ test('a deep link opens the object card, and closing it drops the hash', async (
   await expect(card).toHaveCount(0)
   // Closing restores the wall's collection hash (#view-shelf), never the object's.
   await expect(page).toHaveURL(/\/room(#(?!ddia$).*)?$/)
+})
+
+test('the Shelf and book card show the same progress only on the current read', async ({ page }) => {
+  await gotoPage(page, '/room#view-shelf')
+  const feature = page.locator('.shelf-feature')
+  await expect(feature).toContainText('42% through')
+  await expect(page.locator('.shelf-covers .book-progress')).toHaveCount(0)
+  await feature.click()
+  const card = page.getByRole('dialog')
+  await expect(card.locator('.book-progress')).toHaveText('42% through')
+  await card.getByRole('button', { name: 'Close' }).click()
+  await page.locator('.shelf-covers button').first().click()
+  await expect(card).toBeVisible()
+  await expect(card.locator('.book-progress')).toHaveCount(0)
+})
+
+test('the Shelf links from favorites to the full TV library and game collections', async ({ page }) => {
+  await gotoPage(page, '/room#shelf-movies')
+  const shelf = page.locator('.shelf-gallery')
+  await expect(shelf.getByRole('heading', { name: 'My favorite movies' })).toBeVisible()
+  await expect(shelf.locator('.shelf-covers button')).toHaveCount(3)
+  await shelf.getByRole('link', { name: `All ${interests.movies.length} on TV` }).click()
+  await expect(page).toHaveURL(/#all-movies$/)
+  const library = page.getByRole('region', { name: 'Movies' })
+  await expect(library.getByRole('heading', { name: 'Movie library' })).toBeVisible()
+  await expect(library.getByRole('link')).toHaveCount(interests.movies.length)
+  await library.getByRole('button', { name: /Collapse/ }).click()
+  await expect(library.getByRole('link')).toHaveCount(3)
+  await page.goBack()
+  await expect(page).toHaveURL(/#shelf-movies$/)
+  await page.getByRole('button', { name: 'Games', exact: true }).click()
+  await expect(shelf.getByRole('heading', { name: 'My favorite games' })).toBeVisible()
+  await expect(shelf.getByRole('link', { name: 'Consoles' })).toHaveAttribute('href', '#view-screen')
+  await expect(shelf.getByRole('link', { name: 'PC games' })).toHaveAttribute('href', '#gaming')
+})
+
+test('a slow renderer shows the lamp, then opens with the forecast already received', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'WebGL startup once in Chromium')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const renderer = Promise.withResolvers()
+  await page.route('**/assets/camera-*.js', async route => {
+    await renderer.promise
+    await route.continue()
+  })
+  await page.route('**/.netlify/functions/weather', route => route.fulfill({ json: { temp: 80, condition: 'Rain' } }))
+  const hint = page.locator('.room-loading')
+  const studio = page.locator('.seasonal-studio')
+  try {
+    await gotoPage(page, '/')
+    await expect(studio).toHaveAttribute('data-sky', 'rain')
+    await expect(hint).toHaveCSS('opacity', '1')
+    await expect(hint.locator('.lamp-light')).toHaveCSS('animation-name', 'none')
+  } finally {
+    renderer.resolve()
+  }
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await expect(studio).toHaveAttribute('data-season', 'summer')
+  await expect(hint).toHaveCount(0)
+})
+
+test('late weather leaves the live Home camera alone and a reload uses the cache', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'WebGL startup once in Chromium')
+  const forecast = Promise.withResolvers()
+  const posters = []
+  let requests = 0
+  page.on('request', request => {
+    if (request.url().includes('/room/studio/')) posters.push(request.url())
+  })
+  await page.route('**/.netlify/functions/weather', async route => {
+    requests++
+    await route.fulfill({ json: await forecast.promise })
+  })
+  await gotoPage(page, '/')
+  const canvas = page.locator('.model-view canvas.loaded')
+  await expect(canvas).toBeVisible({ timeout: 30_000 })
+  const studio = page.locator('.seasonal-studio')
+  const initial = await studio.getAttribute('data-season')
+  const desk = page.getByRole('button', { name: 'Desk view' })
+  await desk.click()
+  const first = await canvas.elementHandle()
+  const cold = initial === 'summer'
+  forecast.resolve({ temp: cold ? 30 : 80, condition: 'Rain' })
+  await expect(studio).toHaveAttribute('data-sky', 'rain')
+  await expect(studio).toHaveAttribute('data-season', initial)
+  await expect(desk).toHaveAttribute('aria-pressed', 'true')
+  expect(await first.evaluate(el => el.isConnected)).toBe(true)
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(canvas).toBeVisible({ timeout: 30_000 })
+  await expect(studio).toHaveAttribute('data-season', cold ? 'winter' : 'summer')
+  expect(requests).toBe(1)
+  expect(posters).toEqual([])
+})
+
+test('reloading another page keeps the first Home rotation hint', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Check the WebGL hint once in Chromium')
+  await gotoPage(page, '/about')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByRole('link', { name: 'AK Home' }).click()
+  await expect(page.locator('.home-page .model-view[data-peek]')).toBeVisible({ timeout: 30_000 })
 })
 
 test('Back closes a card opened from a deep link', async ({ page }) => {
@@ -84,6 +185,9 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     const card = page.getByRole('dialog', { name: 'Minion trio' })
     const canvas = card.locator('canvas[data-status=ready]')
     await expect(canvas).toBeVisible({ timeout: 30_000 })
+    // Chromium can dither the gradient behind the transparent canvas differently
+    // between captures. Give the model a solid backdrop for exact frame comparisons.
+    await canvas.evaluate(element => { element.style.background = 'var(--room-bg)' })
     // The top of the canvas sits under the controls. Exclude their focus and
     // hover effects so that only the toys can change the screenshot.
     await page.evaluate(() => document.fonts.ready)

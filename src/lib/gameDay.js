@@ -1,10 +1,7 @@
 // Seahawks game days, from the same undocumented Sleeper schedule the fantasy card uses
 // (api.sleeper.app/schedule/nfl/…, CORS *, cached ~10 min by Sleeper). Each game has a
-// date and a status (pre_game, in_game, complete) but no kickoff time or score. Home's
-// status line says it's waiting for the next game while one is on the schedule, and
-// "watching" only while a game is on; on the day of a game the cap on the shelf glows and
-// its card says so. Shared by Home and /room through useSyncExternalStore stores, like
-// lib/currentRead.js.
+// date and a status (pre_game, in_game, complete) but no kickoff time or score.
+// On game days the cap on the shelf glows and its card shows the opponent.
 import { useSyncExternalStore } from 'react'
 
 export const TEAM = 'SEA'
@@ -39,24 +36,8 @@ export function todaysGame(schedule, date, team = TEAM) {
   return { team, opponent: home ? game.away : game.home, home, status: game.status }
 }
 
-// Whether the team has a game still to play, today or later (none between seasons).
-export function hasNextGame(schedule, date, team = TEAM) {
-  return (schedule ?? []).some(
-    (entry) => entry.date >= date && entry.status !== 'complete' && (entry.home === team || entry.away === team),
-  )
-}
-
-// Home's status line: "Watching" while today's game is on, "Waiting" while there's another
-// game to come, else null (the off-season: Home shows status.json's status).
-export function gameDayStatus(game, nextGame = false) {
-  if (game?.status === 'in_game') return `Watching the ${teamName(game.team)} game 🏈`
-  if (nextGame) return `Waiting for the next ${teamName(TEAM)} game 🏈`
-  return null
-}
-
 let games = null
 let snapshot = null
-let upcoming = false
 let started = false
 let timer = null
 let inFlight = null
@@ -65,11 +46,8 @@ const listeners = new Set()
 function emit() {
   const date = seattleDate(Date.now())
   const next = todaysGame(games, date)
-  const nextUpcoming = hasNextGame(games, date)
-  const same = next?.status === snapshot?.status && next?.opponent === snapshot?.opponent && nextUpcoming === upcoming
-  if (same) return
+  if (next?.status === snapshot?.status && next?.opponent === snapshot?.opponent) return
   snapshot = next
-  upcoming = nextUpcoming
   for (const listener of listeners) listener()
 }
 
@@ -120,7 +98,7 @@ function refresh() {
 }
 
 // Every 5 minutes: re-read the date (a page left open past midnight), and refetch while
-// today's game isn't over. "Waiting" only changes on a game day, so that's enough.
+// today's game isn't over.
 function tick() {
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
   emit()
@@ -153,15 +131,9 @@ export default function useGameDay() {
   return useSyncExternalStore(subscribe, () => snapshot, () => null)
 }
 
-// true while the team has a game today or later that isn't over (false in the prerender).
-export function useNextGame() {
-  return useSyncExternalStore(subscribe, () => upcoming, () => false)
-}
-
 export function resetGameDay() {
   games = null
   snapshot = null
-  upcoming = false
   started = false
   inFlight = null
   clearInterval(timer)

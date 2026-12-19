@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import { sunLabel, sunPhase } from '../../src/lib/sun'
-import useGameDay, { gameDayStatus, hasNextGame, seattleDate, TEAM, todaysGame } from '../../src/lib/gameDay'
+import useGameDay, { seattleDate, TEAM, todaysGame } from '../../src/lib/gameDay'
 import { BOOKS, objectById, OBJECTS, withGameDay } from '../../src/data/room'
 import { handler as weatherHandler } from '../../netlify/functions/weather'
-import StatusCorner from '../../src/components/StatusCorner'
 
 const MIN = 60_000
 // 2026-12-02 in Seattle: sunrise 7:41 AM, sunset 4:19 PM (PST, UTC-8), then tomorrow's.
@@ -61,23 +60,6 @@ describe('game day', () => {
     expect(seattleDate(Date.UTC(2026, 11, 8, 6, 30))).toBe('2026-12-07') // 10:30 PM in Seattle
   })
 
-  it('words Home’s status: watching while a game is on, waiting while one is to come', () => {
-    expect(gameDayStatus({ team: 'SEA', opponent: 'DAL', home: true, status: 'in_game' }, true)).toBe('Watching the Seahawks game 🏈')
-    expect(gameDayStatus({ team: 'SEA', opponent: 'PHI', home: false, status: 'pre_game' }, true)).toBe('Waiting for the next Seahawks game 🏈')
-    expect(gameDayStatus({ team: 'SEA', opponent: 'DAL', home: true, status: 'complete' }, true)).toBe('Waiting for the next Seahawks game 🏈')
-    expect(gameDayStatus(null, true)).toBe('Waiting for the next Seahawks game 🏈')
-    // The off-season: no game to come, so Home falls back to status.json.
-    expect(gameDayStatus({ team: 'SEA', opponent: 'DAL', home: true, status: 'complete' }, false)).toBeNull()
-    expect(gameDayStatus(null)).toBeNull()
-  })
-
-  it('knows whether a game is still to come', () => {
-    expect(hasNextGame(schedule, '2026-12-01')).toBe(true)
-    expect(hasNextGame(schedule, '2026-12-07')).toBe(true) // today's, on now
-    expect(hasNextGame(schedule, '2026-12-20')).toBe(false) // after the last one
-    expect(hasNextGame([{ date: '2026-12-20', home: 'KC', away: 'DEN', status: 'pre_game' }], '2026-12-01')).toBe(false)
-  })
-
   it('gives the cap a game-day kicker and leaves everything else alone', () => {
     const cap = objectById('cap')
     expect(cap.team).toBe(TEAM)
@@ -89,7 +71,7 @@ describe('game day', () => {
     expect(withGameDay(objectById('helmet'), { team: 'SEA', opponent: 'DAL', home: true, status: 'in_game' })).toBe(objectById('helmet'))
   })
 
-  it('fetches the schedule once, keeps only the team’s games, and switches Home’s status', async () => {
+  it('fetches the schedule once, keeps only the team’s games, and reports a live game', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(Date.UTC(2026, 11, 7, 22)) // 2 PM in Seattle on the 7th
     const fetchMock = vi.fn(async (url) => {
@@ -99,8 +81,8 @@ describe('game day', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     try {
-      render(<StatusCorner onNavigate={() => {}} animate={false} />)
-      expect(await screen.findByText('Watching the Seahawks game 🏈')).toBeInTheDocument()
+      const { result } = renderHook(useGameDay)
+      await waitFor(() => expect(result.current).toMatchObject({ team: 'SEA', opponent: 'DAL', status: 'in_game' }))
       const cached = JSON.parse(localStorage.getItem('game_day_v1'))
       expect(cached.games).toHaveLength(3)
       expect(cached.games.every((game) => game.home === 'SEA' || game.away === 'SEA')).toBe(true)
@@ -110,7 +92,7 @@ describe('game day', () => {
     }
   })
 
-  it('keeps the usual status when Sleeper fails', async () => {
+  it('reports no game when Sleeper fails', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503 })))
     function Probe() {
       const game = useGameDay()

@@ -7,6 +7,13 @@
     <meta name="author" content="Azaan Khalfe" />
     <meta name="application-name" content="Azaan Khalfe" />
     <meta name="robots" content="index, follow" />
+    <!-- Paint the page behind the prerender even while the main CSS is in flight. -->
+    <style>
+      @layer boot {
+        html { color-scheme: light; background: #fdfbf7; }
+        html.dark { color-scheme: dark; background: #13110f; }
+      }
+    </style>
     <meta name="theme-color" content="#fdfbf7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#13110f" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href="https://azaankhalfe.netlify.app/" />
@@ -34,22 +41,25 @@
     <script>
       // Apply the saved theme before first paint (see src/hooks/useDarkMode.js).
       (function () {
-        try {
-          var saved = localStorage.getItem('v8-theme');
-          var dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-          if (dark) document.documentElement.classList.add('dark');
-        } catch (e) {}
+        var root = document.documentElement;
+        var saved;
+        try { saved = localStorage.getItem('v8-theme'); } catch (e) {}
+        var dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) root.classList.add('dark');
+        if (saved === 'light' || saved === 'dark') {
+          root.dataset.initialTheme = saved;
+          var bars = document.querySelectorAll('meta[name="theme-color"]');
+          bars[0].content = bars[1].content = dark ? '#13110f' : '#fdfbf7';
+        }
       })();
     </script>
     <!-- Filled per page from src/lib/routes.js (vite.config.js), in dev and in the build. -->
     <script type="application/ld+json">{}</script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preload" href="/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtK.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Every page title ends in an italic word: preload the italic too, or the title's line jumps when it arrives. -->
     <link rel="preload" href="https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtImSo.woff2" as="font" type="font/woff2" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>

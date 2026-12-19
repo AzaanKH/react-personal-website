@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Box, Gift, Images, Trophy, X } from 'lucide-react'
+import BookProgress from './BookProgress'
 import { SecretToast } from './SecretsHud'
 import { syncThemeColor } from '../../hooks/useDarkMode'
 import RouteLink from '../RouteLink'
@@ -138,7 +139,7 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
   if (!object) return null
   // The book being read gets its kicker and progress here, so they follow Hardcover; the
   // cap gets its game-day kicker the same way.
-  const { kicker, facts } = withGameDay(withCurrentRead(object, read), game)
+  const { kicker, facts, progress } = withGameDay(withCurrentRead(object, read), game)
   const in3d = view === 'model'
   const stage = in3d && object.stage.model ? object.stage.model : object.stage
 
@@ -238,6 +239,7 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
               </div>
             )}
             <h2 id="room-card-title" className="room-card-title">{object.title}</h2>
+            <BookProgress value={progress} />
             {object.line && <blockquote className="room-card-line">{object.line}</blockquote>}
             {facts?.length > 0 && (
               <dl className="room-card-facts">

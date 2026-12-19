@@ -16,7 +16,7 @@ export default function PageTransition({ children, focusHeading = false }) {
     return { promise, resolve, value: focusHeading && !reduced ? promise : null }
   })
   // Fixed at mount too: a page doesn't restart its entrance when the setting changes.
-  const [still] = useState(reduced)
+  const [still] = useState(!focusHeading || reduced)
 
   // In case the animation never reports completing (an interrupted navigation).
   useEffect(() => {
@@ -57,7 +57,9 @@ export default function PageTransition({ children, focusHeading = false }) {
       }}
       onAnimationComplete={entered.resolve}
       className="w-full"
-      style={{ willChange: 'opacity, transform' }}
+      // Keep the initial and reduced-motion pages on the page background.
+      // Safari can briefly clear a full-page compositing layer on navigation.
+      style={still ? undefined : { willChange: 'opacity, transform' }}
     >
       <PageEnteredContext value={entered.value}>{children}</PageEnteredContext>
     </motion.div>

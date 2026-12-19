@@ -48,6 +48,18 @@ function wipeTo(apply, changesLook) {
 
 export default function DarkModeToggle({ theme, setTheme }) {
   const system = useSystemTheme()
+  // The prerender can't read storage. The head script selects the matching
+  // icon before this button is replaced by the interactive one.
+  if (typeof window === 'undefined') {
+    return (
+      <button className="press theme-switch" aria-label="Theme" disabled>
+        {Object.entries(themeIcons).map(([mode, Glyph]) => (
+          <Glyph key={mode} data-theme-icon={mode} size={18} strokeWidth={1.5} />
+        ))}
+      </button>
+    )
+  }
+
   // Make the first click visibly change the theme. Keep all three modes reachable.
   const opposite = system === 'dark' ? 'light' : 'dark'
   const next = theme === 'system' ? opposite : theme === opposite ? system : 'system'

@@ -1,9 +1,28 @@
 import { expect, it, vi } from 'vitest'
+import { Box3, Raycaster, Vector3 } from 'three'
 import { buildRoom } from '../../src/studio/model'
 import { disposeMeshes } from '../../src/studio/shelfArt'
 import { OBJECTS } from '../../src/data/room'
 
 vi.mock('../../src/studio/art', () => ({ paint: () => document.createElement('canvas') }))
+
+it('leaves space under the windowsill for everything on the shelf, even when lifted', () => {
+  const { scene, shelf, left, lift } = buildRoom('winter')
+  try {
+    scene.updateMatrixWorld()
+    // Look straight up from the bookcase. The sill belongs to the wall,
+    // so skip the shelf itself when finding its underside.
+    const up = new Raycaster(new Vector3(shelf.position.x, 2.24, shelf.position.z), new Vector3(0, 1, 0))
+    const [sill] = up.intersectObjects(left.children, false)
+    for (const id of ['minion-duo', 'minions']) {
+      lift(id, 1)
+      const top = new Box3().setFromObject(shelf, true).max.y
+      expect(sill.point.y - top).toBeGreaterThan(.1)
+    }
+  } finally {
+    disposeMeshes(scene)
+  }
+})
 
 it('lifts the selected mesh out of its actual shelf, cabinet or desk and puts it back', () => {
   const { scene, lift } = buildRoom('winter')

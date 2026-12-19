@@ -1,5 +1,5 @@
-// Dev only (break-ui): ?data=worst | empty | one | real swaps the data behind Home's two
-// status corners and the room's book cards for worst-case fixtures, at the same
+// Dev only (break-ui): ?data=worst | empty | one | real swaps the data behind the
+// studio, window and shelf for worst-case fixtures, at the same
 // boundaries the real data comes through: /api/reading, the weather function, Sleeper's
 // schedule (fetch), and BOOKS in src/data/room.js (globalThis.__breakUiBooks). A plain
 // DOM switch at the top of the page flips it; the choice is kept in sessionStorage so

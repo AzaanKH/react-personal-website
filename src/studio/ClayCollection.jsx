@@ -1,6 +1,7 @@
-import { ArrowLeft, ChevronRight } from 'lucide-react'
-import { WALLS, SHELF_GROUPS, MEDIA_SECTIONS, objectsOnWall, objectById, withGameDay, CURRENT_READ } from '../data/room'
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react'
+import { WALLS, SHELF_GROUPS, MEDIA_SECTIONS, objectsOnWall, objectById, withGameDay } from '../data/room'
 import interests from '../data/interests.json'
+import BookProgress from '../components/room/BookProgress'
 import useCurrentRead from '../lib/currentRead'
 import useGameDay from '../lib/gameDay'
 import { DeskLinks, Football, MediaCredit, WindowStrip } from '../components/room/RoomFlat'
@@ -13,7 +14,7 @@ import { collections } from './collections'
 
 function ObjectButton({ item, highlight, setHighlight, onOpen, children, className }) {
   return (
-    <button type="button" className={className} data-inspect={item.id} data-object={item.id} aria-label={item.title}
+    <button type="button" className={className} data-inspect={item.id} data-object={item.id} aria-label={item.book ? undefined : item.title}
       data-highlight={highlight === item.id ? '' : undefined}
       onPointerEnter={e => { if (e.pointerType === 'mouse') setHighlight?.(item.id) }}
       onPointerLeave={() => setHighlight?.(null)}
@@ -43,25 +44,59 @@ function Items({ wall, label, ...actions }) {
   )
 }
 
+function CurrentBook({ read, book, ...actions }) {
+  const details = (
+    <span>
+      <span className="shelf-kicker">Currently reading</span>
+      <strong>{read.title}</strong>
+      {book
+        ? <span className="shelf-note">{book.line?.split(/(?<=\.) /)[0] ?? read.by}</span>
+        : read.by && <span className="shelf-author">{read.by}</span>}
+      <BookProgress value={read.progress} />
+      {book ? (
+        <span className="shelf-more">Open book <ChevronRight size={14} aria-hidden="true" /></span>
+      ) : read.url && (
+        <span className="shelf-more">View on Hardcover <ArrowUpRight size={14} aria-hidden="true" />
+          <span className="sr-only"> (opens in a new tab)</span>
+        </span>
+      )}
+    </span>
+  )
+
+  if (!book) {
+    return read.url
+      ? <a className="shelf-feature" href={read.url} target="_blank" rel="noopener noreferrer">{details}</a>
+      : <div className="shelf-feature">{details}</div>
+  }
+  return (
+    <ObjectButton item={book} {...actions} className="shelf-feature">
+      <img src={book.stage.src} alt="" />
+      {details}
+    </ObjectButton>
+  )
+}
+
 function Shelf({ group, ...actions }) {
   const read = useCurrentRead()
   const game = useGameDay()
   const active = SHELF_GROUPS.find(entry => entry.id === group)
   const items = objectsOnWall('shelf').filter(active.matches)
-  const current = read?.id ? read : CURRENT_READ
-  const book = group === 'books' && objectById(current?.id)
+  const book = objectById(read?.id)
   return (
     <div role="group" aria-label={active.label} data-browse={group} className="shelf-gallery">
-      {book && (
-        <ObjectButton item={book} {...actions} className="shelf-feature">
-          <img src={book.stage.src} alt="" />
-          <span>
-            <span className="shelf-kicker">{read && !read.id ? 'From my shelf' : 'Currently reading'}</span>
-            <strong>{book.title}</strong>
-            <span className="shelf-note">{book.line?.split(/(?<=\.) /)[0] ?? current.by}</span>
-            <span className="shelf-more">Open book <ChevronRight size={14} aria-hidden="true" /></span>
-          </span>
-        </ObjectButton>
+      {group === 'books' && read && <CurrentBook read={read} book={book} {...actions} />}
+      {active.title && (
+        <div className="shelf-favorites">
+          <h3>{active.title}</h3>
+          {group === 'movies' ? (
+            <a href="#all-movies">All {interests.movies.length} on TV <ArrowRight size={15} aria-hidden="true" /></a>
+          ) : (
+            <div>
+              <a href="#view-screen">Consoles <ArrowRight size={15} aria-hidden="true" /></a>
+              <a href="#gaming">PC games <ArrowRight size={15} aria-hidden="true" /></a>
+            </div>
+          )}
+        </div>
       )}
       <div className="shelf-covers" data-group={group}>
         {items.filter(item => item !== book).map(item => {
@@ -86,7 +121,7 @@ function Shelf({ group, ...actions }) {
   )
 }
 
-export function Collection({ wall, group, phone = false, onNavigate, project, preview, ...actions }) {
+export function Collection({ wall, group, expandMovies, phone = false, onNavigate, project, preview, ...actions }) {
   const { onOpen } = actions
   if (wall === 'shelf') return <Shelf group={group} {...actions} />
   if (wall === 'window') return <WindowStrip phone={phone} onNavigate={onNavigate} />
@@ -107,7 +142,8 @@ export function Collection({ wall, group, phone = false, onNavigate, project, pr
   const media = MEDIA_SECTIONS.find(item => item.id === group)
   return (
     <>
-      <MediaSection compact id={group} title={media.label} entries={interests[group]} onOpen={onOpen} />
+      <MediaSection key={expandMovies ? 'all-movies' : group} compact defaultExpanded={expandMovies}
+        id={group} title={media.label} entries={interests[group]} onOpen={onOpen} />
       <MediaCredit />
     </>
   )

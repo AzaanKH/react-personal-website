@@ -1,5 +1,4 @@
-// The book Azaan is reading right now, shared by Home's "currently reading" corner and the
-// book cards in /room, so the two can't disagree.
+// The Shelf and its book cards share one current read.
 //
 // It starts as the book named in src/data/status.json (CURRENT_READ, which is also what
 // the prerender writes), then switches to Hardcover's answer from /api/reading

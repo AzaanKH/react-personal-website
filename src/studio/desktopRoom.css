@@ -31,6 +31,15 @@
 .clay-selection .room-contact { flex-wrap:wrap }
 
 .shelf-gallery { padding-top:8px }
+.shelf-favorites, .shelf-favorites > div { display:flex; align-items:center; flex-wrap:wrap; gap:0 14px }
+.shelf-favorites { justify-content:space-between; margin-bottom:10px }
+.shelf-gallery .shelf-favorites h3 { margin:0; font:600 clamp(17px,4cqw,21px)/1.3 var(--font-body); letter-spacing:-.025em }
+.shelf-favorites a {
+  display:inline-flex; align-items:center; gap:5px; min-height:44px;
+  font-size:14px; font-weight:600; color:var(--color-accent); text-underline-offset:4px;
+}
+@media (hover:hover) and (pointer:fine) { .shelf-favorites a:hover { text-decoration:underline } }
+.shelf-feature, .shelf-covers button { color:var(--color-text) }
 .shelf-feature, .desk-activity {
   display:flex; text-align:left; align-items:center; width:100%; gap:clamp(14px,4cqw,28px);
   margin-bottom:20px; padding:clamp(14px,3.6cqw,26px);
@@ -40,7 +49,7 @@
 .shelf-feature img { width:29%; border-radius:3px 7px 7px 3px; box-shadow:0 7px 16px #24130d38; transform:rotate(-4deg) }
 .shelf-kicker { color:var(--color-accent); font:600 clamp(11px,2cqw,13px)/1.35 var(--room-mono); text-transform:uppercase; letter-spacing:.085em }
 .shelf-feature strong { text-wrap:balance; font:600 clamp(21px,5.2cqw,36px)/1.06 var(--font-display); letter-spacing:-.028em; overflow-wrap:anywhere }
-.shelf-note { color:var(--muted); font-size:clamp(13px,2.6cqw,16px); line-height:1.5 }
+.shelf-note, .shelf-author { color:var(--muted); font-size:clamp(13px,2.6cqw,16px); line-height:1.5 }
 .shelf-more { display:inline-flex; gap:4px; align-items:center; font-size:14px; font-weight:600; color:var(--color-accent) }
 .shelf-covers { display:grid; gap:clamp(10px,3cqw,24px); grid-template-columns:repeat(4,minmax(0,1fr)) }
 .shelf-covers[data-group=movies] { grid-template-columns:repeat(3,minmax(0,1fr)) }
@@ -56,7 +65,7 @@
 .shelf-covers button:is(:focus-visible,[data-highlight]) .shelf-art { outline:2px solid var(--color-accent); outline-offset:3px }
 /* Mouse only: on touch, :hover sticks to the last tapped item. */
 @media (hover:hover) and (pointer:fine) {
-  .shelf-gallery button:hover { color:var(--color-accent) }
+  .shelf-gallery :is(button,a):hover { color:var(--color-accent) }
   .shelf-feature:hover, button.desk-activity:hover { border-color:var(--color-accent) }
   .shelf-covers button:hover .shelf-art { outline:2px solid var(--color-accent); outline-offset:3px }
 }
