@@ -5,7 +5,7 @@ import { dressShelf, disposeMeshes } from './shelfArt'
 import { buildRoom } from './model'
 
 // Both cameras project the same object positions onto the HTML controls.
-export function mountRoom(canvas, season, light) {
+export function mountRoom(canvas, season, light, initialView = 'home') {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
@@ -28,8 +28,11 @@ export function mountRoom(canvas, season, light) {
   }))
   const projected = new T.Vector3()
   const defaultView = { ...views.home, overview: 1, inside: 0, yaw: 0, tilt: 0 }
-  const current = { ...defaultView }
-  const target = { ...defaultView }
+  // A direct link or reload opens on the requested wall from the first frame.
+  // In-app navigation can still move in from the overview.
+  const current = { ...defaultView, ...views[initialView], overview: initialView === 'home' ? 1 : 0 }
+  const target = { ...current }
+  isolate(initialView, false)
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
   let frame
   let drag
@@ -217,7 +220,12 @@ export function mountRoom(canvas, season, light) {
       showProject(value)
       draw()
     },
-    light(value, sky, festive) { illuminate(value, sky, festive); draw() },
+    light(night, sky, festive) {
+      if (night === light[0] && sky === light[1] && festive === light[2]) return
+      light = [night, sky, festive]
+      illuminate(...light)
+      draw()
+    },
     start(e) {
       if (!e.isPrimary || e.button !== 0) return
       stopPeek()

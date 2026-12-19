@@ -1,7 +1,6 @@
 import { ArrowRight, Box, FileText } from 'lucide-react'
 import { GithubIcon, LinkedinIcon } from '../components/BrandIcons'
 import RouteLink from '../components/RouteLink'
-import StatusCorner from '../components/StatusCorner'
 import Diorama from '../studio/Diorama'
 
 export default function HomePage({ onNavigate }) {
@@ -26,7 +25,6 @@ export default function HomePage({ onNavigate }) {
           <Diorama onNavigate={onNavigate} />
         </div>
       </div>
-      <div className="home-status"><StatusCorner onNavigate={onNavigate} animate={false} /></div>
     </div>
   )
 }

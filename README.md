@@ -10,7 +10,7 @@ A minimal, animated portfolio built with React featuring client-side routing, a 
 - **Gravity-shift navigation** — nav bar sits at bottom on Home, springs to top on other pages
 - **Steam integration** — recently played games, "now playing" state, manual refresh, partial-failure reporting
 - **Dark/Light/System theme** — three-way cycle, persisted, applied before first paint (no flash)
-- **Weather display** — live weather via Open-Meteo on the home page
+- **Weather display** — live Bellevue weather from Open-Meteo in the Room’s window
 - **Contact form** — server-validated, rate-limited, delivered by email through Resend; drafts survive page switches
 - **Accessibility** — skip link, real links for navigation, `prefers-reduced-motion` respected globally
 
@@ -79,7 +79,7 @@ my-portfolio/
 │   ├── App.jsx                    # Root: routing state, metadata, skip link, error boundary
 │   ├── main.jsx                   # Browser entry
 │   ├── entry-server.jsx           # Build-time entry: renders a path to HTML for the prerender
-│   ├── components/                # Navigation, RouteLink, ErrorBoundary, StatusCorner, ...
+│   ├── components/                # Navigation, RouteLink, ErrorBoundary, ...
 │   │   ├── blog/                  # MDX elements, figures, interactive post components
 │   │   ├── interests/             # Fantasy, gaming, and poster shelf parts of the Room
 │   │   └── projects/              # Architecture flow, notch demo
@@ -93,7 +93,7 @@ my-portfolio/
 │   └── data/
 │       ├── projects.js            # Project cards and case studies (slug = /projects/<slug>)
 │       ├── interests.json         # Movies, shows, anime, games (npm run add)
-│       └── status.json            # Reading status / location (edited by hand)
+│       └── status.json            # Fallback current book and reading progress
 ├── vite/blogPosts.js              # Post list plugin (keeps drafts out of builds)
 ├── vite.config.js                 # Also prerenders every page, writes sitemap.xml and rss.xml
 ├── netlify/

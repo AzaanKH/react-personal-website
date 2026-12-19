@@ -7,13 +7,14 @@ const MINUTE = 60_000
 
 function seattleNow(now = new Date()) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', { timeZone: SEATTLE, month: 'numeric' })
+    new Intl.DateTimeFormat('en-US', { timeZone: SEATTLE, month: 'numeric', hour: 'numeric', hourCycle: 'h23' })
       .formatToParts(now)
       .map(({ type, value }) => [type, value]),
   )
   return {
     at: now.getTime(),
     month: Number(parts.month),
+    hour: Number(parts.hour),
     label: new Intl.DateTimeFormat('en-US', { timeZone: SEATTLE, hour: 'numeric', minute: '2-digit' }).format(now),
   }
 }

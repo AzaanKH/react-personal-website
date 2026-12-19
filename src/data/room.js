@@ -39,8 +39,8 @@ export const CURRENT_READ = readingBook ? { ...readingBook, progress: status.rea
 
 // The room directory and its matching camera views.
 export const WALLS = [
-  { id: 'screen', name: 'TV', title: 'TV and consoles', blurb: 'Console games, movies, TV shows, anime and fantasy football.' },
-  { id: 'shelf', name: 'Shelf', title: 'The shelf', blurb: 'What I’m reading, favorite games, movies and keepsakes.' },
+  { id: 'screen', name: 'TV', title: 'TV and consoles', blurb: 'My full movie library, shows, anime, consoles and fantasy football.' },
+  { id: 'shelf', name: 'Shelf', title: 'The shelf', blurb: 'Books, keepsakes and my favorite movies and games.' },
   { id: 'desk', name: 'Desk', title: 'The desk', blurb: 'My PC, Steam games, setup and projects.' },
   { id: 'window', name: 'Window', title: 'Out the window', blurb: 'The Seattle skyline, local weather and contact links.' },
 ].map((wall, index) => ({ ...wall, num: String(index + 1).padStart(2, '0') }))
@@ -198,7 +198,7 @@ export const OBJECTS = [
       id,
       wall: 'shelf',
       title,
-      kicker: 'Movie shelf · the trilogy',
+      kicker: 'Favorite movies · The Dark Knight trilogy',
       line,
       trilogy: true,
       source: mediaKey('movies', movie),
@@ -210,7 +210,7 @@ export const OBJECTS = [
     id: 'smg2',
     wall: 'shelf',
     title: 'Super Mario Galaxy 2',
-    kicker: 'Game shelf · Wii',
+    kicker: 'Favorite games · Wii',
     line: 'Such a diverse platformer. I remember using the big Koopa Troopa to farm unlimited lives.',
     facts: [{ k: 'Played on', v: 'Wii' }],
     oneUp: true,
@@ -228,7 +228,7 @@ export const OBJECTS = [
       id,
       wall: 'shelf',
       title,
-      kicker: 'Game shelf · a favourite',
+      kicker: 'Favorite games',
       source: gameKey(game),
       facts: [{ k: 'Played on', v: game.appid ? 'PC, on Steam' : 'PC' }],
       stage: game.appid
@@ -323,15 +323,12 @@ export const OBJECTS = [
 export const objectById = (id) => OBJECTS.find((object) => object.id === id) ?? null
 
 // A book's card while it's the current read (`read` from useCurrentRead): a "Currently
-// reading" kicker and a Progress fact. Any other object comes back unchanged.
+// reading" kicker and the same percentage as the featured book on the Shelf.
 export function withCurrentRead(object, read) {
   if (!object?.book || !read || read.id !== object.id) return object
-  return {
-    ...object,
-    kicker: 'Currently reading',
-    facts: [...object.facts, ...(read.progress != null ? [{ k: 'Progress', v: `${read.progress}% through` }] : [])],
-  }
+  return { ...object, kicker: 'Currently reading', progress: read.progress }
 }
+
 // The team's object (the cap) on its game day (`game` from useGameDay): a "Game day" or
 // "Game on" kicker and who they're playing. Anything else, or a finished game, is unchanged.
 export function withGameDay(object, game) {
@@ -353,8 +350,8 @@ export const MEDIA_SECTIONS = [
 
 export const SHELF_GROUPS = [
   { id: 'books', label: 'Books', matches: item => item.book },
-  { id: 'games', label: 'Games', matches: item => item.source?.startsWith('games:') },
-  { id: 'movies', label: 'Movies', matches: item => item.source?.startsWith('movies:') },
+  { id: 'games', label: 'Games', title: 'My favorite games', matches: item => item.source?.startsWith('games:') },
+  { id: 'movies', label: 'Movies', title: 'My favorite movies', matches: item => item.source?.startsWith('movies:') },
   { id: 'keepsakes', label: 'Keepsakes', matches: item => !item.book && !item.source },
 ]
 

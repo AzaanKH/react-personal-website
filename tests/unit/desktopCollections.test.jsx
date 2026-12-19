@@ -11,7 +11,7 @@ describe('desktop room collections', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
     window.history.replaceState(null, '', '/room#view-shelf')
     render(<RoomPage />)
-    const book = screen.getByRole('button', { name: objectById('ddia').title })
+    const book = screen.getByRole('button', { name: /Currently reading.*Designing Data-Intensive Applications/ })
     expect(book).toHaveTextContent('Currently reading')
     expect(book.querySelector('img')).toHaveAttribute('src', '/room/books/ddia-2.webp')
     fireEvent.click(screen.getByRole('button', { name: 'Keepsakes' }))
@@ -27,7 +27,7 @@ describe('desktop room collections', () => {
     window.history.replaceState(null, '', '/room#view-shelf')
     render(<RoomPage />)
     const user = userEvent.setup()
-    const book = screen.getByRole('button', { name: objectById('ddia').title })
+    const book = screen.getByRole('button', { name: /Currently reading.*Designing Data-Intensive Applications/ })
 
     // iOS Safari drew Close's focus ring after a tap.
     await user.click(book)

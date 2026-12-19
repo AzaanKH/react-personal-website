@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
@@ -51,8 +51,56 @@ describe('personal studio', () => {
     render(<App />)
     const room = document.querySelector('.seasonal-studio')
     await waitFor(() => expect(room).toHaveAttribute('data-sky', 'rain'))
-    expect(room).toHaveAttribute('data-season', 'summer')
+    expect(document.querySelector('.model-poster')).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Studio season' })).toBeNull()
+  })
+
+  it('uses cached decor immediately on the still view without WebGL', () => {
+    vi.stubGlobal('fetch', vi.fn())
+    localStorage.setItem('weather_cache', JSON.stringify({ timestamp: Date.now(), data: { temp: 80 } }))
+    render(<App />)
+    expect(document.querySelector('.model-poster')).toHaveAttribute('src', '/room/studio/summer.webp')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('keeps the seasonal still and links if a WebGL context cannot be created', async () => {
+    vi.stubGlobal('WebGL2RenderingContext', class {})
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ temp: 79 })))
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    try {
+      render(<App />)
+      await waitFor(() => expect(document.querySelector('.model-poster')).toHaveAttribute('src', '/room/studio/summer.webp'))
+      expect(document.querySelector('.model-view')).not.toHaveAttribute('data-loading')
+      expect(screen.getByRole('link', { name: 'Shelf' })).toHaveAttribute('href', '/room#view-shelf')
+    } finally {
+      context.mockRestore()
+    }
+  })
+
+  it('shows the calendar room immediately and keeps it when late weather disagrees', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-04-04T08:30:00Z')) // 1:30 AM in Seattle
+    const weather = Promise.withResolvers()
+    vi.stubGlobal('fetch', vi.fn(() => weather.promise))
+    try {
+      const { container, unmount } = render(<App />)
+      const studio = container.querySelector('.seasonal-studio')
+      const canvas = studio.querySelector('canvas')
+      expect(studio.querySelector('.model-view')).not.toHaveAttribute('data-loading')
+      const poster = studio.querySelector('.model-poster')
+      expect(poster).toHaveAttribute('src', '/room/studio/spring.webp')
+      expect(poster).toHaveAttribute('data-dim', 'true')
+
+      await act(async () => weather.resolve(Response.json({ condition: 'Snow', temp: 30 })))
+      expect(studio).toHaveAttribute('data-sky', 'snow')
+      expect(studio).toHaveAttribute('data-season', 'spring')
+      expect(studio.querySelector('canvas')).toBe(canvas)
+      expect(studio.querySelector('.model-poster')).toBe(poster)
+      expect(poster).toHaveAttribute('src', '/room/studio/spring.webp')
+      unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('counts the room’s secrets beside its controls on Home, linking to the Room', async () => {
@@ -72,7 +120,7 @@ describe('personal studio', () => {
 
   it('allows local season previews to follow navigation without WebGL', async () => {
     window.history.replaceState(null, '', '/?seasons=1')
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ temp: 79, condition: 'Rain' })))
+    localStorage.setItem('weather_cache', JSON.stringify({ timestamp: Date.now(), data: { temp: 79, condition: 'Rain' } }))
     const user = userEvent.setup()
     render(<App />)
     const selector = screen.getByRole('combobox', { name: 'Studio season' })

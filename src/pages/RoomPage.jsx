@@ -195,7 +195,7 @@ function DesktopRoom({ open, onNavigate }) {
                       if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
                         event.currentTarget.closest('details').open = false
                       }
-                    }}>{item.label}</a>
+                    }}>{item.title ?? item.label}</a>
                   ))}
                 </div>
               ))}

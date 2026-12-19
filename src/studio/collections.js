@@ -29,6 +29,7 @@ export function collectionLocation() {
     return { view: object.wall, group }
   }
   const hash = window.location.hash
+  if (hash === '#all-movies') return { view: 'screen', group: 'movies', expandMovies: true }
   if (hash === '#desk-projects') return { view: 'desk', group: 'projects' }
   for (const { id } of WALLS) {
     if (hash === '#' + id || hash === '#view-' + id) {

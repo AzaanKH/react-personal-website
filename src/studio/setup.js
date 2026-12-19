@@ -19,12 +19,18 @@ export function buildSetup(parts, setWall, palette, season) {
   box(-4.14,5.23,.05,.27,.11,6.57,trim,.03)
   box(-4.14,2.59,3.26,.27,5.24,.14,trim,.03)
   box(-4, .14,.02,.14,.24,6.41,ivory)
-  box(-4,3.95,.02,.12,2.03,5.81,trim,.025)
-  panel('window',-3.92,3.95,.02,5.65,1.91,Math.PI/2)
-  for (const z of [-2.81,-.94,.98,2.85]) box(-3.86,3.95,z,.14,2.03,.12,ivory,.015)
-  for (const y of [2.98,4.91]) box(-3.85,y,.02,.18,.1,5.82,ivory,.015)
-  for (let i=0;i<4;i++) box(-3.79,4.81-i*.067,.02,.13,.048,5.74,ash,.013)
-  box(-3.82,2.9,.02,.45,.105,5.99,ivory,.02)
+  // Keep the sill above the plant and keepsakes, including their hover lift.
+  const sill = 3.27
+  const bottom = sill + .08
+  const top = 4.91
+  const center = (bottom + top) / 2
+  const height = top - bottom
+  box(-4,center,.02,.12,height+.1,5.81,trim,.025)
+  panel('window',-3.92,center,.02,5.65,height-.02,Math.PI/2)
+  for (const z of [-2.81,-.94,.98,2.85]) box(-3.86,center,z,.14,height+.1,.12,ivory,.015)
+  for (const y of [bottom,top]) box(-3.85,y,.02,.18,.1,5.82,ivory,.015)
+  for (let i=0;i<4;i++) box(-3.79,top-.1-i*.067,.02,.13,.048,5.74,ash,.013)
+  box(-3.82,sill,.02,.45,.105,5.99,ivory,.02)
   setWall('back')
   box(-1.85,2.6,-3.2,4.8,5.24,.21,plaster,.035)
   box(-1.85,5.23,-3.2,4.82,.11,.27,trim,.028)

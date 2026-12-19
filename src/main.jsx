@@ -24,9 +24,15 @@ const start = () =>
     </React.StrictMode>,
   )
 
+const { page, slug } = parseLocation(window.location.pathname)
+// Start fetching the renderer alongside React's first render. Stage handles
+// failures with the still image and defers WebGL setup until the page enters.
+if ((page === 'home' || page === 'room') && window.WebGL2RenderingContext) {
+  import('./studio/camera').catch(() => {})
+}
+
 // On a prerendered post, load the body first, so the text already on screen isn't
 // swapped for the "Loading…" fallback and back.
-const { page, slug } = parseLocation(window.location.pathname)
 const post = page === 'blog' && slug && container.hasChildNodes() ? getPost(slug) : null
 if (post) post.ready().then(start, start)
 else start()

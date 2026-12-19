@@ -1,5 +1,5 @@
-// What Azaan is reading, from Hardcover (hardcover.app), for Home's "currently reading"
-// corner and the book cards in /room. Hardcover's API must be called server-side (its
+// What Azaan is reading, from Hardcover (hardcover.app), for the Shelf and the
+// book cards in /room. Hardcover's API must be called server-side (its
 // tokens are personal access tokens, and its docs forbid running queries in a browser),
 // so this function asks once and Netlify's CDN holds the answer for an hour: the
 // function runs about 24 times a day however many people visit. Free plan limits are
