@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { useIsPresent } from 'motion/react'
 import { ArrowUpRight, DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Play, Plus, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
 import { usePageEntered } from '../lib/pageEntered'
@@ -12,6 +13,7 @@ import ClayCollection from './ClayCollection'
 import { collections, collectionHash, collectionLocation } from './collections'
 import { OBJECTS, SHELF_GROUPS, WALLS, objectById } from '../data/room'
 import { projects } from '../data/projects'
+import { canReuseRoom, dropRoom, keepRoom, takeRoom, withdrawRoom } from './keptRoom'
 
 export default function Diorama(props) {
   const [project, setProject] = useState(projects[0])
@@ -88,18 +90,32 @@ function Stage({
   webgl, season, onBuild, dark, sky, festive, onGo, onNavigate, view, onOpen, selected, setProject,
   group, browse, inside, toggleInside, highlight, previewItem, setInside, gameDay, phone,
 }) {
+  const host = useRef()
   const canvas = useRef()
   const engine = useRef()
-  const [status, setStatus] = useState(webgl ? 'loading' : 'static')
+  // A room kept from an earlier page, or offered by the page now leaving, is ready
+  // on the first frame (keptRoom.js).
+  const [reusing] = useState(() => webgl && canReuseRoom(season))
+  const [status, setStatus] = useState(reusing ? 'ready' : webgl ? 'loading' : 'static')
   const ready = status === 'ready'
   const loading = status === 'loading'
   const [detail, setDetail] = useState(false)
   const [zoomed, setZoomed] = useState(false)
   const [peeking, setPeeking] = useState(false)
   const entered = usePageEntered()
+  const present = useIsPresent()
+  // This page's room: { engine, canvas, season }, once built or taken.
+  const room = useRef(null)
+  // In-app navigation moves in from the overview; a direct visit opens on the wall.
+  const startView = () => entered ? 'home' : view
+  const keptHere = useEffectEvent(() => reusing ? takeRoom(season) : null)
   const startRoom = useEffectEvent((mountRoom, element) => {
     onBuild?.(season)
-    return mountRoom(element, season, [dark, sky, festive], entered ? 'home' : view)
+    return { engine: mountRoom(element, season, [dark, sky, festive], startView()), canvas: element, season }
+  })
+  const resumeRoom = useEffectEvent(engine => {
+    engine.reset?.(startView())
+    engine.attach?.()
   })
   const showStill = useEffectEvent(() => {
     onBuild?.(season)
@@ -109,48 +125,90 @@ function Stage({
   })
   const project = detail || view === 'desk' ? selected : undefined
 
-  useEffect(() => {
-    if (!webgl) return
+  // The canvas isn't React's: it moves with its engine from page to page, so it's
+  // placed in an empty host here, before the first paint.
+  useLayoutEffect(() => {
     let cancelled = false
-    const element = canvas.current
-    const offline = () => showStill()
+    let mine = keptHere()
+    // A kept room this page can't use would only hold on to a WebGL context.
+    if (!mine) dropRoom()
+    const element = mine?.canvas ?? document.createElement('canvas')
+    host.current.append(element)
+    canvas.current = element
+    const offline = () => {
+      room.current = null
+      if (mine) withdrawRoom(mine.engine)
+      showStill()
+    }
     element.addEventListener('webglcontextlost', offline)
-    // On a direct visit or with reduced motion there is no page entrance.
-    // Give the browser one paint to start the lamp timer before synchronous
-    // WebGL setup can block it. Fetch the renderer and weather in parallel.
-    const painted = entered ?? new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
-    Promise.all([import('./camera'), painted]).then(([{ mountRoom }]) => {
-      if (cancelled) return
-      if (!element.getContext('webgl2', { antialias: true, alpha: true })) return offline()
-      engine.current = startRoom(mountRoom, element)
-      // WebGL setup can run past the lamp delay. Reveal the drawn canvas
-      // before WebKit paints an extra frame of the loading state.
-      flushSync(() => setStatus('ready'))
-    }).catch(error => {
-      if (cancelled) return
-      console.warn('Using the still room view', error)
-      offline()
-    })
+    if (mine) {
+      room.current = mine
+      engine.current = mine.engine
+      resumeRoom(mine.engine)
+    } else if (webgl) {
+      // The room this page rendered for went elsewhere: build one after all.
+      if (reusing) queueMicrotask(() => { if (!cancelled) setStatus('loading') })
+      // On a direct visit or with reduced motion there is no page entrance.
+      // Give the browser one paint to start the lamp timer before synchronous
+      // WebGL setup can block it. Fetch the renderer and weather in parallel.
+      const painted = entered ?? new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
+      Promise.all([import('./camera'), painted]).then(([{ mountRoom }]) => {
+        if (cancelled) return
+        if (!element.getContext('webgl2', { antialias: true, alpha: true })) return offline()
+        mine = room.current = startRoom(mountRoom, element)
+        engine.current = mine.engine
+        // WebGL setup can run past the lamp delay. Reveal the drawn canvas
+        // before WebKit paints an extra frame of the loading state.
+        flushSync(() => setStatus('ready'))
+      }).catch(error => {
+        if (cancelled) return
+        console.warn('Using the still room view', error)
+        offline()
+      })
+    }
     return () => {
       cancelled = true
       element.removeEventListener('webglcontextlost', offline)
-      engine.current?.dispose()
       engine.current = null
+      canvas.current = null
+      if (room.current) {
+        room.current.engine.detach?.()
+        keepRoom(room.current)
+      } else mine?.engine.dispose()
+      room.current = null
+      element.remove()
     }
-  }, [entered, webgl])
+  }, [entered, reusing, webgl])
+  // The next page renders as this one's exit ends, before this unmounts. Offer the
+  // room while it fades out, so that page knows it can show it from its first frame.
+  useLayoutEffect(() => {
+    if (!room.current) return
+    if (present) withdrawRoom(room.current.engine) // the exit was called off
+    else keepRoom(room.current)
+  }, [present])
+  useLayoutEffect(() => {
+    const element = canvas.current
+    element.className = ready ? 'loaded' : ''
+    element.setAttribute('role', 'img')
+    element.setAttribute('aria-label', inside
+      ? 'Inside Azaan’s studio. Drag or use the left and right arrows to look around.'
+      : 'Azaan’s desk and gaming setup in 3D')
+    if (inside || (phone && ready)) element.tabIndex = 0
+    else element.removeAttribute('tabindex')
+  }, [ready, inside, phone])
   useEffect(() => {
     if (ready) engine.current?.light(dark, sky, festive)
   }, [dark, ready, sky, festive])
 
   useEffect(() => {
-    if (ready && view) engine.current.focus(view, inside)
+    if (ready && view) engine.current?.focus(view, inside)
   }, [ready, view, inside])
   useEffect(() => {
-    if (ready) engine.current.project(project)
+    if (ready) engine.current?.project(project)
   }, [ready, project])
 
   useEffect(() => {
-    if (ready) engine.current.lift?.(highlight)
+    if (ready) engine.current?.lift?.(highlight)
   }, [ready, highlight])
 
   // Once the overview is mostly on screen, swing the room and ping the labels
@@ -212,9 +270,8 @@ function Stage({
           {loading && <RoomLoading />}
           {typeof window === 'undefined' && <noscript><img className="model-poster" src="/room/studio/original.webp" alt="" /></noscript>}
           {status === 'static' && <img className="model-poster" data-dim={dark || undefined} src={`/room/studio/${season}.webp`} alt="" />}
-          <canvas ref={canvas} className={ready ? 'loaded' : ''} role="img"
-            aria-label={inside ? 'Inside Azaan’s studio. Drag or use the left and right arrows to look around.' : 'Azaan’s desk and gaming setup in 3D'}
-            tabIndex={inside || (phone && ready) ? 0 : undefined} onKeyDown={look}
+          {/* Holds the room's canvas (placed above); its events bubble up to here. */}
+          <div ref={host} className="model-canvas" onKeyDown={look}
             onPointerDown={event => {
               peeked.add(surface)
               engine.current?.start(event)

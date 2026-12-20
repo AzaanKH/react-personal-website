@@ -3,6 +3,7 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { MotionGlobalConfig } from 'motion/react'
 import { resetGameDay } from '../src/lib/gameDay'
+import { resetKeptRoom } from '../src/studio/keptRoom'
 
 // findBy*/waitFor give up after 1s by default; the Room tests chain several, and on a
 // busy machine (or one capped to half its CPUs, see scripts/lib/cpuBudget.js) one could miss.
@@ -52,6 +53,8 @@ afterEach(() => {
   cleanup()
   // Module-level store (Home and /room share it): each test starts with no schedule.
   resetGameDay()
+  // Home and the Room hand one 3D room between them (keptRoom.js): never across tests.
+  resetKeptRoom()
   vi.unstubAllGlobals()
 })
 

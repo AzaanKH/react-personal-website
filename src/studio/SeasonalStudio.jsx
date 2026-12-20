@@ -3,6 +3,7 @@ import { ChevronDown, Flower2, House, Leaf, Snowflake, Sun } from 'lucide-react'
 import useWeather from '../hooks/useWeather'
 import { useSeattleClock } from '../lib/seattleTime'
 import { StudioContext } from './context'
+import { keptSeason } from './keptRoom'
 import { studioWeather } from './studioWeather'
 
 const icons = { winter: Snowflake, spring: Flower2, summer: Sun, fall: Leaf, original: House }
@@ -16,8 +17,9 @@ export default function SeasonalStudio({ children, view }) {
 
   // Use whatever forecast is available when the first scene is built.
   // A still image is ready immediately. Later forecasts only change sky and light.
+  // A room kept from an earlier page keeps its decor, so it can be shown again.
   const webgl = typeof window === 'undefined' || Boolean(window.WebGL2RenderingContext)
-  const [builtSeason, setBuiltSeason] = useState(() => webgl ? null : live.season)
+  const [builtSeason, setBuiltSeason] = useState(() => webgl ? keptSeason() : live.season)
   const season = mode === 'auto' ? builtSeason ?? live.season : mode
   const Icon = icons[season]
   const source = Number.isFinite(weather.temp)
