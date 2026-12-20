@@ -18,23 +18,35 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
   const points = objectPositions()
   const sizes = new Map(titles.map(entry => [entry.item.id, entry]))
   for (const entry of keepsakes) sizes.set(entry.id, entry)
-  const pins = [...canvas.parentElement.querySelectorAll('[data-wall]')].map(element => ({
-    element,
-    bank: element.dataset.bank,
-    size: sizes.get(element.dataset.wall),
-    label: element.classList.contains('area-pin'),
-    point: new T.Vector3(...points[element.dataset.wall]),
-    onLeft: sizes.has(element.dataset.wall) || ['window', 'shelf', 'books', 'games', 'movies'].includes(element.dataset.wall),
-  }))
+  // The HTML controls laid over the canvas. Each page that shows the room has its own,
+  // so they're found again whenever the canvas is attached to a page.
+  let pins = []
+  function bindPins() {
+    const root = canvas.closest('.model-view') ?? canvas.parentElement
+    pins = [...root.querySelectorAll('[data-wall]')].map(element => ({
+      element,
+      bank: element.dataset.bank,
+      size: sizes.get(element.dataset.wall),
+      label: element.classList.contains('area-pin'),
+      point: new T.Vector3(...points[element.dataset.wall]),
+      onLeft: sizes.has(element.dataset.wall) || ['window', 'shelf', 'books', 'games', 'movies'].includes(element.dataset.wall),
+    }))
+  }
   const projected = new T.Vector3()
   const defaultView = { ...views.home, overview: 1, inside: 0, yaw: 0, tilt: 0 }
   // A direct link or reload opens on the requested wall from the first frame.
   // In-app navigation can still move in from the overview.
-  const current = { ...defaultView, ...views[initialView], overview: initialView === 'home' ? 1 : 0 }
-  const target = { ...current }
-  isolate(initialView, false)
+  const current = {}
+  const target = {}
+  function pose(view) {
+    Object.assign(current, defaultView, views[view], { overview: view === 'home' ? 1 : 0 })
+    Object.assign(target, current)
+    isolate(view, false)
+  }
+  pose(initialView)
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
   let frame
+  let lastFrame = 0
   let drag
   let highlighted
   let activeProject
@@ -144,17 +156,35 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     cancelAnimationFrame(resizeFrame)
     resizeFrame = requestAnimationFrame(resize)
   })
-  observer.observe(canvas)
   function fontLoaded() {
     measureLabels()
     draw()
   }
-  document.fonts?.addEventListener('loadingdone', fontLoaded)
+  let attached = false
+  function attach() {
+    if (attached) return
+    attached = true
+    bindPins()
+    observer.observe(canvas)
+    document.fonts?.addEventListener('loadingdone', fontLoaded)
+    resize()
+  }
+  function detach() {
+    if (!attached) return
+    attached = false
+    stopPeek()
+    drag = null
+    document.fonts?.removeEventListener('loadingdone', fontLoaded)
+    observer.disconnect()
+    cancelAnimationFrame(resizeFrame)
+    cancelAnimationFrame(frame)
+    lastFrame = 0
+    pins = []
+  }
   illuminate(...light)
-  resize()
+  attach()
   shelfArt.load()
   // No render loop at rest. Stop as soon as the camera reaches the requested view.
-  let lastFrame = 0
   function move() {
     cancelAnimationFrame(frame)
     const now = performance.now()
@@ -188,6 +218,18 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     settlePeek(false)
   }
   return {
+    // Kept between pages (keptRoom.js): detach when a page leaves, then put the camera
+    // back to a page's starting view and attach to the next page's controls.
+    attach,
+    detach,
+    reset(view = 'home') {
+      stopPeek()
+      cancelAnimationFrame(frame)
+      lastFrame = 0
+      drag = null
+      pose(view)
+    },
+    lost: () => renderer.getContext().isContextLost(),
     // Turn the room a little way and let it settle back, to show that it turns.
     // Resolves true once it has played; false if it was skipped or interrupted.
     peek() {
@@ -304,11 +346,8 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       frame = requestAnimationFrame(() => { frame = requestAnimationFrame(move) })
     },
     dispose() {
+      detach()
       stopPeek()
-      document.fonts?.removeEventListener('loadingdone', fontLoaded)
-      observer.disconnect()
-      cancelAnimationFrame(resizeFrame)
-      cancelAnimationFrame(frame)
       shelfArt.dispose()
       disposeMeshes(scene)
       renderer.dispose()

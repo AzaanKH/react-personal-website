@@ -90,6 +90,10 @@ test('late weather leaves the live Home camera alone and a reload uses the cache
     requests++
     await route.fulfill({ json: await forecast.promise })
   })
+  // The forecast is held until the room is live, which can take more than useWeather's
+  // 10s fetch timeout when CI draws WebGL on the CPU; the aborted request then left the
+  // sky clear. Let the held request wait instead.
+  await page.addInitScript(() => { AbortSignal.timeout = () => new AbortController().signal })
   await gotoPage(page, '/')
   const canvas = page.locator('.model-view canvas.loaded')
   await expect(canvas).toBeVisible({ timeout: 30_000 })
@@ -118,6 +122,28 @@ test('reloading another page keeps the first Home rotation hint', async ({ page 
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.getByRole('link', { name: 'AK Home' }).click()
   await expect(page.locator('.home-page .model-view[data-peek]')).toBeVisible({ timeout: 30_000 })
+})
+
+test('Home and the Room hand one 3D room between them, without the lamp', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'WebGL startup once in Chromium')
+  await gotoPage(page, '/')
+  const canvas = page.locator('.model-view canvas.loaded')
+  await expect(canvas).toBeVisible({ timeout: 30_000 })
+  const first = await canvas.elementHandle()
+  // Record any loading lamp from here on, however briefly it's in the page.
+  await page.evaluate(() => {
+    window.lampSeen = false
+    new MutationObserver(() => { window.lampSeen ||= Boolean(document.querySelector('.room-loading')) })
+      .observe(document.body, { childList: true, subtree: true })
+  })
+  const nav = page.getByRole('navigation')
+  await nav.getByRole('link', { name: 'Room', exact: true }).click()
+  await expect(page.locator('.room-page .model-view canvas.loaded')).toBeVisible()
+  expect(await first.evaluate(el => Boolean(el.closest('.room-page')))).toBe(true)
+  await page.getByRole('link', { name: 'AK Home' }).click()
+  await expect(page.locator('.home-page .model-view canvas.loaded')).toBeVisible()
+  expect(await first.evaluate(el => Boolean(el.closest('.home-page')))).toBe(true)
+  expect(await page.evaluate(() => window.lampSeen)).toBe(false)
 })
 
 test('Back closes a card opened from a deep link', async ({ page }) => {
