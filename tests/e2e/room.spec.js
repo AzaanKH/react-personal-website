@@ -90,6 +90,10 @@ test('late weather leaves the live Home camera alone and a reload uses the cache
     requests++
     await route.fulfill({ json: await forecast.promise })
   })
+  // The forecast is held until the room is live, which can take more than useWeather's
+  // 10s fetch timeout when CI draws WebGL on the CPU; the aborted request then left the
+  // sky clear. Let the held request wait instead.
+  await page.addInitScript(() => { AbortSignal.timeout = () => new AbortController().signal })
   await gotoPage(page, '/')
   const canvas = page.locator('.model-view canvas.loaded')
   await expect(canvas).toBeVisible({ timeout: 30_000 })
