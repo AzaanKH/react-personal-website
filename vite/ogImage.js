@@ -1,8 +1,8 @@
 import path from 'node:path'
 import { Resvg } from '@resvg/resvg-js'
 
-// Build time only (vite.config.js): draws a post's share image, the 1200x630 card that
-// link previews show, as SVG and renders it to PNG. Fonts are the two files in vite/og/
+// Build time only (vite.config.js): draws the share image of a post or a project, the 1200x630
+// card that link previews show, as SVG and renders it to PNG. Fonts are the two files in vite/og/
 // (the site's display and body faces, both under the SIL Open Font License), loaded
 // from disk so the result is the same on every machine, including Netlify's.
 const FONT_DIR = path.resolve(import.meta.dirname, 'og')
@@ -55,28 +55,40 @@ function fitTitle(title) {
   return { size, lines }
 }
 
-// `post` is a parsePostMeta result; `dateLabel` is its date as shown on the site.
-export function postImageSvg(post, { dateLabel, site }) {
-  const { size, lines } = fitTitle(post.title)
+// A card: small label, big title, an optional line under it, and a footer beside the site.
+function cardSvg({ label, title, subtitle, footer, site }) {
+  const { size, lines } = fitTitle(title)
   const lineHeight = Math.round(size * 1.04)
   // The title block sits on a baseline grid starting under the kicker.
   const firstBaseline = 196 + size * 0.72
-  const title = lines
-    .map((line, index) => `<text x="${MARGIN}" y="${Math.round(firstBaseline + index * lineHeight)}" font-family="${DISPLAY}" font-weight="600" font-size="${size}" letter-spacing="${(-0.02 * size).toFixed(1)}" fill="${COLOR.text}">${escapeXml(line)}</text>`)
+  const baseline = (index) => Math.round(firstBaseline + index * lineHeight)
+  const titleText = lines
+    .map((line, index) => `<text x="${MARGIN}" y="${baseline(index)}" font-family="${DISPLAY}" font-weight="600" font-size="${size}" letter-spacing="${(-0.02 * size).toFixed(1)}" fill="${COLOR.text}">${escapeXml(line)}</text>`)
     .join('\n  ')
-  const footer = `${dateLabel}  ·  ${post.readingMinutes} min read`
+  const subtitleText = subtitle
+    ? `<text x="${MARGIN}" y="${baseline(lines.length - 1) + 74}" font-family="${BODY}" font-weight="500" font-size="36" fill="${COLOR.secondary}">${escapeXml(subtitle)}</text>`
+    : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
   <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${COLOR.bg}"/><stop offset="1" stop-color="${COLOR.bgEnd}"/></linearGradient></defs>
   <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#bg)"/>
   <rect x="${MARGIN}" y="${MARGIN}" width="64" height="5" rx="2.5" fill="${COLOR.accent}"/>
-  <text x="${MARGIN}" y="150" font-family="${BODY}" font-weight="500" font-size="22" letter-spacing="5" fill="${COLOR.secondary}">AZAAN KHALFE  ·  BLOG</text>
-  ${title}
+  <text x="${MARGIN}" y="150" font-family="${BODY}" font-weight="500" font-size="22" letter-spacing="5" fill="${COLOR.secondary}">AZAAN KHALFE  ·  ${label}</text>
+  ${titleText}
+  ${subtitleText}
   <text x="${MARGIN}" y="${HEIGHT - MARGIN + 22}" font-family="${BODY}" font-weight="500" font-size="24" letter-spacing="1" fill="${COLOR.secondary}">${escapeXml(footer)}</text>
   <text x="${WIDTH - MARGIN}" y="${HEIGHT - MARGIN + 22}" text-anchor="end" font-family="${BODY}" font-weight="500" font-size="24" letter-spacing="1" fill="${COLOR.accent}">${escapeXml(site)}</text>
 </svg>`
 }
 
-export function renderPostImage(post, options) {
-  return new Resvg(postImageSvg(post, options), { font: FONT }).render().asPng()
-}
+const renderPng = (svg) => new Resvg(svg, { font: FONT }).render().asPng()
+
+// `post` is a parsePostMeta result; `dateLabel` is its date as shown on the site.
+export const postImageSvg = (post, { dateLabel, site }) =>
+  cardSvg({ label: 'BLOG', title: post.title, footer: `${dateLabel}  ·  ${post.readingMinutes} min read`, site })
+export const renderPostImage = (post, options) => renderPng(postImageSvg(post, options))
+
+// `project` is a data/projects.js entry.
+export const projectImageSvg = (project, { site }) =>
+  cardSvg({ label: 'PROJECT', title: project.name, subtitle: project.short, footer: project.eyebrow, site })
+export const renderProjectImage = (project, options) => renderPng(projectImageSvg(project, options))

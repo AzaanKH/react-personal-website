@@ -54,9 +54,9 @@ describe('project links', () => {
     expect(rows.map((row) => row.dataset.preview)).toEqual(projects.map(({ slug }) => slug))
 
     await user.click(rows[1])
-    expect(window.location.pathname).toBe('/projects/devenv-mcp')
+    expect(window.location.pathname).toBe(`/projects/${projects[1].slug}`)
     expect(window.history.length).toBe(entries + 1)
-    const title = await screen.findByRole('heading', { level: 1, name: 'DevEnv MCP Server' })
+    const title = await screen.findByRole('heading', { level: 1, name: projects[1].name })
     await waitFor(() => expect(title).toHaveFocus())
 
     const back = vi.spyOn(window.history, 'back')
@@ -96,6 +96,25 @@ describe('project links', () => {
     await screen.findByRole('heading', { level: 1, name: 'Projects' })
     expect(screen.queryByRole('heading', { level: 3, name: /case study/i })).toBeNull()
     expect(document.title).toBe(routes.projects.title)
+  })
+})
+
+describe('selected work on Home', () => {
+  it('links the featured projects, the full list, and contact', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
+    render(<App />)
+    const section = await screen.findByRole('region', { name: 'Selected work' })
+    const selected = projects.filter((project) => project.featured)
+    // Two at most: more would repeat /projects. The Draft Assistant leads.
+    expect(selected.map(({ slug }) => slug)).toEqual(['draft-assistant', 'notchrouter'])
+
+    const links = within(section).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/projects', ...selected.map(({ slug }) => `/projects/${slug}`), '/contact'])
+    expect(links[0]).toHaveTextContent(`All ${projects.length} projects`)
+    selected.forEach((project, i) => {
+      expect(links[i + 1]).toHaveTextContent(project.name)
+      expect(links[i + 1]).toHaveTextContent(project.featured.result)
+    })
   })
 })
 

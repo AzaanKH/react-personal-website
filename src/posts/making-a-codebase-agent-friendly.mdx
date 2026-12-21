@@ -16,9 +16,9 @@ So some information on my [Fantasy Draft Assistant](https://github.com/AzaanKH/f
 
 <Figure {...screens.connectSleeper} alt="The Live draft sync dialog over the draft board. Rules for this draft is set to Quick mock with default league rules, Draft provider is set to Sleeper, a Sleeper draft URL or ID field holds a sleeper.com draft link, and a Continue button sits below it." />
 
-To connect to ESPN and Yahoo you must use the draft extension.
+Yahoo connects through the local server too. Only ESPN needs the draft extension.
 
-So the tool has a web app, a Chrome extension that is a side panel, a sync server, CLI and scripts to collect data for rankings. The [architecture explorer on my projects page](/projects) traces how a pick moves through those parts. Most of it was written by coding agents, with me reviewing. There were issues that kept happening, so I decided to rebuild the codebase to break it up and bring correctness to the whole repo.
+So the tool has a web app, a Chrome extension that is a side panel, a sync server, CLI and scripts to collect data for rankings. The [architecture explorer on its project page](/projects/draft-assistant) traces how a pick moves through those parts. Most of it was written by coding agents, with me reviewing. There were issues that kept happening, so I decided to rebuild the codebase to break it up and bring correctness to the whole repo.
 
 By October 2026 the agents kept making the same mistakes. A fix would land, and two PRs later a different agent would reintroduce the bug from a different file. The code looked right from the file the agent had open. It was wrong for the repo.
 

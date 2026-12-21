@@ -31,7 +31,8 @@ export default function PageTransition({ children, focusHeading = false }) {
     const heading = ref.current?.querySelector('[data-page-focus]') ?? ref.current?.querySelector('h1')
     if (!heading) return
 
-    heading.setAttribute('tabindex', '-1')
+    // A row or card marked data-page-focus is a link, and stays in the tab order.
+    if (heading.tabIndex < 0) heading.setAttribute('tabindex', '-1')
     heading.focus({ preventScroll: true })
   }, [focusHeading])
 

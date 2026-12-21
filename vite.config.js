@@ -17,6 +17,7 @@ import {
   getProjectMetadata,
   pageIds,
   postImagePath,
+  projectImagePath,
   postPath,
   renderHead,
   renderPageHead,
@@ -24,7 +25,7 @@ import {
   slugPath,
 } from './src/lib/routes.js'
 import { blogPosts, readPosts } from './vite/blogPosts.js'
-import { renderPostImage } from './vite/ogImage.js'
+import { renderPostImage, renderProjectImage } from './vite/ogImage.js'
 
 const POSTS_DIR = path.resolve(import.meta.dirname, 'src/posts')
 
@@ -81,7 +82,7 @@ function homeHead() {
 // The HTML comes from a second, SSR build of src/entry-server.jsx (same plugins, so
 // drafts stay out), imported and called once per path. The browser doesn't hydrate it;
 // see src/main.jsx. Also writes sitemap.xml and rss.xml from the same list, and a share
-// image per post (og/blog/<slug>.png).
+// image per post (og/blog/<slug>.png) and per project (og/projects/<slug>.png).
 function prerenderPages() {
   let isSsrBuild = false
   return {
@@ -127,6 +128,11 @@ function prerenderPages() {
         mkdirSync(path.dirname(file), { recursive: true })
         const dateLabel = new Date(`${post.date}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
         writeFileSync(file, renderPostImage(post, { dateLabel, site: new URL(SITE_URL).host }))
+      }
+      for (const project of projects) {
+        const file = path.join(options.dir, projectImagePath(project.slug).slice(1))
+        mkdirSync(path.dirname(file), { recursive: true })
+        writeFileSync(file, renderProjectImage(project, { site: new URL(SITE_URL).host }))
       }
 
       writeFileSync(

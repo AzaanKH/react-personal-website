@@ -68,6 +68,8 @@ const STATES = [
 ]
 const DEFAULT_MS = 2600
 const HELD = STATES.findIndex((state) => state.key === 'approval')
+// `still` opens the peek on that request, so a still picture shows more than the menu bar.
+const STILL = { ...STATES.find((state) => state.key === 'running-peek'), key: 'approval-peek', caption: STATES[HELD].caption }
 
 // Content sits in the wings; the middle stays clear for the camera housing.
 function Wings({ left, right, padding = 12 }) {
@@ -221,6 +223,15 @@ function NotchContent({ kind, active }) {
           </div>
         </div>
       )
+    case 'approval-peek':
+      return (
+        <div className="space-y-[5px] pb-[7px]">
+          <ActivityRow icon={Hand} tint={ORANGE} label="Needs review" title="Checkout changes" />
+          <div className="px-3">
+            <SectionShortcuts sections={ACTIVITY_SHORTCUTS} />
+          </div>
+        </div>
+      )
     case 'approval':
       return <ActivityRow icon={Hand} tint={ORANGE} label="Needs review" effect="attention" active={active} />
     case 'done':
@@ -348,14 +359,15 @@ function Surface({ state, active }) {
 // Cycles through the states while the card is on screen and not paused (the pause
 // control lives outside the card's toggle button, in ProjectsPage). Reduced motion
 // shows the "needs review" state, the one the app exists for, and holds it.
-export default function NotchDemo({ caption, paused }) {
+// `still` holds the frame that says what the app is for: an agent waiting for review.
+export default function NotchDemo({ caption, paused, still }) {
   const ref = useRef(null)
   const inView = useInView(ref, { amount: 0.4 })
   const prefersReducedMotion = useReducedMotion()
   const [step, setStep] = useState(1)
   const [scale, setScale] = useState(0.8)
-  const cycling = inView && !prefersReducedMotion && !paused
-  const state = prefersReducedMotion ? STATES[HELD] : STATES[step]
+  const cycling = inView && !prefersReducedMotion && !paused && !still
+  const state = still ? STILL : prefersReducedMotion ? STATES[HELD] : STATES[step]
 
   useEffect(() => {
     if (!cycling) return undefined

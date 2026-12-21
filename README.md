@@ -7,7 +7,8 @@ A minimal, animated portfolio built with React featuring client-side routing, a 
 ## Features
 
 - **Client-side routing** — real URLs (`/projects`, `/room`, `/contact`; `/interests` and `/gaming` redirect to `/room`) with history support, per-page titles/canonical URLs, and focus moved to the new page heading
-- **Gravity-shift navigation** — nav bar sits at bottom on Home, springs to top on other pages
+- **Selected work on Home** — projects with a measured result, under a 3D room you can turn and explore
+- **Fixed header** — page links in the bar, collapsing behind a Menu button on phones
 - **Steam integration** — recently played games, "now playing" state, manual refresh, partial-failure reporting
 - **Dark/Light/System theme** — three-way cycle, persisted, applied before first paint (no flash)
 - **Weather display** — live Bellevue weather from Open-Meteo in the Room’s window
@@ -106,7 +107,7 @@ my-portfolio/
 └── netlify.toml                   # Build, Node 24, explicit SPA routes, security headers, asset caching
 ```
 
-The build writes real HTML for every page, post, and project (`dist/<page>.html`, `dist/blog/<slug>.html`, `dist/projects/<slug>.html`), plus `sitemap.xml`, `rss.xml`, and a share image per post (`dist/og/blog/<slug>.png`), so crawlers and link previews work without JavaScript. `netlify.toml` sets a Content-Security-Policy; the build fails if an inline script isn't covered by it.
+The build writes real HTML for every page, post, and project (`dist/<page>.html`, `dist/blog/<slug>.html`, `dist/projects/<slug>.html`), plus `sitemap.xml`, `rss.xml`, and a share image per post and project (`dist/og/blog/<slug>.png`, `dist/og/projects/<slug>.png`), so crawlers and link previews work without JavaScript. `netlify.toml` sets a Content-Security-Policy; the build fails if an inline script isn't covered by it.
 
 SPA routes are listed explicitly in `netlify.toml` instead of a `/*` catch-all. Under `netlify dev` a catch-all also rewrote Vite's in-memory modules to HTML, which blanked the page. Unknown paths get `public/404.html` with a real 404 status. When adding a page, update both `src/lib/routes.js` and `netlify.toml`.
 

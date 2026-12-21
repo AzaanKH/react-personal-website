@@ -17,9 +17,10 @@ describe('room collections', () => {
 
   it('links to whole collections from the home poster, including without WebGL', () => {
     render(<Diorama />)
-    for (const [name, view] of [['TV', 'screen'], ['Shelf', 'shelf'], ['Desk', 'desk'], ['Window', 'window']]) {
+    for (const [name, view] of [['TV', 'screen'], ['Shelf', 'shelf'], ['Window', 'window']]) {
       expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/room#view-' + view)
     }
+    expect(screen.getByRole('link', { name: 'Desk · Projects' })).toHaveAttribute('href', '/room#desk-projects')
     expect(screen.queryByRole('link', { name: 'PS5' })).toBeNull()
   })
 

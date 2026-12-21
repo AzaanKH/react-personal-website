@@ -45,15 +45,15 @@ function ObjectMark({ id, phone }) {
 }
 
 function OverviewPins({ visible, onGo, onNavigate }) {
-  return WALLS.map(({ id, name }) => {
+  return WALLS.map(({ id, name, homePin }) => {
     const props = {
       className: 'area-pin',
       'data-wall': id,
       style: { visibility: visible ? 'visible' : 'hidden' },
-      children: <span>{name}</span>,
+      children: <span>{name}{!onGo && homePin && <>{' '}<b>· {homePin.also}</b></>}</span>,
     }
     if (onGo) return <button type="button" key={id} {...props} {...pointerOnly} onClick={() => onGo(id)} />
-    return <RouteLink key={id} {...props} to="room" hash={`view-${id}`} onNavigate={onNavigate} />
+    return <RouteLink key={id} {...props} to="room" hash={homePin?.hash ?? `view-${id}`} onNavigate={onNavigate} />
   })
 }
 

@@ -1,6 +1,7 @@
 import { ArrowRight, Box, FileText } from 'lucide-react'
 import { GithubIcon, LinkedinIcon } from '../components/BrandIcons'
 import RouteLink from '../components/RouteLink'
+import SelectedWork from '../components/projects/SelectedWork'
 import Diorama from '../studio/Diorama'
 
 export default function HomePage({ onNavigate }) {
@@ -9,7 +10,8 @@ export default function HomePage({ onNavigate }) {
       <div className="home-hero">
         <section className="intro">
           <h1 aria-label="Azaan Khalfe">Azaan <em>Khalfe<span>.</span></em></h1>
-          <p className="intro-copy">I’m a software engineer building developer tools, intelligent systems, and web apps.</p>
+          <p className="intro-copy">I’m a software engineer building developer tools and fantasy football models. I interned at Microsoft and I’m working on my master’s at Arizona State.</p>
+          <p className="intro-status">Open to software engineering roles now.</p>
           <div className="intro-buttons">
             <RouteLink to="projects" onNavigate={onNavigate}>View projects <ArrowRight size={18} /></RouteLink>
             <RouteLink to="room" onNavigate={onNavigate}><Box size={19} />Explore room</RouteLink>
@@ -25,6 +27,7 @@ export default function HomePage({ onNavigate }) {
           <Diorama onNavigate={onNavigate} />
         </div>
       </div>
+      <SelectedWork onNavigate={onNavigate} />
     </div>
   )
 }
