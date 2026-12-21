@@ -68,9 +68,7 @@ export const projects = [
         points: [
           'Three ways to rank. Fits my roster, the default, follows expert rankings among players who still fit my lineup. Best value also weighs league value, roster fit and the cost of waiting. Best overall follows the rankings alone.',
           'The Assistant leads with one call and the reason it can’t wait, then the season range, expert consensus, and who is likely to last until my next pick. A rail shows the teams picking before me and what they still need.',
-          // Checked in the repo: the range is the model's league-scored projection (347.9 for
-          // Barkley), of which 64.3 is this league's 0.2 per rush attempt. Proj is 283.6.
-          'The season range is scored for my own league, which adds 0.2 points per carry. That’s why Barkley’s range centers on 348 while the board’s standard projection says 284.',
+          'Projections, values and season ranges all follow the league’s own scoring. If a league pays for each carry, running backs move up everywhere. A practice draft has the same setting.',
           'A local server streams picks to both views. During an outage I can enter picks by hand and reconcile them when the connection returns.',
           'The assistant pauses live recommendations if essential data goes stale. I can still follow the board.',
         ],
