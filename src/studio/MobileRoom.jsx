@@ -28,11 +28,14 @@ const areas = {
   window: { description: 'Seattle views & contact links', groups: [] },
 }
 
-function Directory({ select }) {
+function Directory({ select, setPointing }) {
   return (
     <nav className="mobile-directory" aria-label="Room areas">
       {WALLS.map(({ id, name }) => (
-        <a key={id} href={`#view-${id}`} data-view={id} onClick={event => {
+        <a key={id} href={`#view-${id}`} data-view={id}
+          onPointerEnter={event => { if (event.pointerType === 'mouse') setPointing(id) }}
+          onPointerLeave={() => setPointing(null)}
+          onClick={event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
           event.preventDefault()
           select(id)
@@ -53,6 +56,8 @@ const shortLabels = { football: 'Fantasy', shows: 'Shows' }
 export default function MobileRoom({ onOpen, onNavigate }) {
   const [location, setLocation] = useState(collectionLocation)
   const [inside, setInside] = useState(false)
+  // The area whose row the mouse is on, in a narrow window on a computer.
+  const [pointing, setPointing] = useState(null)
   const [project, setProject] = useState(projects[0])
   const room = useRef(null)
   const tourButton = useRef(null)
@@ -79,6 +84,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   function select(id) {
     window.history.pushState({ ...window.history.state, fromRoomMap: true }, '', `#view-${id}`)
     setLocation({ view: id })
+    setPointing(null)
   }
 
   function back() {
@@ -131,12 +137,12 @@ export default function MobileRoom({ onOpen, onNavigate }) {
       <div className="clay-overview" data-focus={view} data-inside={inside || undefined}>
         <StudioScene phone inside={inside} setInside={setInside} toggleInside={() => setInside(!inside)}
           gameDay={game?.status === 'complete' ? undefined : game?.team}
-          view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen} onNavigate={onNavigate}
+          view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen} onNavigate={onNavigate} pointing={pointing}
           selected={project} setProject={setProject} />
         {!area ? (
           <div className="mobile-destinations">
             <RoomTour phone triggerRef={tourButton} />
-            <Directory select={select} />
+            <Directory select={select} setPointing={setPointing} />
           </div>
         ) : (
           <section className="mobile-collection" aria-label={name}>

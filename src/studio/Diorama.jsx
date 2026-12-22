@@ -5,12 +5,13 @@ import { usePageEntered } from '../lib/pageEntered'
 import SecretsHud from '../components/room/SecretsHud'
 import RouteLink from '../components/RouteLink'
 import RoomLoading from './RoomLoading'
+import SceneLabel from './SceneLabel'
 import SeasonalStudio from './SeasonalStudio'
 import ClayCollection from './ClayCollection'
 import { collections, collectionHash, collectionLocation } from './collections'
 import { OBJECTS, SHELF_GROUPS, WALLS, objectById } from '../data/room'
 import { projects } from '../data/projects'
-import useStudioRoom, { skipPeek, usePeek } from './useStudioRoom'
+import useStudioRoom, { useDragThrough, usePeek } from './useStudioRoom'
 
 export function StudioScene(props) {
   return (
@@ -32,11 +33,23 @@ function ObjectMark({ id, phone }) {
   return <Icon size={16} aria-hidden="true" />
 }
 
-function OverviewPins({ visible, onGo }) {
-  return WALLS.map(({ id, name }) => (
-    <button type="button" key={id} className="area-pin" data-wall={id} {...pointerOnly} onClick={() => onGo(id)}
+// The map's four labels. They're dots until the room has swung (`waiting`), then their names
+// pop out. Pointing at one, or at its row in the list (`pointing`), opens it, one at a time.
+function OverviewPins({ visible, waiting, pointing, onGo, ...dragThrough }) {
+  const [near, setNear] = useState(null)
+  const open = near ?? pointing
+  return WALLS.map(({ id, name, hint }) => (
+    <button type="button" key={id} className="area-pin wall-label" data-wall={id} {...pointerOnly} {...dragThrough}
+      data-state={!visible ? 'off' : open === id ? 'open' : waiting ? 'dot' : 'name'}
+      onClick={() => {
+        setNear(null)
+        onGo(id)
+      }}
+      onPointerEnter={event => { if (event.pointerType === 'mouse') setNear(id) }}
+      onPointerLeave={() => setNear(null)}
       style={{ visibility: visible ? 'visible' : 'hidden' }}>
-      <span>{name}</span>
+      <SceneLabel small name={name} />
+      <SceneLabel name={name} detail={hint} />
     </button>
   ))
 }
@@ -44,7 +57,7 @@ function OverviewPins({ visible, onGo }) {
 // The Room's scene: its map, each wall's controls, and the toolbar.
 function Stage({
   webgl, season, onBuild, dark, sky, festive, onGo, onNavigate, view, onOpen, selected, setProject,
-  group, browse, inside, toggleInside, highlight, previewItem, setInside, gameDay, phone,
+  group, browse, inside, toggleInside, highlight, previewItem, pointing, setInside, gameDay, phone,
 }) {
   // In-app navigation moves in from the overview; a direct visit opens on the wall.
   const entered = usePageEntered()
@@ -72,8 +85,15 @@ function Stage({
     if (ready) engine.current?.lift?.(highlight)
   }, [engine, ready, highlight])
 
-  // The first visit to the map swings the room and pings its labels.
-  const peeking = usePeek('room', ready && view === 'home' && !inside, { engine, canvas })
+  // The first visit to the map swings the room, then names its labels.
+  const { peeking, due, skip } = usePeek('room', ready && view === 'home' && !inside, { engine, canvas })
+
+  // A drag that began on a label hides them all, as one on the canvas does.
+  const [turning, setTurning] = useState(false)
+  const dragThrough = useDragThrough(engine, () => {
+    skip()
+    setTurning(true)
+  }, () => setTurning(false))
 
   function look(event) {
     if (!(inside || phone) || !ready || event.altKey || event.metaKey || event.ctrlKey) return
@@ -90,14 +110,14 @@ function Stage({
   return (
     <div className="model">
       <div className="model-stage">
-        <div className="model-view" data-loading={loading || undefined} data-preview={highlight || undefined} data-peek={peeking || undefined} data-tour={phone && view === 'home' ? 'walls' : undefined}>
+        <div className="model-view" data-loading={loading || undefined} data-preview={highlight || undefined} data-peek={peeking || undefined} data-turning={turning || undefined} data-tour={phone && view === 'home' ? 'walls' : undefined}>
           {loading && <RoomLoading />}
           {typeof window === 'undefined' && <noscript><img className="model-poster" src="/room/studio/original.webp" alt="" /></noscript>}
           {status === 'static' && <img className="model-poster" data-dim={dark || undefined} src={`/room/studio/${season}.webp`} alt="" />}
           {/* Holds the room's canvas (placed above); its events bubble up to here. */}
           <div ref={host} className="model-canvas" onKeyDown={look}
             onPointerDown={event => {
-              skipPeek('room')
+              skip()
               engine.current?.start(event)
             }}
             onPointerMove={event => engine.current?.drag(event)}
@@ -106,26 +126,26 @@ function Stage({
               if (bank) browse(bank)
             }}
             onLostPointerCapture={() => engine.current?.end()} />
-          <RouteLink className="clay-pin monitor-link" data-wall="projects" to="projects"
+          <RouteLink className="clay-pin monitor-link" data-wall="projects" to="projects" draggable={false} {...dragThrough}
             slug={project?.slug} onNavigate={onNavigate} title={project?.name}
             aria-label={project && `Open ${project.name} case study`}
             style={{ visibility: ready && project && (!phone || group === 'projects') ? 'visible' : 'hidden' }}>
             <ArrowUpRight size={16} />
           </RouteLink>
-          <OverviewPins visible={view === 'home'} onGo={onGo} />
+          <OverviewPins visible={view === 'home'} waiting={due && status !== 'static'} pointing={pointing} onGo={onGo} {...dragThrough} />
           {SHELF_GROUPS.filter(item => item.id !== 'keepsakes').map(({ id, label }) => (
-            <button type="button" key={id} data-wall={id} className="area-pin" {...pointerOnly}
+            <button type="button" key={id} data-wall={id} className="area-pin" {...pointerOnly} {...dragThrough}
               style={{ visibility: ready && view === 'shelf' ? 'visible' : 'hidden' }}
               aria-pressed={group === id} onClick={() => browse(id)}>
-              <span>{label}</span>
+              <SceneLabel small name={label} />
             </button>
           ))}
-          <button type="button" data-wall="watch" className="area-pin" {...pointerOnly}
+          <button type="button" data-wall="watch" className="area-pin" {...pointerOnly} {...dragThrough}
             style={{ visibility: ready && view === 'screen' && group === 'consoles' ? 'visible' : 'hidden' }}
-            onClick={() => browse('movies')}><span>Watch on TV</span></button>
-          <button type="button" data-wall="consoles" className="area-pin" {...pointerOnly}
+            onClick={() => browse('movies')}><SceneLabel small name="Watch on TV" /></button>
+          <button type="button" data-wall="consoles" className="area-pin" {...pointerOnly} {...dragThrough}
             style={{ visibility: ready && view === 'screen' && group !== 'consoles' ? 'visible' : 'hidden' }}
-            onClick={() => browse('consoles')}><span>{phone ? 'See consoles' : 'All consoles'}</span></button>
+            onClick={() => browse('consoles')}><SceneLabel small name={phone ? 'See consoles' : 'All consoles'} /></button>
           {OBJECTS.map(item => {
             const visible = item.stage.type === 'clip'
               ? project?.slug === item.id && (!phone || group === 'projects')
@@ -137,7 +157,7 @@ function Stage({
               style: { visibility: ready && visible ? 'visible' : 'hidden' },
             }
             return (
-              <button type="button" key={item.id} {...props} className="clay-pin" aria-haspopup="dialog" {...pointerOnly}
+              <button type="button" key={item.id} {...props} className="clay-pin" aria-haspopup="dialog" {...pointerOnly} {...dragThrough}
                 data-highlight={highlight === item.id ? '' : undefined}
                 onPointerEnter={e => {
                   if (e.pointerType === 'mouse') previewItem?.(item)
@@ -165,14 +185,14 @@ function Stage({
         )}
       </div>
       <div className="model-toolbar" style={{ visibility: ready ? 'visible' : 'hidden' }}>
-        <button type="button" title="Turn left" aria-label="Turn left" onClick={() => { skipPeek('room'); engine.current.turn(-1) }}><ChevronLeft /></button>
+        <button type="button" title="Turn left" aria-label="Turn left" onClick={() => { skip(); engine.current.turn(-1) }}><ChevronLeft /></button>
         <span>{inside ? 'Drag to look' : 'Drag to rotate'}</span>
-        <button type="button" title="Turn right" aria-label="Turn right" onClick={() => { skipPeek('room'); engine.current.turn(1) }}><ChevronRight /></button>
+        <button type="button" title="Turn right" aria-label="Turn right" onClick={() => { skip(); engine.current.turn(1) }}><ChevronRight /></button>
         <i />
         <button type="button" className="model-reset" title="Reset view" aria-label="Reset view" onClick={() => engine.current.focus(view, inside)}><RotateCcw /></button>
         {(!phone || view === 'home') && (
           <button type="button" data-tour={ready ? 'inside' : undefined} className="model-detail enter-room"
-            onClick={toggleInside}>
+            onClick={() => { skip(); toggleInside() }}>
             {inside ? <LogOut /> : <DoorOpen />}{phone ? (inside ? 'Outside view' : 'Inside view') : (inside ? 'Exit room' : 'Enter room')}
           </button>
         )}
@@ -189,6 +209,8 @@ export function RoomOverview({ onOpen, onNavigate }) {
   // Desktop shows the desk setup and its projects side by side with the scene.
   const group = location.group === 'projects' ? 'setup' : location.group ?? collections[view]?.[0]?.id
   const [highlight, setHighlight] = useState(null)
+  // The wall whose row in the list the mouse is on.
+  const [pointing, setPointing] = useState(null)
   const [inside, setInside] = useState(false)
   const game = useGameDay()
   const gameDay = game?.status === 'complete' ? undefined : game?.team
@@ -199,6 +221,7 @@ export function RoomOverview({ onOpen, onNavigate }) {
       const next = collectionLocation()
       setLocation(next)
       setHighlight(null)
+      setPointing(null)
       if (next.view === 'home') setInside(false)
       else overview.current?.scrollIntoView?.({ block: 'start' })
     }
@@ -236,6 +259,7 @@ export function RoomOverview({ onOpen, onNavigate }) {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + hash)
     setLocation({ view: id, group: section })
     setHighlight(null)
+    setPointing(null)
   }
 
   function browse(id) {
@@ -263,10 +287,10 @@ export function RoomOverview({ onOpen, onNavigate }) {
       onKeyDown={e => {
         if (inside && e.key === 'Escape' && !document.querySelector('dialog[open]')) toggleInside()
       }}>
-      <StudioScene inside={inside} setInside={setInside} gameDay={gameDay} toggleInside={toggleInside} highlight={highlight} previewItem={previewItem}
+      <StudioScene inside={inside} setInside={setInside} gameDay={gameDay} toggleInside={toggleInside} highlight={highlight} previewItem={previewItem} pointing={pointing}
         view={view} group={group} browse={browse} onGo={select} onOpen={onOpen} onNavigate={onNavigate}
         selected={project} setProject={setProject} />
-      <ClayCollection inside={inside} highlight={highlight} setHighlight={setHighlight}
+      <ClayCollection inside={inside} highlight={highlight} setHighlight={setHighlight} setPointing={setPointing}
         view={view} group={group} expandMovies={location.expandMovies} browse={browse} select={select} onOpen={onOpen} onNavigate={onNavigate}
         project={project} preview={setProject} />
     </div>

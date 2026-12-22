@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import RoomLoading from './RoomLoading'
+import SceneLabel from './SceneLabel'
 import SeasonalStudio from './SeasonalStudio'
-import useStudioRoom, { skipPeek, usePeek } from './useStudioRoom'
+import useStudioRoom, { useDragThrough, usePeek } from './useStudioRoom'
 
 // NotchRouter shows what it does before anyone clicks: once the room has turned (usePeek),
 // the MacBook opens, a request pops up over it, then shrinks to a dot. Milliseconds from the
@@ -54,7 +55,7 @@ function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, poin
     label: 'Azaan’s desk and gaming setup in 3D',
   })
   const ready = status === 'ready'
-  const peeking = usePeek('home', ready && !view, { engine, canvas })
+  const { peeking, skip } = usePeek('home', ready && !view, { engine, canvas })
 
   const [phase, setPhase] = useState(played.has('notch') ? 'dot' : 'waiting')
   if (view && phase !== 'dot') setPhase('dot')
@@ -69,16 +70,7 @@ function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, poin
     return () => timers.forEach(clearTimeout)
   }, [ready, settled])
   const [near, setNear] = useState(null)
-  // A press on a dot. Once it moves it's a drag, which the room takes over: the pointer
-  // goes to the canvas, so letting go doesn't click the dot.
-  const pressed = useRef(null)
-  const dragFromDot = event => {
-    const down = pressed.current
-    if (!down || Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < 6) return
-    pressed.current = null
-    skipPeek('home')
-    engine.current?.start(down)
-  }
+  const dragThrough = useDragThrough(engine, skip)
   const mac = view === 'laptop' ? 'open' : view || phase === 'waiting' ? 'shut' : 'idle'
   const asking = phase === 'asking'
   const named = near ?? pointing ?? (asking ? 'laptop' : null)
@@ -124,7 +116,7 @@ function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, poin
       <div ref={host} className="model-canvas"
         onPointerDown={event => {
           if (view) return
-          skipPeek('home')
+          skip()
           engine.current?.start(event)
         }}
         onPointerMove={event => engine.current?.drag(event)}
@@ -136,13 +128,10 @@ function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, poin
             setNear(null)
             onAsk(wall)
           }}
-          onPointerDown={event => { pressed.current = event }}
-          onPointerMove={dragFromDot}
-          onPointerUp={() => { pressed.current = null }}
-          onPointerCancel={() => { pressed.current = null }}
+          {...dragThrough}
           onPointerEnter={event => { if (event.pointerType === 'mouse') setNear(wall) }}
           onPointerLeave={() => setNear(null)}>
-          <span><i /><b>{label}<small>{from}</small></b></span>
+          <SceneLabel name={label} detail={from} />
         </button>
       ))}
     </div>

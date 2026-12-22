@@ -56,6 +56,7 @@
 .mobile-room .clay-overview[data-focus=home] .model-toolbar .enter-room {
   background: transparent;
   border-color: var(--hairline);
+  box-shadow: none;
   color: var(--color-text);
   padding-inline: 14px;
   font-size: 13px;
@@ -69,8 +70,6 @@
   width: 30px;
   height: 30px;
   padding: 0;
-  color: #ffcfb7;
-  background: #211918ed;
 }
 .mobile-room .clay-overview[data-focus=desk] .clay-pin::after { content: ''; position: absolute; inset: -7px }
 .mobile-room .clay-pin[data-keepsake] { min-width: 44px; min-height: 44px }
@@ -80,19 +79,18 @@
   right: 0;
   padding: 4px 8px;
   font: 600 11px/1.3 var(--font-body);
-  color: white;
+  color: #ffb59d;
   border-radius: 20px;
-  border: 1px solid #fff8;
-  background: #211918ed;
+  background: #000;
 }
 :is([data-keepsake=minions], [data-keepsake=minion-duo]) .keepsake-label {
   right: 50%; top: -30px; transform: translateX(50%);
 }
 [data-keepsake=cap] .keepsake-label { top: -12px; left: 50%; right: auto; transform: translateX(-50%) }
-[data-keepsake][data-game-day] .keepsake-label { border-color: #98ff78 }
+[data-keepsake][data-game-day] .keepsake-label { box-shadow: 0 0 0 1px #98ff78 }
 .mobile-room .clay-overview:has([data-group=keepsakes][aria-pressed=true]) .keepsake-label {
-  color: #251d1c;
-  background: #fff4e9;
+  color: #241410;
+  background: #ff9676;
 }
 /* Keep the full 44px hit areas for Books, Reset, the cap and the helmet apart. */
 .mobile-room [data-focus=shelf] .model-stage { container-type: inline-size }

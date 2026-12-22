@@ -125,6 +125,50 @@ test('reloading another page keeps the first Home rotation hint', async ({ page 
   await expect(page.locator('.home-page .model-view[data-peek]')).toBeVisible({ timeout: 30_000 })
 })
 
+test('the map’s labels: named after the swing, opened by their row, and dragged to turn the room', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Mouse only, once in Chromium')
+  await gotoPage(page, '/room')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  // As drawn: a transparent or shrunken label still counts as visible to Playwright.
+  const drawn = (wall, part) => page.locator(`.wall-label[data-wall=${wall}] .scene-label${part}`).evaluate(el => {
+    const { opacity, scale, transform } = getComputedStyle(el)
+    return [opacity, scale === 'none' ? '1' : scale, transform].join(' ')
+  })
+  const [small, full] = ['[data-small]', ':not([data-small])']
+  const shown = '1 1 none'
+  expect(await drawn('desk', small)).toBe('0 0 none')
+  for (const wall of ['window', 'shelf', 'desk', 'screen']) {
+    await expect.poll(() => drawn(wall, small), { timeout: 15_000 }).toBe(shown)
+    expect(await drawn(wall, full)).toBe('0 0.4 none')
+  }
+  const desk = page.locator('.wall-label[data-wall=desk]')
+  await page.locator('.clay-directory [data-view=desk]').hover()
+  await expect(desk).toHaveAttribute('data-state', 'open')
+  await expect.poll(() => drawn('desk', full)).toBe(shown)
+  await expect.poll(() => drawn('desk', small)).toBe('0 1 none')
+  await expect(page.locator('.wall-label[data-state=open]')).toHaveCount(1)
+
+  await page.mouse.move(2, 2)
+  const before = await desk.boundingBox()
+  await page.mouse.move(before.x + 12, before.y + 22)
+  await page.mouse.down()
+  // One long move, which leaves the label at once.
+  await page.mouse.move(before.x + 130, before.y + 22)
+  await expect(desk).toHaveCSS('opacity', '0')
+  await page.mouse.up()
+  await expect(desk).toHaveCSS('opacity', '1')
+  await expect.poll(async () => Math.abs((await desk.boundingBox()).x - before.x)).toBeGreaterThan(20)
+  await expect(page).toHaveURL(/\/room$/)
+
+  // Picking one fades them rather than cutting them off, on the Shelf too.
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  const shelf = page.locator('.wall-label[data-wall=shelf]')
+  await expect(shelf).toHaveCSS('opacity', '1')
+  await shelf.click()
+  await expect(shelf).toHaveCSS('transition-property', 'opacity, visibility')
+  await expect(shelf).toHaveCSS('visibility', 'hidden')
+})
+
 test('Home and the Room hand one 3D room between them, without the lamp', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'WebGL startup once in Chromium')
   await gotoPage(page, '/')
@@ -244,6 +288,65 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
     expect((await frame()).equals(paused)).toBe(true)
   })
 }
+
+test('all four labels fit on the map on small phones, each with its own tap area', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'The desktop map is wider')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await gotoPage(page, '/room')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  // Upright only: on its side a small phone's map is too narrow for four, with the list beside it.
+  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 844]]) {
+    await page.setViewportSize({ width, height })
+    // ResizeObserver places the labels after the viewport changes.
+    await expect.poll(() => page.locator('.wall-label').evaluateAll(labels => {
+      const boxes = labels.map(label => ({ wall: label.dataset.wall, box: label.getBoundingClientRect() })).filter(({ box }) => box.width)
+      const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top + .5 || b.bottom <= a.top + .5
+      return boxes.map(({ wall }) => wall).concat(boxes.flatMap((one, i) => boxes.slice(i + 1)
+        .filter(other => !apart(one.box, other.box)).map(other => `${one.wall} overlaps ${other.wall}`)))
+    }), { message: `Map at ${width} × ${height}` }).toEqual(['screen', 'shelf', 'desk', 'window'])
+  }
+})
+
+test('a finger on a label scrolls the page up and down, and turns the room sideways', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone-chromium', 'Real touches need Chromium’s devtools protocol')
+  await page.setViewportSize({ width: 375, height: 600 }) // short enough to scroll
+  await gotoPage(page, '/room')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(4, { timeout: 15_000 })
+  await page.evaluate(() => {
+    window.hid = 0
+    new MutationObserver(() => { window.hid += document.querySelector('[data-turning]') ? 1 : 0 })
+      .observe(document.querySelector('.model-view'), { attributes: true, attributeFilter: ['data-turning'] })
+  })
+  const session = await page.context().newCDPSession(page)
+  const desk = page.locator('.wall-label[data-wall=desk]')
+  const swipe = async (dx, dy) => {
+    const box = await desk.boundingBox()
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+    // Not the sticky bar, which a scrolled label slides under.
+    expect(await desk.evaluate((label, at) => label.contains(document.elementFromPoint(...at)), [x, y])).toBe(true)
+    const send = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await send('touchStart', [{ x, y }])
+    for (let i = 1; i <= 8; i++) await send('touchMove', [{ x: x + dx * i / 8, y: y + dy * i / 8 }])
+    await send('touchEnd', [])
+  }
+  const scrolled = () => page.locator('#main').evaluate(main => main.scrollTop)
+  await swipe(6, -120)
+  await expect.poll(scrolled).toBeGreaterThan(20)
+  expect(await page.evaluate(() => window.hid)).toBe(0)
+  await expect(desk).toHaveCSS('opacity', '1')
+
+  // Let the scroll glide to a stop, then bring the label back out from under the sticky bar.
+  let last
+  await expect.poll(async () => last === (last = await scrolled()), { intervals: [200] }).toBe(true)
+  await page.locator('#main').evaluate(main => { main.scrollTop = 0 })
+  await swipe(90, 6)
+  await expect.poll(() => page.evaluate(() => window.hid)).toBe(1)
+  await expect(page.locator('.model-view')).not.toHaveAttribute('data-turning')
+  await expect(desk).toHaveCSS('opacity', '1')
+  expect(await scrolled()).toBeLessThan(10)
+  await expect(page).toHaveURL(/\/room$/)
+})
 
 test('the shelf pins and labels stay separate on small phones', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The desktop uses different pins')

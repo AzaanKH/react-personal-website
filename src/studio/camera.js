@@ -29,6 +29,8 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       bank: element.dataset.bank,
       size: sizes.get(element.dataset.wall),
       label: element.classList.contains('area-pin'),
+      // What the label opens into, which is wider.
+      open: element.querySelector('.scene-label:not([data-small])'),
       point: new T.Vector3(...points[element.dataset.wall]),
       onLeft: sizes.has(element.dataset.wall) || ['window', 'shelf', 'books', 'games', 'movies'].includes(element.dataset.wall),
     }))
@@ -104,22 +106,30 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       let px = (projected.x + 1) * width / 2
       let py = (1 - projected.y) * height / 2
       // Keep whole labels on the canvas. A label that only just overlaps an earlier one
-      // moves clear of it (on a phone's narrow map, Window sat 32px under Desk and was
-      // hidden); when the room is turned edge-on, leave overlapping destinations to the
-      // directory below.
+      // moves clear of it, up, down or sideways, whichever is nearest (on a phone's narrow
+      // map, Window sits against Desk); when the room is turned edge-on, leave overlapping
+      // destinations to the directory below.
       if (label && !element.hidden && element.style.visibility === 'visible') {
         px = T.MathUtils.clamp(px, halfWidth, width - halfWidth)
         py = T.MathUtils.clamp(py, 22, height - 22)
-        const overlaps = y => placed.filter(p => Math.abs(p.x - px) < p.halfWidth + halfWidth && Math.abs(p.y - y) < 44)
-        const hits = overlaps(py)
+        const overlaps = (x, y) => placed.filter(p => p.halfWidth + halfWidth - Math.abs(p.x - x) > .01 && Math.abs(p.y - y) < 44)
+        const away = ([x, y]) => Math.abs(x - px) + Math.abs(y - py)
+        const hits = overlaps(px, py)
         if (hits.length) {
-          const clear = hits.flatMap(p => [p.y + 44, p.y - 44])
-            .filter(y => Math.abs(y - py) <= 20 && y >= 22 && y <= height - 22 && !overlaps(y).length)
-            .sort((a, b) => Math.abs(a - py) - Math.abs(b - py))[0]
-          if (clear === undefined) element.hidden = true
-          else py = clear
+          const clear = hits.flatMap(p => [
+            [px, p.y + 44], [px, p.y - 44], [p.x + p.halfWidth + halfWidth, py], [p.x - p.halfWidth - halfWidth, py],
+          ]).filter(([x, y]) => away([x, y]) <= 24 && x >= halfWidth && x <= width - halfWidth
+            && y >= 22 && y <= height - 22 && !overlaps(x, y).length)
+            .sort((a, b) => away(a) - away(b))[0]
+          if (clear) [px, py] = clear
+          else element.hidden = true
         }
         if (!element.hidden) placed.push({ x: px, y: py, halfWidth })
+        // Inside the room the canvas clips, so an open label slides in from its edges.
+        if (pin.openHalf) {
+          const nudge = T.MathUtils.clamp(px, pin.openHalf, width - pin.openHalf) - px
+          element.style.setProperty('--nudge', Math.round(nudge) + 'px')
+        }
       }
       if (pin.size && !element.hidden) {
         const { width: w, height: h } = pin.size
@@ -145,6 +155,7 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       if (!pin.label) continue
       pin.element.hidden = false
       pin.halfWidth = pin.element.offsetWidth / 2 + 3
+      if (pin.open) pin.openHalf = pin.open.offsetWidth / 2 + 6
     }
   }
   function resize() {
@@ -317,11 +328,13 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       illuminate(...light)
       draw()
     },
+    // Whether it took the pointer, which then ends in a lostpointercapture on the canvas.
     start(e) {
-      if (!e.isPrimary || e.button !== 0) return
+      if (!e.isPrimary || e.button !== 0) return false
       stopPeek()
       canvas.setPointerCapture(e.pointerId)
       drag = { x:e.clientX, y:e.clientY, angle:current.angle, pitch:current.pitch, yaw:current.yaw, tilt:current.tilt }
+      return true
     },
     drag(e) {
       if (!drag || !canvas.hasPointerCapture(e.pointerId)) return
