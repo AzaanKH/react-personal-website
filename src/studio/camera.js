@@ -60,7 +60,10 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     const angle = current.angle + sway
     const camera = t > 0 ? perspective : ortho
     const fit = overviewZoom(angle, pitch) / defaultView.zoom
-    const narrow = Math.min(1, window.innerWidth * 1.17 / width)
+    // On a phone on its side the height is short too, and the project's panel stands
+    // beside the monitor (home.css, max-height:500px).
+    const { innerWidth: across, innerHeight: down } = window
+    const narrow = Math.min(1, across * 1.17 / width, ...down > 500 ? [] : [(across - 320) * 1.17 / width, down * 1.2 / height])
     const scale = zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, narrow, current.fitted)
     const aspect = width / height
     direction.set(Math.sin(angle) * Math.cos(pitch), Math.sin(pitch), Math.cos(angle) * Math.cos(pitch))
@@ -365,7 +368,8 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       move()
     },
     zoom(close) { stopPeek(); target.zoom = defaultView.zoom * (close ? 1.52 : 1); move() },
-    focus(view, inside = false) {
+    // `still` jumps there, without the flight.
+    focus(view, inside = false, still = false) {
       stopPeek()
       isolate(view, inside)
       const pose = views[view]
@@ -377,7 +381,10 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
         if (!current.inside) Object.assign(current, position)
         Object.assign(target, position, { angle, pitch, inside: 1 })
       }
-      if (reduce.matches) {
+      if (reduce.matches || still) {
+        cancelAnimationFrame(frame)
+        lastFrame = 0
+        Object.assign(current, target)
         move()
         return
       }

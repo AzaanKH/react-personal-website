@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { useDarkMode } from './hooks/useDarkMode'
 import Navigation from './components/Navigation'
@@ -14,6 +15,7 @@ import ContactPage from './pages/ContactPage'
 import RoomPage from './pages/RoomPage'
 import { getPost } from './lib/posts'
 import { getProject } from './data/projects'
+import { browserMoved, goBack } from './lib/history'
 import {
   applyMetadata,
   applyPageMetadata,
@@ -76,9 +78,15 @@ export default function App({ initialPath }) {
   }, [activePage, slug, postSlug])
 
   useEffect(() => {
-    const handlePopState = () => {
-      setHasNavigated(true)
-      setRoute(browserRoute())
+    const handlePopState = (event) => {
+      const swiped = browserMoved(event)
+      const follow = () => {
+        setHasNavigated(true)
+        setRoute({ ...browserRoute(), swiped })
+      }
+      // Before Safari takes away its picture of the page.
+      if (swiped) flushSync(follow)
+      else follow()
     }
 
     window.addEventListener('popstate', handlePopState)
@@ -94,7 +102,7 @@ export default function App({ initialPath }) {
       // listener sees it (RoomPage opens the card it names).
       if (hash && window.location.hash !== `#${hash}`) window.location.hash = hash
       // A link to Home with a project open (HomePage.jsx) goes back to the room.
-      else if (window.history.state?.open) window.history.back()
+      else if (window.history.state?.open) goBack()
       return
     }
 
@@ -164,7 +172,7 @@ export default function App({ initialPath }) {
           className="relative h-full overflow-y-auto scrollbar-gutter-both focus:outline-hidden"
         >
           <StudioContext.Provider value={{ dark: isDark, season, setSeason, preview }}>
-            <AnimatePresence mode="wait" initial={false} onExitComplete={() => {
+            <AnimatePresence mode="wait" initial={false} custom={route.swiped} onExitComplete={() => {
               if (mainRef.current) mainRef.current.scrollTop = 0
             }}>
               <PageTransition key={postSlug ? `post:${postSlug}` : projectSlug ? `project:${projectSlug}` : activePage} focusHeading={hasNavigated}>

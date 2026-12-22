@@ -8,6 +8,7 @@ import RoomTour from '../components/room/RoomTour'
 import { WALLS } from '../data/room'
 import { projects } from '../data/projects'
 import useGameDay from '../lib/gameDay'
+import { goBack } from '../lib/history'
 import AreaIcon from './AreaIcon'
 import { StudioScene } from './Diorama'
 
@@ -82,7 +83,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
 
   function back() {
     if (window.history.state?.fromRoomMap) {
-      window.history.back()
+      goBack()
       return
     }
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)

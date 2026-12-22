@@ -174,28 +174,46 @@
   .home-words { gap:9px }
   .home-socials { display:none }
 }
-/* Phones on their side */
+/* Phones on their side: as little as 235px of page in Safari, with its tab bar. An open project's
+   panel and Back stand beside the monitor, not over it. */
 @media (max-height:500px) {
-  .home-words { width:min(42%,380px); top:calc(50% - 46px); gap:6px }
-  .home-words h1 { font-size:min(4.6vw,44px); line-height:1; margin-bottom:0 }
+  .home-page { --fit:.4; --shift:60%; height:max(var(--screen), 264px) }
+  .home-words { width:min(46%,400px); top:10px; translate:none; gap:5px }
+  .home-words h1 { font-size:min(4.6vw,38px); line-height:1; margin-bottom:0 }
   .home-words h1 em { display:inline }
-  .home-intro,.home-status { font-size:14px; line-height:1.35 }
-  .home-words .home-keys { margin-top:4px }
+  .home-intro,.home-status { font-size:13.5px; line-height:1.35; max-width:none }
+  .home-words .home-keys { margin-top:3px }
   .home-key { min-height:44px; padding-inline:14px; font-size:14px }
-  .home-cards { width:min(42%,380px); bottom:12px; gap:8px }
-  .home-card { padding:7px 12px }
-  .home-card b { font-size:15px; margin:0 }
+  .home-cards { width:min(46%,400px); bottom:10px; gap:8px }
+  .home-card { padding:6px 12px }
+  .home-card b { font-size:14.5px; margin:0 }
   .home-card-text { font-size:12.5px; line-height:1.25 }
-  .home-panel { padding:10px 18px }
-  .home-panel h2 { font-size:19px }
-  .home-panel > p { font-size:14px }
+  .home-page[data-open=monitor] { --aside:288px; --shift:calc(var(--aside) / -2 - 8px) }
+  .home-page[data-open=monitor] .home-room { width:calc(100vw + var(--aside) + 16px) }
+  .home-page[data-open=monitor] .home-back { left:auto; right:var(--side); top:12px; bottom:auto; width:var(--aside) }
+  .home-panel { left:auto; right:var(--side); bottom:max(12px, var(--bottom)); translate:none; width:288px; grid-template-columns:1fr; gap:3px; padding:12px 14px }
+  .home-panel h2 { font-size:18px }
+  .home-panel > p { font-size:13.5px; line-height:1.35 }
+  .home-panel-stat b { font-size:16px }
   .home-panel > p:not(.home-panel-stat) { display:none }
-  .home-panel .home-keys { flex-direction:row }
-  .home-notch { padding-block:34px 20px }
+  .home-panel .home-keys { grid-area:auto; flex-direction:row; flex-wrap:nowrap; gap:7px; margin-top:6px }
+  .home-panel .home-key { flex:1; padding-inline:8px; gap:5px; font-size:13px }
+  /* Room for Back beside it. */
+  .home-notch { width:min(520px, 100vw - 2 * var(--side) - 300px); padding:14px 22px 18px }
+  .home-notch > div { gap:6px }
+  .home-notch h2 { font-size:19px }
+  .home-notch p { font-size:14px; line-height:1.35 }
+  .home-notch .home-keys { margin-top:4px; gap:8px }
+}
+@media (max-height:280px) { .home-panel-stat { display:none } }
+@media (max-height:500px) and (max-width:640px) {
+  .home-page:not([data-open]) { height:max(var(--screen), 300px) }
+  .home-words { width:53% }
+  .home-notch p:not(.home-notch-app) { display:none }
 }
 
 /* Phones, and any window taller than it is wide: the room between the text and the cards */
-@media (max-width:760px), (max-aspect-ratio:1/1) {
+@media (max-width:760px) and (min-height:501px), (max-aspect-ratio:1/1) {
   .home-page { --fit:.5; --shift:0%; height:auto; min-height:max(var(--screen), 570px) }
   .home-room { top:auto; bottom:84px; width:max(480px, var(--screen) * 1.002); translate:-50% 0; transform-origin:50% 100% }
   .home-words { position:relative; inset:auto; translate:none; width:var(--page-width); margin:auto; padding-top:12px; gap:7px }
@@ -243,6 +261,9 @@
   .home-keys { gap:7px }
   .home-intro,.home-status { font-size:14.5px }
 }
+/* The browser has already animated this move (lib/history.js) */
+.home-page[data-swiped] :is(.home-room,.home-words,.home-cards,.model-view canvas),
+.home-page[data-swiped] .model-view::before { transition:none }
 @media (prefers-reduced-motion:reduce) {
   .home-room,.home-words,.home-cards,.home-page[data-open] :is(.home-room,.home-words,.home-cards),
   .home-key,.home-card,.home-mini i,.home-mini s,.home-ping,.home-ping span,.home-ping::after { transition:none }

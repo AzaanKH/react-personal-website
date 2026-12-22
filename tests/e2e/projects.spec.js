@@ -36,6 +36,32 @@ test('Home shows its projects without scrolling', async ({ page }) => {
   expect(hidden).toBeLessThanOrEqual(1)
 })
 
+test('on a phone on its side, an open project stays clear of its controls', async ({ page }, testInfo) => {
+  test.skip(!isPhone(testInfo), 'Phones only')
+  test.slow()
+  for (const size of [{ width: 874, height: 291 }, { width: 667, height: 325 }]) {
+    await page.setViewportSize(size)
+    await gotoPage(page, '/')
+    await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+    const box = (selector) => page.locator(selector).boundingBox()
+    const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    // The name is below the header, and the cards are below the buttons.
+    expect((await box('h1')).y).toBeGreaterThanOrEqual((await box('header')).height)
+    expect(overlap(await box('.home-words .home-keys'), await box('.home-cards'))).toBe(false)
+    for (const [slug, panel] of [['draft-assistant', '.home-panel'], ['notchrouter', '.home-notch']]) {
+      await page.locator(`.home-card[data-slug=${slug}]`).click()
+      const back = page.getByRole('button', { name: 'Back to room' })
+      await expect(back).toBeInViewport({ ratio: 1 })
+      await expect(page.locator(panel).getByRole('button')).toBeInViewport({ ratio: 1 })
+      await expect(async () => {
+        expect(overlap(await box('.home-back'), await box(panel))).toBe(false)
+      }).toPass()
+      await back.click()
+      await expect(back).toBeHidden()
+    }
+  }
+})
+
 test('a narrow window shows pictures in the rows, not under the cursor', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'Needs a mouse')
   await page.setViewportSize({ width: 580, height: 800 })

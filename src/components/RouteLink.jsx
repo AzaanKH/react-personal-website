@@ -1,3 +1,4 @@
+import { goBack } from '../lib/history'
 import { isPlainLeftClick, locationPath } from '../lib/routes'
 
 // A real <a href> (so middle-click, "open in new tab", and crawlers work) that
@@ -14,7 +15,7 @@ export default function RouteLink({ to, slug, hash, back = false, onNavigate, on
     if (event.defaultPrevented || !isPlainLeftClick(event)) return
 
     event.preventDefault()
-    if (back && window.history.state?.back === href) window.history.back()
+    if (back && window.history.state?.back === href) goBack()
     else onNavigate(to, slug, hash ? { hash } : undefined)
   }
 

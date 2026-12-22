@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { ArrowLeft, ArrowRight, Box, FileText } from 'lucide-react'
 import { GithubIcon, LinkedinIcon } from '../components/BrandIcons'
 import OpenProject from '../components/home/OpenProject'
 import RouteLink from '../components/RouteLink'
 import { projects } from '../data/projects'
+import { browserMoved, goBack } from '../lib/history'
 import HomeRoom from '../studio/HomeRoom'
 
 const featured = projects.filter((project) => project.featured)
@@ -22,8 +24,9 @@ function openInHistory() {
 // Opening one adds a history entry (same URL, `state.open`), so the browser's Back and iOS's
 // edge swipe close it, and Back from a case study returns to the project it was opened from.
 export default function HomePage({ onNavigate }) {
-  // `from` is the project last closed, whose card takes the focus.
-  const [{ open, from }, setView] = useState(() => ({ open: openInHistory(), from: null }))
+  // `from` is the project last closed, whose card takes the focus. `swiped` says the browser
+  // animated the last move itself (lib/history.js), so nothing here should; `swipes` counts them.
+  const [{ open, from, swiped, swipes }, setView] = useState(() => ({ open: openInHistory(), from: null, swiped: false, swipes: 0 }))
   // Without 3D there is nothing to fly to: the cards go straight to the case studies.
   const [still, setStill] = useState(() => typeof window !== 'undefined' && !window.WebGL2RenderingContext)
   const [pointing, setPointing] = useState(false)
@@ -32,9 +35,14 @@ export default function HomePage({ onNavigate }) {
   const leaving = useRef(false)
 
   useEffect(() => {
-    const followHistory = () => {
+    const followHistory = (event) => {
       leaving.current = false
-      setView((view) => ({ open: openInHistory(), from: view.open?.slug ?? view.from }))
+      const swiped = browserMoved(event)
+      const follow = () => setView((view) => ({
+        open: openInHistory(), from: view.open?.slug ?? view.from, swiped, swipes: view.swipes + swiped,
+      }))
+      if (swiped) flushSync(follow)
+      else follow()
     }
     window.addEventListener('popstate', followHistory)
     return () => window.removeEventListener('popstate', followHistory)
@@ -48,14 +56,14 @@ export default function HomePage({ onNavigate }) {
     if (project) window.history.replaceState(state, '')
     else window.history.pushState(state, '')
     setPointing(false)
-    setView({ open: next, from: null })
+    setView({ open: next, from: null, swiped: false, swipes })
   }
   // The entry before an open project is always Home's room. Once per press: a second Back
   // would leave the page.
   const close = () => {
     if (leaving.current) return
     leaving.current = true
-    window.history.back()
+    goBack()
   }
   useEffect(() => {
     if (!project) return
@@ -68,9 +76,9 @@ export default function HomePage({ onNavigate }) {
 
   const next = project && featured[(featured.indexOf(project) + 1) % featured.length]
   return (
-    <div className="home-page" data-open={project?.featured.view}>
+    <div className="home-page" data-open={project?.featured.view} data-swiped={swiped || undefined}>
       <div className="home-room">
-        <HomeRoom view={project?.featured.view} screens={screens} pointing={pointing}
+        <HomeRoom view={project?.featured.view} screens={screens} pointing={pointing} still={swiped}
           onStill={() => setStill(true)}
           onAsk={() => show(featured.find((item) => item.featured.view === 'laptop'))} />
       </div>
@@ -104,7 +112,7 @@ export default function HomePage({ onNavigate }) {
         ))}
       </ul>
 
-      <OpenProject project={project} next={next} onOpen={show} onNavigate={onNavigate} />
+      <OpenProject key={swipes} project={project} next={next} onOpen={show} onNavigate={onNavigate} />
       {project && (
         <button type="button" className="clay-key home-key home-back" onClick={close}>
           <ArrowLeft size={17} aria-hidden="true" /> Back to room

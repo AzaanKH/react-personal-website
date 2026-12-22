@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion } from 'motion/react'
+import { motion, usePresenceData } from 'motion/react'
 import { EASE_OUT, usePrefersReducedMotion } from '../lib/motion'
 import { PageEnteredContext } from '../lib/pageEntered'
 
 export default function PageTransition({ children, focusHeading = false }) {
   const ref = useRef(null)
-  const reduced = usePrefersReducedMotion()
+  // Set when the browser animated the move itself (lib/history.js): no fade, as with
+  // reduced motion.
+  const swiped = usePresenceData()
+  const reduced = usePrefersReducedMotion() || swiped
   // Only an in-app navigation fades the page in (App's AnimatePresence skips the first
   // one), and that's exactly when focusHeading is set. Fixed at mount: focusHeading also
   // turns on for a history change within this page, which must not restart anything.
-  // Under reduced motion the page doesn't fade in, so there's nothing to wait for.
+  // Under reduced motion or after a swipe the page doesn't fade in, so there's nothing to wait for.
   const [entered] = useState(() => {
     let resolve
     const promise = new Promise((done) => { resolve = done })

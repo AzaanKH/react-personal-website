@@ -29,7 +29,7 @@ function loadPicture(src) {
 
 // The room on Home. `view` is the project being looked at ('monitor' or 'laptop'), or
 // undefined for the whole room. `screens` are the Draft Assistant's two screenshots, for the
-// left monitor. `onStill` says there's no 3D, so there's nothing to fly to.
+// left monitor. `still` moves there without flying. `onStill` says there's no 3D, so there's nothing to fly to.
 export default function HomeRoom(props) {
   return (
     <SeasonalStudio view="home">
@@ -38,7 +38,7 @@ export default function HomeRoom(props) {
   )
 }
 
-function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, pointing, onStill, onAsk }) {
+function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, pointing, still, onStill, onAsk }) {
   const { host, engine, canvas, status, reused } = useStudioRoom({
     webgl, season, onBuild, dark, sky, festive, onStill,
     startView: view ?? 'home',
@@ -64,15 +64,15 @@ function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, poin
   const ping = mac !== 'idle' || phase === 'lid' ? 'off' : phase === 'asking' || near || pointing ? 'open' : 'dot'
 
   useEffect(() => {
-    if (ready) engine.current?.focus(view ?? 'home')
-  }, [engine, ready, view])
+    if (ready) engine.current?.focus(view ?? 'home', false, still)
+  }, [engine, ready, view, still])
   // A room arriving from another page has its lid up already, rather than opening it again.
   const [arriving, setArriving] = useState(reused)
   useEffect(() => {
     if (!ready) return
-    engine.current?.mac?.(mac, arriving)
+    engine.current?.mac?.(mac, arriving || still)
     if (arriving) queueMicrotask(() => setArriving(false))
-  }, [engine, ready, mac, arriving])
+  }, [engine, ready, mac, arriving, still])
   const [first, second] = screens
   const [drafted, setDrafted] = useState(false)
   useEffect(() => {

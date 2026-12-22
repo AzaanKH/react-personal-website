@@ -8,11 +8,12 @@ import RouteLink from '../RouteLink'
 const unbroken = text => text.replace(/(\d)–(\d)/g, '$1\u2060–\u2060$2')
 
 // What a project says once Home has flown to it: a panel under the monitor, or the
-// MacBook's notch, dropped from the top of the page (home.css).
+// MacBook's notch, dropped from the top of the page (home.css). One that's open from the start
+// (Back from its case study, or a swipe, which remounts this) is simply there.
 export default function OpenProject({ project, ...props }) {
   const Frame = project?.featured.view === 'laptop' ? NotchPanel : MonitorPanel
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" initial={false}>
       {project && <Frame key={project.slug} project={project} {...props} />}
     </AnimatePresence>
   )

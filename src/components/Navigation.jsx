@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, Menu, X } from 'lucide-react'
+import { goBack } from '../lib/history'
 import { pageIds, routes } from '../lib/routes'
 import DarkModeToggle from './DarkModeToggle'
 import RouteLink from './RouteLink'
@@ -66,7 +67,7 @@ export default function Navigation({ activePage, roomReturn, onNavigate, theme, 
           {pageIds.filter(id => id !== 'contact' && !routes[id].navHidden).map(id => (
             id === 'room' && roomReturn ? (
               <RouteLink key={id} className="room-return" to="room" hash={roomReturn.hash}
-                aria-label="Back to room" onClick={close} onNavigate={() => window.history.go(-roomReturn.steps)}>
+                aria-label="Back to room" onClick={close} onNavigate={() => goBack(roomReturn.steps)}>
                 <ArrowLeft size={16} aria-hidden="true" />
                 <span><span>Back to </span>room</span>
               </RouteLink>

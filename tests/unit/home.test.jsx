@@ -69,7 +69,7 @@ describe('the featured projects on Home', () => {
       expect(await heading(/Mac’s notch/)).toHaveFocus()
       expect(window.location.pathname).toBe('/')
       expect(window.history.length).toBe(entries + 1)
-      expect(engine.focus).toHaveBeenLastCalledWith('laptop')
+      expect(engine.focus).toHaveBeenLastCalledWith('laptop', false, false)
       expect(engine.mac).toHaveBeenLastCalledWith('open', false)
       expect(cards()).toHaveAttribute('inert')
       expect(screen.getByRole('link', { name: /Read case study/ })).toHaveAttribute('href', '/projects/notchrouter')
@@ -80,7 +80,7 @@ describe('the featured projects on Home', () => {
       fireEvent.keyDown(window, { key: 'Escape' })
       expect(back).toHaveBeenCalledTimes(1)
       await waitFor(() => expect(card(/NotchRouter/)).toHaveFocus())
-      expect(engine.focus).toHaveBeenLastCalledWith('home')
+      expect(engine.focus).toHaveBeenLastCalledWith('home', false, false)
       expect(engine.mac).toHaveBeenLastCalledWith('idle', false)
       expect(screen.queryByRole('button', { name: 'Back to room' })).toBeNull()
     })
@@ -92,11 +92,30 @@ describe('the featured projects on Home', () => {
       await user.click(await screen.findByRole('button', { name: /Draft Assistant/ }))
       expect(await heading('Fantasy Draft Assistant')).toHaveFocus()
       expect(window.history.length).toBe(entries)
-      expect(engine.focus).toHaveBeenLastCalledWith('monitor')
+      expect(engine.focus).toHaveBeenLastCalledWith('monitor', false, false)
       expect(engine.mac).toHaveBeenLastCalledWith('shut', false)
 
       await user.click(screen.getByRole('link', { name: 'AK Home' }))
       await waitFor(() => expect(card(/Draft Assistant/)).toHaveFocus())
+    })
+
+    it('follows a swipe back without animating it again', async () => {
+      const user = await open()
+      await user.click(card(/NotchRouter/))
+      await heading(/Mac’s notch/)
+      const list = window.matchMedia('')
+      window.matchMedia.mockImplementation((query) => ({ ...list, matches: query.includes('coarse') }))
+      act(() => window.history.back())
+      await waitFor(() => expect(engine.focus).toHaveBeenLastCalledWith('home', false, true))
+      // Gone in the same step, with nothing left fading over Safari's picture of the page.
+      expect(screen.queryByRole('heading', { level: 2, name: /Mac’s notch/ })).toBeNull()
+      expect(card(/NotchRouter/)).toHaveFocus()
+
+      // The page's own controls still fly.
+      await user.click(card(/NotchRouter/))
+      expect(engine.focus).toHaveBeenLastCalledWith('laptop', false, false)
+      await user.click(await screen.findByRole('button', { name: 'Back to room' }))
+      await waitFor(() => expect(engine.focus).toHaveBeenLastCalledWith('home', false, false))
     })
 
     it('opens the same project again on Back from its case study', async () => {
@@ -105,7 +124,9 @@ describe('the featured projects on Home', () => {
       await user.click(await screen.findByRole('link', { name: /Read case study/ }))
       await screen.findByRole('heading', { level: 1, name: 'Fantasy Draft Assistant' })
       act(() => window.history.back())
-      expect(await heading('Fantasy Draft Assistant')).toHaveFocus()
+      // The page takes the focus just after it appears.
+      const title = await heading('Fantasy Draft Assistant')
+      await waitFor(() => expect(title).toHaveFocus())
       await user.click(screen.getByRole('button', { name: 'Back to room' }))
       await waitFor(() => expect(card(/Draft Assistant/)).toHaveFocus())
     })
