@@ -39,10 +39,10 @@ export const CURRENT_READ = readingBook ? { ...readingBook, progress: status.rea
 
 // The room directory and its matching camera views.
 export const WALLS = [
-  { id: 'screen', name: 'TV', title: 'TV and consoles', blurb: 'My full movie library, shows, anime, consoles and fantasy football.' },
-  { id: 'shelf', name: 'Shelf', title: 'The shelf', blurb: 'Books, keepsakes and my favorite movies and games.' },
-  { id: 'desk', name: 'Desk', title: 'The desk', blurb: 'My PC, Steam games, setup and projects.' },
-  { id: 'window', name: 'Window', title: 'Out the window', blurb: 'The Seattle skyline, local weather and contact links.' },
+  { id: 'screen', name: 'TV', hint: 'Movies, shows, consoles', title: 'TV and consoles', blurb: 'My full movie library, shows, anime, consoles and fantasy football.' },
+  { id: 'shelf', name: 'Shelf', hint: 'Books, keepsakes, favorites', title: 'The shelf', blurb: 'Books, keepsakes and my favorite movies and games.' },
+  { id: 'desk', name: 'Desk', hint: 'Setup, PC games, projects', title: 'The desk', blurb: 'My PC, Steam games, setup and projects.' },
+  { id: 'window', name: 'Window', hint: 'Seattle views, contact', title: 'Out the window', blurb: 'The Seattle skyline, local weather and contact links.' },
 ].map((wall, index) => ({ ...wall, num: String(index + 1).padStart(2, '0') }))
 
 const MODEL = (file, extra = {}) => ({ type: 'model', src: `/room/models/${file}`, file, ...extra })

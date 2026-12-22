@@ -144,31 +144,71 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .area-pin[data-wall=desk] { left:48%; top:41% }
 .area-pin[data-wall=window] { left:21%; top:22% }
 .area-pin {
-  position:absolute; transform:translate(-50%,-50%); z-index:1; cursor:pointer;
-  display:grid; place-items:center; min-height:44px; width:max-content; border-radius:22px;
+  position:absolute; transform:translate(-50%,-50%); z-index:1; cursor:pointer; touch-action:pan-y;
+  display:grid; place-items:center; min-height:44px; width:max-content;
 }
 .model-view [data-wall][hidden] { display:none }
-.area-pin span {
-  display:flex; align-items:center; gap:6px; padding:7px 11px; border-radius:22px;
-  font:600 13px/1.25 var(--font-body); color:white; background:#211918e8;
-  border:1px solid #ffffff8c; box-shadow:0 2px 7px #190e0e45;
+.model-view:is(:has(canvas:active),[data-turning]) .area-pin { opacity:0 }
+
+/* The room's labels (SceneLabel.jsx), on Home and in the Room. --k is one pixel, for Home's
+   scaled canvas. The colours stay the same in both themes, like the room. */
+.model-view { --ease-pop:cubic-bezier(.25,1.45,.45,1) }
+.scene-label {
+  display:flex; align-items:center; gap:calc(9 * var(--k, 1px)); width:max-content;
+  padding:calc(9 * var(--k, 1px)) calc(16 * var(--k, 1px)) calc(9 * var(--k, 1px)) calc(11 * var(--k, 1px));
+  border-radius:calc(17 * var(--k, 1px)); background:#000; white-space:nowrap; text-align:left; box-shadow:0 6px 22px #0006;
 }
-.area-pin span::before { content:""; width:6px; height:6px; border-radius:50%; background:#ff9676 }
-.area-pin:is(:focus-visible,[aria-pressed=true]) span {
-  background:#fff4e9; color:#331f1a; border-color:white;
+.scene-label b { font-size:calc(14 * var(--k, 1px)); line-height:1.2; font-weight:600; color:#ffb59d }
+.scene-label small { display:block; font-size:calc(12 * var(--k, 1px)); font-weight:500; color:#d6d3d1 }
+.scene-label i,:is(.home-ping,.wall-label)::after {
+  width:calc(12 * var(--k, 1px)); height:calc(12 * var(--k, 1px)); border-radius:50%; background:#ff9676;
 }
+.scene-label i { flex:none; margin:calc(4 * var(--k, 1px)); box-shadow:0 0 0 calc(5 * var(--k, 1px)) #ff967638 }
+/* The dot a label shrinks to. */
+:is(.home-ping,.wall-label)::after {
+  content:''; border:calc(2.5 * var(--k, 1px)) solid #fff; box-shadow:0 1px 5px #0006; scale:0; transition:scale .3s var(--ease-out);
+}
+:is(.home-ping,.wall-label)[data-state=dot]::after { scale:1 }
+/* One line, for the Room. */
+.scene-label[data-small] { gap:6px; padding:7px 12px 7px 8px; box-shadow:0 3px 12px #0005 }
+.scene-label[data-small] b { font-size:13px; line-height:1.25 }
+.scene-label[data-small] i { width:7px; height:7px; margin:3px; box-shadow:0 0 0 3px #ff967638 }
+.area-pin[aria-pressed=true] .scene-label { background:#ff9676 }
+.area-pin[aria-pressed=true] b { color:#241410 }
+.area-pin[aria-pressed=true] i { background:#241410; box-shadow:0 0 0 3px #24141030 }
 @media (hover:hover) and (pointer:fine) {
-  .area-pin:hover span {
-    background:#fff4e9; color:#331f1a; border-color:white;
-  }
+  .area-pin:not(.wall-label,[aria-pressed=true]):hover .scene-label { background:#3a2119 }
 }
-.area-pin:is(:focus-visible,[aria-pressed=true]) span::before { background:#b34a2c }
-@media (hover:hover) and (pointer:fine) {
-  .area-pin:hover span::before { background:#b34a2c }
-}
-.model-view:has(canvas:active) .area-pin { opacity:0 }
 @container (max-width:420px) {
-  .area-pin span { gap:4px; font-size:12px; padding:6px 8px }
+  .scene-label[data-small] { gap:3px; padding:6px 8px 6px 5px }
+  .scene-label[data-small] b { font-size:12px }
+}
+
+/* The map's four labels (OverviewPins in Diorama.jsx): a dot until the room has swung, then
+   its name, and its second line while pointed at. The names pop out from left to right;
+   only that change waits, so its delay is on the name's scale and the dot's. */
+.wall-label { transition:opacity .18s,visibility .18s }
+.wall-label[data-wall=shelf] { --wait:70ms }
+.wall-label[data-wall=desk] { --wait:140ms }
+.wall-label[data-wall=screen] { --wait:210ms }
+.wall-label[data-state=open] { z-index:2 }
+.wall-label[data-state=off] { opacity:0; pointer-events:none }
+.wall-label::after { position:absolute; left:calc(50% - 6px); top:calc(50% - 6px); transition-delay:var(--wait, 0ms) }
+.wall-label .scene-label { transition:scale .5s var(--ease-pop) var(--wait, 0ms),transform .4s var(--ease-pop),opacity .16s }
+.wall-label .scene-label:not([data-small]) {
+  position:absolute; left:50%; top:50%; translate:calc(-50% + var(--nudge, 0px)) -50%; transform-origin:calc(50% - var(--nudge, 0px)) 50%;
+  transition-delay:0s;
+}
+.wall-label:not([data-state=open]) .scene-label:not([data-small]) { scale:.4; opacity:0; pointer-events:none }
+.wall-label:is([data-state=open],[data-state=dot]) .scene-label[data-small] { opacity:0 }
+.wall-label[data-state=dot] .scene-label[data-small] { scale:0 }
+/* Picking one: they shrink away as the camera leaves, and come back together. That's on
+   `transform`, so coming back doesn't repeat the entrance, which is on `scale`. */
+.wall-label[data-state=off] .scene-label { transform:scale(.4); transition:transform .18s ease-in }
+/* The browser has already animated this move (lib/history.js) */
+.clay-overview[data-swiped] :is(.wall-label,.wall-label .scene-label) { transition:none }
+@media (prefers-reduced-motion:reduce) {
+  .wall-label,.wall-label .scene-label,.wall-label[data-state=off] .scene-label,.wall-label::after { transition:none }
 }
 
 :is(.room-page,.room-overlay) { --room-wall:#533f38; --room-panel:#302627; --room-line:#61433b; --room-bg:#261f20; --room-muted:#dfc1b1 }
@@ -352,10 +392,10 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .clay-overview .model-toolbar { margin-top:12px }
 .clay-overview[data-focus=home] { align-items:center }
 .clay-pin {
-  position:absolute; transform:translate(-50%,-50%); width:29px; height:29px; padding:6px; background:#251d1cdb;
-  border-radius:50%; color:white; border:1px solid #fff9; box-shadow:0 2px 7px #0003; cursor:pointer;
+  position:absolute; transform:translate(-50%,-50%); width:29px; height:29px; padding:6px; background:#000;
+  border-radius:50%; color:#ffb59d; box-shadow:0 3px 12px #0005; touch-action:pan-y; cursor:pointer;
 }
-.clay-pin[data-narrow] { width:3%; height:12%; padding:0; border:0; border-radius:3px; opacity:0 }
+.clay-pin[data-narrow] { width:3%; height:12%; padding:0; border-radius:3px; opacity:0 }
 .clay-pin[data-narrow] svg { display:none }
 .clay-pin[data-narrow][data-highlight] {
   z-index:2; opacity:1; background:#fff2; outline:2px solid white;
@@ -367,7 +407,7 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
     .clay-pin[data-bank=consoles] { display:grid; place-items:center }
     .area-pin[data-wall=consoles] { display:none }
   }
-  .clay-pin:hover { background:var(--color-accent); color:var(--color-bg) }
+  .clay-pin:hover { background:#ff9676; color:#241410 }
 }
 .clay-directory a {
   display:flex; align-items:center; width:100%; gap:1rem; text-align:left;
@@ -579,34 +619,40 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .clay-overview[data-inside] .clay-collection { width:min(100%,650px) }
 .clay-overview[data-inside] .clay-tabs { padding-bottom:8px }
 .clay-overview[data-inside] .model-toolbar { margin-top:6px }
-.clay-overview[data-focus=shelf] .area-pin { transition:opacity .16s }
-.clay-overview[data-focus=shelf] .area-pin span { padding:5px 10px; font-size:12px }
-.model-view[data-preview] .area-pin { opacity:.18 }
+.clay-overview[data-focus=shelf] .area-pin:not(.wall-label) { transition:opacity .16s }
+.clay-overview[data-focus=shelf] .area-pin:not(.wall-label) .scene-label { padding:5px 10px 5px 6px }
+.clay-overview[data-focus=shelf] .area-pin:not(.wall-label) b { font-size:12px }
+.model-view[data-preview] .area-pin:not(.wall-label) { opacity:.18 }
 .clay-pin[data-keepsake=cap][data-game-day] { filter:drop-shadow(0 0 4px #85fc60) }
-.clay-pin[data-keepsake=cap][data-game-day] svg { border-color:#98ff78 }
+.clay-pin[data-keepsake=cap][data-game-day] svg { box-shadow:0 0 0 1px #98ff78 }
 .shelf-caption {
   position:absolute; left:50%; transform:translateX(-50%); bottom:3%; z-index:3;
-  background:#211918f2; border:1px solid #fff5; color:#fff; border-radius:12px;
+  background:#000; color:#ffb59d; border-radius:17px;
   padding:8px 14px; font-weight:600; font-size:14px; text-align:center;
   pointer-events:none; width:max-content; max-width:90%; box-shadow:0 4px 16px #0003;
 }
 .clay-items button[data-highlight] { background:var(--color-border-subtle); color:var(--color-accent) }
 /* The whole miniature is clickable. Keep the plus clear of the patch and visor. */
 .model-view .clay-pin[data-keepsake] {
-  display:block; background:transparent; border:0; padding:0; box-shadow:none; border-radius:9px;
+  display:block; background:transparent; padding:0; box-shadow:none; border-radius:9px;
 }
 .model-view .clay-pin[data-keepsake]::after { content:none }
 .clay-pin[data-keepsake] svg {
   position:absolute; right:-4px; top:-2px; padding:6px; width:28px; height:28px;
-  color:white; border-radius:50%; border:1px solid #fff9; background:#251d1cdb;
+  color:#ffb59d; border-radius:50%; background:#000; box-shadow:0 3px 12px #0005;
+}
+@media (hover:hover) and (pointer:fine) {
+  .clay-pin[data-keepsake]:hover svg { background:#ff9676; color:#241410 }
 }
 .clay-pin[data-keepsake=cap] svg { top:-12px }
 .clay-pin:is([data-keepsake=minions],[data-keepsake=minion-duo]) svg { top:-16px; right:-4px }
 .clay-pin[data-keepsake][data-highlight] { outline:2px solid white }
-.clay-pin[data-keepsake][data-highlight] svg { background:var(--color-accent) }
+.clay-pin[data-keepsake][data-highlight] svg { background:#ff9676; color:#241410 }
 .clay-overview[data-focus=home] .model-toolbar .enter-room {
-  background:var(--color-accent); color:var(--color-bg); border-color:transparent;
+  background:var(--color-accent); color:var(--color-bg); border-color:transparent; box-shadow:0 3px 0 var(--color-accent-edge);
+  transition:translate .14s var(--ease-key),box-shadow .14s var(--ease-key);
 }
+.clay-overview[data-focus=home] .model-toolbar .enter-room:active { translate:0 2px; box-shadow:0 1px 0 var(--color-accent-edge) }
 @media (hover:hover) and (pointer:fine) {
   .clay-overview[data-focus=home] .model-toolbar .enter-room:hover { filter:brightness(1.1) }
 }
@@ -617,12 +663,13 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
   .clay-overview[data-inside] .seasonal-studio { width:min(100%,500px) }
   .clay-overview[data-inside] .model-view { aspect-ratio:1.16 }
   .clay-overview[data-inside] .model-toolbar { margin-top:0 }
-  .clay-overview[data-focus=shelf] .area-pin span { padding:4px 7px; font-size:11px }
+  .clay-overview[data-focus=shelf] .area-pin:not(.wall-label) .scene-label { padding:4px 8px 4px 5px }
+  .clay-overview[data-focus=shelf] .area-pin:not(.wall-label) b { font-size:11px }
   .clay-overview .model-toolbar .enter-room { padding-inline:10px }
   .shelf-caption { top:auto; bottom:4%; font-size:12px; padding:6px 10px }
 }
 @media (prefers-reduced-motion:reduce) {
-  .clay-overview[data-focus=shelf] .area-pin { transition:none }
+  .clay-overview[data-focus=shelf] .area-pin:not(.wall-label) { transition:none }
 }
 
 @media (max-width:760px), (orientation:landscape) and (max-height:500px) {
@@ -631,8 +678,10 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
   }
   .clay-overview:not([data-focus=home]) .model-toolbar > :not(.model-reset,.enter-room) { display:none }
   .clay-overview:not([data-focus=home]) .model-toolbar :is(.model-reset,.enter-room) {
-    background:#211918cc; color:white; border:1px solid #fff8;
+    background:#000; color:#ffb59d; border-color:transparent;
   }
+  /* Drawn at 34px, like the marks beside it, in a 44px tap area. */
+  .clay-overview:not([data-focus=home]) .model-toolbar .model-reset { border:5px solid transparent; background-clip:padding-box }
   .clay-overview[data-focus=desk] .monitor-switch {
     position:static; transform:none; margin:8px auto 0; width:100%;
   }
@@ -703,18 +752,4 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 @media (prefers-reduced-motion:reduce) {
   .secrets-key-tile[data-bump] { animation:none }
   .model-toolbar .secrets-slot .secrets-key { transition:none }
-}
-
-/* The overview's one-off peek (Stage in Diorama.jsx): while the room swings,
-   each label's dot sends out two rings, left to right, to say it can be tapped. */
-.model-view[data-peek] .area-pin span::before { animation:pin-ping .9s cubic-bezier(.22,1,.36,1) 2 }
-.model-view[data-peek] .area-pin[data-wall=desk] span::before { animation-delay:.12s }
-.model-view[data-peek] .area-pin[data-wall=screen] span::before { animation-delay:.24s }
-.model-view[data-peek] .area-pin[data-wall=shelf] span::before { animation-delay:.36s }
-@keyframes pin-ping {
-  from { box-shadow:0 0 0 0 #ff9676cc }
-  to { box-shadow:0 0 0 9px #ff967600 }
-}
-@media (prefers-reduced-motion:reduce) {
-  .model-view[data-peek] .area-pin span::before { animation:none }
 }

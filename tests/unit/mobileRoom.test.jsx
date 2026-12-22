@@ -231,15 +231,45 @@ describe('the room on a phone', () => {
       const canvas = container.querySelector('canvas')
       fireEvent.click(await screen.findByRole('button', { name: 'Inside view' }))
       fireEvent.click(screen.getByRole('link', { name: /Shelf/ }))
-      expect(focus).toHaveBeenLastCalledWith('shelf', true)
+      expect(focus).toHaveBeenLastCalledWith('shelf', true, false)
       fireEvent.click(container.querySelector('[data-wall=games]'))
       expect(button('Games')).toHaveFocus()
       expect(button('Super Mario Galaxy 2')).toBeInTheDocument()
       expect(container.querySelector('canvas')).toBe(canvas)
       fireEvent.keyDown(button('Games'), { key: 'Escape' })
-      await waitFor(() => expect(focus).toHaveBeenLastCalledWith('home', true))
+      await waitFor(() => expect(focus).toHaveBeenLastCalledWith('home', true, false))
       choose('Outside view')
-      expect(focus).toHaveBeenLastCalledWith('home', false)
+      expect(focus).toHaveBeenLastCalledWith('home', false, false)
+    } finally {
+      context.mockRestore()
+    }
+  })
+
+  it('flies back from its own button, and jumps after a swipe Safari has animated', async () => {
+    vi.stubGlobal('WebGL2RenderingContext', class {})
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
+    try {
+      const { container } = renderPhone()
+      const phone = window.matchMedia
+      window.matchMedia = query => query.includes('coarse') ? { ...phone(query), matches: true } : phone(query)
+      await waitFor(() => expect(focus).toHaveBeenCalled())
+      const overview = container.querySelector('.clay-overview')
+      const desk = () => container.querySelector('.mobile-directory [data-view=desk]')
+
+      fireEvent.click(desk())
+      expect(focus).toHaveBeenLastCalledWith('desk', false, false)
+      choose('Room')
+      await waitFor(() => expect(focus).toHaveBeenLastCalledWith('home', false, false))
+
+      // The flag for our own Back clears just after its popstate.
+      await act(() => new Promise(resolve => setTimeout(resolve, 20)))
+      fireEvent.click(desk())
+      act(() => window.history.back())
+      await waitFor(() => expect(focus).toHaveBeenLastCalledWith('home', false, true))
+      expect(overview).toHaveAttribute('data-swiped')
+      fireEvent.click(desk())
+      expect(focus).toHaveBeenLastCalledWith('desk', false, false)
+      expect(overview).not.toHaveAttribute('data-swiped')
     } finally {
       context.mockRestore()
     }

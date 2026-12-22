@@ -149,7 +149,7 @@ export function Collection({ wall, group, expandMovies, phone = false, onNavigat
   )
 }
 
-export default function ClayCollection({ inside, view, group, browse, select, ...actions }) {
+export default function ClayCollection({ inside, view, group, browse, select, setPointing, ...actions }) {
   const tabs = inside || view !== 'home'
   const wall = WALLS.find(w => w.id === view)
   return (
@@ -163,6 +163,8 @@ export default function ClayCollection({ inside, view, group, browse, select, ..
         {WALLS.map(item => {
           if (!tabs) return (
             <a key={item.id} data-view={item.id} href={'#' + item.id}
+              onPointerEnter={event => { if (event.pointerType === 'mouse') setPointing(item.id) }}
+              onPointerLeave={() => setPointing(null)}
               onClick={event => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                 event.preventDefault()

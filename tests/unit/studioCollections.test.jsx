@@ -79,7 +79,7 @@ describe('room collections', () => {
       await user.click(await screen.findByRole('button', { name: 'Enter room' }))
       await user.click(screen.getByRole('button', { name: 'The shelf' }))
       await user.click(screen.getByRole('button', { name: 'Room overview' }))
-      expect(focus).toHaveBeenLastCalledWith('home', false)
+      expect(focus).toHaveBeenLastCalledWith('home', false, false)
       expect(screen.getByRole('button', { name: 'Enter room' })).toBeInTheDocument()
       await vi.waitFor(() => expect(screen.getByRole('link', { name: /The shelf/ })).toHaveFocus())
     } finally {
@@ -94,7 +94,7 @@ describe('room collections', () => {
       const { container } = render(<RoomOverview />)
       const canvas = container.querySelector('canvas')
       fireEvent.click(await screen.findByRole('button', { name: 'Enter room' }))
-      expect(focus).toHaveBeenLastCalledWith('home', true)
+      expect(focus).toHaveBeenLastCalledWith('home', true, false)
       expect(fireEvent.keyDown(canvas, { key: 'ArrowLeft' })).toBe(false)
       expect(turn).toHaveBeenLastCalledWith(-1)
       const shelfButton = container.querySelector('[data-view="shelf"]')
@@ -102,11 +102,11 @@ describe('room collections', () => {
       expect(turn).toHaveBeenCalledTimes(1)
       for (const id of ['desk', 'screen', 'window', 'shelf']) {
         fireEvent.click(container.querySelector(`[data-view="${id}"]`))
-        expect(focus).toHaveBeenLastCalledWith(id, true)
+        expect(focus).toHaveBeenLastCalledWith(id, true, false)
       }
       expect(container.querySelector('canvas')).toBe(canvas)
       fireEvent.keyDown(canvas, { key: 'Escape' })
-      expect(focus).toHaveBeenLastCalledWith('home', false)
+      expect(focus).toHaveBeenLastCalledWith('home', false, false)
       expect(container.querySelector('canvas')).toBe(canvas)
       expect(screen.getByRole('button', { name: 'Enter room' })).toBeInTheDocument()
     } finally {

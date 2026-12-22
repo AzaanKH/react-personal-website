@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useIsPresent } from 'motion/react'
+import { useIsPresent, useReducedMotion } from 'motion/react'
 import { usePageEntered } from '../lib/pageEntered'
 import { canReuseRoom, dropRoom, keepRoom, takeRoom, withdrawRoom } from './keptRoom'
 
@@ -119,31 +119,45 @@ export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festi
 // Each surface (Home, the Room's map) shows the peek once per page load, and
 // not at all after the visitor has turned a room themselves.
 const peeked = new Set()
-export const skipPeek = surface => peeked.add(surface)
+const reloaded = () => performance.getEntriesByType?.('navigation')[0]?.type === 'reload'
 
 // Once the overview is mostly on screen, swing the room so it reads as something to
-// turn, not a picture. True while it swings.
+// turn, not a picture. Returns `peeking`, true while it swings; `due`, true from the
+// first render until it has swung or won't; and `skip`, for when the visitor turns the
+// room first.
 export function usePeek(surface, active, { engine, canvas }) {
   const entered = usePageEntered()
+  const reducedMotion = useReducedMotion()
   const [peeking, setPeeking] = useState(false)
+  const [due, setDue] = useState(() => typeof window !== 'undefined' && !peeked.has(surface)
+    && !reducedMotion && Boolean(entered || !reloaded()))
+  function skip() {
+    peeked.add(surface)
+    setDue(false)
+  }
   useEffect(() => {
     if (!active || peeked.has(surface) || !engine.current?.peek) return
     // The navigation entry stays 'reload' on later client-side visits. Only
     // skip the hint for the surface that was actually refreshed.
-    if (!entered && performance.getEntriesByType?.('navigation')[0]?.type === 'reload') {
+    if (!entered && reloaded()) {
       peeked.add(surface)
       return
     }
     let timer
     const watcher = new IntersectionObserver(([entry]) => {
       clearTimeout(timer)
-      if (!entry.isIntersecting) return
+      // Too little of it is on screen to swing yet, so nothing should wait for that.
+      // Browsers differ on isIntersecting below the threshold, so it's the ratio that counts.
+      if (entry.intersectionRatio < .6) return setDue(false)
       timer = setTimeout(() => {
         if (peeked.has(surface)) return
         peeked.add(surface)
         watcher.disconnect()
         setPeeking(true)
-        engine.current?.peek().then(() => setPeeking(false))
+        engine.current?.peek().then(() => {
+          setPeeking(false)
+          setDue(false)
+        })
       }, 500)
     }, { threshold: .6 })
     watcher.observe(canvas.current)
@@ -152,5 +166,53 @@ export function usePeek(surface, active, { engine, canvas }) {
       watcher.disconnect()
     }
   }, [active, surface, entered, engine, canvas])
-  return peeking
+  return { peeking, due, skip }
+}
+
+// The labels over the canvas are buttons, so a drag that begins on one would do nothing.
+// Once a press moves it's a drag: the pointer goes to the canvas, so the room turns and
+// letting go doesn't click the label. Spread the result on each button. `onStart` and
+// `onEnd` run around each drag.
+export function useDragThrough(engine, onStart, onEnd) {
+  const pressed = useRef(null)
+  const release = event => {
+    if (event.pointerId === pressed.current?.pointerId) pressed.current = null
+  }
+  return {
+    onPointerDown(event) {
+      if (!event.isPrimary || event.button !== 0) return
+      // On the still picture nothing turns, and a press that slides off isn't a click.
+      if (!engine.current) return
+      pressed.current = event
+      // A quick drag leaves the label before its first move.
+      event.currentTarget.setPointerCapture?.(event.pointerId)
+    },
+    onPointerMove(event) {
+      const down = pressed.current
+      if (!down || event.pointerId !== down.pointerId) return
+      const across = Math.abs(event.clientX - down.clientX)
+      const along = Math.abs(event.clientY - down.clientY)
+      if (Math.hypot(across, along) < 6) return
+      pressed.current = null
+      // A finger moving up or down scrolls the page (touch-action: pan-y).
+      if (event.pointerType !== 'mouse' && along > across) return
+      // Refused, or the engine has gone.
+      if (!engine.current?.start(down)) return
+      onStart()
+      engine.current.drag(event)
+      // The canvas usually gets the end of the drag. But Safari can cancel the touch to
+      // scroll before the canvas has it, and then only the label hears, so listen for both.
+      const finish = ({ pointerId }) => {
+        if (pointerId !== down.pointerId) return
+        window.removeEventListener('pointerup', finish)
+        window.removeEventListener('pointercancel', finish)
+        engine.current?.end()
+        onEnd?.()
+      }
+      window.addEventListener('pointerup', finish)
+      window.addEventListener('pointercancel', finish)
+    },
+    onPointerUp: release,
+    onPointerCancel: release,
+  }
 }
