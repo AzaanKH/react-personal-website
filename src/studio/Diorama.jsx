@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ArrowUpRight, DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Play, Plus, RotateCcw } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
 import { usePageEntered } from '../lib/pageEntered'
@@ -54,10 +54,11 @@ function OverviewPins({ visible, waiting, pointing, onGo, ...dragThrough }) {
   ))
 }
 
-// The Room's scene: its map, each wall's controls, and the toolbar.
+// The Room's scene: its map, each wall's controls, and the toolbar. `still` moves to the
+// next view without flying.
 function Stage({
   webgl, season, onBuild, dark, sky, festive, onGo, onNavigate, view, onOpen, selected, setProject,
-  group, browse, inside, toggleInside, highlight, previewItem, pointing, setInside, gameDay, phone,
+  group, browse, inside, toggleInside, highlight, previewItem, pointing, setInside, gameDay, phone, still = false,
 }) {
   // In-app navigation moves in from the overview; a direct visit opens on the wall.
   const entered = usePageEntered()
@@ -74,9 +75,11 @@ function Stage({
   const loading = status === 'loading'
   const project = view === 'desk' ? selected : undefined
 
+  // Not when `still` alone changes, which would undo a turn.
+  const aim = useEffectEvent(() => engine.current?.focus(view, inside, still))
   useEffect(() => {
-    if (ready) engine.current?.focus(view, inside)
-  }, [engine, ready, view, inside])
+    if (ready) aim()
+  }, [ready, view, inside])
   useEffect(() => {
     if (ready) engine.current?.project(project)
   }, [engine, ready, project])

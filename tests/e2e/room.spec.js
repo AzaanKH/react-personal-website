@@ -127,6 +127,17 @@ test('reloading another page keeps the first Home rotation hint', async ({ page 
 
 test('the map’s labels: named after the swing, opened by their row, and dragged to turn the room', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Mouse only, once in Chromium')
+  // What the Desk's label looked like while it was a dot. Without a graphics card the names
+  // can be out before a check from here gets an answer, so the page keeps the record.
+  await page.addInitScript(() => {
+    window.dots = new Set()
+    const look = () => {
+      const label = document.querySelector('.wall-label[data-wall=desk][data-state=dot] .scene-label[data-small]')
+      if (label) window.dots.add(`${getComputedStyle(label).opacity} ${getComputedStyle(label).scale}`)
+      requestAnimationFrame(look)
+    }
+    look()
+  })
   await gotoPage(page, '/room')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
   // As drawn: a transparent or shrunken label still counts as visible to Playwright.
@@ -136,11 +147,11 @@ test('the map’s labels: named after the swing, opened by their row, and dragge
   })
   const [small, full] = ['[data-small]', ':not([data-small])']
   const shown = '1 1 none'
-  expect(await drawn('desk', small)).toBe('0 0 none')
   for (const wall of ['window', 'shelf', 'desk', 'screen']) {
     await expect.poll(() => drawn(wall, small), { timeout: 15_000 }).toBe(shown)
     expect(await drawn(wall, full)).toBe('0 0.4 none')
   }
+  expect(await page.evaluate(() => [...window.dots])).toEqual(['0 0'])
   const desk = page.locator('.wall-label[data-wall=desk]')
   await page.locator('.clay-directory [data-view=desk]').hover()
   await expect(desk).toHaveAttribute('data-state', 'open')
@@ -347,6 +358,38 @@ test('a finger on a label scrolls the page up and down, and turns the room sidew
   expect(await scrolled()).toBeLessThan(10)
   await expect(page).toHaveURL(/\/room$/)
 })
+
+// iOS Safari has already drawn the page it swipes back to, so the first frame after that has
+// to match it: no flight back from the close-up, and nothing in its old place.
+for (const { name, url, open, ready, marks } of [
+  { name: 'Home', url: '/', open: '.home-card[data-slug=notchrouter]', ready: '.home-ping[data-state=dot]', marks: '.home-ping' },
+  { name: 'the Room’s map', url: '/room', open: '.mobile-directory [data-view=desk]', ready: '.wall-label[data-state=name]', marks: '.wall-label' },
+]) {
+  test(`a swipe back to ${name} lands in one frame`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Only touch screens swipe back')
+    test.slow() // Draws the 3D room twice
+    await gotoPage(page, url)
+    await expect(page.locator(ready)).not.toHaveCount(0, { timeout: 40_000 })
+    await page.locator(open).click()
+    await expect(page.locator(ready)).toHaveCount(0)
+    await page.evaluate(marks => {
+      window.places = () => [...document.querySelectorAll(marks)].map(mark => {
+        const { x, y } = mark.getBoundingClientRect()
+        return `${mark.dataset.wall} ${Math.round(x)} ${Math.round(y)}`
+      })
+      // Just after the first paint, not before the page has had its turn.
+      window.addEventListener('popstate', () => requestAnimationFrame(() => {
+        const { port1, port2 } = new MessageChannel()
+        port1.onmessage = () => { window.first = window.places() }
+        port2.postMessage(null)
+      }), { once: true })
+    }, marks)
+    await page.goBack()
+    await expect(page.locator(ready)).not.toHaveCount(0)
+    await page.waitForTimeout(1000) // longer than a flight
+    expect(await page.evaluate(() => window.first)).toEqual(await page.evaluate(() => window.places()))
+  })
+}
 
 test('the shelf pins and labels stay separate on small phones', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The desktop uses different pins')

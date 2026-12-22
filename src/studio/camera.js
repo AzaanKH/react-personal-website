@@ -399,6 +399,12 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
         cancelAnimationFrame(frame)
         land()
         Object.assign(current, target)
+        // The new view can change the canvas's size, and the observer would say so a frame
+        // late, with the labels painted in the wrong places until then.
+        if (width !== canvas.clientWidth || height !== canvas.clientHeight) {
+          cancelAnimationFrame(resizeFrame)
+          resize()
+        }
         move()
         return
       }

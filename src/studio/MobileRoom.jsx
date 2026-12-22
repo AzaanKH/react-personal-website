@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import ErrorBoundary from '../components/ErrorBoundary'
 import { Collection } from './ClayCollection'
@@ -8,7 +9,7 @@ import RoomTour from '../components/room/RoomTour'
 import { WALLS } from '../data/room'
 import { projects } from '../data/projects'
 import useGameDay from '../lib/gameDay'
-import { goBack } from '../lib/history'
+import { browserMoved, goBack } from '../lib/history'
 import AreaIcon from './AreaIcon'
 import { StudioScene } from './Diorama'
 
@@ -55,6 +56,9 @@ const shortLabels = { football: 'Fantasy', shows: 'Shows' }
 // steps to Safari's Back gesture. A shared link can return to the map in place.
 export default function MobileRoom({ onOpen, onNavigate }) {
   const [location, setLocation] = useState(collectionLocation)
+  // The browser animated the last move itself (lib/history.js), so the camera and the labels
+  // shouldn't: Safari had already drawn the map, and the area flashed back over it.
+  const [swiped, setSwiped] = useState(false)
   const [inside, setInside] = useState(false)
   // The area whose row the mouse is on, in a narrow window on a computer.
   const [pointing, setPointing] = useState(null)
@@ -69,8 +73,24 @@ export default function MobileRoom({ onOpen, onNavigate }) {
 
   useEffect(() => {
     const follow = () => setLocation(collectionLocation())
+    // It comes before hashchange, while Safari's picture of the page is still up.
+    const { pathname } = window.location
+    const moved = event => {
+      if (window.location.pathname !== pathname) return
+      const swiped = browserMoved(event)
+      const show = () => {
+        setSwiped(swiped)
+        follow()
+      }
+      if (swiped) flushSync(show)
+      else show()
+    }
+    window.addEventListener('popstate', moved)
     window.addEventListener('hashchange', follow)
-    return () => window.removeEventListener('hashchange', follow)
+    return () => {
+      window.removeEventListener('popstate', moved)
+      window.removeEventListener('hashchange', follow)
+    }
   }, [])
 
   useLayoutEffect(() => {
@@ -84,6 +104,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   function select(id) {
     window.history.pushState({ ...window.history.state, fromRoomMap: true }, '', `#view-${id}`)
     setLocation({ view: id })
+    setSwiped(false)
     setPointing(null)
   }
 
@@ -94,6 +115,12 @@ export default function MobileRoom({ onOpen, onNavigate }) {
     }
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
     setLocation({ view: 'home' })
+    setSwiped(false)
+  }
+
+  function goInside(next) {
+    setInside(next)
+    setSwiped(false)
   }
 
   function browse(id) {
@@ -113,7 +140,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
     <div className="mobile-room page-shell" ref={room} onKeyDown={event => {
       if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
       if (area) back()
-      else setInside(false)
+      else goInside(false)
     }}>
       <div className="mobile-room-bar">
         {area ? (
@@ -134,8 +161,8 @@ export default function MobileRoom({ onOpen, onNavigate }) {
           <button type="button" ref={tourButton} onClick={() => window.dispatchEvent(new Event('room-tour'))}>Quick tour</button>
         </div>
       )}
-      <div className="clay-overview" data-focus={view} data-inside={inside || undefined}>
-        <StudioScene phone inside={inside} setInside={setInside} toggleInside={() => setInside(!inside)}
+      <div className="clay-overview" data-focus={view} data-inside={inside || undefined} data-swiped={swiped || undefined}>
+        <StudioScene phone inside={inside} setInside={goInside} toggleInside={() => goInside(!inside)} still={swiped}
           gameDay={game?.status === 'complete' ? undefined : game?.team}
           view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen} onNavigate={onNavigate} pointing={pointing}
           selected={project} setProject={setProject} />

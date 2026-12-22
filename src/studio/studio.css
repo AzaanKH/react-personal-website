@@ -205,6 +205,8 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 /* Picking one: they shrink away as the camera leaves, and come back together. That's on
    `transform`, so coming back doesn't repeat the entrance, which is on `scale`. */
 .wall-label[data-state=off] .scene-label { transform:scale(.4); transition:transform .18s ease-in }
+/* The browser has already animated this move (lib/history.js) */
+.clay-overview[data-swiped] :is(.wall-label,.wall-label .scene-label) { transition:none }
 @media (prefers-reduced-motion:reduce) {
   .wall-label,.wall-label .scene-label,.wall-label[data-state=off] .scene-label,.wall-label::after { transition:none }
 }
