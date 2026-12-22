@@ -36,6 +36,7 @@ export default function Navigation({ activePage, roomReturn, onNavigate, theme, 
     <header ref={header} className="site-header"
       onKeyDown={event => {
         if (open && event.key === 'Escape') {
+          event.preventDefault() // Home closes its open project on Escape too.
           close()
           menu.current.focus()
         }

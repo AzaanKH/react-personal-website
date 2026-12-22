@@ -1,25 +1,39 @@
 // The projects on Home and /projects in a real browser: where Back lands, and which kind of
 // picture a row shows. All three depend on scrolling, media queries or CSS animations.
-import { expect, gotoPage, isPhone, test } from './support.js'
+import { expect, expectNoSidewaysScroll, gotoPage, isPhone, test } from './support.js'
 
-test('Back from a project returns to its picture on Home', async ({ page }) => {
+test('a card on Home opens its project in the room, and Back returns to the card', async ({ page }) => {
   test.slow() // Home draws the 3D room
   await gotoPage(page, '/')
-  const feature = page.locator('.home-feature').nth(1)
-  await feature.click()
-  await expect(page).toHaveURL(/\/projects\/notchrouter$/)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('NotchRouter')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  const card = page.locator('.home-card[data-slug=notchrouter]')
+  await card.click()
+  const title = page.getByRole('heading', { level: 2, name: /Mac’s notch/ })
+  await expect(title).toBeFocused()
+  await expect(title).toBeInViewport({ ratio: 1 })
+  await expect(page).toHaveURL(/\/$/)
+  await expectNoSidewaysScroll(page, 'the open notch')
 
+  // Back from the case study lands on the project it was opened from.
+  await page.getByRole('link', { name: 'Read case study' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('NotchRouter')
   await page.goBack()
-  await expect(feature).toBeFocused()
-  await expect(feature.getByRole('heading')).toBeInViewport()
+  await expect(title).toBeFocused()
 
-  // A link to Home is a new visit: it starts at the top.
-  await feature.click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('NotchRouter')
-  await page.getByRole('link', { name: 'AK Home' }).click()
-  await expect(page.locator('.home-feature').first()).toBeAttached()
-  await expect.poll(() => page.locator('#main').evaluate((main) => main.scrollTop)).toBe(0)
+  await page.getByRole('button', { name: 'Draft Assistant' }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Fantasy Draft Assistant')
+  await expect(page.getByRole('button', { name: 'NotchRouter' })).toBeInViewport({ ratio: 1 })
+  await page.goBack()
+  await expect(page.locator('.home-card[data-slug=draft-assistant]')).toBeFocused()
+  await expect(page.locator('.home-card[data-slug=draft-assistant]')).toBeInViewport({ ratio: 1 })
+})
+
+test('Home shows its projects without scrolling', async ({ page }) => {
+  test.slow()
+  await gotoPage(page, '/')
+  await expect(page.locator('.home-card').last()).toBeInViewport({ ratio: 1 })
+  const hidden = await page.locator('#main').evaluate((main) => main.scrollHeight - main.clientHeight)
+  expect(hidden).toBeLessThanOrEqual(1)
 })
 
 test('a narrow window shows pictures in the rows, not under the cursor', async ({ page }, testInfo) => {

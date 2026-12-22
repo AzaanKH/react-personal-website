@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { objectsOnWall } from '../../src/data/room'
-import Diorama, { RoomOverview } from '../../src/studio/Diorama'
+import { RoomOverview } from '../../src/studio/Diorama'
 
 const { focus, turn } = vi.hoisted(() => ({ focus: vi.fn(), turn: vi.fn() }))
 vi.mock('../../src/studio/camera', () => ({
@@ -13,15 +13,6 @@ describe('room collections', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
     window.history.replaceState(null, '', '/room')
-  })
-
-  it('links to whole collections from the home poster, including without WebGL', () => {
-    render(<Diorama />)
-    for (const [name, view] of [['TV', 'screen'], ['Shelf', 'shelf'], ['Window', 'window']]) {
-      expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/room#view-' + view)
-    }
-    expect(screen.getByRole('link', { name: 'Desk · Projects' })).toHaveAttribute('href', '/room#desk-projects')
-    expect(screen.queryByRole('link', { name: 'PS5' })).toBeNull()
   })
 
   it('opens all seven consoles and waits for a choice, including on the still view', async () => {

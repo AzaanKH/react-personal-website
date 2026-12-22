@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
-import Diorama, { RoomOverview } from '../../src/studio/Diorama'
+import { RoomOverview } from '../../src/studio/Diorama'
 import { projects } from '../../src/data/projects'
 
 const updateScreen = vi.hoisted(() => vi.fn())
@@ -77,24 +77,6 @@ describe('projects in the room', () => {
     expect(link).toHaveAttribute('href', '/projects/paxos')
     await userEvent.setup().click(link)
     expect(await screen.findByRole('heading', { level: 1, name: 'Paxos Replicated State Machine' })).toBeInTheDocument()
-  })
-
-  it('restores the stream when leaving Desk view on the homepage', async () => {
-    vi.stubGlobal('WebGL2RenderingContext', class {})
-    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
-    const user = userEvent.setup()
-    try {
-      render(<Diorama />)
-      const desk = await screen.findByRole('button', { name: 'Desk view' })
-      await user.click(desk)
-      expect(screen.getByRole('link', { name: 'Audeze Maxwell headset' })).toHaveAttribute('href', '/room#headset')
-      expect(updateScreen).toHaveBeenLastCalledWith(projects[0])
-      await user.click(screen.getByRole('button', { name: 'Reset view' }))
-      expect(updateScreen).toHaveBeenLastCalledWith(undefined)
-      expect(screen.queryByRole('group', { name: 'Desk projects' })).toBeNull()
-    } finally {
-      context.mockRestore()
-    }
   })
 
   it('keeps the desk monitor, project selector and case study link in sync', async () => {

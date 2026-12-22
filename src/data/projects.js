@@ -5,8 +5,10 @@
 // public/projects/ holds the screenshots, so a slug must never match a folder or file
 // name there (Netlify would have two things to serve at one path).
 //
-// `featured` puts a project in Home's selected work: a one-line summary and one measured
-// outcome, which must match the case study and the résumé.
+// `featured` puts a project on Home: a one-line summary and one measured outcome, as a
+// sentence (`result`) and as a number (`stat`, with `short` on its card and `measure`
+// in the panel). They must match the case study and the résumé. `view` is where it lives in the
+// room (studio/framing.js), and `screens` the monitor's two screenshots (studio/draftDemo.js).
 export const projects = [
   {
     // Copy, facts, and status come from the project's portfolio handoff, updated for the
@@ -23,6 +25,12 @@ export const projects = [
     featured: {
       summary: 'Live fantasy draft advice, beside your league’s draft room',
       result: 'I rebuilt multi-tab saving with IndexedDB, cutting lost changes from 3,893 to zero in a 9,000-change stress test.',
+      stat: '3,893 → 0',
+      short: 'lost changes',
+      measure: 'lost changes in a 9,000-change stress test',
+      name: 'Draft Assistant',
+      view: 'monitor',
+      screens: ['/projects/fantasy-draft-assistant/assistant.webp', '/projects/fantasy-draft-assistant/assistant-compare.webp'],
     },
     highlight: 'In the mock draft shown here, Saquon Barkley is the last running back in his tier, and all four teams picking before my next turn still need one. He has a 33% chance of lasting to 3.05.',
     screenshot: {
@@ -187,6 +195,10 @@ export const projects = [
     featured: {
       summary: 'Coding agent activity in your Mac’s notch',
       result: 'I cut its CPU use from 20–27% to 0–1% while agents run.',
+      stat: '20–27% → 0–1%',
+      short: 'CPU use',
+      name: 'NotchRouter',
+      view: 'laptop',
     },
     highlight: 'An approval request takes priority over music, downloads and my focus timer.',
     screenshot: {

@@ -38,11 +38,10 @@ const readingBook = BOOKS.find((book) => book.id === status.reading?.book)
 export const CURRENT_READ = readingBook ? { ...readingBook, progress: status.reading.progress ?? null } : null
 
 // The room directory and its matching camera views.
-// `homePin`: what Home's label adds (dropped on the smallest phones) and where it links.
 export const WALLS = [
   { id: 'screen', name: 'TV', title: 'TV and consoles', blurb: 'My full movie library, shows, anime, consoles and fantasy football.' },
   { id: 'shelf', name: 'Shelf', title: 'The shelf', blurb: 'Books, keepsakes and my favorite movies and games.' },
-  { id: 'desk', name: 'Desk', homePin: { also: 'Projects', hash: 'desk-projects' }, title: 'The desk', blurb: 'My PC, Steam games, setup and projects.' },
+  { id: 'desk', name: 'Desk', title: 'The desk', blurb: 'My PC, Steam games, setup and projects.' },
   { id: 'window', name: 'Window', title: 'Out the window', blurb: 'The Seattle skyline, local weather and contact links.' },
 ].map((wall, index) => ({ ...wall, num: String(index + 1).padStart(2, '0') }))
 

@@ -15,10 +15,16 @@ for (const theme of ['light', 'dark']) {
     // blocks; the page itself loads them with <link> (style-src), so that's axe's noise.
     test.use({ theme, reducedMotion: 'reduce', allowedProblems: [/connect-src.*fonts\.googleapis\.com|fonts\.googleapis\.com.*connect-src/] })
 
-    for (const target of PAGES) {
+    // Home again with each project open, which covers the page with its own colours.
+    const opened = ['draft-assistant', 'notchrouter'].map((slug) => ({ name: `home with ${slug} open`, path: '/', open: slug }))
+    for (const target of [...PAGES, ...opened]) {
       test(`${target.name} has no serious accessibility violations`, async ({ page }) => {
         await gotoPage(page, target.path)
         await page.waitForLoadState('load')
+        if (target.open) {
+          await page.locator('.model-view canvas.loaded').waitFor({ timeout: 30_000 })
+          await page.locator(`.home-card[data-slug=${target.open}]`).click()
+        }
         // Entrances finish (reduced motion makes most instant) before colours are read.
         await page.waitForTimeout(600)
 

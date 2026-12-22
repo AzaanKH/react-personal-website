@@ -57,13 +57,13 @@ const grown = (body) => ({ body: body + HOVER_GROWTH.width, height: MENU_BAR + H
 const STATES = [
   { key: 'idle', caption: 'At rest · just the notch', body: NOTCH, height: MENU_BAR, ...COMPACT },
   { key: 'running', caption: 'Claude Code hook · Working', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
-  { key: 'running-hover', content: 'running', caption: 'Hover · peek with shortcuts', ...COMPACT, ...grown(COMPACT_BODY) },
-  { key: 'running-peek', caption: 'Hover · peek with shortcuts', body: Math.max(NOTCH + 208, 408), height: Math.max(MENU_BAR + 52, 90), ...PEEK, ms: 3000 },
+  { key: 'running-hover', content: 'running', caption: 'On hover · peek with shortcuts', ...COMPACT, ...grown(COMPACT_BODY) },
+  { key: 'running-peek', caption: 'On hover · peek with shortcuts', body: Math.max(NOTCH + 208, 408), height: Math.max(MENU_BAR + 52, 90), ...PEEK, ms: 3000 },
   { key: 'approval', caption: 'Permission request · Needs review', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
   { key: 'done', caption: 'Turn finished · Completed', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
   { key: 'music', caption: 'Apple Music · the cover tints the notch', body: MUSIC_BODY, height: MENU_BAR, ...COMPACT, glow: true },
-  { key: 'music-hover', content: 'music', caption: 'Hover · mini-player', ...COMPACT, glow: true, ...grown(MUSIC_BODY) },
-  { key: 'music-peek', caption: 'Hover · mini-player', body: Math.max(NOTCH + 238, 438), height: Math.max(MENU_BAR + 126, 158), ...PEEK, glow: true, ms: 3400 },
+  { key: 'music-hover', content: 'music', caption: 'On hover · mini-player', ...COMPACT, glow: true, ...grown(MUSIC_BODY) },
+  { key: 'music-peek', caption: 'On hover · mini-player', body: Math.max(NOTCH + 238, 438), height: Math.max(MENU_BAR + 126, 158), ...PEEK, glow: true, ms: 3400 },
   { key: 'focus', caption: 'Focus timer · keeps counting', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
 ]
 const DEFAULT_MS = 2600

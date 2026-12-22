@@ -7,7 +7,7 @@ A minimal, animated portfolio built with React featuring client-side routing, a 
 ## Features
 
 - **Client-side routing** — real URLs (`/projects`, `/room`, `/contact`; `/interests` and `/gaming` redirect to `/room`) with history support, per-page titles/canonical URLs, and focus moved to the new page heading
-- **Selected work on Home** — projects with a measured result, under a 3D room you can turn and explore
+- **Projects in the room** — Home's two featured projects open on the 3D desk: one on a monitor, one in the MacBook's notch
 - **Fixed header** — page links in the bar, collapsing behind a Menu button on phones
 - **Steam integration** — recently played games, "now playing" state, manual refresh, partial-failure reporting
 - **Dark/Light/System theme** — three-way cycle, persisted, applied before first paint (no flash)

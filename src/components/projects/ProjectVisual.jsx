@@ -78,22 +78,6 @@ export function ProjectPreview({ project }) {
   )
 }
 
-// A featured project's large picture on Home: the top of the screenshot, or the drawn demo
-// held still. Decorative, since the link around it names the project.
-export function ProjectPicture({ project }) {
-  const shot = project.screenshot
-  return (
-    <span className="project-picture" aria-hidden="true">
-      {shot.type === 'image' ? (
-        <img src={shot.src} alt="" width={shot.width} height={shot.height} decoding="async"
-          style={{ objectPosition: shot.position ?? 'top', backgroundColor: shot.background }} />
-      ) : (
-        <ProofVisual screenshot={shot} name={project.name} still />
-      )}
-    </span>
-  )
-}
-
 // The small still in a /projects row, where there's no mouse for the hover card.
 // `.project-thumb` in studio.css sizes it through --thumb, its width in pixels.
 export function ProjectThumb({ project, className = '' }) {

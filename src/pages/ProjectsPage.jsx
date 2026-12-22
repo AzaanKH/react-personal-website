@@ -14,6 +14,7 @@ import HoverPreview from '../components/HoverPreview'
 import RouteLink from '../components/RouteLink'
 import ProjectIcon from '../components/projects/ProjectIcon'
 import ArchitectureFlow from '../components/projects/ArchitectureFlow'
+import { Zoomable } from '../components/blog/Figure'
 import { ProjectPreview, ProjectThumb, ProofVisual } from '../components/projects/ProjectVisual'
 import { projects } from '../data/projects'
 import { EASE_OUT } from '../lib/motion'
@@ -227,35 +228,25 @@ function ProjectLinks({ project, animationPaused, onToggleAnimation }) {
   )
 }
 
+// How wide a screenshot opens: all of it on a laptop, and readable while panning on a phone.
+const FULL_WIDTH = 1250
+
 function ProjectGallery({ gallery }) {
   // Two up from sm (an odd last one takes the full row) and three up from lg, so the
   // screenshots don't push the case study a screen down; each opens at full size, where
   // app text is readable.
   return (
-    <div className="project-gallery mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="project-gallery mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {gallery.map((image) => (
         <figure key={image.src} className="sm:max-lg:last:odd:col-span-2">
-          <a
-            href={image.src}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group block overflow-hidden"
-            style={{ border: '1px solid var(--color-border)', borderRadius: 10 }}
-          >
-            <img
-              src={image.src}
-              alt={image.alt}
-              width={image.width}
-              height={image.height}
-              loading="lazy"
-              decoding="async"
-              className="h-auto w-full transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.02]"
+          <div className="overflow-hidden" style={{ border: '1px solid var(--color-border)', borderRadius: 10 }}>
+            <Zoomable
+              image={{ src: image.src, alt: image.alt, width: FULL_WIDTH, height: Math.round((FULL_WIDTH * image.height) / image.width) }}
+              label={image.caption}
             />
-            <span className="sr-only"> (opens full size in a new tab)</span>
-          </a>
+          </div>
           <figcaption className="mt-2 text-xs leading-5" style={{ color: 'var(--color-text-secondary)' }}>
             {image.caption}
-            <span className="ml-2 uppercase tracking-[0.12em]" aria-hidden="true">· Click to enlarge</span>
           </figcaption>
         </figure>
       ))}

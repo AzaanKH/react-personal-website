@@ -99,25 +99,6 @@ describe('project links', () => {
   })
 })
 
-describe('selected work on Home', () => {
-  it('links the featured projects, the full list, and contact', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
-    render(<App />)
-    const section = await screen.findByRole('region', { name: 'Selected work' })
-    const selected = projects.filter((project) => project.featured)
-    // Two at most: more would repeat /projects. The Draft Assistant leads.
-    expect(selected.map(({ slug }) => slug)).toEqual(['draft-assistant', 'notchrouter'])
-
-    const links = within(section).getAllByRole('link')
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/projects', ...selected.map(({ slug }) => `/projects/${slug}`), '/contact'])
-    expect(links[0]).toHaveTextContent(`All ${projects.length} projects`)
-    selected.forEach((project, i) => {
-      expect(links[i + 1]).toHaveTextContent(project.name)
-      expect(links[i + 1]).toHaveTextContent(project.featured.result)
-    })
-  })
-})
-
 describe('deploy config', () => {
   const toml = readFileSync(path.join(root, 'netlify.toml'), 'utf8')
 

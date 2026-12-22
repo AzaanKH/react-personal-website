@@ -1,12 +1,12 @@
-import { render, screen } from '@testing-library/react'
+import { render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Diorama from '../../src/studio/Diorama'
+import HomeRoom from '../../src/studio/HomeRoom'
 
 const { mountRoom, engines } = vi.hoisted(() => {
   const engines = []
   const mountRoom = vi.fn(() => {
     const engine = {
-      light() {}, focus() {}, project() {},
+      light() {}, focus() {},
       attach: vi.fn(), detach: vi.fn(), reset: vi.fn(), dispose: vi.fn(),
       lost: vi.fn(() => false),
     }
@@ -29,32 +29,31 @@ describe('the 3D room between pages', () => {
   afterEach(() => context.mockRestore())
 
   it('shows the room built on an earlier page at once, with no loading lamp', async () => {
-    const first = render(<Diorama />)
-    await screen.findByRole('button', { name: 'Desk view' })
+    const first = render(<HomeRoom screens={[]} />)
     const canvas = first.container.querySelector('canvas')
+    await vi.waitFor(() => expect(canvas).toHaveClass('loaded'))
     first.unmount()
     expect(engines[0].detach).toHaveBeenCalled()
     expect(engines[0].dispose).not.toHaveBeenCalled()
     expect(canvas.isConnected).toBe(false)
 
-    const { container } = render(<Diorama />)
+    const { container } = render(<HomeRoom screens={[]} />)
     expect(container.querySelector('canvas')).toBe(canvas)
     expect(canvas).toHaveClass('loaded')
     expect(container.querySelector('.room-loading')).toBeNull()
     expect(container.querySelector('.model-view')).not.toHaveAttribute('data-loading')
-    expect(screen.getByRole('button', { name: 'Desk view' })).toBeVisible()
     expect(engines[0].reset).toHaveBeenCalled()
     expect(engines[0].attach).toHaveBeenCalled()
     expect(mountRoom).toHaveBeenCalledTimes(1)
   })
 
   it('builds a new room when the kept one lost its WebGL context', async () => {
-    const first = render(<Diorama />)
-    await screen.findByRole('button', { name: 'Desk view' })
+    const first = render(<HomeRoom screens={[]} />)
+    await vi.waitFor(() => expect(first.container.querySelector('canvas')).toHaveClass('loaded'))
     first.unmount()
     engines[0].lost.mockReturnValue(true)
 
-    const { container } = render(<Diorama />)
+    const { container } = render(<HomeRoom screens={[]} />)
     expect(container.querySelector('.room-loading')).not.toBeNull()
     expect(engines[0].dispose).toHaveBeenCalled()
     await vi.waitFor(() => expect(mountRoom).toHaveBeenCalledTimes(2))

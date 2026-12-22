@@ -77,7 +77,7 @@ function useFinishers(complete, open) {
 // The count with its icon tile, as on a game HUD (plus "Hints" until the first find). The tile bumps when the count goes up
 // (not on load: the first render already has the stored count). Restarting the CSS
 // animation takes a new element, so the tile is keyed by the number of bumps.
-export function SecretsTally({ found, total }) {
+function SecretsTally({ found, total }) {
   const [shown, setShown] = useState(found)
   const [bumps, setBumps] = useState(0)
   if (found !== shown) {

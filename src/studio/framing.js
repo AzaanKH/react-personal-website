@@ -20,6 +20,10 @@ export const views = {
   home: { angle: .616, pitch: .442, zoom: .935, x: 0, y: 2.29, z: 0 },
   window: { angle: 1.586, pitch: .045, zoom: 1.87, x: -3.9, y: 2.61, z: .02 },
   desk: { angle: .06, pitch: .39, zoom: 2.35, x: -1.76, y: 1.88, z: -2.02 },
+  // Home's two projects: straight on to the left monitor (`fitted`: pulled back until it fits
+  // the window's width, since on a phone the canvas is wider), and the MacBook's screen edge to edge.
+  monitor: { angle: .29, pitch: .05, zoom: 4.9, x: -2.72, y: 2.5, z: -2.25, fitted: 1 },
+  laptop: { angle: 0, pitch: .31, zoom: 12.4, x: -1.94, y: 1.86, z: -1.82 },
   screen: { angle: .075, pitch: .128, zoom: 2.42, x: 2.33, y: 1.78, z: -2.51 },
   shelf: { angle: 1.49, pitch: .14, zoom: 2.38, x: -3.65, y: 1.62, z: .96 },
 }
@@ -47,6 +51,7 @@ export function objectPositions() {
     pc: [-3.245,.74,-1.463],
     notchrouter: [-3.32,3.12,-2.02],
     projects: [-2.03,3.12,-2.38],
+    laptop: [-1.94,1.86,-1.8],
     reading: [1.91,.86,1.18],
     books: onShelf(-1.45, 2.04, .4),
     games: onShelf(.74, .095, .4),

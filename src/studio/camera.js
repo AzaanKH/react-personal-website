@@ -9,7 +9,7 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
-  const { scene, left, back, enclosure, shelf, lift, illuminate, isolate, showProject } = buildRoom(season)
+  const { scene, left, back, enclosure, shelf, lift, illuminate, isolate, showProject, openMac, showDraft } = buildRoom(season)
   const ortho = new T.OrthographicCamera(-bounds.width/2, bounds.width/2, bounds.height/2, -bounds.height/2, .1, 60)
   const perspective = new T.PerspectiveCamera()
   const eye = new T.Vector3()
@@ -33,7 +33,7 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     }))
   }
   const projected = new T.Vector3()
-  const defaultView = { ...views.home, overview: 1, inside: 0, yaw: 0, tilt: 0 }
+  const defaultView = { ...views.home, overview: 1, fitted: 0, inside: 0, yaw: 0, tilt: 0 }
   // A direct link or reload opens on the requested wall from the first frame.
   // In-app navigation can still move in from the overview.
   const current = {}
@@ -60,7 +60,8 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     const angle = current.angle + sway
     const camera = t > 0 ? perspective : ortho
     const fit = overviewZoom(angle, pitch) / defaultView.zoom
-    const scale = zoom * T.MathUtils.lerp(1, fit, current.overview)
+    const narrow = Math.min(1, window.innerWidth * 1.17 / width)
+    const scale = zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, narrow, current.fitted)
     const aspect = width / height
     direction.set(Math.sin(angle) * Math.cos(pitch), Math.sin(pitch), Math.cos(angle) * Math.cos(pitch))
     if (t > 0) {
@@ -178,8 +179,30 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     observer.disconnect()
     cancelAnimationFrame(resizeFrame)
     cancelAnimationFrame(frame)
+    cancelAnimationFrame(screenFrame)
+    screenFrame = 0
     lastFrame = 0
     pins = []
+  }
+  // The MacBook's lid and the Draft Assistant's demo, on Home. They run apart from the
+  // camera, and leave the drawing to it while it's moving.
+  const mac = openMac(() => { if (attached) draw() })
+  let draft
+  let screenFrame = 0
+  let screenLast = 0
+  function runScreens(now) {
+    // A slow frame plays slower rather than skipping what the demo is showing.
+    const dt = Math.min(.1, screenLast ? (now - screenLast) / 1000 : .016)
+    screenLast = now
+    const lidMoving = mac.step(dt)
+    const demoMoving = draft?.step(dt)
+    if (!lastFrame && !peekFrame) draw()
+    screenFrame = lidMoving || demoMoving ? requestAnimationFrame(runScreens) : 0
+  }
+  function startScreens() {
+    if (screenFrame) return
+    screenLast = 0
+    screenFrame = requestAnimationFrame(runScreens)
   }
   illuminate(...light)
   attach()
@@ -227,6 +250,10 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       cancelAnimationFrame(frame)
       lastFrame = 0
       drag = null
+      // The room as every page expects it: the lid down and the stream on the monitor.
+      mac.set('shut', true)
+      if (draft || activeProject) showProject()
+      draft = activeProject = undefined
       pose(view)
     },
     lost: () => renderer.getContext().isContextLost(),
@@ -261,6 +288,24 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       activeProject = value
       showProject(value)
       draw()
+    },
+    // Home's MacBook: 'shut', 'idle' or 'open' (macbook.js). `still` skips the movement.
+    mac(mode, still = false) {
+      const jump = still || reduce.matches
+      mac.set(mode, jump)
+      if (jump) draw()
+      else startScreens()
+    },
+    // Home's left monitor: the Draft Assistant, which play() then demonstrates.
+    draft(first, second) {
+      draft = showDraft(first, second)
+      draw()
+    },
+    play(on) {
+      if (!draft) return
+      draft.play(on && !reduce.matches)
+      draw()
+      if (on && !reduce.matches) startScreens()
     },
     light(night, sky, festive) {
       if (night === light[0] && sky === light[1] && festive === light[2]) return

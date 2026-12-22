@@ -9,6 +9,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint } from './art'
 import { projectScreen } from './projectScreen'
+import { macbook } from './macbook'
+import { draftDemo } from './draftDemo'
 
 export function buildRoom(season) {
   const studio = season !== 'original'
@@ -148,6 +150,9 @@ export function buildRoom(season) {
   headphones.rotation.y = -.43
   headphones.scale.setScalar(.34)
   groups.headset.add(headphones)
+  groups.lid = new T.Group()
+  groups.lid.position.set(-1.94, 1.549, -1.72)
+  desk.add(groups.lid)
   buildSetup(parts, setWall, palette, season)
   group = foreground
   // Ottoman and a book.
@@ -232,7 +237,7 @@ export function buildRoom(season) {
     }
     const home = view === 'home'
     chair.visible = foreground.visible = ottoman.visible = book.visible = home
-    desk.visible = home || view === 'desk'
+    desk.visible = home || view === 'desk' || view === 'monitor' || view === 'laptop'
     media.visible = home || view === 'screen'
     groups.shelves.visible = home || view === 'shelf' || view === 'window'
   }
@@ -258,5 +263,12 @@ export function buildRoom(season) {
     }
     return moving
   }
-  return { scene, left, back, enclosure, lift, shelf: groups.shelves, illuminate, isolate, showProject }
+  return {
+    scene, left, back, enclosure, lift, shelf: groups.shelves, illuminate, isolate, showProject,
+    // Drawn again when the wallpaper on its screen loads.
+    openMac: onLoad => macbook(groups.lid, onLoad),
+    // The Draft Assistant's screenshots on the monitor showProject draws on, which
+    // showProject() clears again.
+    showDraft: (first, second) => draftDemo(textures.get('stream'), first, second),
+  }
 }

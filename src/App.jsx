@@ -93,6 +93,8 @@ export default function App({ initialPath }) {
       // Same page, new place on it: a real fragment change, so the page's hashchange
       // listener sees it (RoomPage opens the card it names).
       if (hash && window.location.hash !== `#${hash}`) window.location.hash = hash
+      // A link to Home with a project open (HomePage.jsx) goes back to the room.
+      else if (window.history.state?.open) window.history.back()
       return
     }
 
