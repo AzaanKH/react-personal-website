@@ -28,34 +28,35 @@ test('a card on Home opens its project in the room, and Back returns to the card
   await expect(page.locator('.home-card[data-slug=draft-assistant]')).toBeInViewport({ ratio: 1 })
 })
 
-test('a dot in the room opens its project, and a drag from it turns the room', async ({ page }) => {
-  test.slow()
+// Home once its dots are out and the room is still. Each test starts here rather than after
+// another's movement: without a GPU (CI) the room takes many seconds to settle.
+async function homeWithDots(page) {
   await gotoPage(page, '/')
   const dot = page.locator('.home-ping[data-wall=monitor]')
   await expect(dot).toHaveAttribute('data-state', 'dot', { timeout: 40_000 })
-  const centre = async () => {
+  return async () => {
     const box = await dot.boundingBox()
     return { x: box.x + box.width / 2, y: box.y + box.height - 13 }
   }
-  const from = await centre()
-  await page.mouse.move(from.x, from.y)
-  await page.mouse.down()
-  await page.mouse.move(from.x + 90, from.y, { steps: 12 })
-  await page.mouse.up()
-  await expect.poll(async () => Math.abs((await centre()).x - from.x)).toBeGreaterThan(5)
-  await expect(page.locator('.home-page')).not.toHaveAttribute('data-open')
+}
 
-  // Clicking where it is now, once the room has settled.
-  let last
-  await expect.poll(async () => {
-    const { x } = await centre()
-    const settled = x === last
-    last = x
-    return settled
-  }).toBe(true)
-  const to = await centre()
-  await page.mouse.click(to.x, to.y)
+test('a dot in the room opens its project', async ({ page }) => {
+  test.slow()
+  const { x, y } = await (await homeWithDots(page))()
+  await page.mouse.click(x, y)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Fantasy Draft Assistant')
+})
+
+test('a drag that starts on a dot turns the room', async ({ page }) => {
+  test.slow()
+  const centre = await homeWithDots(page)
+  const { x, y } = await centre()
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 90, y, { steps: 12 })
+  await page.mouse.up()
+  await expect.poll(async () => Math.abs((await centre()).x - x)).toBeGreaterThan(5)
+  await expect(page.locator('.home-page')).not.toHaveAttribute('data-open')
 })
 
 test('Back and Forward return to where each page was scrolled', async ({ page }) => {
@@ -89,10 +90,13 @@ test('Home shows its projects without scrolling', async ({ page }) => {
   expect(hidden).toBeLessThanOrEqual(1)
 })
 
-test('on a phone on its side, an open project stays clear of its controls', async ({ page }, testInfo) => {
-  test.skip(!isPhone(testInfo), 'Phones only')
-  test.slow()
-  for (const size of [{ width: 874, height: 291 }, { width: 667, height: 325 }]) {
+// This checks where things end up, so reduced motion skips the flights: without a GPU (CI)
+// drawing them takes longer than the test is allowed.
+for (const size of [{ width: 874, height: 291 }, { width: 667, height: 325 }]) {
+  test(`on a phone on its side (${size.width}x${size.height}), an open project stays clear of its controls`, async ({ page }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Phones only')
+    test.slow()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize(size)
     await gotoPage(page, '/')
     await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
@@ -112,8 +116,8 @@ test('on a phone on its side, an open project stays clear of its controls', asyn
       await back.click()
       await expect(back).toBeHidden()
     }
-  }
-})
+  })
+}
 
 test('a narrow window shows pictures in the rows, not under the cursor', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'Needs a mouse')

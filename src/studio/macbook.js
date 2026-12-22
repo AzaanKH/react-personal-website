@@ -20,9 +20,11 @@ const clamp = value => Math.min(1, Math.max(0, value))
 
 // Moves { x, v } towards the goal. True while it's still moving.
 function spring(state, goal, dt, stiffness, damping) {
-  for (let i = 0; i < 4; i++) {
-    state.v += (stiffness * (goal - state.x) - 2 * damping * Math.sqrt(stiffness) * state.v) * dt / 4
-    state.x += state.v * dt / 4
+  // Steps of at most 25ms: a slow frame taken in longer ones would overshoot more and more.
+  const steps = Math.max(4, Math.ceil(dt / .025))
+  for (let i = 0; i < steps; i++) {
+    state.v += (stiffness * (goal - state.x) - 2 * damping * Math.sqrt(stiffness) * state.v) * dt / steps
+    state.x += state.v * dt / steps
   }
   if (Math.abs(goal - state.x) > .004 || Math.abs(state.v) > .02) return true
   state.x = goal

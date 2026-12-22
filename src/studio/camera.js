@@ -3,6 +3,7 @@ import { frame as bounds, objectPositions, overviewZoom, views, insideViews } fr
 import { titles, keepsakes } from './shelfLayout'
 import { dressShelf, disposeMeshes } from './shelfArt'
 import { buildRoom } from './model'
+import { createPace } from './pace'
 
 // Both cameras project the same object positions onto the HTML controls.
 export function mountRoom(canvas, season, light, initialView = 'home') {
@@ -46,7 +47,9 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
   pose(initialView)
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
   let frame
-  let lastFrame = 0
+  // Whether move() is drawing.
+  let flying = false
+  const pace = createPace(16)
   let drag
   let highlighted
   let activeProject
@@ -184,7 +187,7 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     cancelAnimationFrame(frame)
     cancelAnimationFrame(screenFrame)
     screenFrame = 0
-    lastFrame = 0
+    land()
     pins = []
   }
   // The MacBook's lid and the Draft Assistant's demo, on Home. They run apart from the
@@ -192,19 +195,17 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
   const mac = openMac(() => { if (attached) draw() })
   let draft
   let screenFrame = 0
-  let screenLast = 0
+  const screenPace = createPace(100)
   function runScreens(now) {
-    // A slow frame plays slower rather than skipping what the demo is showing.
-    const dt = Math.min(.1, screenLast ? (now - screenLast) / 1000 : .016)
-    screenLast = now
+    const dt = screenPace.next(now) / 1000
     const lidMoving = mac.step(dt)
     const demoMoving = draft?.step(dt)
-    if (!lastFrame && !peekFrame) draw()
+    if (!flying && !peekFrame) draw()
     screenFrame = lidMoving || demoMoving ? requestAnimationFrame(runScreens) : 0
   }
   function startScreens() {
     if (screenFrame) return
-    screenLast = 0
+    screenPace.stop()
     screenFrame = requestAnimationFrame(runScreens)
   }
   illuminate(...light)
@@ -213,12 +214,8 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
   // No render loop at rest. Stop as soon as the camera reaches the requested view.
   function move() {
     cancelAnimationFrame(frame)
-    const now = performance.now()
-    // A long gap is a stalled main thread (a collection mounting beside the room), not
-    // time the viewer saw: count it as one frame, or the move jumps most of the way.
-    const gap = now - lastFrame
-    const elapsed = lastFrame && gap < 50 ? gap : 16
-    lastFrame = now
+    const elapsed = pace.next(performance.now())
+    flying = true
     const easing = 1 - Math.exp(-elapsed / (target.inside || current.inside ? 108 : 67))
     let moving = lift(reduce.matches ? null : highlighted, reduce.matches ? 1 : easing)
     for (const key of Object.keys(current)) {
@@ -231,7 +228,11 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     }
     draw()
     if (moving) frame = requestAnimationFrame(move)
-    else lastFrame = 0
+    else land()
+  }
+  function land() {
+    flying = false
+    pace.stop()
   }
   // Fold an unfinished swing into the camera so the next move starts from what's on screen.
   function stopPeek() {
@@ -251,7 +252,7 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     reset(view = 'home') {
       stopPeek()
       cancelAnimationFrame(frame)
-      lastFrame = 0
+      land()
       drag = null
       // The room as every page expects it: the lid down and the stream on the monitor.
       mac.set('shut', true)
@@ -383,7 +384,7 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       }
       if (reduce.matches || still) {
         cancelAnimationFrame(frame)
-        lastFrame = 0
+        land()
         Object.assign(current, target)
         move()
         return
@@ -393,7 +394,7 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       // first visible frame was already most of the way in. Show the start pose now and
       // begin the move on the frame after the paint, counting from there.
       cancelAnimationFrame(frame)
-      lastFrame = 0
+      land()
       draw()
       frame = requestAnimationFrame(() => { frame = requestAnimationFrame(move) })
     },
