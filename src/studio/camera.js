@@ -3,13 +3,14 @@ import { frame as bounds, objectPositions, overviewZoom, views, insideViews } fr
 import { titles, keepsakes } from './shelfLayout'
 import { dressShelf, disposeMeshes } from './shelfArt'
 import { buildRoom } from './model'
+import { createPace } from './pace'
 
 // Both cameras project the same object positions onto the HTML controls.
 export function mountRoom(canvas, season, light, initialView = 'home') {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
-  const { scene, left, back, enclosure, shelf, lift, illuminate, isolate, showProject } = buildRoom(season)
+  const { scene, left, back, enclosure, shelf, lift, illuminate, isolate, showProject, openMac, showDraft } = buildRoom(season)
   const ortho = new T.OrthographicCamera(-bounds.width/2, bounds.width/2, bounds.height/2, -bounds.height/2, .1, 60)
   const perspective = new T.PerspectiveCamera()
   const eye = new T.Vector3()
@@ -33,7 +34,7 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     }))
   }
   const projected = new T.Vector3()
-  const defaultView = { ...views.home, overview: 1, inside: 0, yaw: 0, tilt: 0 }
+  const defaultView = { ...views.home, overview: 1, fitted: 0, inside: 0, yaw: 0, tilt: 0 }
   // A direct link or reload opens on the requested wall from the first frame.
   // In-app navigation can still move in from the overview.
   const current = {}
@@ -46,7 +47,9 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
   pose(initialView)
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
   let frame
-  let lastFrame = 0
+  // Whether move() is drawing.
+  let flying = false
+  const pace = createPace(16)
   let drag
   let highlighted
   let activeProject
@@ -60,7 +63,11 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     const angle = current.angle + sway
     const camera = t > 0 ? perspective : ortho
     const fit = overviewZoom(angle, pitch) / defaultView.zoom
-    const scale = zoom * T.MathUtils.lerp(1, fit, current.overview)
+    // On a phone on its side the height is short too, and the project's panel stands
+    // beside the monitor (home.css, max-height:500px).
+    const { innerWidth: across, innerHeight: down } = window
+    const narrow = Math.min(1, across * 1.17 / width, ...down > 500 ? [] : [(across - 320) * 1.17 / width, down * 1.2 / height])
+    const scale = zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, narrow, current.fitted)
     const aspect = width / height
     direction.set(Math.sin(angle) * Math.cos(pitch), Math.sin(pitch), Math.cos(angle) * Math.cos(pitch))
     if (t > 0) {
@@ -178,8 +185,28 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     observer.disconnect()
     cancelAnimationFrame(resizeFrame)
     cancelAnimationFrame(frame)
-    lastFrame = 0
+    cancelAnimationFrame(screenFrame)
+    screenFrame = 0
+    land()
     pins = []
+  }
+  // The MacBook's lid and the Draft Assistant's demo, on Home. They run apart from the
+  // camera, and leave the drawing to it while it's moving.
+  const mac = openMac(() => { if (attached) draw() })
+  let draft
+  let screenFrame = 0
+  const screenPace = createPace(100)
+  function runScreens(now) {
+    const dt = screenPace.next(now) / 1000
+    const lidMoving = mac.step(dt)
+    const demoMoving = draft?.step(dt)
+    if (!flying && !peekFrame) draw()
+    screenFrame = lidMoving || demoMoving ? requestAnimationFrame(runScreens) : 0
+  }
+  function startScreens() {
+    if (screenFrame) return
+    screenPace.stop()
+    screenFrame = requestAnimationFrame(runScreens)
   }
   illuminate(...light)
   attach()
@@ -187,12 +214,8 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
   // No render loop at rest. Stop as soon as the camera reaches the requested view.
   function move() {
     cancelAnimationFrame(frame)
-    const now = performance.now()
-    // A long gap is a stalled main thread (a collection mounting beside the room), not
-    // time the viewer saw: count it as one frame, or the move jumps most of the way.
-    const gap = now - lastFrame
-    const elapsed = lastFrame && gap < 50 ? gap : 16
-    lastFrame = now
+    const elapsed = pace.next(performance.now())
+    flying = true
     const easing = 1 - Math.exp(-elapsed / (target.inside || current.inside ? 108 : 67))
     let moving = lift(reduce.matches ? null : highlighted, reduce.matches ? 1 : easing)
     for (const key of Object.keys(current)) {
@@ -205,7 +228,11 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     }
     draw()
     if (moving) frame = requestAnimationFrame(move)
-    else lastFrame = 0
+    else land()
+  }
+  function land() {
+    flying = false
+    pace.stop()
   }
   // Fold an unfinished swing into the camera so the next move starts from what's on screen.
   function stopPeek() {
@@ -225,8 +252,12 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     reset(view = 'home') {
       stopPeek()
       cancelAnimationFrame(frame)
-      lastFrame = 0
+      land()
       drag = null
+      // The room as every page expects it: the lid down and the stream on the monitor.
+      mac.set('shut', true)
+      if (draft || activeProject) showProject()
+      draft = activeProject = undefined
       pose(view)
     },
     lost: () => renderer.getContext().isContextLost(),
@@ -261,6 +292,24 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       activeProject = value
       showProject(value)
       draw()
+    },
+    // Home's MacBook: 'shut', 'idle' or 'open' (macbook.js). `still` skips the movement.
+    mac(mode, still = false) {
+      const jump = still || reduce.matches
+      mac.set(mode, jump)
+      if (jump) draw()
+      else startScreens()
+    },
+    // Home's left monitor: the Draft Assistant, which play() then demonstrates.
+    draft(first, second) {
+      draft = showDraft(first, second)
+      draw()
+    },
+    play(on) {
+      if (!draft) return
+      draft.play(on && !reduce.matches)
+      draw()
+      if (on && !reduce.matches) startScreens()
     },
     light(night, sky, festive) {
       if (night === light[0] && sky === light[1] && festive === light[2]) return
@@ -320,7 +369,8 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       move()
     },
     zoom(close) { stopPeek(); target.zoom = defaultView.zoom * (close ? 1.52 : 1); move() },
-    focus(view, inside = false) {
+    // `still` jumps there, without the flight.
+    focus(view, inside = false, still = false) {
       stopPeek()
       isolate(view, inside)
       const pose = views[view]
@@ -332,7 +382,10 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
         if (!current.inside) Object.assign(current, position)
         Object.assign(target, position, { angle, pitch, inside: 1 })
       }
-      if (reduce.matches) {
+      if (reduce.matches || still) {
+        cancelAnimationFrame(frame)
+        land()
+        Object.assign(current, target)
         move()
         return
       }
@@ -341,7 +394,7 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       // first visible frame was already most of the way in. Show the start pose now and
       // begin the move on the frame after the paint, counting from there.
       cancelAnimationFrame(frame)
-      lastFrame = 0
+      land()
       draw()
       frame = requestAnimationFrame(() => { frame = requestAnimationFrame(move) })
     },

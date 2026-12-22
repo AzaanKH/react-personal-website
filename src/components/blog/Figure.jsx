@@ -34,7 +34,7 @@ function fullSize(dialog) {
 // The inline image plus its zoom button and dialog. Clicking the image also opens it; the
 // button is the keyboard and screen reader path. Esc, the close button, or a click
 // anywhere in the dialog closes it, and the browser returns focus to the opener.
-function Zoomable({ image, label }) {
+export function Zoomable({ image, label }) {
   const dialog = useRef(null)
   const prepare = () => { fullSize(dialog.current) }
   // Wait (briefly) for the picture to be decoded, so the fade-in shows it from its first frame.

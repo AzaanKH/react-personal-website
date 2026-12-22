@@ -1,0 +1,275 @@
+/* Home (pages/HomePage.jsx): one screen, with the introduction and the project cards beside
+   the 3D room. The room's canvas is laid out as large as the window and scaled down to
+   --fit at rest, so opening a project only has to scale it up while the camera flies in. */
+.home-page {
+  --screen:calc(100dvh - var(--header));
+  --fit:.63;
+  --side:calc((100% - var(--page-width)) / 2);
+  position:relative; isolation:isolate; overflow:hidden; height:var(--screen);
+  /* The page fills the window to its bottom edge, past #main's padding. */
+  margin-bottom:calc(-1 * var(--bottom));
+}
+/* An open project fills the window, so no strips are kept for a scrollbar. */
+#main:has(> * > .home-page) { scrollbar-gutter:auto }
+
+.home-room {
+  position:absolute; z-index:-1; left:50%; top:50%; width:max(100vw, var(--screen) * 1.165);
+  translate:-50% -50%; scale:var(--fit); transform:translateX(var(--shift, 26%));
+  transition:scale .75s var(--ease-out),transform .75s var(--ease-out);
+}
+/* Through the variables, not `scale:1; transform:none`: the build's minifier merges a
+   literal `transform` with `scale` and `translate`, and drops them. */
+.home-page[data-open] { --fit:1; --shift:0%; height:var(--screen); min-height:0 }
+.home-page[data-open] .home-room { transition-duration:.34s }
+/* The MacBook's screen is 16:10: this wide, it covers the window's height too. */
+.home-page[data-open=laptop] .home-room { width:max(100vw, var(--screen) * 1.56) }
+.home-page[data-open] .model-view canvas { cursor:default }
+.home-page .model-view::before { transition:opacity .3s }
+.home-page[data-open] .model-view::before { opacity:0 }
+/* What shows past the room's edges while it grows: the wall, or the MacBook's night sky. */
+.home-page .model-view canvas { box-shadow:0 0 0 0 transparent; transition:box-shadow 0s .2s }
+.home-page[data-open] .model-view canvas { box-shadow:0 0 0 100vmax var(--wall); transition:none }
+.home-page { --wall:#64807c }
+.home-page[data-open=laptop] { --wall:#1f1c33 }
+.home-room .room-loading { scale:calc(1 / var(--fit)) }
+
+/* Names and text */
+.home-words { position:absolute; left:var(--side); top:calc(50% - 52px); translate:0 -50%; width:min(38%,520px); display:grid; gap:14px; justify-items:start }
+.home-words h1 {
+  font:700 clamp(52px,min(7.6vw,14.5dvh),150px)/.86 var(--font-body); letter-spacing:-.044em;
+  text-transform:uppercase; margin:0 0 8px -.043em;
+}
+.home-words h1 em { display:block; font-style:normal }
+.home-words h1 span { color:var(--color-accent) }
+.home-intro { font-size:clamp(16px,min(1.25vw,2.3dvh),21px); line-height:1.5; color:var(--muted); max-width:27em }
+.home-status { font-weight:600; font-size:clamp(15px,min(1.08vw,2dvh),18px) }
+.home-keys { display:flex; flex-wrap:wrap; gap:12px }
+.home-words .home-keys { margin-top:10px }
+.home-key {
+  display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:48px; padding:0 20px;
+  border-radius:var(--button-radius); font-weight:600; font-size:15px; white-space:nowrap;
+}
+.home-key.is-main { background:var(--color-accent); color:var(--color-bg); box-shadow:0 3px 0 var(--color-accent-edge) }
+.home-key.is-main:active { box-shadow:0 1px 0 var(--color-accent-edge) }
+.home-socials { display:flex; align-items:center; gap:4px; margin-left:-12px; color:var(--muted); font-size:14px }
+.home-socials a { display:flex; align-items:center; justify-content:center; gap:7px; min-width:44px; min-height:44px; padding:0 12px; transition:color .15s ease }
+@media (hover:hover) and (pointer:fine) {
+  .home-key:hover { background:var(--color-surface) }
+  .home-key.is-main:hover { background:var(--color-accent-hover) }
+  .home-socials a:hover { color:var(--color-accent) }
+}
+
+/* Project cards: a small screen like the one it opens, the name and one number. */
+.home-cards { position:absolute; left:var(--side); bottom:max(22px, var(--bottom)); width:min(42%,540px); display:grid; grid-template-columns:1fr 1fr; gap:14px }
+.home-card {
+  display:grid; grid-template-columns:auto 1fr; align-items:center; gap:14px; height:100%; padding:12px 16px 12px 12px;
+  border-radius:18px; background:var(--color-surface); box-shadow:inset 0 0 0 1px var(--color-border),0 3px 0 var(--color-edge);
+  transition:translate .14s var(--ease-key),box-shadow .14s var(--ease-key),background-color .2s ease;
+}
+.home-card:active { translate:0 2px; box-shadow:inset 0 0 0 1px var(--color-border),0 1px 0 var(--color-edge) }
+.home-card:focus-visible { outline-offset:3px }
+.home-card-text { min-width:0; font-size:14px; line-height:1.35; color:var(--muted) }
+.home-card-text > * { display:block }
+.home-card b { font-size:17px; font-weight:600; letter-spacing:-.01em; color:var(--color-text); margin-bottom:2px }
+.home-card strong { color:var(--color-accent); font-weight:600; white-space:nowrap }
+.home-mini { position:relative; width:84px; height:60px; perspective:420px }
+.home-mini i {
+  position:absolute; inset:0 0 10px; padding:3px; border-radius:5px; background:#1d1720; box-shadow:3px 0 0 #3a3039;
+  transform:rotateY(-26deg); transition:transform .5s var(--ease-out);
+}
+.home-mini img { width:100%; height:100%; object-fit:cover; object-position:top; border-radius:2px }
+.home-mini::before { content:''; position:absolute; left:50%; bottom:3px; width:7px; height:12px; background:#1d1720; translate:-50% 0 }
+.home-mini::after { content:''; position:absolute; left:50%; bottom:0; width:30px; height:5px; border-radius:4px; background:#2b232c; translate:-50% 0 }
+.home-mini[data-view=laptop]::before { display:none }
+.home-mini[data-view=laptop]::after { width:84px; bottom:3px; border-radius:1px 1px 5px 5px; background:#bdb7ba }
+.home-mini[data-view=laptop] i {
+  inset:0 7px 8px; padding:0; overflow:hidden; border:2px solid #1d1720; box-shadow:none; transform:none;
+  background:linear-gradient(#241f3c,#8a5a7c 45%,#ff9563 75%,#2a273d 76%);
+}
+.home-mini s {
+  position:absolute; left:50%; top:0; width:20px; height:5px; translate:-50% 0; background:#000; border-radius:0 0 4px 4px;
+  transition:width .42s cubic-bezier(.3,1.5,.5,1),height .42s cubic-bezier(.3,1.5,.5,1);
+}
+.home-mini s::after {
+  content:''; position:absolute; left:6px; bottom:4px; width:6px; height:6px; border-radius:50%; background:#ff9f0a;
+  box-shadow:9px 0 0 -1.5px #ddd,14px 0 0 -1.5px #ddd,19px 0 0 -1.5px #ddd; opacity:0; transition:opacity .2s .15s;
+}
+@media (hover:hover) and (pointer:fine) {
+  .home-card:hover { background:var(--color-surface-elevated) }
+  .home-card:hover .home-mini i { transform:none }
+  .home-card:hover .home-mini s { width:44px; height:16px }
+  .home-card:hover .home-mini s::after { opacity:1 }
+}
+
+/* They give way at once and return a beat after the camera starts back. */
+.home-words,.home-cards { transition:opacity .32s var(--ease-out) .08s,transform .32s var(--ease-out) .08s }
+.home-page[data-open] :is(.home-words,.home-cards) { opacity:0; transform:translateY(8px); transition:opacity .12s ease,transform 0s .12s }
+
+/* The projects' dots in the room, with the coral of the Room's own labels. Each opens into
+   its label; the MacBook's is its notch, which opens once by itself. camera.js sets left and
+   top; --k undoes the room's scale. */
+.home-ping { --k:calc(1px / var(--fit)); position:absolute; width:calc(44 * var(--k)); height:calc(44 * var(--k)); display:grid; justify-items:center; touch-action:pan-y; transition:opacity .15s }
+/* On a phone the dots are 26px apart, so each one's tap area reaches away from the other. */
+.home-ping[data-wall=monitor] { translate:-50% calc(-100% + 13 * var(--k)); align-items:end; padding-bottom:calc(4.5 * var(--k)) }
+.home-ping[data-wall=laptop] { translate:-50% calc(-13 * var(--k)); align-items:start; padding-top:calc(4.5 * var(--k)) }
+.home-ping[data-state=open] { z-index:1 }
+.home-ping[hidden] { display:none }
+.home-ping span {
+  position:absolute; left:50%; bottom:calc(17 * var(--k)); display:flex; align-items:center; gap:calc(9 * var(--k));
+  padding:calc(9 * var(--k)) calc(16 * var(--k)) calc(9 * var(--k)) calc(11 * var(--k)); border-radius:calc(17 * var(--k));
+  background:#000; white-space:nowrap; text-align:left; box-shadow:0 6px 22px #0006;
+  translate:-50% 0; transform-origin:50% 100%; transition:scale .5s cubic-bezier(.25,1.45,.45,1),opacity .16s;
+}
+.home-ping[data-wall=laptop] span { bottom:calc(35 * var(--k)) }
+.home-ping b { font-size:calc(14 * var(--k)); line-height:1.2; font-weight:600; color:#ffb59d }
+.home-ping small { display:block; font-size:calc(12 * var(--k)); font-weight:500; color:#d6d3d1 }
+.home-ping i,.home-ping::after { width:calc(12 * var(--k)); height:calc(12 * var(--k)); border-radius:50%; background:#ff9676 }
+.home-ping i { margin:calc(4 * var(--k)); box-shadow:0 0 0 calc(5 * var(--k)) #ff967638 }
+.home-ping::after { content:''; border:calc(2.5 * var(--k)) solid #fff; box-shadow:0 1px 5px #0006; scale:0; transition:scale .3s var(--ease-out) }
+.home-ping:not([data-state=open]) span { scale:.1; opacity:0; pointer-events:none }
+.home-ping[data-state=dot]::after { scale:1; transition-delay:.12s }
+.home-ping[data-state=off] { opacity:0; pointer-events:none }
+
+/* An open project (components/home/OpenProject.jsx) */
+.home-back { position:absolute; left:var(--side); bottom:max(24px, var(--bottom)) }
+.home-panel {
+  /* Beside Back to room, and centred with it. */
+  position:absolute; left:calc(50% + 90px); bottom:max(20px, var(--bottom)); translate:-50% 0; width:min(820px, 100% - 2 * var(--side) - 180px);
+  display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 28px; padding:20px 24px;
+  border-radius:22px; background:var(--color-surface-elevated); box-shadow:0 14px 44px #0005;
+}
+.home-panel h2 { font-size:26px; font-weight:700; letter-spacing:-.025em }
+.home-panel > p { grid-column:1; font-size:16px; color:var(--muted) }
+.home-panel > .home-panel-stat { color:var(--color-text) }
+.home-panel-stat b { font-size:19px; color:var(--color-accent) }
+.home-panel .home-keys { grid-area:1/2/4/3; flex-direction:column }
+.home-menu-bar {
+  position:absolute; inset:0 0 auto; z-index:2; height:30px; display:flex; justify-content:space-between; align-items:center;
+  padding:0 18px; background:#0007; color:#fff; font-size:13.5px; font-weight:600;
+}
+/* In the Mac's own dark colours, whatever the site's theme. */
+.home-notch { position:absolute; left:50%; top:0; translate:-50% 0; width:min(620px, 100vw - 20px); padding:38px 34px 32px; background:#000; color:#f5f5f4; font-weight:400 }
+.home-notch > div { display:grid; gap:10px }
+.home-notch h2 { font-size:clamp(24px,2.3vw,34px); font-weight:700; letter-spacing:-.03em; line-height:1.1 }
+.home-notch p { font-size:16.5px; line-height:1.45; color:#d6d3d1 }
+.home-notch .home-notch-app { display:flex; align-items:center; gap:9px; font-size:16px; font-weight:600; color:inherit }
+.home-notch-app i { width:22px; height:22px; border-radius:50%; background:radial-gradient(circle,#ff9f0a 0 28%,#ff9f0a38 30%) }
+.home-notch .home-keys { margin-top:10px }
+.home-notch .home-key,.home-notch .home-key:active { background:#2a2a2d; color:#f5f5f4; box-shadow:none }
+.home-notch .home-key.is-main { background:#e07a5f; color:#13110f; box-shadow:0 3px 0 #9c4a33 }
+.home-notch .home-key.is-main:active { box-shadow:0 1px 0 #9c4a33 }
+.home-notch :focus-visible { outline-color:#e07a5f }
+
+/* The canvas is as wide as the window, so in a wide one it needs less of its height */
+@media (min-aspect-ratio:17/10) { .home-page { --fit:.57; --shift:23% } .home-intro { max-width:23em } }
+@media (min-aspect-ratio:19/10) { .home-page { --fit:.51; --shift:20% } }
+@media (min-aspect-ratio:22/10) { .home-page { --fit:.43; --shift:17% } }
+/* Narrower and shorter windows, still side by side */
+@media (max-width:1380px) {
+  .home-page { --fit:.6; --shift:29% }
+  .home-words { width:min(34%,430px) }
+  .home-words h1 { font-size:clamp(52px,min(6.4vw,14dvh),150px) }
+  .home-intro { font-size:16px }
+  .home-cards { width:min(37%,440px) }
+  .home-mini { display:none }
+  .home-card { grid-template-columns:1fr; padding-left:16px }
+}
+@media (max-height:720px) {
+  .home-page { --fit:.47; --shift:38% }
+  .home-words { gap:9px }
+  .home-socials { display:none }
+}
+/* Phones on their side: as little as 235px of page in Safari, with its tab bar. An open project's
+   panel and Back stand beside the monitor, not over it. */
+@media (max-height:500px) {
+  .home-page { --fit:.4; --shift:60%; height:max(var(--screen), 264px) }
+  .home-words { width:min(46%,400px); top:10px; translate:none; gap:5px }
+  .home-words h1 { font-size:min(4.6vw,38px); line-height:1; margin-bottom:0 }
+  .home-words h1 em { display:inline }
+  .home-intro,.home-status { font-size:13.5px; line-height:1.35; max-width:none }
+  .home-words .home-keys { margin-top:3px }
+  .home-key { min-height:44px; padding-inline:14px; font-size:14px }
+  .home-cards { width:min(46%,400px); bottom:10px; gap:8px }
+  .home-card { padding:6px 12px }
+  .home-card b { font-size:14.5px; margin:0 }
+  .home-card-text { font-size:12.5px; line-height:1.25 }
+  .home-page[data-open=monitor] { --aside:288px; --shift:calc(var(--aside) / -2 - 8px) }
+  .home-page[data-open=monitor] .home-room { width:calc(100vw + var(--aside) + 16px) }
+  .home-page[data-open=monitor] .home-back { left:auto; right:var(--side); top:12px; bottom:auto; width:var(--aside) }
+  .home-panel { left:auto; right:var(--side); bottom:max(12px, var(--bottom)); translate:none; width:288px; grid-template-columns:1fr; gap:3px; padding:12px 14px }
+  .home-panel h2 { font-size:18px }
+  .home-panel > p { font-size:13.5px; line-height:1.35 }
+  .home-panel-stat b { font-size:16px }
+  .home-panel > p:not(.home-panel-stat) { display:none }
+  .home-panel .home-keys { grid-area:auto; flex-direction:row; flex-wrap:nowrap; gap:7px; margin-top:6px }
+  .home-panel .home-key { flex:1; padding-inline:8px; gap:5px; font-size:13px }
+  /* Room for Back beside it. */
+  .home-notch { width:min(520px, 100vw - 2 * var(--side) - 300px); padding:14px 22px 18px }
+  .home-notch > div { gap:6px }
+  .home-notch h2 { font-size:19px }
+  .home-notch p { font-size:14px; line-height:1.35 }
+  .home-notch .home-keys { margin-top:4px; gap:8px }
+}
+@media (max-height:280px) { .home-panel-stat { display:none } }
+@media (max-height:500px) and (max-width:640px) {
+  .home-page:not([data-open]) { height:max(var(--screen), 300px) }
+  .home-words { width:53% }
+  .home-notch p:not(.home-notch-app) { display:none }
+}
+
+/* Phones, and any window taller than it is wide: the room between the text and the cards */
+@media (max-width:760px) and (min-height:501px), (max-aspect-ratio:1/1) {
+  .home-page { --fit:.5; --shift:0%; height:auto; min-height:max(var(--screen), 570px) }
+  .home-room { top:auto; bottom:84px; width:max(480px, var(--screen) * 1.002); translate:-50% 0; transform-origin:50% 100% }
+  .home-words { position:relative; inset:auto; translate:none; width:var(--page-width); margin:auto; padding-top:12px; gap:7px }
+  .home-words h1 { font-size:min(11.6vw,64px); line-height:1; margin-bottom:0 }
+  .home-words h1 em { display:inline }
+  .home-intro { font-size:15.5px; line-height:1.42 }
+  .home-status { font-size:15px }
+  .home-keys { gap:9px }
+  .home-words .home-keys { margin-top:5px }
+  .home-key { min-height:46px; padding-inline:15px; font-size:14.5px }
+  .home-socials { display:none }
+  .home-cards { inset:auto var(--side) 12px; width:auto; max-width:600px; margin-inline:auto; gap:10px }
+  .home-mini { display:none }
+  .home-card { grid-template-columns:1fr; padding:10px 13px }
+  .home-card b { font-size:15.5px }
+  .home-card-text { font-size:13px }
+
+  /* The panel is a sheet at the bottom, and the room fills the rest, tucked under its edge. */
+  .home-page[data-open=monitor] .home-room { --under:180px; bottom:var(--under); width:calc((var(--screen) - var(--under)) * 1.166) }
+  .home-page[data-open=laptop] .home-room { width:calc(var(--screen) * 1.56); top:50%; bottom:auto; translate:-50% -50%; transform-origin:50% 50% }
+  .home-back { left:10px }
+  .home-page[data-open=monitor] .home-back { top:12px; bottom:auto }
+  .home-panel {
+    left:0; bottom:0; translate:none; width:100%; grid-template-columns:1fr; gap:3px; border-radius:22px 22px 0 0;
+    padding:18px max(18px, var(--side)) calc(8px + var(--bottom));
+  }
+  .home-panel h2 { font-size:23px }
+  .home-panel > p { font-size:15px }
+  .home-panel .home-keys { grid-area:auto; flex-direction:row; margin-top:10px }
+  .home-notch { padding:36px 16px 20px }
+  .home-notch h2 { font-size:23px }
+  .home-notch p { font-size:15px }
+  .home-notch .home-keys { gap:8px }
+  .home-notch .home-key { padding-inline:12px; gap:7px }
+}
+@media (min-width:600px) and (max-aspect-ratio:1/1) {
+  .home-page:not([data-open]) { --fit:.64 }
+  .home-words { gap:12px; padding-top:32px }
+  .home-words h1 { font-size:min(10.6vw,104px) }
+  .home-intro { font-size:19px }
+  .home-status { font-size:17px }
+}
+@media (max-width:350px) {
+  .home-key { padding-inline:11px; gap:6px; font-size:13px }
+  .home-keys { gap:7px }
+  .home-intro,.home-status { font-size:14.5px }
+}
+/* The browser has already animated this move (lib/history.js) */
+.home-page[data-swiped] :is(.home-room,.home-words,.home-cards,.model-view canvas),
+.home-page[data-swiped] .model-view::before { transition:none }
+@media (prefers-reduced-motion:reduce) {
+  .home-room,.home-words,.home-cards,.home-page[data-open] :is(.home-room,.home-words,.home-cards),
+  .home-key,.home-card,.home-mini i,.home-mini s,.home-ping,.home-ping span,.home-ping::after { transition:none }
+}

@@ -57,17 +57,19 @@ const grown = (body) => ({ body: body + HOVER_GROWTH.width, height: MENU_BAR + H
 const STATES = [
   { key: 'idle', caption: 'At rest · just the notch', body: NOTCH, height: MENU_BAR, ...COMPACT },
   { key: 'running', caption: 'Claude Code hook · Working', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
-  { key: 'running-hover', content: 'running', caption: 'Hover · peek with shortcuts', ...COMPACT, ...grown(COMPACT_BODY) },
-  { key: 'running-peek', caption: 'Hover · peek with shortcuts', body: Math.max(NOTCH + 208, 408), height: Math.max(MENU_BAR + 52, 90), ...PEEK, ms: 3000 },
+  { key: 'running-hover', content: 'running', caption: 'On hover · peek with shortcuts', ...COMPACT, ...grown(COMPACT_BODY) },
+  { key: 'running-peek', caption: 'On hover · peek with shortcuts', body: Math.max(NOTCH + 208, 408), height: Math.max(MENU_BAR + 52, 90), ...PEEK, ms: 3000 },
   { key: 'approval', caption: 'Permission request · Needs review', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
   { key: 'done', caption: 'Turn finished · Completed', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
   { key: 'music', caption: 'Apple Music · the cover tints the notch', body: MUSIC_BODY, height: MENU_BAR, ...COMPACT, glow: true },
-  { key: 'music-hover', content: 'music', caption: 'Hover · mini-player', ...COMPACT, glow: true, ...grown(MUSIC_BODY) },
-  { key: 'music-peek', caption: 'Hover · mini-player', body: Math.max(NOTCH + 238, 438), height: Math.max(MENU_BAR + 126, 158), ...PEEK, glow: true, ms: 3400 },
+  { key: 'music-hover', content: 'music', caption: 'On hover · mini-player', ...COMPACT, glow: true, ...grown(MUSIC_BODY) },
+  { key: 'music-peek', caption: 'On hover · mini-player', body: Math.max(NOTCH + 238, 438), height: Math.max(MENU_BAR + 126, 158), ...PEEK, glow: true, ms: 3400 },
   { key: 'focus', caption: 'Focus timer · keeps counting', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
 ]
 const DEFAULT_MS = 2600
 const HELD = STATES.findIndex((state) => state.key === 'approval')
+// `still` opens the peek on that request, so a still picture shows more than the menu bar.
+const STILL = { ...STATES.find((state) => state.key === 'running-peek'), key: 'approval-peek', caption: STATES[HELD].caption }
 
 // Content sits in the wings; the middle stays clear for the camera housing.
 function Wings({ left, right, padding = 12 }) {
@@ -221,6 +223,15 @@ function NotchContent({ kind, active }) {
           </div>
         </div>
       )
+    case 'approval-peek':
+      return (
+        <div className="space-y-[5px] pb-[7px]">
+          <ActivityRow icon={Hand} tint={ORANGE} label="Needs review" title="Checkout changes" />
+          <div className="px-3">
+            <SectionShortcuts sections={ACTIVITY_SHORTCUTS} />
+          </div>
+        </div>
+      )
     case 'approval':
       return <ActivityRow icon={Hand} tint={ORANGE} label="Needs review" effect="attention" active={active} />
     case 'done':
@@ -348,14 +359,15 @@ function Surface({ state, active }) {
 // Cycles through the states while the card is on screen and not paused (the pause
 // control lives outside the card's toggle button, in ProjectsPage). Reduced motion
 // shows the "needs review" state, the one the app exists for, and holds it.
-export default function NotchDemo({ caption, paused }) {
+// `still` holds the frame that says what the app is for: an agent waiting for review.
+export default function NotchDemo({ caption, paused, still }) {
   const ref = useRef(null)
   const inView = useInView(ref, { amount: 0.4 })
   const prefersReducedMotion = useReducedMotion()
   const [step, setStep] = useState(1)
   const [scale, setScale] = useState(0.8)
-  const cycling = inView && !prefersReducedMotion && !paused
-  const state = prefersReducedMotion ? STATES[HELD] : STATES[step]
+  const cycling = inView && !prefersReducedMotion && !paused && !still
+  const state = still ? STILL : prefersReducedMotion ? STATES[HELD] : STATES[step]
 
   useEffect(() => {
     if (!cycling) return undefined

@@ -35,12 +35,13 @@ const matches = (query) => typeof window !== 'undefined' && window.matchMedia(qu
 // The card rides just above the row under the cursor (below it when there's no room
 // above) and follows the cursor sideways, tilting with its speed. So it covers rows
 // you've passed, never the title you're reading. Keyboard focus parks it beside the
-// row instead. Mouse only: touch has no hover, so phones just get the list. The card is
+// row instead. Mouse only: touch has no hover, so phones just get the list. `media` narrows
+// that further, for a list that shows its pictures another way at some widths. The card is
 // decorative (aria-hidden): the row's own text names where it goes.
 //
 // Position is written straight to the element each frame, so following the cursor never
 // re-renders React; only a change of row does.
-export default function HoverPreview({ as: Tag = 'div', render, preload, children, ...props }) {
+export default function HoverPreview({ as: Tag = 'div', render, preload, media = FINE_POINTER, children, ...props }) {
   const list = useRef(null)
   const card = useRef(null)
   const motion = useRef({ x: 0, y: 0, lastX: 0, row: null, clientX: 0, mode: 'above', placed: false, frame: 0 })
@@ -109,12 +110,12 @@ export default function HoverPreview({ as: Tag = 'div', render, preload, childre
       {...props}
       ref={list}
       onPointerEnter={(event) => {
-        if (event.pointerType !== 'mouse' || preloaded.current || !preload) return
+        if (event.pointerType !== 'mouse' || preloaded.current || !preload || !matches(media)) return
         preloaded.current = true
         for (const src of preload) new Image().src = src
       }}
       onPointerMove={(event) => {
-        if (event.pointerType !== 'mouse' || !matches(FINE_POINTER)) return
+        if (event.pointerType !== 'mouse' || !matches(media)) return
         const row = rowFor(event)
         if (row) show(row, 'above', event.clientX)
         else hide()
@@ -122,7 +123,7 @@ export default function HoverPreview({ as: Tag = 'div', render, preload, childre
       onPointerLeave={hide}
       onFocus={(event) => {
         const row = rowFor(event)
-        if (row && matches(FINE_POINTER) && event.target.matches(':focus-visible')) show(row, 'beside')
+        if (row && matches(media) && event.target.matches(':focus-visible')) show(row, 'beside')
       }}
       onBlur={hide}
       onClick={hide}

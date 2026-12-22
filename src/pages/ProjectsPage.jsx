@@ -14,101 +14,21 @@ import HoverPreview from '../components/HoverPreview'
 import RouteLink from '../components/RouteLink'
 import ProjectIcon from '../components/projects/ProjectIcon'
 import ArchitectureFlow from '../components/projects/ArchitectureFlow'
-import NotchDemo from '../components/projects/NotchDemo'
+import { Zoomable } from '../components/blog/Figure'
+import { ProjectPreview, ProjectThumb, ProofVisual } from '../components/projects/ProjectVisual'
 import { projects } from '../data/projects'
 import { EASE_OUT } from '../lib/motion'
 
-function ProofVisual({ screenshot, name, paused }) {
-  if (screenshot.type === 'notch') return <NotchDemo caption={screenshot.caption} paused={paused} />
-
-  if (screenshot.type === 'image') {
-    return (
-      // The image never sets the card's height: below lg the frame is a fixed 16:10 box,
-      // and from lg it stretches to the text column. Tall crops show their top.
-      <div
-        className="relative aspect-16/10 min-h-[190px] overflow-hidden lg:aspect-auto lg:h-full"
-        style={{
-          backgroundColor: screenshot.background ?? 'var(--color-surface-elevated)',
-          border: '1px solid var(--color-border)',
-          borderRadius: 10,
-        }}
-      >
-        <img
-          src={screenshot.src}
-          alt={screenshot.alt}
-          width={screenshot.width}
-          height={screenshot.height}
-          loading="lazy"
-          decoding="async"
-          className={`absolute inset-0 h-full w-full ${screenshot.fit === 'contain' ? 'object-contain' : 'object-cover'}`}
-          style={{ objectPosition: screenshot.position ?? 'center' }}
-        />
-        <div
-          className="absolute inset-x-0 bottom-0 px-4 py-3"
-          style={{
-            background: 'linear-gradient(to top, rgba(0,0,0,0.68), transparent)',
-            color: '#fff',
-          }}
-        >
-          <p className="text-xs uppercase tracking-[0.16em]">{screenshot.caption ?? 'Screenshot'}</p>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <PanelFrame title={screenshot.title} status={screenshot.status} label={`${name}: ${screenshot.title}`}>
-      {screenshot.type === 'quorum' ? <QuorumDiagram {...screenshot} /> : <TerminalSession session={screenshot.session} />}
-    </PanelFrame>
-  )
-}
-
-// A project's picture at a fixed width: the screenshot at its own shape (portrait ones
-// narrower), or the drawn panel laid out at 480px and scaled down. The index's hover card
-// uses it from md up; phones, which have no hover, get a small one in each row instead.
-const PREVIEW_WIDTH = 280
-const PANEL = { width: 480, height: 300 }
-
-function ProjectPreview({ project, width = PREVIEW_WIDTH, thumb = false }) {
-  const shot = project.screenshot
-  if (shot.type === 'image') {
-    if (thumb) {
-      return (
-        <img src={shot.src} alt="" width={width} height={Math.round((width * PANEL.height) / PANEL.width)}
-          loading="lazy" decoding="async" className="h-full w-full object-cover"
-          style={{ objectPosition: shot.position ?? 'top', backgroundColor: shot.background ?? 'var(--color-surface)' }} />
-      )
-    }
-    const w = shot.height > shot.width ? 190 : width
-    return (
-      <img
-        src={shot.src}
-        alt=""
-        width={w}
-        height={Math.round((w * shot.height) / shot.width)}
-        className="object-contain"
-        style={{ backgroundColor: shot.background ?? 'var(--color-surface)' }}
-      />
-    )
-  }
-  const scale = width / PANEL.width
-  return (
-    <div style={{ width, height: PANEL.height * scale }}>
-      <div style={{ ...PANEL, scale: String(scale), transformOrigin: '0 0' }}>
-        {/* A thumbnail holds still: five cycling notches in a list would be noise. */}
-        <ProofVisual screenshot={shot} name={project.name} paused={thumb} />
-      </div>
-    </div>
-  )
-}
-
 const previewImages = projects.flatMap(({ screenshot }) => (screenshot.type === 'image' ? [screenshot.src] : []))
-const THUMB_WIDTH = 104
 
-// The list of projects, each row a link to that project's page. From md up a row's picture
-// follows the cursor (HoverPreview); on phones it sits in the row. Coming back from a
+// The list of projects, each row a link to that project's page. With a mouse and the width
+// for it (`mouse-list`, index.css) a row's picture follows the cursor (HoverPreview); on
+// phones and tablets it sits in the row. Coming back from a
 // project, focus lands on its row (PageTransition focuses [data-page-focus]).
 let lastViewed = null
+
+// Same query as the `mouse-list` variant: narrower, each row already shows its picture.
+const MOUSE_LIST = '(width >= 48rem) and (hover: hover) and (pointer: fine)'
 
 function ProjectIndex({ onNavigate }) {
   const [returnSlug] = useState(() => lastViewed)
@@ -121,6 +41,7 @@ function ProjectIndex({ onNavigate }) {
       as="nav"
       aria-label="Project index"
       className="project-index"
+      media={MOUSE_LIST}
       preload={previewImages}
       render={(slug) => {
         const project = projects.find((entry) => entry.slug === slug)
@@ -136,177 +57,28 @@ function ProjectIndex({ onNavigate }) {
               onNavigate={onNavigate}
               data-preview={project.slug}
               data-page-focus={project.slug === returnSlug || undefined}
-              className="preview-row group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-4 md:grid-cols-[2.5rem_auto_minmax(0,1fr)_auto] md:items-baseline md:px-4 md:py-5"
+              className="preview-row group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-4 mouse-list:grid-cols-[2.5rem_auto_minmax(0,1fr)_auto] mouse-list:items-baseline mouse-list:px-4 mouse-list:py-5"
             >
-              <span className="hidden font-mono text-[0.68rem] tabular-nums md:block" style={{ color: 'var(--color-text-secondary)' }}>
+              <span className="hidden font-mono text-[0.68rem] tabular-nums mouse-list:block" style={{ color: 'var(--color-text-secondary)' }}>
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <span className="flex min-w-0 flex-col gap-1 md:contents">
-                <span className="font-semibold transition-colors group-hover:text-(--color-accent) md:text-xl" style={{ color: 'var(--color-text)' }}>
+              <span className="flex min-w-0 flex-col gap-1 mouse-list:contents">
+                <span className="font-semibold transition-colors group-hover:text-(--color-accent) mouse-list:text-xl" style={{ color: 'var(--color-text)' }}>
                   {project.name}
                 </span>
-                <span className="text-sm leading-5 md:truncate md:text-lg md:leading-normal" style={{ color: 'var(--color-text-secondary)' }}>
+                <span className="text-sm leading-5 mouse-list:truncate mouse-list:text-lg mouse-list:leading-normal" style={{ color: 'var(--color-text-secondary)' }}>
                   {project.short}
                 </span>
-                <span className="mt-1 font-mono text-[0.62rem] uppercase tracking-[0.12em] md:mt-0 md:text-[0.66rem]" style={{ color: 'var(--color-text-secondary)' }}>
+                <span className="mt-1 font-mono text-[0.62rem] uppercase tracking-[0.12em] mouse-list:mt-0 mouse-list:text-[0.66rem]" style={{ color: 'var(--color-text-secondary)' }}>
                   {project.eyebrow}
                 </span>
               </span>
-              <span
-                className="project-thumb overflow-hidden md:hidden"
-                aria-hidden="true"
-                style={{ width: THUMB_WIDTH, height: (THUMB_WIDTH * PANEL.height) / PANEL.width, border: '1px solid var(--color-border)', borderRadius: 8 }}
-              >
-                <ProjectPreview project={project} width={THUMB_WIDTH} thumb />
-              </span>
+              <ProjectThumb project={project} className="mouse-list:hidden" />
             </RouteLink>
           </li>
         ))}
       </ol>
     </HoverPreview>
-  )
-}
-
-// Shared frame for the drawn panels: hairline title bar, content that fills the card's
-// height, and a status bar pinned to the bottom (so the panel never looks half empty).
-function PanelFrame({ title, status, label, children }) {
-  return (
-    <figure
-      className="flex h-full min-h-[240px] flex-col overflow-hidden"
-      style={{
-        backgroundColor: 'var(--color-surface-elevated)',
-        border: '1px solid var(--color-border)',
-        borderRadius: 10,
-      }}
-      aria-label={label}
-    >
-      <div className="flex items-center gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--color-border)' }}>
-        <div className="flex gap-1.5" aria-hidden="true">
-          {[0, 1, 2].map((dot) => (
-            <span key={dot} className="h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--color-border)' }} />
-          ))}
-        </div>
-        <figcaption className="text-[0.64rem] uppercase tracking-[0.16em]" style={{ color: 'var(--color-text-secondary)' }}>
-          {title}
-        </figcaption>
-      </div>
-      <div className="flex flex-1 flex-col p-4">{children}</div>
-      {status && (
-        <div
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2.5 font-mono text-[0.62rem] uppercase tracking-[0.12em]"
-          style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
-        >
-          {status.map((item, index) => (
-            <span key={item} className="flex items-center gap-3">
-              {index > 0 && <span aria-hidden="true" style={{ color: 'var(--color-border)' }}>│</span>}
-              {item}
-            </span>
-          ))}
-        </div>
-      )}
-    </figure>
-  )
-}
-
-function TerminalSession({ session }) {
-  return (
-    <div className="flex flex-1 flex-col justify-between gap-3 wrap-anywhere font-mono text-[0.72rem] leading-relaxed">
-      {session.map(({ command, output, warn }, index) => (
-        <motion.div
-          key={command}
-          initial={{ opacity: 0, x: -6 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.08 + index * 0.08, duration: 0.25, ease: EASE_OUT }}
-        >
-          <p style={{ color: 'var(--color-text)' }}>
-            <span style={{ color: 'var(--color-accent)' }}>$ </span>
-            {command}
-          </p>
-          <p className="pl-4" style={{ color: warn ? 'var(--color-accent)' : 'var(--color-text-secondary)' }}>
-            {warn ? '! ' : '→ '}
-            {output}
-          </p>
-        </motion.div>
-      ))}
-      <p aria-hidden="true" style={{ color: 'var(--color-accent)' }}>
-        $ <span className="terminal-cursor">▍</span>
-      </p>
-    </div>
-  )
-}
-
-// Paxos under a network partition: the majority side still forms a quorum and commits;
-// the minority side can't. The phase row steps through one round on a loop (CSS, so
-// reduced motion leaves it still).
-function QuorumNode({ active }) {
-  return (
-    <span
-      className="h-4 w-4 rounded-full"
-      style={
-        active
-          ? { backgroundColor: 'var(--color-accent)' }
-          : { border: '1px solid var(--color-text-secondary)', opacity: 0.55 }
-      }
-    />
-  )
-}
-
-function QuorumDiagram({ nodes, quorum, phases }) {
-  const minority = nodes - quorum
-
-  return (
-    <div className="flex flex-1 flex-col gap-5">
-      <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
-        <div>
-          <div className="grid w-fit grid-flow-col gap-2" aria-hidden="true">
-            {Array.from({ length: quorum }, (_, i) => <QuorumNode key={i} active />)}
-          </div>
-          <p className="mt-3 text-[0.72rem] font-medium" style={{ color: 'var(--color-text)' }}>
-            Majority · {quorum} of {nodes}
-          </p>
-          <p className="text-[0.68rem]" style={{ color: 'var(--color-text-secondary)' }}>
-            Forms a quorum and commits
-          </p>
-        </div>
-
-        <div className="flex h-full min-h-[120px] flex-col items-center gap-1.5" aria-hidden="true">
-          <span className="w-px flex-1" style={{ borderLeft: '1px dashed var(--color-text-secondary)', opacity: 0.6 }} />
-          <span className="text-[0.55rem] uppercase tracking-[0.16em]" style={{ color: 'var(--color-text-secondary)', writingMode: 'vertical-rl' }}>
-            Partition
-          </span>
-          <span className="w-px flex-1" style={{ borderLeft: '1px dashed var(--color-text-secondary)', opacity: 0.6 }} />
-        </div>
-
-        <div>
-          <div className="grid w-fit grid-flow-col gap-2" aria-hidden="true">
-            {Array.from({ length: minority }, (_, i) => <QuorumNode key={i} />)}
-          </div>
-          <p className="mt-3 text-[0.72rem] font-medium" style={{ color: 'var(--color-text)' }}>
-            Minority · {minority} of {nodes}
-          </p>
-          <p className="text-[0.68rem]" style={{ color: 'var(--color-text-secondary)' }}>
-            Isolated, can&apos;t reach quorum
-          </p>
-        </div>
-      </div>
-
-      <div>
-      <p className="mb-2 font-mono text-[0.6rem] uppercase tracking-[0.14em]" style={{ color: 'var(--color-text-secondary)' }}>
-        One Paxos round
-      </p>
-      <ol className="grid grid-cols-4 gap-1.5">
-        {phases.map((phase, index) => (
-          <li
-            key={phase}
-            className="phase-step rounded-md px-1 py-1.5 text-center font-mono text-[0.53rem] uppercase sm:text-[0.6rem] sm:tracking-[0.08em]"
-            style={{ animationDelay: `${index}s` }}
-          >
-            {phase}
-          </li>
-        ))}
-      </ol>
-      </div>
-    </div>
   )
 }
 
@@ -456,34 +228,25 @@ function ProjectLinks({ project, animationPaused, onToggleAnimation }) {
   )
 }
 
+// How wide a screenshot opens: all of it on a laptop, and readable while panning on a phone.
+const FULL_WIDTH = 1250
+
 function ProjectGallery({ gallery }) {
-  // Two up from sm, so the screenshots don't push the case study a screen down; each
-  // opens at full size, where app text is readable.
+  // Two up from sm (an odd last one takes the full row) and three up from lg, so the
+  // screenshots don't push the case study a screen down; each opens at full size, where
+  // app text is readable.
   return (
-    <div className="project-gallery mb-6 grid gap-4 sm:grid-cols-2">
+    <div className="project-gallery mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {gallery.map((image) => (
-        <figure key={image.src}>
-          <a
-            href={image.src}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group block overflow-hidden"
-            style={{ border: '1px solid var(--color-border)', borderRadius: 10 }}
-          >
-            <img
-              src={image.src}
-              alt={image.alt}
-              width={image.width}
-              height={image.height}
-              loading="lazy"
-              decoding="async"
-              className="h-auto w-full transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.02]"
+        <figure key={image.src} className="sm:max-lg:last:odd:col-span-2">
+          <div className="overflow-hidden" style={{ border: '1px solid var(--color-border)', borderRadius: 10 }}>
+            <Zoomable
+              image={{ src: image.src, alt: image.alt, width: FULL_WIDTH, height: Math.round((FULL_WIDTH * image.height) / image.width) }}
+              label={image.caption}
             />
-            <span className="sr-only"> (opens full size in a new tab)</span>
-          </a>
+          </div>
           <figcaption className="mt-2 text-xs leading-5" style={{ color: 'var(--color-text-secondary)' }}>
             {image.caption}
-            <span className="ml-2 uppercase tracking-[0.12em]" aria-hidden="true">· Click to enlarge</span>
           </figcaption>
         </figure>
       ))}

@@ -27,20 +27,20 @@ describe('NotchRouter demo', () => {
 
     // 2.6 s working, then the pointer grows the surface for 0.45 s before the peek opens.
     advance()
-    expect(caption('Hover · peek with shortcuts')).toBeInTheDocument()
+    expect(caption('On hover · peek with shortcuts')).toBeInTheDocument()
     advance()
-    expect(caption('Hover · peek with shortcuts')).toBeInTheDocument()
+    expect(caption('On hover · peek with shortcuts')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Pause animation' }))
 
     advance()
     advance()
-    expect(caption('Hover · peek with shortcuts')).toBeInTheDocument()
+    expect(caption('On hover · peek with shortcuts')).toBeInTheDocument()
 
     // The peek holds longer (3 s) than a collapsed state, and resuming restarts its timer.
     fireEvent.click(screen.getByRole('button', { name: 'Play animation' }))
     act(() => { vi.advanceTimersByTime(2900) })
-    expect(caption('Hover · peek with shortcuts')).toBeInTheDocument()
+    expect(caption('On hover · peek with shortcuts')).toBeInTheDocument()
     act(() => { vi.advanceTimersByTime(100) })
     expect(caption('Permission request · Needs review')).toBeInTheDocument()
   })

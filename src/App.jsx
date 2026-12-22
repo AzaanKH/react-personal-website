@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { useDarkMode } from './hooks/useDarkMode'
 import Navigation from './components/Navigation'
@@ -14,6 +15,7 @@ import ContactPage from './pages/ContactPage'
 import RoomPage from './pages/RoomPage'
 import { getPost } from './lib/posts'
 import { getProject } from './data/projects'
+import { browserMoved, goBack } from './lib/history'
 import {
   applyMetadata,
   applyPageMetadata,
@@ -48,6 +50,10 @@ export default function App({ initialPath }) {
   const { theme, resolvedTheme, setTheme } = useDarkMode()
 
   const mainRef = useRef(null)
+  // Where each history entry was scrolled to, by the `id` in its state. <main> is the
+  // scroller, so the browser doesn't restore it on Back and Forward.
+  const scrolls = useRef(new Map())
+  const entry = useRef(null)
   // Only move focus after in-app navigation, never on the initial page load.
   const [hasNavigated, setHasNavigated] = useState(false)
   // Keep author controls off public pages. Opt in locally with ?seasons=1.
@@ -76,9 +82,21 @@ export default function App({ initialPath }) {
   }, [activePage, slug, postSlug])
 
   useEffect(() => {
-    const handlePopState = () => {
-      setHasNavigated(true)
-      setRoute(browserRoute())
+    entry.current = window.history.state?.id
+    const handlePopState = (event) => {
+      const swiped = browserMoved(event)
+      scrolls.current.set(entry.current, mainRef.current.scrollTop)
+      entry.current = window.history.state?.id
+      const next = { ...browserRoute(), swiped }
+      // The Room scrolls to its own areas.
+      if (next.page !== 'room') next.scroll = scrolls.current.get(entry.current)
+      const follow = () => {
+        setHasNavigated(true)
+        setRoute(next)
+      }
+      // Before Safari takes away its picture of the page.
+      if (swiped) flushSync(follow)
+      else follow()
     }
 
     window.addEventListener('popstate', handlePopState)
@@ -93,6 +111,8 @@ export default function App({ initialPath }) {
       // Same page, new place on it: a real fragment change, so the page's hashchange
       // listener sees it (RoomPage opens the card it names).
       if (hash && window.location.hash !== `#${hash}`) window.location.hash = hash
+      // A link to Home with a project open (HomePage.jsx) goes back to the room.
+      else if (window.history.state?.open) goBack()
       return
     }
 
@@ -108,10 +128,12 @@ export default function App({ initialPath }) {
     }
     const url = locationPath(next) + (hash ? `#${hash}` : '')
     if (replace) {
-      window.history.replaceState(next, '', url)
+      window.history.replaceState({ ...next, id: entry.current }, '', url)
     } else {
       // Where this entry was reached from, for RouteLink's `back`.
-      window.history.pushState({ ...next, back: window.location.pathname + window.location.hash }, '', url)
+      scrolls.current.set(entry.current, mainRef.current.scrollTop)
+      entry.current = Date.now()
+      window.history.pushState({ ...next, id: entry.current, back: window.location.pathname + window.location.hash }, '', url)
       setHasNavigated(true)
     }
     setRoute(next)
@@ -162,10 +184,8 @@ export default function App({ initialPath }) {
           className="relative h-full overflow-y-auto scrollbar-gutter-both focus:outline-hidden"
         >
           <StudioContext.Provider value={{ dark: isDark, season, setSeason, preview }}>
-            <AnimatePresence mode="wait" initial={false} onExitComplete={() => {
-              if (mainRef.current) mainRef.current.scrollTop = 0
-            }}>
-              <PageTransition key={postSlug ? `post:${postSlug}` : projectSlug ? `project:${projectSlug}` : activePage} focusHeading={hasNavigated}>
+            <AnimatePresence mode="wait" initial={false} custom={route.swiped}>
+              <PageTransition key={postSlug ? `post:${postSlug}` : projectSlug ? `project:${projectSlug}` : activePage} focusHeading={hasNavigated} scroll={route.scroll}>
                 {/* Keyed by the transition's key (its parent), so a page that threw gets a
                     fresh start on the next navigation. */}
                 <ErrorBoundary>

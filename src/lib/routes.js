@@ -95,10 +95,11 @@ const HEAD_TAGS = [
   { tag: 'meta', key: ['name', 'twitter:image:alt'], attribute: 'content', field: 'imageAlt' },
 ]
 
-// The share image (1200x630 PNG). Pages and projects use the site-wide card; each post
-// gets its own, drawn by the build (vite/ogImage.js) at postImagePath(slug).
+// The share image (1200x630 PNG). Pages use the site-wide card; each post and project gets
+// its own, drawn by the build (vite/ogImage.js) at these paths.
 const SITE_IMAGE = { image: `${SITE_URL}/og-image.png`, imageAlt: 'Azaan Khalfe, Software Engineer' }
 export const postImagePath = (slug) => `/og/blog/${slug}.png`
+export const projectImagePath = (slug) => `/og/projects/${slug}.png`
 
 const PERSON = {
   '@type': 'Person',
@@ -174,7 +175,8 @@ export function getProjectMetadata(project) {
     description: project.description,
     url: `${SITE_URL}${slugPath('projects', project.slug)}`,
     type: 'website',
-    ...SITE_IMAGE,
+    image: `${SITE_URL}${projectImagePath(project.slug)}`,
+    imageAlt: `${project.name}, a project by Azaan Khalfe`,
   }
   return { ...metadata, jsonLd: webPageJsonLd(metadata) }
 }

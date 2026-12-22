@@ -157,11 +157,18 @@ function workstation({ box, add, cylinder, ball, panel, shade }, pop, setWall) {
   setWall('desk')
   ball(-.94,1.568,-1.559,.109,.074,.169,ivory)
   box(-.94,1.638,-1.606,.021,.018,.056,dark)
-  box(-1.94,1.538,-1.396,1.24,.065,.61,'#c2b2ab',.032)
-  for (const [x,z,r,c] of [[-2.39,-1.535,.084,dark],[-1.94,-1.412,.059,'#c65494'],[-1.477,-1.286,.094,'#348fb7']]) {
-    cylinder(x,1.574,z,r+.012,r+.012,.008,ivory)
-    cylinder(x,1.58,z,r,r,.008,c)
-    box(x,1.587,z,.062,.006,.017,ivory,0,-.3)
+  // The MacBook. Its lid is a group of its own, so it can turn on the hinge (macbook.js).
+  box(-1.94,1.527,-1.4,1.02,.04,.64,'#b9b4b6',.018)
+  box(-1.94,1.548,-1.5,.88,.004,.3,'#26242b')
+  for (let j=0;j<4;j++) for (let i=0;i<13;i++) box(-1.94+(i-6)*.066,1.553,-1.612+j*.074,.054,.008,.058,'#403d47')
+  box(-1.94,1.549,-1.2,.36,.004,.17,'#a8a3a6')
+  setWall('lid')
+  box(0,.014,.32,1.02,.03,.64,'#c9c4c6',.013)
+  box(0,-.001,.325,.995,.004,.625,'#0b0a10')
+  for (const [x,z,r,c] of [[-.33,.17,.08,dark],[.03,.3,.058,'#c65494'],[.33,.44,.088,'#348fb7']]) {
+    cylinder(x,.03,z,r+.012,r+.012,.006,ivory)
+    cylinder(x,.034,z,r,r,.006,c)
+    box(x,.039,z,.062,.005,.017,ivory,0,-.3)
   }
   setWall('controller')
   box(-3.18,1.617,-1.86,.51,.149,.25,dark,.073)

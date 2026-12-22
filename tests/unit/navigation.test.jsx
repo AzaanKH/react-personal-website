@@ -126,16 +126,15 @@ describe('navigation', () => {
     expect(navLink('About')).toHaveAttribute('aria-current', 'page')
   })
 
-  it('keeps reading and game status in the Room and links Home directly to the Shelf', async () => {
+  it('keeps reading and game status in the Room and links Home to it', async () => {
     const user = userEvent.setup()
     render(<App />)
     expect(screen.queryByText(/currently reading/i)).toBeNull()
     expect(screen.queryByText(/Bellevue, WA/)).toBeNull()
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/.netlify/functions/weather'])
 
-    const link = screen.getByRole('link', { name: 'Shelf' })
-    expect(link).toHaveAttribute('href', '/room#view-shelf')
-    await user.click(link)
+    await user.click(screen.getByRole('link', { name: 'Explore room' }))
+    await user.click(await screen.findByRole('link', { name: /The shelf/ }))
     const book = await screen.findByRole('button', { name: /Currently reading.*Designing Data-Intensive Applications/ })
     expect(book).toHaveTextContent('Currently reading')
     await user.click(book)
@@ -146,7 +145,7 @@ describe('navigation', () => {
     const user = userEvent.setup()
     render(<App />)
 
-    await user.click(screen.getByRole('link', { name: /view projects/i }))
+    await user.click(screen.getByRole('link', { name: /all \d projects/i }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument()
   })
 })

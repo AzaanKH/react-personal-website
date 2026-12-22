@@ -4,8 +4,8 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
-import { OBJECTS, SECRETS, WALLS } from '../../src/data/room'
-import { resetRoomSecrets } from '../../src/lib/roomSecrets'
+import { projects } from '../../src/data/projects'
+import { OBJECTS, WALLS } from '../../src/data/room'
 import { frame, objectPositions, overviewZoom, views } from '../../src/studio/framing'
 import { studios } from '../../src/studio/studioDecor'
 
@@ -35,6 +35,8 @@ describe('personal studio', () => {
   it('frames every wall and object, including the two copies of the current book', () => {
     const points = objectPositions()
     for (const wall of WALLS) expect(views[wall.id]).toBeDefined()
+    for (const { featured } of projects) if (featured) expect(views[featured.view]).toBeDefined()
+    expect(points.laptop).toHaveLength(3)
     for (const { id } of [...WALLS, ...OBJECTS]) {
       expect(points[id]).toHaveLength(3)
       expect(points[id].every(Number.isFinite)).toBe(true)
@@ -71,7 +73,7 @@ describe('personal studio', () => {
       render(<App />)
       await waitFor(() => expect(document.querySelector('.model-poster')).toHaveAttribute('src', '/room/studio/summer.webp'))
       expect(document.querySelector('.model-view')).not.toHaveAttribute('data-loading')
-      expect(screen.getByRole('link', { name: 'Shelf' })).toHaveAttribute('href', '/room#view-shelf')
+      expect(screen.getByRole('link', { name: 'Explore room' })).toHaveAttribute('href', '/room')
     } finally {
       context.mockRestore()
     }
@@ -101,21 +103,6 @@ describe('personal studio', () => {
     } finally {
       vi.useRealTimers()
     }
-  })
-
-  it('counts the room’s secrets beside its controls on Home, linking to the Room', async () => {
-    localStorage.setItem('room_secrets_v1', JSON.stringify([SECRETS[0].id, SECRETS[1].id]))
-    resetRoomSecrets()
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
-    const user = userEvent.setup()
-    render(<App />)
-    const counter = screen.getByRole('link', { name: `Secrets 2/${SECRETS.length}` })
-    expect(counter.closest('.model-toolbar')).not.toBeNull()
-    expect(counter).toHaveAttribute('href', '/room')
-    await user.click(counter)
-    await screen.findByRole('navigation', { name: 'Walls' })
-    expect(window.location.pathname).toBe('/room')
-    resetRoomSecrets()
   })
 
   it('allows local season previews to follow navigation without WebGL', async () => {

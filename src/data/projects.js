@@ -4,206 +4,41 @@
 // `slug` is the project's URL: /projects/<slug> opens the page with that card expanded.
 // public/projects/ holds the screenshots, so a slug must never match a folder or file
 // name there (Netlify would have two things to serve at one path).
+//
+// `featured` puts a project on Home: a one-line summary and one measured outcome, as a
+// sentence (`result`) and as a number (`stat`, with `short` on its card and `measure`
+// in the panel). They must match the case study and the résumé. `view` is where it lives in the
+// room (studio/framing.js), and `screens` the monitor's two screenshots (studio/draftDemo.js).
 export const projects = [
-  {
-    // Copy and facts come from the mac-dynamic-notch README and source. The card's visual
-    // is a drawn re-creation of the compact surface (NotchDemo), not a screen recording.
-    slug: 'notchrouter',
-    name: 'NotchRouter',
-    eyebrow: 'macOS · Swift',
-    short: 'Coding agent activity on your Mac',
-    description: 'NotchRouter shows when a coding agent needs my attention, right in the Mac’s notch. I can check a request and jump back to the session that sent it.',
-    highlight: 'An approval request takes priority over music, downloads and my focus timer.',
-    screenshot: {
-      type: 'notch',
-      caption: 'Notch preview',
-    },
-    caseStudy: [
-      {
-        label: 'Problem',
-        text: 'A terminal in another Space can sit waiting for approval while I assume the agent is still working. I wanted to see that moment without keeping the terminal in view.',
-      },
-      {
-        label: 'Design',
-        text: 'I built the panel in AppKit and SwiftUI. The challenge was deciding what deserved the tiny strip of space beside the camera.',
-        points: [
-          'The panel shows one activity at a time. Hovering reveals a preview, and a click opens the full history and controls.',
-          'Codex and Claude Code hooks send updates through a local command-line tool. Each task keeps the same ID from the first prompt to the final result, and a T3 Code thread stays one activity.',
-          'A single spring drives the panel, its outline and its contents so they expand together, even on an external display. Content clears before the outline moves and returns as it settles, so text never reflows mid-spring.',
-        ],
-      },
-      {
-        label: 'Edge case',
-        text: 'A quiet agent might have lost its connection. After five minutes without an update, the panel marks it disconnected. Routine heartbeats reset the clock without filling the history with duplicates. When Claude Code hits a usage limit, the activity shows Limited with the reset time instead of staying Working.',
-      },
-      {
-        label: 'Performance',
-        text: 'A working agent’s icon used to pulse forever, so the notch redrew every frame for as long as any agent ran: 20–27% CPU for NotchRouter, plus about 50% for WindowServer. Now it pulses once per update, and NotchRouter idles at 0–1% with five agents running.',
-      },
-      {
-        label: 'Try it',
-        text: 'Build the app from source on macOS 14 or later. You can send a sample activity with notchctl before connecting an agent.',
-      },
-    ],
-    // Commands, states, and paths are from the README and PR #5 (agent hooks, the Limited
-    // state, the heat fix); the example follows one Claude Code turn.
-    architecture: {
-      scenario: 'a Claude Code turn that needs your approval',
-      lanes: [
-        {
-          label: 'Agent to notch',
-          nodes: [
-            {
-              label: 'Agent hooks',
-              detail: 'Installed with notchctl install-claude-hooks or install-codex-hooks. Each lifecycle event maps onto an activity state. Claude’s frequent hooks run in the background, and if the app is closed a hook exits in about 24 ms, so it never holds up the agent.',
-              example: ['UserPromptSubmit  → running', 'PermissionRequest → needs_approval', 'PostToolUse       → running (heartbeat)', 'StopFailure       → limited', 'Stop              → succeeded'],
-            },
-            {
-              label: 'notchctl',
-              detail: 'The bundled CLI. Any agent, script, or Shortcut can send an activity with a stable ID and update it as the work changes state.',
-              example: ['$ notchctl send --id checkout-42 \\', '    --source "Claude Code" \\', '    --title "Review checkout changes" \\', '    --state needs_approval'],
-            },
-            {
-              label: 'Private socket + token',
-              detail: 'Requests go to a Unix socket in a directory only your account can read, with a bearer token. Bodies are capped at 64 KiB, requests at 10 seconds, and connections at 64. Rotating the token drops open connections.',
-              example: ['POST /v1/activities', 'Authorization: Bearer <token>', '→ 64 KiB · 10 s · 64 connections max'],
-            },
-          ],
-        },
-        {
-          label: 'Notch',
-          nodes: [
-            {
-              label: 'Activity store',
-              detail: 'Keeps the history and liveness of every activity. Unfinished activities without an update for five minutes are marked Disconnected, while finished ones keep their result. Identical heartbeats refresh liveness without adding history.',
-              example: ['checkout-42  needs_approval', 'last update  12 s ago', 'no update for 5 min → Disconnected'],
-            },
-            {
-              label: 'Compact surface',
-              detail: 'Shows one signal at a time. An agent that needs you takes priority over downloads, the focus timer, and music, and the panel springs open from the notch.',
-              example: ['Claude Code · Needs review', 'Review checkout changes'],
-            },
-            {
-              label: 'Expanded panel',
-              detail: 'The six sections cover activity, focus, files, music, clipboard history and system status. Selecting a request takes you to the source app to approve it.',
-              example: ['1 Activity  2 Focus  3 Files', '4 Music     5 Clipboard  6 System', 'Open → action_url in the source app'],
-            },
-          ],
-        },
-      ],
-    },
-    tech: ['Swift 6', 'SwiftUI', 'AppKit', 'Swift Testing', 'Unix sockets', 'Native messaging', 'Sparkle'],
-    repo: 'https://github.com/AzaanKH/mac-dynamic-notch',
-  },
-  {
-    slug: 'devenv-mcp',
-    name: 'DevEnv MCP Server',
-    eyebrow: 'Developer tools · Python',
-    short: 'Local environments for AI assistants',
-    description: 'When a dev server won’t start, an AI assistant can use this MCP server to find what’s occupying the port, inspect Docker containers and check Python environments.',
-    highlight: 'The assistant can look up a process immediately. Stopping it requires confirmation.',
-    // Illustrative tool calls and results for a port conflict.
-    screenshot: {
-      type: 'terminal',
-      title: 'Example · port 3000 is busy',
-      session: [
-        { command: 'devenv_port_list()', output: 'Port 3000 · node · PID 4812' },
-        { command: 'devenv_process_list()', output: 'PID 4812 · node · dev server' },
-        { command: 'devenv_port_kill(port=3000)', output: 'Waiting for your confirmation', warn: true },
-      ],
-      status: ['FastMCP', '20 tools', '4 tool groups'],
-    },
-    caseStudy: [
-      {
-        label: 'Problem',
-        text: 'A port number in an error message says little about what’s already running. I wanted an assistant to inspect the machine before suggesting a fix.',
-      },
-      {
-        label: 'Design',
-        text: 'I built 20 tools with FastMCP for Docker, Python environments, processes and system health.',
-        points: [
-          'Each inspection returns structured data. For a Python environment, the assistant gets its path, Python version, package count and a validity flag.',
-          'The server asks for confirmation before removing a container, deleting an environment or stopping the process on a port.',
-        ],
-      },
-      {
-        label: 'Speed',
-        text: 'The slow part of listing environments was starting Python and pip over and over. I used asyncio to inspect environments concurrently and run the two checks together within each one.',
-      },
-    ],
-    // Tool names, signatures, and model fields are from the devenv-mcp source; the
-    // example's venv names, versions, and counts are illustrative.
-    architecture: {
-      scenario: 'the assistant lists your Python environments',
-      lanes: [
-        {
-          label: 'Request path',
-          nodes: [
-            {
-              label: 'AI assistant',
-              detail: 'An MCP client calls a tool by name with typed arguments. Here the assistant wants to know which virtual environments exist before it installs anything.',
-              example: ['devenv_venv_list(', '  working_dir=".",', '  include_global=True,', ')'],
-            },
-            {
-              label: 'FastMCP server',
-              detail: 'Registers each tool from its Python signature and docstring, so the assistant sees a typed schema for every argument and return value.',
-              example: ['tool    devenv_venv_list', 'args    working_dir: str', '        include_global: bool', '        name_pattern: str | None', 'returns list[VenvInfo]'],
-            },
-            {
-              label: 'Typed tool router',
-              detail: 'Checks the arguments against that schema and dispatches the call. Read-only tools run immediately. Before an action like deleting an environment, the server requests confirmation through MCP.',
-              example: ['venv_list → read-only, runs now', '', 'docker_remove_container("api") →', '  ctx.elicit("Are you sure you want to', "    remove container 'api'?\")", '→ runs only if confirm = true'],
-            },
-            {
-              label: 'Docker / venv / process / health providers',
-              detail: 'Do the actual work. venv_list looks in ./venv, ./.venv, and ~/.venvs, then inspects every match at once with asyncio.gather instead of one by one.',
-              example: ['found 3 venvs', 'await asyncio.gather(', '  _get_venv_info(".venv"),', '  _get_venv_info("~/.venvs/ml"),', '  _get_venv_info("~/.venvs/old-env"),', ')'],
-            },
-          ],
-        },
-        {
-          label: 'Response path',
-          nodes: [
-            {
-              label: 'psutil + subprocess',
-              detail: 'For each venv, its own Python and pip run in parallel subprocesses. Other tools read ports, processes, CPU, memory, and disk through psutil, the same way on Windows, macOS, and Linux.',
-              example: ['$ .venv/bin/python --version', 'Python 3.11.5', '$ .venv/bin/pip list --format=json', '[ … 42 packages ]'],
-            },
-            {
-              label: 'Pydantic response schemas',
-              detail: 'Read and query tools (container lists, logs, stats, venvs, packages, health) return validated Pydantic models. Action tools such as start, stop, remove, and port kill return a short status message instead.',
-              example: ['VenvInfo(', '  name=".venv",', '  python_version="3.11.5",', '  packages_count=42,', '  is_valid=True,', ')'],
-            },
-            {
-              label: 'AI-readable results',
-              detail: 'The assistant gets the same fields every time, so it can reason over them, like noticing a broken venv from is_valid=False rather than parsing shell output.',
-              example: ['→ "You have 3 environments. .venv runs', '   Python 3.11.5 with 42 packages.', '   old-env is broken (is_valid=False)."'],
-            },
-          ],
-        },
-      ],
-    },
-    tech: ['Python', 'FastMCP', 'asyncio', 'Pydantic', 'psutil', 'Docker'],
-    repo: 'https://github.com/AzaanKH/devenv-mcp',
-  },
   {
     // Copy, facts, and status come from the project's portfolio handoff, updated for the
     // December 2026 redesign (lens names and the call-first Assistant from the repo README
-    // and PRs #167–#188). The screenshots are from a mock draft on the hosted demo (slot 5,
-    // pick 2.08); the card is the Assistant at 680px wide, the product's actual answer,
-    // whose big numbers stay readable at card size.
+    // and PRs #167–#190). The screenshots are from a mock draft on the hosted demo (slot 5):
+    // three at pick 2.08, and the review once all 15 rounds were done. The main one is the
+    // Assistant in a 960x600 window, so the whole recommendation fits and stays readable
+    // at card size.
     slug: 'draft-assistant',
     name: 'Fantasy Draft Assistant',
     eyebrow: 'Fantasy football · TypeScript',
     short: 'Who can I wait to draft?',
     description: 'While I’m on the clock, the Draft Assistant makes one call, explains why it can’t wait, and estimates who will still be available when I pick again.',
+    featured: {
+      summary: 'Live fantasy draft advice, beside your league’s draft room',
+      result: 'I rebuilt multi-tab saving with IndexedDB, cutting lost changes from 3,893 to zero in a 9,000-change stress test.',
+      stat: '3,893 → 0',
+      short: 'lost changes',
+      measure: 'lost changes in a 9,000-change stress test',
+      name: 'Draft Assistant',
+      view: 'monitor',
+      screens: ['/projects/fantasy-draft-assistant/assistant.webp', '/projects/fantasy-draft-assistant/assistant-compare.webp'],
+    },
     highlight: 'In the mock draft shown here, Saquon Barkley is the last running back in his tier, and all four teams picking before my next turn still need one. He has a 33% chance of lasting to 3.05.',
     screenshot: {
       type: 'image',
-      src: '/projects/fantasy-draft-assistant/assistant-card.webp',
-      width: 1020,
-      height: 1350,
-      position: 'top center',
+      src: '/projects/fantasy-draft-assistant/assistant.webp',
+      width: 1920,
+      height: 1200,
+      position: 'top left',
       alt: 'Assistant at pick 2.08 saying “Draft Saquon Barkley” because all four teams picking before 3.05 still need a starting RB: 33% available at 3.05, +84 over a fill-in, the last RB in Tier 3, and the quarterbacks likely to last if I wait.',
       caption: 'Mock draft · Pick 2.08',
     },
@@ -222,6 +57,13 @@ export const projects = [
         alt: 'Compare top 4 at pick 2.08: Saquon Barkley, Kyren Williams, Derrick Henry and Josh Allen side by side on tier, chance of lasting to 3.05, season range, points over a fill-in and expert rank, above the best available players and a panel showing a 22.3-point cost of waiting on Barkley.',
         caption: 'Compare top 4 lines up the alternatives. Waiting on Barkley until 3.05 would cost about 22 points.',
       },
+      {
+        src: '/projects/fantasy-draft-assistant/draft-review.webp',
+        width: 2000,
+        height: 1250,
+        alt: 'Draft review after a finished mock draft: an A+ grade, ranked 1st of 12 with 1,959 projected starter points; a bar chart comparing all 12 teams at each position, with grades from A+ at wide receiver to F at kicker; and lists of what went well, what could improve and waiver targets.',
+        caption: 'When the draft ends, the Assistant grades each position against the other teams’ and lists what could improve.',
+      },
     ],
     caseStudy: [
       {
@@ -234,9 +76,15 @@ export const projects = [
         points: [
           'Three ways to rank. Fits my roster, the default, follows expert rankings among players who still fit my lineup. Best value also weighs league value, roster fit and the cost of waiting. Best overall follows the rankings alone.',
           'The Assistant leads with one call and the reason it can’t wait, then the season range, expert consensus, and who is likely to last until my next pick. A rail shows the teams picking before me and what they still need.',
+          'Projections, values and season ranges all follow the league’s own scoring. If a league pays for each carry, running backs move up everywhere. A practice draft has the same setting.',
           'A local server streams picks to both views. During an outage I can enter picks by hand and reconcile them when the connection returns.',
           'The assistant pauses live recommendations if essential data goes stale. I can still follow the board.',
         ],
+      },
+      {
+        // Numbers: PRs #98 (before) and #117 (after), also in the agent-friendly post.
+        label: 'Saving',
+        text: 'Two open tabs could overwrite each other’s changes. In a stress test, 3,893 of 9,000 confirmed changes were gone after a reload. I moved saving into IndexedDB transactions that read the latest record before each write, and the same test then kept all 9,000.',
       },
       {
         label: 'Try it',
@@ -337,6 +185,104 @@ export const projects = [
     demo: 'https://fantasy-draft-demo.pages.dev/draft',
   },
   {
+    // Copy and facts come from the mac-dynamic-notch README and source. The card's visual
+    // is a drawn re-creation of the compact surface (NotchDemo), not a screen recording.
+    slug: 'notchrouter',
+    name: 'NotchRouter',
+    eyebrow: 'macOS · Swift',
+    short: 'Coding agent activity on your Mac',
+    description: 'NotchRouter shows when a coding agent needs my attention, right in the Mac’s notch. I can check a request and jump back to the session that sent it.',
+    featured: {
+      summary: 'Coding agent activity in your Mac’s notch',
+      result: 'I cut its CPU use from 20–27% to 0–1% while agents run.',
+      stat: '20–27% → 0–1%',
+      short: 'CPU use',
+      name: 'NotchRouter',
+      view: 'laptop',
+    },
+    highlight: 'An approval request takes priority over music, downloads and my focus timer.',
+    screenshot: {
+      type: 'notch',
+      caption: 'Notch preview',
+    },
+    caseStudy: [
+      {
+        label: 'Problem',
+        text: 'A terminal in another Space can sit waiting for approval while I assume the agent is still working. I wanted to see that moment without keeping the terminal in view.',
+      },
+      {
+        label: 'Design',
+        text: 'I built the panel in AppKit and SwiftUI. The challenge was deciding what deserved the tiny strip of space beside the camera.',
+        points: [
+          'The panel shows one activity at a time. Hovering reveals a preview, and a click opens the full history and controls.',
+          'Codex and Claude Code hooks send updates through a local command-line tool. Each task keeps the same ID from the first prompt to the final result, and a T3 Code thread stays one activity.',
+          'A single spring drives the panel, its outline and its contents so they expand together, even on an external display. Content clears before the outline moves and returns as it settles, so text never reflows mid-spring.',
+        ],
+      },
+      {
+        label: 'Edge case',
+        text: 'A quiet agent might have lost its connection. After five minutes without an update, the panel marks it disconnected. Routine heartbeats reset the clock without filling the history with duplicates. When Claude Code hits a usage limit, the activity shows Limited with the reset time instead of staying Working.',
+      },
+      {
+        label: 'Performance',
+        text: 'A working agent’s icon used to pulse forever, so the notch redrew every frame for as long as any agent ran: 20–27% CPU for NotchRouter, plus about 50% for WindowServer. Now it pulses once per update, and NotchRouter idles at 0–1% with five agents running.',
+      },
+      {
+        label: 'Try it',
+        text: 'Build the app from source on macOS 14 or later. You can send a sample activity with notchctl before connecting an agent.',
+      },
+    ],
+    // Commands, states, and paths are from the README and PR #5 (agent hooks, the Limited
+    // state, the heat fix); the example follows one Claude Code turn.
+    architecture: {
+      scenario: 'a Claude Code turn that needs your approval',
+      lanes: [
+        {
+          label: 'Agent to notch',
+          nodes: [
+            {
+              label: 'Agent hooks',
+              detail: 'Installed with notchctl install-claude-hooks or install-codex-hooks. Each lifecycle event maps onto an activity state. Claude’s frequent hooks run in the background, and if the app is closed a hook exits in about 24 ms, so it never holds up the agent.',
+              example: ['UserPromptSubmit  → running', 'PermissionRequest → needs_approval', 'PostToolUse       → running (heartbeat)', 'StopFailure       → limited', 'Stop              → succeeded'],
+            },
+            {
+              label: 'notchctl',
+              detail: 'The bundled CLI. Any agent, script, or Shortcut can send an activity with a stable ID and update it as the work changes state.',
+              example: ['$ notchctl send --id checkout-42 \\', '    --source "Claude Code" \\', '    --title "Review checkout changes" \\', '    --state needs_approval'],
+            },
+            {
+              label: 'Private socket + token',
+              detail: 'Requests go to a Unix socket in a directory only your account can read, with a bearer token. Bodies are capped at 64 KiB, requests at 10 seconds, and connections at 64. Rotating the token drops open connections.',
+              example: ['POST /v1/activities', 'Authorization: Bearer <token>', '→ 64 KiB · 10 s · 64 connections max'],
+            },
+          ],
+        },
+        {
+          label: 'Notch',
+          nodes: [
+            {
+              label: 'Activity store',
+              detail: 'Keeps the history and liveness of every activity. Unfinished activities without an update for five minutes are marked Disconnected, while finished ones keep their result. Identical heartbeats refresh liveness without adding history.',
+              example: ['checkout-42  needs_approval', 'last update  12 s ago', 'no update for 5 min → Disconnected'],
+            },
+            {
+              label: 'Compact surface',
+              detail: 'Shows one signal at a time. An agent that needs you takes priority over downloads, the focus timer, and music, and the panel springs open from the notch.',
+              example: ['Claude Code · Needs review', 'Review checkout changes'],
+            },
+            {
+              label: 'Expanded panel',
+              detail: 'The six sections cover activity, focus, files, music, clipboard history and system status. Selecting a request takes you to the source app to approve it.',
+              example: ['1 Activity  2 Focus  3 Files', '4 Music     5 Clipboard  6 System', 'Open → action_url in the source app'],
+            },
+          ],
+        },
+      ],
+    },
+    tech: ['Swift 6', 'SwiftUI', 'AppKit', 'Swift Testing', 'Unix sockets', 'Native messaging', 'Sparkle'],
+    repo: 'https://github.com/AzaanKH/mac-dynamic-notch',
+  },
+  {
     // Copy, model details, and evaluation numbers come from the football repo README.
     // The screenshot is the live site's week 5 RB comparison; the architecture
     // example follows it.
@@ -431,6 +377,97 @@ export const projects = [
     tech: ['React', 'shadcn/ui', 'Python', 'Flask', 'PostgreSQL', 'TimescaleDB', 'XGBoost', 'Cloudflare Pages'],
     repo: 'https://github.com/AzaanKH/football',
     demo: 'https://football-start-sit.pages.dev',
+  },
+  {
+    slug: 'devenv-mcp',
+    name: 'DevEnv MCP Server',
+    eyebrow: 'Developer tools · Python',
+    short: 'Local environments for AI assistants',
+    description: 'When a dev server won’t start, an AI assistant can use this MCP server to find what’s occupying the port, inspect Docker containers and check Python environments.',
+    highlight: 'The assistant can look up a process immediately. Stopping it requires confirmation.',
+    // Illustrative tool calls and results for a port conflict.
+    screenshot: {
+      type: 'terminal',
+      title: 'Example · port 3000 is busy',
+      session: [
+        { command: 'devenv_port_list()', output: 'Port 3000 · node · PID 4812' },
+        { command: 'devenv_process_list()', output: 'PID 4812 · node · dev server' },
+        { command: 'devenv_port_kill(port=3000)', output: 'Waiting for your confirmation', warn: true },
+      ],
+      status: ['FastMCP', '20 tools', '4 tool groups'],
+    },
+    caseStudy: [
+      {
+        label: 'Problem',
+        text: 'A port number in an error message says little about what’s already running. I wanted an assistant to inspect the machine before suggesting a fix.',
+      },
+      {
+        label: 'Design',
+        text: 'I built 20 tools with FastMCP for Docker, Python environments, processes and system health.',
+        points: [
+          'Each inspection returns structured data. For a Python environment, the assistant gets its path, Python version, package count and a validity flag.',
+          'The server asks for confirmation before removing a container, deleting an environment or stopping the process on a port.',
+        ],
+      },
+      {
+        label: 'Speed',
+        text: 'The slow part of listing environments was starting Python and pip over and over. I used asyncio to inspect environments concurrently and run the two checks together within each one. In the repo’s benchmark, that cut discovery from 5.1 seconds to 1.2.',
+      },
+    ],
+    // Tool names, signatures, and model fields are from the devenv-mcp source; the
+    // example's venv names, versions, and counts are illustrative.
+    architecture: {
+      scenario: 'the assistant lists your Python environments',
+      lanes: [
+        {
+          label: 'Request path',
+          nodes: [
+            {
+              label: 'AI assistant',
+              detail: 'An MCP client calls a tool by name with typed arguments. Here the assistant wants to know which virtual environments exist before it installs anything.',
+              example: ['devenv_venv_list(', '  working_dir=".",', '  include_global=True,', ')'],
+            },
+            {
+              label: 'FastMCP server',
+              detail: 'Registers each tool from its Python signature and docstring, so the assistant sees a typed schema for every argument and return value.',
+              example: ['tool    devenv_venv_list', 'args    working_dir: str', '        include_global: bool', '        name_pattern: str | None', 'returns list[VenvInfo]'],
+            },
+            {
+              label: 'Typed tool router',
+              detail: 'Checks the arguments against that schema and dispatches the call. Read-only tools run immediately. Before an action like deleting an environment, the server requests confirmation through MCP.',
+              example: ['venv_list → read-only, runs now', '', 'docker_remove_container("api") →', '  ctx.elicit("Are you sure you want to', "    remove container 'api'?\")", '→ runs only if confirm = true'],
+            },
+            {
+              label: 'Docker / venv / process / health providers',
+              detail: 'Do the actual work. venv_list looks in ./venv, ./.venv, and ~/.venvs, then inspects every match at once with asyncio.gather instead of one by one.',
+              example: ['found 3 venvs', 'await asyncio.gather(', '  _get_venv_info(".venv"),', '  _get_venv_info("~/.venvs/ml"),', '  _get_venv_info("~/.venvs/old-env"),', ')'],
+            },
+          ],
+        },
+        {
+          label: 'Response path',
+          nodes: [
+            {
+              label: 'psutil + subprocess',
+              detail: 'For each venv, its own Python and pip run in parallel subprocesses. Other tools read ports, processes, CPU, memory, and disk through psutil, the same way on Windows, macOS, and Linux.',
+              example: ['$ .venv/bin/python --version', 'Python 3.11.5', '$ .venv/bin/pip list --format=json', '[ … 42 packages ]'],
+            },
+            {
+              label: 'Pydantic response schemas',
+              detail: 'Read and query tools (container lists, logs, stats, venvs, packages, health) return validated Pydantic models. Action tools such as start, stop, remove, and port kill return a short status message instead.',
+              example: ['VenvInfo(', '  name=".venv",', '  python_version="3.11.5",', '  packages_count=42,', '  is_valid=True,', ')'],
+            },
+            {
+              label: 'AI-readable results',
+              detail: 'The assistant gets the same fields every time, so it can reason over them, like noticing a broken venv from is_valid=False rather than parsing shell output.',
+              example: ['→ "You have 3 environments. .venv runs', '   Python 3.11.5 with 42 packages.', '   old-env is broken (is_valid=False)."'],
+            },
+          ],
+        },
+      ],
+    },
+    tech: ['Python', 'FastMCP', 'asyncio', 'Pydantic', 'psutil', 'Docker'],
+    repo: 'https://github.com/AzaanKH/devenv-mcp',
   },
   {
     // Coursework: the Paxos lab from the DSLabs framework (github.com/emichael/dslabs,

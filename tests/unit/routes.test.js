@@ -180,7 +180,7 @@ describe('renderPageHead', () => {
     expect(jsonLdOf(renderPageHead(indexHtml, 'home'))).toMatchObject({ '@type': 'ProfilePage', mainEntity: { '@type': 'Person' } })
   })
 
-  it('gives a post its own share image and other pages the site-wide one', () => {
+  it('gives posts and projects their own share image and other pages the site-wide one', () => {
     const image = (html) => /property="og:image" content="([^"]*)"/.exec(html)[1]
     const twitterImage = (html) => /name="twitter:image" content="([^"]*)"/.exec(html)[1]
     const post = { slug: 'my-post', title: 'My post', description: 'About it', date: '2026-10-09' }
@@ -190,6 +190,10 @@ describe('renderPageHead', () => {
     expect(twitterImage(html)).toBe(image(html))
     expect(html).toContain('property="og:image:alt" content="My post, a post by Azaan Khalfe"')
     expect(image(renderPageHead(indexHtml, 'projects'))).toBe('https://azaankhalfe.netlify.app/og-image.png')
+
+    const project = renderHead(indexHtml, getProjectMetadata({ slug: 'my-tool', name: 'My Tool', description: 'What it does' }))
+    expect(image(project)).toBe('https://azaankhalfe.netlify.app/og/projects/my-tool.png')
+    expect(project).toContain('property="og:image:alt" content="My Tool, a project by Azaan Khalfe"')
   })
 
   it('prerenders a project with its own title, description, and URL', () => {

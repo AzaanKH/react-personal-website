@@ -99,14 +99,15 @@ test('late weather leaves the live Home camera alone and a reload uses the cache
   await expect(canvas).toBeVisible({ timeout: 30_000 })
   const studio = page.locator('.seasonal-studio')
   const initial = await studio.getAttribute('data-season')
-  const desk = page.getByRole('button', { name: 'Desk view' })
-  await desk.click()
+  await page.locator('.home-card[data-slug=draft-assistant]').click()
+  const back = page.getByRole('button', { name: 'Back to room' })
+  await expect(back).toBeVisible()
   const first = await canvas.elementHandle()
   const cold = initial === 'summer'
   forecast.resolve({ temp: cold ? 30 : 80, condition: 'Rain' })
   await expect(studio).toHaveAttribute('data-sky', 'rain')
   await expect(studio).toHaveAttribute('data-season', initial)
-  await expect(desk).toHaveAttribute('aria-pressed', 'true')
+  await expect(back).toBeVisible()
   expect(await first.evaluate(el => el.isConnected)).toBe(true)
 
   await page.reload({ waitUntil: 'domcontentloaded' })

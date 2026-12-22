@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { postImageSvg, renderPostImage } from '../../vite/ogImage.js'
+import { postImageSvg, projectImageSvg, renderPostImage } from '../../vite/ogImage.js'
 
 const options = { dateLabel: 'October 9, 2026', site: 'example.com' }
 const titleLines = (svg) => [...svg.matchAll(/font-family="Cormorant Garamond"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1])
@@ -31,5 +31,15 @@ describe('post share image', () => {
     expect(svg).toContain('Tags &lt;b&gt; &amp; more')
     expect(svg).toContain('October 9, 2026  ·  7 min read')
     expect(svg).toContain('example.com')
+  })
+})
+
+describe('project share image', () => {
+  it('shows the project name, its one-line summary, and its kind', () => {
+    const svg = projectImageSvg({ name: 'My Tool', short: 'Ports & processes', eyebrow: 'Developer tools · Python' }, options)
+    expect(titleLines(svg)).toEqual(['My Tool'])
+    expect(svg).toContain('Ports &amp; processes')
+    expect(svg).toContain('Developer tools · Python')
+    expect(svg).toContain('PROJECT')
   })
 })

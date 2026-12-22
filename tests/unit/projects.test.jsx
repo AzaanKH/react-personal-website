@@ -54,9 +54,9 @@ describe('project links', () => {
     expect(rows.map((row) => row.dataset.preview)).toEqual(projects.map(({ slug }) => slug))
 
     await user.click(rows[1])
-    expect(window.location.pathname).toBe('/projects/devenv-mcp')
+    expect(window.location.pathname).toBe(`/projects/${projects[1].slug}`)
     expect(window.history.length).toBe(entries + 1)
-    const title = await screen.findByRole('heading', { level: 1, name: 'DevEnv MCP Server' })
+    const title = await screen.findByRole('heading', { level: 1, name: projects[1].name })
     await waitFor(() => expect(title).toHaveFocus())
 
     const back = vi.spyOn(window.history, 'back')
