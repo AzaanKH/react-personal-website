@@ -28,6 +28,59 @@ test('a card on Home opens its project in the room, and Back returns to the card
   await expect(page.locator('.home-card[data-slug=draft-assistant]')).toBeInViewport({ ratio: 1 })
 })
 
+test('a dot in the room opens its project, and a drag from it turns the room', async ({ page }) => {
+  test.slow()
+  await gotoPage(page, '/')
+  const dot = page.locator('.home-ping[data-wall=monitor]')
+  await expect(dot).toHaveAttribute('data-state', 'dot', { timeout: 40_000 })
+  const centre = async () => {
+    const box = await dot.boundingBox()
+    return { x: box.x + box.width / 2, y: box.y + box.height - 13 }
+  }
+  const from = await centre()
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 90, from.y, { steps: 12 })
+  await page.mouse.up()
+  await expect.poll(async () => Math.abs((await centre()).x - from.x)).toBeGreaterThan(5)
+  await expect(page.locator('.home-page')).not.toHaveAttribute('data-open')
+
+  // Clicking where it is now, once the room has settled.
+  let last
+  await expect.poll(async () => {
+    const { x } = await centre()
+    const settled = x === last
+    last = x
+    return settled
+  }).toBe(true)
+  const to = await centre()
+  await page.mouse.click(to.x, to.y)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Fantasy Draft Assistant')
+})
+
+test('Back and Forward return to where each page was scrolled', async ({ page }) => {
+  await page.setViewportSize({ width: page.viewportSize().width, height: 420 })
+  await gotoPage(page, '/projects')
+  const main = page.locator('#main')
+  const scrollTop = () => main.evaluate((element) => element.scrollTop)
+  const row = page.locator('main li a').last()
+  await row.scrollIntoViewIfNeeded()
+  const left = await scrollTop()
+  expect(left).toBeGreaterThan(100)
+  await row.click()
+  await expect(page).toHaveURL(/\/projects\/.+/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  // A link opens a page at its top.
+  expect(await scrollTop()).toBe(0)
+  await main.evaluate((element) => { element.scrollTop = 260 })
+  await page.goBack()
+  await expect(page).toHaveURL(/\/projects$/)
+  await expect.poll(scrollTop).toBe(left)
+  await page.goForward()
+  await expect(page).toHaveURL(/\/projects\/.+/)
+  await expect.poll(scrollTop).toBe(260)
+})
+
 test('Home shows its projects without scrolling', async ({ page }) => {
   test.slow()
   await gotoPage(page, '/')

@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion, usePresenceData } from 'motion/react'
 import { EASE_OUT, usePrefersReducedMotion } from '../lib/motion'
 import { PageEnteredContext } from '../lib/pageEntered'
 
-export default function PageTransition({ children, focusHeading = false }) {
+// `scroll` is where <main> was when the visitor left this page, on Back or Forward; a page
+// opened by a link starts at its top.
+export default function PageTransition({ children, focusHeading = false, scroll = 0 }) {
   const ref = useRef(null)
   // Set when the browser animated the move itself (lib/history.js): no fade, as with
   // reduced motion.
@@ -20,6 +22,14 @@ export default function PageTransition({ children, focusHeading = false }) {
   })
   // Fixed at mount too: a page doesn't restart its entrance when the setting changes.
   const [still] = useState(!focusHeading || reduced)
+
+  // Before the first paint, and only as the page arrives. Not in AnimatePresence's
+  // onExitComplete, which runs after this page has mounted.
+  const [arrivedAt] = useState(scroll)
+  useLayoutEffect(() => {
+    const main = ref.current.closest('main')
+    if (main) main.scrollTop = arrivedAt
+  }, [arrivedAt])
 
   // In case the animation never reports completing (an interrupted navigation).
   useEffect(() => {

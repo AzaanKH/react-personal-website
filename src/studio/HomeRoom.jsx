@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import RoomLoading from './RoomLoading'
 import SeasonalStudio from './SeasonalStudio'
 import useStudioRoom, { skipPeek, usePeek } from './useStudioRoom'
@@ -69,6 +69,16 @@ function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, poin
     return () => timers.forEach(clearTimeout)
   }, [ready, settled])
   const [near, setNear] = useState(null)
+  // A press on a dot. Once it moves it's a drag, which the room takes over: the pointer
+  // goes to the canvas, so letting go doesn't click the dot.
+  const pressed = useRef(null)
+  const dragFromDot = event => {
+    const down = pressed.current
+    if (!down || Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < 6) return
+    pressed.current = null
+    skipPeek('home')
+    engine.current?.start(down)
+  }
   const mac = view === 'laptop' ? 'open' : view || phase === 'waiting' ? 'shut' : 'idle'
   const asking = phase === 'asking'
   const named = near ?? pointing ?? (asking ? 'laptop' : null)
@@ -126,6 +136,10 @@ function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, poin
             setNear(null)
             onAsk(wall)
           }}
+          onPointerDown={event => { pressed.current = event }}
+          onPointerMove={dragFromDot}
+          onPointerUp={() => { pressed.current = null }}
+          onPointerCancel={() => { pressed.current = null }}
           onPointerEnter={event => { if (event.pointerType === 'mouse') setNear(wall) }}
           onPointerLeave={() => setNear(null)}>
           <span><i /><b>{label}<small>{from}</small></b></span>
