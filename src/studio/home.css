@@ -164,6 +164,8 @@
 @media (min-aspect-ratio:17/10) { .home-page { --fit:.57; --shift:23% } .home-intro { max-width:23em } }
 @media (min-aspect-ratio:19/10) { .home-page { --fit:.51; --shift:20% } }
 @media (min-aspect-ratio:22/10) { .home-page { --fit:.43; --shift:17% } }
+/* A taller one draws the room larger, so the intro keeps clear of it (1440x900) */
+@media (min-width:1381px) { .home-intro { max-width:23em } }
 /* Narrower and shorter windows, still side by side */
 @media (max-width:1380px) {
   .home-page { --fit:.6; --shift:29% }

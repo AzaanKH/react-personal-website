@@ -82,9 +82,18 @@ test('Back and Forward return to where each page was scrolled', async ({ page })
   await expect.poll(scrollTop).toBe(260)
 })
 
-test('Home shows its projects without scrolling', async ({ page }) => {
+test('Home shows its projects without scrolling', async ({ page }, testInfo) => {
   test.slow()
   await gotoPage(page, '/')
+  if (!isPhone(testInfo)) {
+    // At 1440x900 the room's wall starts 38% of the way across, beside the intro.
+    const textEnds = await page.locator('.home-intro').evaluate((intro) => {
+      const range = document.createRange()
+      range.selectNodeContents(intro)
+      return Math.max(...[...range.getClientRects()].map((line) => line.right)) / innerWidth
+    })
+    expect(textEnds).toBeLessThan(0.36)
+  }
   await expect(page.locator('.home-card').last()).toBeInViewport({ ratio: 1 })
   const hidden = await page.locator('#main').evaluate((main) => main.scrollHeight - main.clientHeight)
   expect(hidden).toBeLessThanOrEqual(1)

@@ -42,9 +42,12 @@ function Actions({ project, next, onOpen, onNavigate }) {
 
 function MonitorPanel({ project, ...actions }) {
   const { summary, stat, measure } = project.featured
+  // Reduced motion shows it at once: Motion would keep the fade and its delay, and the bare
+  // wall shows where the panel will be.
+  const reduced = usePrefersReducedMotion()
   return (
     <motion.div className="home-panel"
-      initial={{ opacity: 0, y: 8 }}
+      initial={reduced ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, transition: { duration: .12 } }}
       transition={{ duration: .32, ease: EASE_OUT, delay: .2 }}>
