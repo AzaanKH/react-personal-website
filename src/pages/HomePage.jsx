@@ -29,7 +29,7 @@ export default function HomePage({ onNavigate }) {
   const [{ open, from, swiped, swipes }, setView] = useState(() => ({ open: openInHistory(), from: null, swiped: false, swipes: 0 }))
   // Without 3D there is nothing to fly to: the cards go straight to the case studies.
   const [still, setStill] = useState(() => typeof window !== 'undefined' && !window.WebGL2RenderingContext)
-  const [pointing, setPointing] = useState(false)
+  const [pointing, setPointing] = useState(null)
   const project = still ? null : open
   const cards = useRef(null)
   const leaving = useRef(false)
@@ -55,7 +55,7 @@ export default function HomePage({ onNavigate }) {
     const state = { ...window.history.state, open: next.slug }
     if (project) window.history.replaceState(state, '')
     else window.history.pushState(state, '')
-    setPointing(false)
+    setPointing(null)
     setView({ open: next, from: null, swiped: false, swipes })
   }
   // The entry before an open project is always Home's room. Once per press: a second Back
@@ -80,7 +80,7 @@ export default function HomePage({ onNavigate }) {
       <div className="home-room">
         <HomeRoom view={project?.featured.view} screens={screens} pointing={pointing} still={swiped}
           onStill={() => setStill(true)}
-          onAsk={() => show(featured.find((item) => item.featured.view === 'laptop'))} />
+          onAsk={(view) => show(featured.find((item) => item.featured.view === view))} />
       </div>
 
       <section className="home-words" inert={Boolean(project)}>
@@ -107,7 +107,7 @@ export default function HomePage({ onNavigate }) {
           <li key={item.slug}>
             <ProjectCard project={item} returned={!project && item.slug === from}
               onNavigate={still ? onNavigate : () => show(item)}
-              onPoint={item.featured.view === 'laptop' ? setPointing : undefined} />
+              onPoint={setPointing} />
           </li>
         ))}
       </ul>
@@ -129,8 +129,8 @@ function ProjectCard({ project, returned, onNavigate, onPoint }) {
   return (
     <RouteLink to="projects" slug={project.slug} onNavigate={onNavigate} className="home-card" data-slug={project.slug}
       data-page-focus={returned || undefined}
-      onPointerEnter={(event) => { if (event.pointerType === 'mouse') onPoint?.(true) }}
-      onPointerLeave={() => onPoint?.(false)}>
+      onPointerEnter={(event) => { if (event.pointerType === 'mouse') onPoint(view) }}
+      onPointerLeave={() => onPoint(null)}>
       <span className="home-mini" data-view={view} aria-hidden="true">
         <i>{view === 'laptop' ? <s /> : <img src={project.screenshot.src} alt="" width="480" height="300" loading="lazy" decoding="async" />}</i>
       </span>

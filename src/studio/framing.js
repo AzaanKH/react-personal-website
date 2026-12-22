@@ -52,6 +52,7 @@ export function objectPositions() {
     notchrouter: [-3.32,3.12,-2.02],
     projects: [-2.03,3.12,-2.38],
     laptop: [-1.94,1.86,-1.8],
+    monitor: [-2.72,2.62,-2.25],
     reading: [1.91,.86,1.18],
     books: onShelf(-1.45, 2.04, .4),
     games: onShelf(.74, .095, .4),

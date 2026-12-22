@@ -4,11 +4,19 @@ import SeasonalStudio from './SeasonalStudio'
 import useStudioRoom, { skipPeek, usePeek } from './useStudioRoom'
 
 // NotchRouter shows what it does before anyone clicks: once the room has turned (usePeek),
-// the MacBook opens, a request pops up over it, then shrinks to a dot. The dot, or pointing at
-// NotchRouter's card, brings it back. Milliseconds from the room being ready; the request is up
-// for under five seconds (WCAG 2.2.2). It plays once per page load.
+// the MacBook opens, a request pops up over it, then shrinks to a dot. Milliseconds from the
+// room being ready; the request is up for under five seconds (WCAG 2.2.2). It plays once per
+// page load.
 const CUES = [['lid', 2300], ['asking', 3300], ['dot', 8000]]
 const played = new Set()
+
+// Where each project is in the room. Both are the same dot, and pointing at it or at the
+// project's card opens its label. Only the MacBook's opens by itself, so one thing asks for
+// attention at a time.
+const MARKERS = [
+  { wall: 'monitor', label: 'Compare top 4', from: 'Draft Assistant' },
+  { wall: 'laptop', label: 'Needs review', from: 'Claude Code' },
+]
 
 // Loaded once, after the room is up, and shared between visits to Home.
 const pictures = new Map()
@@ -29,7 +37,8 @@ function loadPicture(src) {
 
 // The room on Home. `view` is the project being looked at ('monitor' or 'laptop'), or
 // undefined for the whole room. `screens` are the Draft Assistant's two screenshots, for the
-// left monitor. `still` moves there without flying. `onStill` says there's no 3D, so there's nothing to fly to.
+// left monitor. `pointing` is the view whose card the mouse is on, and `onAsk(view)` opens
+// one from its dot. `still` moves there without flying. `onStill` says there's no 3D, so there's nothing to fly to.
 export default function HomeRoom(props) {
   return (
     <SeasonalStudio view="home">
@@ -59,9 +68,16 @@ function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, poin
     const timers = CUES.map(([cue, ms]) => setTimeout(() => setPhase(cue), ms))
     return () => timers.forEach(clearTimeout)
   }, [ready, settled])
-  const [near, setNear] = useState(false)
+  const [near, setNear] = useState(null)
   const mac = view === 'laptop' ? 'open' : view || phase === 'waiting' ? 'shut' : 'idle'
-  const ping = mac !== 'idle' || phase === 'lid' ? 'off' : phase === 'asking' || near || pointing ? 'open' : 'dot'
+  const asking = phase === 'asking'
+  const named = near ?? pointing ?? (asking ? 'laptop' : null)
+  const marker = wall => {
+    if (mac !== 'idle' || phase === 'lid') return 'off'
+    if (named === wall) return 'open'
+    // The request opens over the monitor, so its dot waits.
+    return asking && named === 'laptop' ? 'off' : 'dot'
+  }
 
   useEffect(() => {
     if (ready) engine.current?.focus(view ?? 'home', false, still)
@@ -103,13 +119,18 @@ function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, poin
         }}
         onPointerMove={event => engine.current?.drag(event)}
         onLostPointerCapture={() => engine.current?.end()} />
-      {/* A pointer shortcut: NotchRouter's card does the same. The camera places it. */}
-      <button type="button" className="home-ping" data-wall="laptop" data-state={ping} tabIndex={-1} aria-hidden="true"
-        onClick={onAsk}
-        onPointerEnter={event => { if (event.pointerType === 'mouse') setNear(true) }}
-        onPointerLeave={() => setNear(false)}>
-        <span><i /><b>Needs review<small>Claude Code</small></b></span>
-      </button>
+      {/* Pointer shortcuts: the projects' cards do the same. The camera places them. */}
+      {MARKERS.map(({ wall, label, from }) => (
+        <button type="button" key={wall} className="home-ping" data-wall={wall} data-state={marker(wall)} tabIndex={-1} aria-hidden="true"
+          onClick={() => {
+            setNear(null)
+            onAsk(wall)
+          }}
+          onPointerEnter={event => { if (event.pointerType === 'mouse') setNear(wall) }}
+          onPointerLeave={() => setNear(null)}>
+          <span><i /><b>{label}<small>{from}</small></b></span>
+        </button>
+      ))}
     </div>
   )
 }

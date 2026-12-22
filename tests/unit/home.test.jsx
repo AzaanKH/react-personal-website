@@ -99,6 +99,27 @@ describe('the featured projects on Home', () => {
       await waitFor(() => expect(card(/Draft Assistant/)).toHaveFocus())
     })
 
+    it('opens each project from its own dot, one label at a time', async () => {
+      const user = await open()
+      const dot = (wall) => document.querySelector(`.home-ping[data-wall=${wall}]`)
+      await user.click(card(/NotchRouter/)) // skips the MacBook's own popup
+      await user.click(await screen.findByRole('button', { name: 'Back to room' }))
+      await waitFor(() => expect(dot('laptop')).toHaveAttribute('data-state', 'dot'))
+      expect(dot('monitor')).toHaveAttribute('data-state', 'dot')
+
+      await user.hover(card(/Draft Assistant/))
+      expect(dot('monitor')).toHaveAttribute('data-state', 'open')
+      expect(dot('laptop')).toHaveAttribute('data-state', 'dot')
+      await user.hover(dot('laptop'))
+      expect(dot('laptop')).toHaveAttribute('data-state', 'open')
+      expect(dot('monitor')).toHaveAttribute('data-state', 'dot')
+
+      await user.click(dot('monitor'))
+      expect(await heading('Fantasy Draft Assistant')).toBeInTheDocument()
+      expect(engine.focus).toHaveBeenLastCalledWith('monitor', false, false)
+      for (const wall of ['monitor', 'laptop']) expect(dot(wall)).toHaveAttribute('data-state', 'off')
+    })
+
     it('follows a swipe back without animating it again', async () => {
       const user = await open()
       await user.click(card(/NotchRouter/))
