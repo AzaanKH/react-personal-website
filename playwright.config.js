@@ -56,8 +56,10 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   // @shots is the screenshot gallery (`npm run shots`), not a test.
   grepInvert: process.env.SHOTS ? undefined : /@shots/,
-  timeout: 45_000,
-  expect: { timeout: 8_000 },
+  // Drawing Home's room in software can hold the main thread for over 10s on a slow CI
+  // machine, and a check gets no answer until it's done.
+  timeout: gpu ? 45_000 : 60_000,
+  expect: { timeout: gpu ? 8_000 : 20_000 },
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
