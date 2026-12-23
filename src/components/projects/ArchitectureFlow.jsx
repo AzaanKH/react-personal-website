@@ -20,16 +20,21 @@ function ActiveRing({ lastRef }) {
   useLayoutEffect(() => {
     const ring = ref.current
     const from = lastRef.current
+    let slide
     if (from && !reduced) {
       const to = ring.getBoundingClientRect()
-      ring.animate?.(
+      slide = ring.animate?.(
         { transform: [`translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width}, ${from.height / to.height})`, 'none'] },
         // Without `fill`, WebKit puts the ring back at the start for a moment once it ends.
         { duration: 350, easing: `cubic-bezier(${EASE_OUT})`, fill: 'both' },
       )
     }
-    // Wherever it is on the way, so choosing another node mid-slide doesn't jump.
-    return () => { lastRef.current = ring.getBoundingClientRect() }
+    return () => {
+      // Wherever it is on the way, so choosing another node mid-slide doesn't jump.
+      lastRef.current = ring.getBoundingClientRect()
+      // StrictMode runs this effect twice in dev; the second has to measure the ring at rest.
+      slide?.cancel()
+    }
   }, [lastRef, reduced])
 
   return (
@@ -115,7 +120,8 @@ export default function ArchitectureFlow({ flow }) {
                         </li>
                       )}
                       <m.li
-                        className="md:min-w-0 md:flex-1"
+                        // Above the other nodes, or the ring slides up behind them.
+                        className={`relative md:min-w-0 md:flex-1 ${isActive ? 'z-1' : ''}`}
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.05 + index * 0.05, duration: 0.3, ease: EASE_OUT }}
@@ -172,13 +178,10 @@ export default function ArchitectureFlow({ flow }) {
                 style={{ backgroundColor: 'var(--color-border)' }}
               >
                 {index <= active && (
-                  <m.span
+                  <span
                     key={filling ? `filling-${active}` : 'filled'}
-                    className="block h-full"
-                    style={{ backgroundColor: 'var(--color-accent)', originX: 0 }}
-                    initial={{ scaleX: filling ? 0 : 1 }}
-                    animate={{ scaleX: 1 }}
-                    transition={{ duration: filling ? stepMs / 1000 : 0, ease: 'linear' }}
+                    className="arch-step-fill"
+                    style={filling ? { animationName: 'arch-step-fill', animationDuration: `${stepMs}ms` } : undefined}
                   />
                 )}
               </span>

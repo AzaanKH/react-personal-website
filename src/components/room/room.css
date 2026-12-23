@@ -127,6 +127,12 @@
 @media (pointer: coarse) {
   .room-dialog-bar { display: block; position: fixed; inset: 0 0 auto; height: var(--header); background: color-mix(in srgb, #07080c 70%, var(--color-bg)); pointer-events: none; }
 }
+/* The bottom toolbar's band. Upright phones only: elsewhere the toolbar is at the top and the
+   page reaches the screen's bottom edge, where the band would show. */
+.room-dialog-bar--bottom { display: none; }
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 767px) {
+  .room-dialog-bar--bottom { display: block; inset: auto 0 0; height: 6px; }
+}
 @keyframes room-card-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
 /* Mouse only. On phones the status-bar band can't fade (Safari reads its colour once), so
    the backdrop doesn't either: fading, it left a dark band with a hard edge for ~100ms. */
