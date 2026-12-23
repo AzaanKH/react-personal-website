@@ -8,9 +8,13 @@ A React single-page app with a hand-rolled router and a 3D room, on Netlify. Rea
 netlify dev        # http://localhost:8888. Not `npm run dev`: that starts Vite alone, so every /api call fails
 npm run check      # lint + unit tests + build; run before committing
 npm run verify     # check + the browser suite, then lists the manual checks this change needs
+npm run verify -- --changed   # mid-change: only the browser specs covering the changed files
+npm run test:e2e -- room.spec.js -g "deep link"   # one browser test; builds first if dist/ is old
 npm run shots      # screenshots of every page, light and dark
+npm run looks -- "room anime"   # the Room and Home in each style and sky, filtered
+npm run health     # every known weak spot: machine, project, packages, live services, CI
 npm run phone      # serve a build on the LAN for a real phone
-npm run test:live  # network smoke test of /api/steam (TEST_BASE_URL to override)
+npm run test:live  # health's live group: every service the site uses (TEST_BASE_URL to override)
 npm run add -- movie "Dune: Part Two" 2024   # also show|anime|game
 ```
 
@@ -53,6 +57,9 @@ Claude Code loads these when you open a matching file. Other agents: read the on
 
 - `tests/setup.js` skips animations, stubs `matchMedia` and `ResizeObserver`, and clears storage and the URL before each test. Stub network calls with `vi.stubGlobal('fetch', ...)`; it resets itself.
 - Every browser test fails on an uncaught error, a console error or a CSP violation. WebKit runs only where the machine can launch it; CI always runs it.
-- Local unit and browser runs use half the CPUs. `E2E_CPUS`, `E2E_WORKERS`, `E2E_WEBKIT=0/1` and `E2E_GPU=0` override that.
+- Local unit and browser runs use half the CPUs. `E2E_CPUS`, `E2E_WORKERS` and `E2E_WEBKIT=0/1` override that. `E2E_GPU=1` draws the 3D on the Windows GPU, much faster, but WSL has gone down during such runs.
+- Home and the Room draw 3D, which is most of the browser suite's time. Test what every page shares (the header, the theme) on `/about`. Run a check that can't differ between browsers in one project.
+- A test earns its place by failing when the site breaks. Don't assert on data, a constant or an initial state.
+- Something that broke without anyone noticing gets a check in `scripts/health.js`.
 - `tests/unit/agentDocs.test.js` fails when these docs name a file or npm script that no longer exists. Fix the doc in the same change.
 - **Break-ui switch** (`src/dev/breakUi.js`, dev only): the pill at the top of each page swaps in fixture data and stays on for the tab. If the Room shows a book, weather or game you don't recognise, check the pill first.

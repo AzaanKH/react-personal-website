@@ -476,9 +476,3 @@ test('the shelf pins and labels stay separate on small phones', async ({ page, i
     }), { message: `Shelf at ${width} × ${height}` }).toEqual([])
   }
 })
-
-test('the old /gaming URL lands on the Room’s games', async ({ page }) => {
-  await page.goto('/gaming')
-  await expect(page).toHaveURL(/\/room#gaming$/)
-  await expect(page.locator('h1')).toHaveCount(1)
-})

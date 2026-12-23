@@ -31,19 +31,24 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # One job per Playwright project, in parallel: the suite is most of CI's time (the Room's
-  # WebGL draws on the CPU here), and public repos don't pay for runner minutes.
+  # In parallel, because the suite is most of CI's time (the Room's WebGL draws on the CPU
+  # here) and public repos don't pay for runner minutes. Chromium takes two to three
+  # times as long as WebKit, so each of its projects is split in three.
   browser:
-    name: Browser suite (${{ matrix.project }})
+    name: Browser suite (${{ matrix.project }} ${{ matrix.shard }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { project: desktop-chromium, browser: chromium, webkit: '0' }
-          - { project: phone-chromium, browser: chromium, webkit: '0' }
-          - { project: desktop-webkit, browser: webkit, webkit: '1' }
-          - { project: iphone-webkit, browser: webkit, webkit: '1' }
+          - { project: desktop-chromium, browser: chromium, webkit: '0', shard: 1/3 }
+          - { project: desktop-chromium, browser: chromium, webkit: '0', shard: 2/3 }
+          - { project: desktop-chromium, browser: chromium, webkit: '0', shard: 3/3 }
+          - { project: phone-chromium, browser: chromium, webkit: '0', shard: 1/3 }
+          - { project: phone-chromium, browser: chromium, webkit: '0', shard: 2/3 }
+          - { project: phone-chromium, browser: chromium, webkit: '0', shard: 3/3 }
+          - { project: desktop-webkit, browser: webkit, webkit: '1', shard: 1/1 }
+          - { project: iphone-webkit, browser: webkit, webkit: '1', shard: 1/1 }
     steps:
       - uses: actions/checkout@v4
 
@@ -55,15 +60,29 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npx playwright test --project=${{ matrix.project }}
+      - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
         env:
           E2E_WEBKIT: ${{ matrix.webkit }}
 
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report-${{ matrix.project }}
+          # strategy.job-index, because an artifact's name can't hold the shard's slash.
+          name: playwright-report-${{ matrix.project }}-${{ strategy.job-index }}
           path: |
             playwright-report
             test-results/e2e
           retention-days: 14
+
+  # The one check main requires (branch protection), so splitting the suite differently never
+  # leaves main waiting for a job that no longer exists. always(): GitHub counts a skipped
+  # check as passed, so this has to run and fail when something above failed.
+  passed:
+    name: CI passed
+    if: always()
+    needs: [check, browser]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$RESULTS" = "success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

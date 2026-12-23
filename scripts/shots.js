@@ -1,16 +1,32 @@
 // `npm run shots`: screenshots of every page in every browser project, light and dark
 // (tests/e2e/shots.spec.js), then test-results/shots/index.html, a contact sheet with one
-// row per page and one column per project and theme. Needs a build (`npm run build`).
+// row per page and one column per project and theme. Builds first when dist/ is out of date.
 // Extra arguments go to Playwright: `npm run shots -- --project=phone-chromium -g home`.
+//
+// `npm run looks`: the Room and Home in every style and sky, light and dark, in desktop
+// Chromium, into test-results/looks/. All 100 take a long time without a GPU, so name what you
+// changed: `npm run looks -- "room anime"`, `npm run looks -- "room .* snow"`.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { ensureBuild } from './lib/build.js'
+import { applyCpuBudget } from './lib/cpuBudget.js'
 
-const DIR = path.resolve(import.meta.dirname, '../test-results/shots')
-const filtered = process.argv.length > 2
+const looks = process.argv[2] === '--looks'
+const gallery = looks ? 'looks' : 'shots'
+const DIR = path.resolve(import.meta.dirname, '../test-results', gallery)
+const asked = process.argv.slice(looks ? 3 : 2)
+const filtered = asked.length > 0
+// A bare word after `npm run looks` is what to match; anything else is Playwright's.
+const args = looks
+  ? ['--grep', `${asked[0] && !asked[0].startsWith('-') ? `${asked.shift()}.*` : ''}@looks`, ...asked, ...(asked.some((arg) => arg.startsWith('--project')) ? [] : ['--project=desktop-chromium'])]
+  : ['--grep', '@shots', ...asked]
+
+applyCpuBudget()
+ensureBuild()
 // A full run starts clean so the sheet never mixes in shots of pages that are gone.
 if (!filtered) rmSync(DIR, { recursive: true, force: true })
-const run = spawnSync('npx', ['playwright', 'test', '--grep', '@shots', ...process.argv.slice(2)], {
+const run = spawnSync('npx', ['playwright', 'test', 'shots.spec.js', ...args], {
   stdio: 'inherit',
   env: { ...process.env, SHOTS: '1' },
 })

@@ -2,6 +2,9 @@
 // into test-results/shots/<project>/. `npm run shots` runs it and writes a contact sheet
 // (test-results/shots/index.html) to look over a UI change in one place. Skipped by the
 // normal run (playwright.config.js leaves out @shots unless SHOTS=1).
+//
+// `npm run looks` takes the Room and Home in every style, sky and theme instead (@looks).
+import { LOOKS, SKIES } from '../../src/studio/looks.js'
 import { PAGES, gotoPage, test } from './support.js'
 
 for (const theme of ['light', 'dark']) {
@@ -20,6 +23,29 @@ for (const theme of ['light', 'dark']) {
           animations: 'disabled',
         })
       })
+    }
+  })
+}
+
+for (const theme of ['light', 'dark']) {
+  test.describe(`${theme}`, () => {
+    test.use({ theme, reducedMotion: 'reduce' })
+    for (const [name, path] of [['room', '/room'], ['home', '/']]) {
+      for (const { id: look } of LOOKS) {
+        for (const sky of SKIES) {
+          test(`${name} ${look} ${sky} ${theme} @looks`, async ({ page }, testInfo) => {
+            test.slow()
+            await gotoPage(page, `${path}?look=${look}&sky=${sky}`)
+            await page.waitForLoadState('load')
+            await page.evaluate(() => document.fonts.ready)
+            await page.waitForTimeout(2500)
+            await page.screenshot({
+              path: `test-results/looks/${testInfo.project.name}/${name}-${look}-${sky}-${theme}.png`,
+              animations: 'disabled',
+            })
+          })
+        }
+      }
     }
   })
 }

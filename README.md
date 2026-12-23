@@ -7,6 +7,7 @@ A minimal, animated portfolio built with React featuring client-side routing, a 
 ## Features
 
 - **Client-side routing** — real URLs (`/projects`, `/room`, `/contact`; `/interests` and `/gaming` redirect to `/room`) with history support, per-page titles/canonical URLs, and focus moved to the new page heading
+- **Five styles for the room** — clay, anime, storybook, pixel and blueprint, picked in the Room and kept on Home
 - **Projects in the room** — Home's two featured projects open on the 3D desk: one on a monitor, one in the MacBook's notch
 - **Fixed header** — page links in the bar, collapsing behind a Menu button on phones
 - **Steam integration** — recently played games, "now playing" state, manual refresh, partial-failure reporting
@@ -26,7 +27,7 @@ A minimal, animated portfolio built with React featuring client-side routing, a 
 | Contact | Netlify Function → Resend, Netlify platform rate limit |
 | Steam API | Netlify Function proxy (`/api/steam`) |
 | Weather | Netlify Function proxy (Open-Meteo) |
-| Tests | Vitest + Testing Library (jsdom) |
+| Tests | Vitest + Testing Library (jsdom), Playwright (Chromium and WebKit, desktop and phone) |
 | Runtime | Node 24 (Netlify and CI) |
 
 ## Development
@@ -42,8 +43,14 @@ Use `netlify dev` rather than `npm run dev`: plain Vite doesn't serve the functi
 npm run lint         # ESLint (includes React Compiler hook rules)
 npm test             # deterministic unit/component tests, no network
 npm run build        # vite build only
-npm run check        # lint + test + build (what CI runs)
-npm run test:live    # live smoke test of the deployed /api/steam
+npm run check        # lint + test + build
+npm run verify       # check + the browser suite, then the manual checks this change needs
+npm run verify -- --changed   # only the browser specs that cover the changed files
+npm run test:e2e     # the browser suite alone (builds first when needed)
+npm run shots        # screenshots of every page, light and dark
+npm run looks -- "room anime"   # the Room and Home in each style and sky
+npm run health       # known weak spots: machine, project, packages, live services, CI
+npm run test:live    # just the live services, on the deployed site
 TEST_BASE_URL=http://localhost:8888 npm run test:live   # ...against netlify dev
 ```
 
@@ -58,6 +65,8 @@ Copy `.env.example` to `.env` for local development, and set the same values in 
 | `RESEND_API_KEY` | `contact` | [Resend](https://resend.com) API key |
 | `CONTACT_TO_EMAIL` | `contact` | Where messages are delivered |
 | `CONTACT_FROM_EMAIL` | `contact` | Sender, e.g. `Portfolio <contact@yourdomain.com>` (a domain verified in Resend; `onboarding@resend.dev` works for testing but only delivers to your Resend account email) |
+| `HARDCOVER_TOKEN`, `HARDCOVER_USER_ID` | `reading` | The token expires; without it the site shows the book in `src/data/status.json` |
+| `TMDB_API_KEY`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | `npm run add` | Local only: finding posters and covers |
 
 If the Resend variables are missing, the contact endpoint returns 503 and the form tells visitors to email directly.
 
@@ -69,6 +78,8 @@ If the Resend variables are missing, the contact endpoint returns 503 and the fo
 | `POST /api/contact` | `netlify/functions/contact.js` | JSON `{ name, email, message }`. Validates (shared rules in `src/lib/contactValidation.js`), then sends via Resend. Netlify platform rate limit: 5 per 3 min per IP, enforced before the function runs. |
 | `GET /.netlify/functions/weather` | `netlify/functions/weather.js` | Open-Meteo, 15 min cache. |
 | `GET /api/nfl-players` | `netlify/functions/nfl-players.js` | Trimmed Sleeper player list for the fantasy lineups, cached for a day at the CDN. |
+| `GET /api/reading` | `netlify/functions/reading.js` | Current book from Hardcover, cached for an hour at the CDN. |
+| `GET`, `POST /api/finishers` | `netlify/functions/finishers.js` | How many visitors found all six secrets (Netlify Blobs). |
 
 Request handling lives in `netlify/lib/` so it can be unit-tested without the Netlify runtime.
 
@@ -98,11 +109,12 @@ my-portfolio/
 ├── vite/blogPosts.js              # Post list plugin (keeps drafts out of builds)
 ├── vite.config.js                 # Also prerenders every page, writes sitemap.xml and rss.xml
 ├── netlify/
-│   ├── functions/                 # contact.js, steam-proxy.js, weather.js, nfl-players.js
-│   └── lib/                       # contact.js, steam.js, nflPlayers.js (testable handlers)
+│   ├── functions/                 # One file per endpoint above
+│   └── lib/                       # Their testable handlers
 ├── tests/
 │   ├── unit/                      # Vitest suites (npm test)
-│   └── live/                      # Network smoke test (npm run test:live)
+│   └── e2e/                       # Playwright suite and screenshot galleries
+├── scripts/                       # verify, health, shots, phone, add
 ├── public/                        # Icons, OG image, résumé, robots.txt, 404.html, project screenshots
 └── netlify.toml                   # Build, Node 24, explicit SPA routes, security headers, asset caching
 ```
@@ -113,7 +125,7 @@ SPA routes are listed explicitly in `netlify.toml` instead of a `/*` catch-all. 
 
 ## Deployment
 
-Netlify builds `main` with `npm run build`. GitHub Actions runs lint, unit tests and the build on every push and PR, plus the browser suite as one parallel job per Playwright project (`.github/workflows/ci.yml`; a new push to a PR cancels its previous run), and a weekly/manual live check of the deployed Steam endpoint (`live-steam-check.yml`). Neither workflow needs secrets.
+Netlify builds `main` with `npm run build`. GitHub Actions runs lint, unit tests and the build on every push and PR, plus the browser suite as parallel jobs per Playwright project (`.github/workflows/ci.yml`; a new push to a PR cancels its previous run), and a weekly/manual check of every live service and the shipped packages (`.github/workflows/live-check.yml`). Neither workflow needs secrets.
 
 ## Author
 

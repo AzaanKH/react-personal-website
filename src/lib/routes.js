@@ -72,8 +72,6 @@ export function parseLocation(pathname) {
   return { page, slug: null }
 }
 
-export const getPageFromPath = (pathname) => parseLocation(pathname).page
-
 export const locationPath = ({ page, slug }) => (slug ? slugPath(page, slug) : routes[page].path)
 
 // Head tags that change per page. index.html must contain each one with the key

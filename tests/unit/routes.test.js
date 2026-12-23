@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   applyPageMetadata,
-  getPageFromPath,
   getPostMetadata,
   getProjectMetadata,
   locationPath,
@@ -13,30 +12,11 @@ import {
   routes,
 } from '../../src/lib/routes'
 
-describe('getPageFromPath', () => {
-  it.each([
-    ['/', 'home'],
-    ['/projects', 'projects'],
-    ['/projects/', 'projects'],
-    ['/interests//', 'room'],
-    ['/gaming', 'room'],
-    ['/contact', 'contact'],
-    ['/about', 'about'],
-    ['/projects/paxos', 'projects'],
-    ['/blog', 'blog'],
-    ['/blog/my-post', 'blog'],
-    ['/blog/my-post/', 'blog'],
-  ])('maps %s to %s', (path, page) => {
-    expect(getPageFromPath(path)).toBe(page)
-  })
-
-  it('falls back to home for unknown paths', () => {
-    expect(getPageFromPath('/does-not-exist')).toBe('home')
-  })
-})
-
 describe('parseLocation', () => {
   it.each([
+    ['/', { page: 'home', slug: null }],
+    ['/contact', { page: 'contact', slug: null }],
+    ['/interests//', { page: 'room', slug: null }],
     ['/blog', { page: 'blog', slug: null }],
     ['/blog/my-post', { page: 'blog', slug: 'my-post' }],
     ['/blog/my-post/', { page: 'blog', slug: 'my-post' }],

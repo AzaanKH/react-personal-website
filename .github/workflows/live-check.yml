@@ -1,6 +1,7 @@
-# Calls the deployed /api/steam endpoint. Kept separate from CI because it depends
-# on the network, Steam, and a live deploy. Needs no secrets: the site holds the key.
-name: Live Steam check
+# Asks everything the live site depends on for an answer, and checks the shipped packages for
+# known vulnerabilities (scripts/health.js). Kept apart from CI because it depends on the
+# network and a live deploy. Needs no secrets: the site holds the keys.
+name: Live check
 
 on:
   workflow_dispatch:
@@ -25,6 +26,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - run: npm run test:live
+      # No npm ci: these checks use only Node and the lockfile.
+      - run: npm run health -- --only live,deps
         env:
           TEST_BASE_URL: ${{ inputs.base_url || 'https://azaankhalfe.netlify.app' }}

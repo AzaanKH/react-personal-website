@@ -74,7 +74,7 @@ The Interests page and the Room are one page: the interests are what's on the ro
 ## Looks
 
 - `studio/looks.js` lists the ways the room can be drawn. Visitors start on `clay` and choose another from the Style button in the Room's toolbar (`LookMenu.jsx`); the choice is kept in `localStorage['room_look_v1']` and Home follows it. `?look=anime`, `?sky=snow` (`SKIES`) and `?season=fall` (`SEASONS`) override the choice, the live weather and the season, in builds too, and are never saved.
-- **Weather.** Every look but blueprint shows it around the room: `weather` in the shaders draws the sky and what falls, and `coat` in `lookRenderer.js` whitens or wets the scenery's upward faces. Check a change in all five skies, by day and by night.
+- **Weather.** Every look but blueprint shows it around the room: `weather` in the shaders draws the sky and what falls, and `coat` in `lookRenderer.js` whitens or wets the scenery's upward faces. Check a change in all five skies, by day and by night: `npm run looks -- "room anime"`.
 - **Season.** The anime look's tree and what falls from it follow the season the room was built with (`TREE` in `lookSets.js`): blossom, green, red, then bare.
 - Lettering in a set (`lettering` in `lookSets.js`) is sized in the room's units, about 43px each on a laptop and 21px on a phone, so keep it above .44.
 - Each look puts the room somewhere: `lookSets.js` adds what's around it and repaints its walls and floor, `lookShaders.js` draws the backdrop and the style, and `lookRenderer.js` runs both. Furniture and card objects never move, except in the blueprint's overview, where `shift` moves the labels too. Changing look never rebuilds the room, and `clay` skips all of it.

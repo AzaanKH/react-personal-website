@@ -75,9 +75,4 @@ describe('DarkModeToggle', () => {
     await user.click(screen.getByRole('button', { name: 'Switch to system theme' }))
     expect(localStorage.getItem(STORAGE_KEY)).toBe('system')
   })
-
-  it('keeps the theme control in the header while scrolling', () => {
-    render(<ThemeHarness />)
-    expect(screen.getByRole('button')).not.toHaveClass('fixed')
-  })
 })

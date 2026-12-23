@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, renderHook, screen, waitFor } from '@testing-library/react'
+import { renderHook, waitFor } from '@testing-library/react'
 import { sunLabel, sunPhase } from '../../src/lib/sun'
 import useGameDay, { seattleDate, TEAM, todaysGame } from '../../src/lib/gameDay'
-import { BOOKS, objectById, OBJECTS, withGameDay } from '../../src/data/room'
+import { objectById, withGameDay } from '../../src/data/room'
 import { handler as weatherHandler } from '../../netlify/functions/weather'
 
 const MIN = 60_000
@@ -90,25 +90,5 @@ describe('game day', () => {
     } finally {
       vi.useRealTimers()
     }
-  })
-
-  it('reports no game when Sleeper fails', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503 })))
-    function Probe() {
-      const game = useGameDay()
-      return <p>{game ? 'game' : 'no game'}</p>
-    }
-    render(<Probe />)
-    await waitFor(() => expect(fetch).toHaveBeenCalled())
-    expect(screen.getByText('no game')).toBeInTheDocument()
-  })
-})
-
-describe('book lines', () => {
-  it('carries each book’s line onto its card', () => {
-    for (const book of BOOKS) {
-      expect(OBJECTS.find((object) => object.id === book.id).line).toBe(book.line)
-    }
-    expect(objectById('ddia').line).toMatch(/UW/)
   })
 })

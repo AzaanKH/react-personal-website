@@ -1,4 +1,4 @@
-// The agent docs (CLAUDE.md, AGENTS.md, the area guides, the verify skill) name files and npm scripts that
+// README and the agent docs (CLAUDE.md, AGENTS.md, the area guides, the verify skill) name files and npm scripts that
 // agents then go looking for, and they go stale when code moves without them. This fails
 // when a named file or script no longer exists, so the doc is fixed in the same change.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = path.resolve(import.meta.dirname, '../..')
 const RULES = readdirSync(path.join(ROOT, '.claude/rules')).map((file) => `.claude/rules/${file}`)
-const DOCS = ['CLAUDE.md', 'AGENTS.md', '.claude/skills/verify/SKILL.md', ...RULES]
+const DOCS = ['README.md', 'CLAUDE.md', 'AGENTS.md', '.claude/skills/verify/SKILL.md', ...RULES]
 // Where a bare file name (`Navigation.jsx`) or a src-relative path (`lib/sun.js`) may live.
 const SEARCH_ROOTS = ['src', 'netlify', 'vite', 'tests', 'scripts', 'public', '.github', '.claude']
 
