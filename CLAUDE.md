@@ -53,6 +53,6 @@ Claude Code loads these when you open a matching file. Other agents: read the on
 
 - `tests/setup.js` skips animations, stubs `matchMedia` and `ResizeObserver`, and clears storage and the URL before each test. Stub network calls with `vi.stubGlobal('fetch', ...)`; it resets itself.
 - Every browser test fails on an uncaught error, a console error or a CSP violation. WebKit runs only where the machine can launch it; CI always runs it.
-- Local browser runs use half the CPUs. `E2E_CPUS`, `E2E_WORKERS`, `E2E_WEBKIT=0/1` and `E2E_GPU=0` override that.
+- Local unit and browser runs use half the CPUs. `E2E_CPUS`, `E2E_WORKERS`, `E2E_WEBKIT=0/1` and `E2E_GPU=0` override that.
 - `tests/unit/agentDocs.test.js` fails when these docs name a file or npm script that no longer exists. Fix the doc in the same change.
 - **Break-ui switch** (`src/dev/breakUi.js`, dev only): the pill at the top of each page swaps in fixture data and stays on for the tab. If the Room shows a book, weather or game you don't recognise, check the pill first.

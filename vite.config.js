@@ -26,6 +26,7 @@ import {
 } from './src/lib/routes.js'
 import { blogPosts, readPosts } from './vite/blogPosts.js'
 import { renderPostImage, renderProjectImage } from './vite/ogImage.js'
+import { applyCpuBudget } from './scripts/lib/cpuBudget.js'
 
 const POSTS_DIR = path.resolve(import.meta.dirname, 'src/posts')
 
@@ -205,5 +206,8 @@ export default defineConfig({
     setupFiles: ['./tests/setup.js'],
     include: ['tests/unit/**/*.test.{js,jsx}'],
     restoreMocks: true,
+    // Half the CPUs, like the browser suite (E2E_CPUS changes it). Vitest reads this file too,
+    // and only it is capped: a build isn't.
+    maxWorkers: process.env.VITEST ? applyCpuBudget() : undefined,
   },
 })
