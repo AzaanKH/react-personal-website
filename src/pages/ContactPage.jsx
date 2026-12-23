@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { m, AnimatePresence } from 'motion/react'
 import { Send, Check, Loader2, ArrowUpRight } from 'lucide-react'
 import Kicker from '../components/Kicker'
 import { CONTACT_LIMITS, validateContact } from '../lib/contactValidation'
@@ -146,7 +146,7 @@ export default function ContactPage() {
             const errorId = `${field.name}-error`
 
             return (
-              <motion.div
+              <m.div
                 key={field.name}
                 className="space-y-2"
                 initial={{ y: 8, opacity: 0 }}
@@ -186,7 +186,7 @@ export default function ContactPage() {
                 <div className="min-h-5">
                 <AnimatePresence>
                   {error && (
-                    <motion.p
+                    <m.p
                       id={errorId}
                       className="text-sm"
                       style={{ color: 'var(--color-accent)' }}
@@ -195,15 +195,15 @@ export default function ContactPage() {
                       exit={{ opacity: 0, y: -4 }}
                     >
                       {error}
-                    </motion.p>
+                    </m.p>
                   )}
                 </AnimatePresence>
                 </div>
-              </motion.div>
+              </m.div>
             )
           })}
 
-          <motion.div
+          <m.div
             className="space-y-2"
             initial={{ y: 8, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -240,7 +240,7 @@ export default function ContactPage() {
             <div className="min-h-5">
             <AnimatePresence>
               {messageError && (
-                <motion.p
+                <m.p
                   id="message-error"
                   className="text-sm"
                   style={{ color: 'var(--color-accent)' }}
@@ -249,13 +249,13 @@ export default function ContactPage() {
                   exit={{ opacity: 0, y: -4 }}
                 >
                   {messageError}
-                </motion.p>
+                </m.p>
               )}
             </AnimatePresence>
             </div>
-          </motion.div>
+          </m.div>
 
-          <motion.div
+          <m.div
             initial={{ y: 8, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.15, duration: 0.3, ease: EASE_OUT }}
@@ -280,7 +280,7 @@ export default function ContactPage() {
                   cross-fade reads as one change, not two words overlapping. */}
               <span className="inline-grid">
                 {SUBMIT_LABELS.map(({ key, icon, text }) => (
-                  <motion.span
+                  <m.span
                     key={key}
                     className="flex items-center justify-center gap-2 [grid-area:1/1]"
                     aria-hidden={key !== status}
@@ -290,11 +290,11 @@ export default function ContactPage() {
                   >
                     {icon}
                     {text}
-                  </motion.span>
+                  </m.span>
                 ))}
               </span>
             </button>
-          </motion.div>
+          </m.div>
 
           <div
             id="contact-form-feedback"
@@ -305,7 +305,7 @@ export default function ContactPage() {
           >
             <AnimatePresence mode="wait">
               {feedbackMessage && (
-                <motion.p
+                <m.p
                   key={feedbackMessage}
                   className="text-sm"
                   style={{
@@ -319,7 +319,7 @@ export default function ContactPage() {
                   exit={{ opacity: 0, y: -10 }}
                 >
                   {feedbackMessage}
-                </motion.p>
+                </m.p>
               )}
             </AnimatePresence>
           </div>

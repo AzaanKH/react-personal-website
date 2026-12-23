@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useId, useState } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { m, AnimatePresence } from 'motion/react'
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
-import { EASE_OUT } from '../../lib/motion'
+import { EASE_OUT, usePrefersReducedMotion } from '../../lib/motion'
 
 // Each trace step stays up long enough to read its description and example: a base
 // pause plus ~250 ms per word (about 240 wpm), clamped so short steps don't flash by.
@@ -10,13 +10,46 @@ function readingTime(step) {
   return Math.min(Math.max(3000 + words * 250, 6000), 14000)
 }
 
+// The outline around the selected node. Each node mounts its own, and it slides over from
+// where the last one was. By hand, because Motion's layoutId needs its layout features,
+// 15 KB gzipped on every page (App.jsx loads only domAnimation).
+function ActiveRing({ lastRef }) {
+  const ref = useRef(null)
+  const reduced = usePrefersReducedMotion()
+
+  useLayoutEffect(() => {
+    const ring = ref.current
+    const from = lastRef.current
+    if (from && !reduced) {
+      const to = ring.getBoundingClientRect()
+      ring.animate?.(
+        { transform: [`translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width}, ${from.height / to.height})`, 'none'] },
+        // Without `fill`, WebKit puts the ring back at the start for a moment once it ends.
+        { duration: 350, easing: `cubic-bezier(${EASE_OUT})`, fill: 'both' },
+      )
+    }
+    // Wherever it is on the way, so choosing another node mid-slide doesn't jump.
+    return () => { lastRef.current = ring.getBoundingClientRect() }
+  }, [lastRef, reduced])
+
+  return (
+    <span
+      ref={ref}
+      className="pointer-events-none absolute -inset-px origin-top-left"
+      style={{ border: '1.5px solid var(--color-accent)', borderRadius: 10 }}
+      aria-hidden="true"
+    />
+  )
+}
+
 // Interactive system diagram. Every node is a button: selecting one lights the path up
 // to it and shows what that part does, plus what happens to one running example there.
 // "Trace" walks the whole flow. Steps are numbered across lanes in reading order, so
 // "visited" is just index <= active. The packet on the connector into the selected node
 // loops only while tracing; otherwise it makes a single pass, so a paused diagram is still.
-export default function ArchitectureFlow({ flow, name }) {
+export default function ArchitectureFlow({ flow }) {
   const panelId = useId()
+  const ringRef = useRef(null)
   const { lanes, scenario } = flow
   const steps = lanes.flatMap((lane) => lane.nodes.map((node) => ({ ...node, lane: lane.label })))
   const last = steps.length - 1
@@ -81,7 +114,7 @@ export default function ArchitectureFlow({ flow, name }) {
                           )}
                         </li>
                       )}
-                      <motion.li
+                      <m.li
                         className="md:min-w-0 md:flex-1"
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -103,13 +136,7 @@ export default function ArchitectureFlow({ flow, name }) {
                           }}
                         >
                           {isActive && (
-                            <motion.span
-                              layoutId={`arch-ring-${name}`}
-                              className="pointer-events-none absolute -inset-px"
-                              style={{ border: '1.5px solid var(--color-accent)', borderRadius: 10 }}
-                              transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                              aria-hidden="true"
-                            />
+                            <ActiveRing lastRef={ringRef} />
                           )}
                           <span
                             className="font-mono text-[0.58rem] tracking-widest"
@@ -120,7 +147,7 @@ export default function ArchitectureFlow({ flow, name }) {
                           </span>
                           {node.label}
                         </button>
-                      </motion.li>
+                      </m.li>
                     </Fragment>
                   )
                 })}
@@ -145,7 +172,7 @@ export default function ArchitectureFlow({ flow, name }) {
                 style={{ backgroundColor: 'var(--color-border)' }}
               >
                 {index <= active && (
-                  <motion.span
+                  <m.span
                     key={filling ? `filling-${active}` : 'filled'}
                     className="block h-full"
                     style={{ backgroundColor: 'var(--color-accent)', originX: 0 }}
@@ -161,7 +188,7 @@ export default function ArchitectureFlow({ flow, name }) {
 
         <div id={panelId} aria-live="polite" className="min-h-[150px]">
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div
+            <m.div
               key={active}
               className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-6"
               initial={{ opacity: 0, y: 6 }}
@@ -187,7 +214,7 @@ export default function ArchitectureFlow({ flow, name }) {
               {current.example && (
                 <ExampleTrace scenario={scenario} lines={current.example} live={tracing} />
               )}
-            </motion.div>
+            </m.div>
           </AnimatePresence>
         </div>
 
@@ -234,7 +261,7 @@ function ExampleTrace({ scenario, lines, live }) {
       </figcaption>
       <div className="px-3 py-2.5">
         {lines.map((line, index) => (
-          <motion.p
+          <m.p
             key={`${index}-${line}`}
             className="whitespace-pre-wrap wrap-break-word font-mono text-[0.68rem] leading-[1.7]"
             style={{ color: line.startsWith('→') ? 'var(--color-accent)' : 'var(--color-text)' }}
@@ -252,7 +279,7 @@ function ExampleTrace({ scenario, lines, live }) {
                 {' ▍'}
               </span>
             )}
-          </motion.p>
+          </m.p>
         ))}
       </div>
     </figure>

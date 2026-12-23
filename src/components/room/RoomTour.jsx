@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'motion/react'
 import { EASE_OUT } from '../../lib/motion'
 
 // The guided tour only opens when a visitor chooses “Show me around”.
@@ -23,7 +23,7 @@ const RING_CLASS = 'room-tour-target'
 function StepText({ step, ref }) {
   const present = useIsPresent()
   return (
-    <motion.div
+    <m.div
       ref={ref}
       aria-hidden={present ? undefined : true}
       initial={{ opacity: 0, x: 8 }}
@@ -33,7 +33,7 @@ function StepText({ step, ref }) {
     >
       <p id={present ? 'room-tour-title' : undefined} className="room-tour-title">{step.title}</p>
       <p className="room-tour-text">{step.text}</p>
-    </motion.div>
+    </m.div>
   )
 }
 
@@ -47,7 +47,7 @@ function StepText({ step, ref }) {
 function PhonePanel({ dialog, children }) {
   const present = useIsPresent()
   return (
-    <motion.div
+    <m.div
       style={{ overflow: 'clip', display: 'flow-root' }}
       initial={{ opacity: 0, height: 0 }}
       animate={{ opacity: 1, height: 'auto' }}
@@ -55,7 +55,7 @@ function PhonePanel({ dialog, children }) {
       transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
     >
       <div {...dialog} data-leaving={present ? undefined : ''}>{children}</div>
-    </motion.div>
+    </m.div>
   )
 }
 
@@ -134,7 +134,7 @@ export default function RoomTour({ phone, triggerRef }) {
       {current && (phone ? (
         <PhonePanel key="tour" dialog={dialog}>{body}</PhonePanel>
       ) : (
-        <motion.div
+        <m.div
           key="tour"
           {...dialog}
           initial={{ opacity: 0, y: 16 }}
@@ -143,7 +143,7 @@ export default function RoomTour({ phone, triggerRef }) {
           transition={{ type: 'spring', duration: 0.4, bounce: 0.15 }}
         >
           {body}
-        </motion.div>
+        </m.div>
       ))}
     </AnimatePresence>
   )

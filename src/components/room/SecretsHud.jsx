@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Sparkles } from 'lucide-react'
 import { SECRETS } from '../../data/room'
 import { dismissLatestSecret, useRoomSecrets } from '../../lib/roomSecrets'
@@ -172,7 +172,7 @@ export function SecretToast() {
     <div className="room-toast-slot" aria-live="polite">
       <AnimatePresence>
         {latestSecret && (
-          <motion.p
+          <m.p
             key={latestSecret.id}
             className="room-toast"
             style={{ position: 'relative', isolation: 'isolate' }}
@@ -190,7 +190,7 @@ export function SecretToast() {
             <span className="absolute inset-0 -z-10">
               <AnimatePresence>{complete && !reducedMotion && <VictoryBurst key="burst" />}</AnimatePresence>
             </span>
-          </motion.p>
+          </m.p>
         )}
       </AnimatePresence>
     </div>

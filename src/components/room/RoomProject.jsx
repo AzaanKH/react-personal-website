@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { openFacts, projects } from '../../data/projects'
 import { EASE_OUT, usePrefersReducedMotion } from '../../lib/motion'
 import { Actions, Stat, Title } from '../home/OpenProject'
@@ -11,7 +11,7 @@ export default function RoomProject({ project, onOpen, onClose, onNavigate, stil
   const { summary, recording } = openFacts(project)
   const next = projects[(projects.indexOf(project) + 1) % projects.length]
   return (
-    <motion.div key={project.slug} className="room-project"
+    <m.div key={project.slug} className="room-project"
       initial={still || reduced ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: .32, ease: EASE_OUT, delay: .1 }}>
@@ -31,6 +31,6 @@ export default function RoomProject({ project, onOpen, onClose, onNavigate, stil
           <figcaption>A recording of the real app</figcaption>
         </figure>
       )}
-    </motion.div>
+    </m.div>
   )
 }

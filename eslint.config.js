@@ -50,6 +50,9 @@ export default [
       'react/no-unescaped-entities': 'off',
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^(React|_)' }],
       'no-case-declarations': 'off',
+      'no-restricted-imports': ['error', {
+        paths: [{ name: 'motion/react', importNames: ['motion'], message: 'Use `m`: `motion` adds 15 KB gzipped to every page (see LazyMotion in App.jsx).' }],
+      }],
       'react/no-unknown-property': 'off',
       'react-hooks/exhaustive-deps': 'warn'
     },

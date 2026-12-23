@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 
 // Palette colours only, so the burst matches the theme in light and dark.
 const COLORS = [
@@ -54,7 +54,7 @@ export default function VictoryBurst({ onDone }) {
   return (
     <span className="pointer-events-none absolute left-1/2 top-1/2" aria-hidden="true" data-victory-burst>
       {PARTICLES.map((p, i) => (
-        <motion.span
+        <m.span
           key={i}
           className="absolute block"
           style={{

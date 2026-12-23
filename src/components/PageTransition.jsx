@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { motion, usePresenceData } from 'motion/react'
+import { m, usePresenceData } from 'motion/react'
 import { EASE_OUT, usePrefersReducedMotion } from '../lib/motion'
 import { PageEnteredContext } from '../lib/pageEntered'
 
@@ -50,7 +50,7 @@ export default function PageTransition({ children, focusHeading = false, scroll 
   }, [focusHeading])
 
   return (
-    <motion.div
+    <m.div
       ref={ref}
       // Navigation is the most frequent motion on the site, and mode="wait" runs exit then
       // enter back to back, so both stay short: ~450ms door to door. The exit is ease-out
@@ -76,6 +76,6 @@ export default function PageTransition({ children, focusHeading = false, scroll 
       style={still ? undefined : { willChange: 'opacity, transform' }}
     >
       <PageEnteredContext value={entered.value}>{children}</PageEnteredContext>
-    </motion.div>
+    </m.div>
   )
 }

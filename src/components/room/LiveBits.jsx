@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
+import { m, useReducedMotion } from 'motion/react'
 import useWeather from '../../hooks/useWeather'
 import { useSteamData } from '../../hooks/useSteamData'
 import { findSecret } from '../../lib/roomSecrets'
@@ -84,7 +84,7 @@ export function GameShelf({ games, onOpen, label }) {
   return (
     <ul className="room-shelf-games" aria-label={label}>
       {games.map((game, i) => (
-        <motion.li
+        <m.li
           key={game.id}
           initial={reducedMotion ? false : { opacity: 0, y: 18, scale: 0.9 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -96,7 +96,7 @@ export function GameShelf({ games, onOpen, label }) {
             <span className="room-game-title">{game.title}</span>
             {game.meta && <span className="room-game-meta">{game.meta}</span>}
           </button>
-        </motion.li>
+        </m.li>
       ))}
     </ul>
   )

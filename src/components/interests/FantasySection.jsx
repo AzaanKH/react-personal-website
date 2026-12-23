@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useInView, useReducedMotion } from 'motion/react'
 import { ChevronDown, Trophy } from 'lucide-react'
 import { useSleeper } from '../../hooks/useSleeper'
 import { canDrive } from '../../lib/fantasySeason'
@@ -48,7 +48,7 @@ function ScoreRow({ label, points, highlighted, leading, celebrate, onCelebrated
       >
         {label}
       </span>
-      <motion.span
+      <m.span
         className="relative inline-block shrink-0 origin-right font-semibold tabular-nums"
         style={{ fontSize: '1.5rem', color: leading ? 'var(--color-text)' : 'var(--color-text-secondary)' }}
         animate={celebrate ? { scale: [1, 1.18, 1] } : undefined}
@@ -57,7 +57,7 @@ function ScoreRow({ label, points, highlighted, leading, celebrate, onCelebrated
         {formatPoints(points)}
         {/* Its own presence boundary; see VictoryBurst. */}
         <AnimatePresence>{celebrate && <VictoryBurst key="burst" onDone={onCelebrated} />}</AnimatePresence>
-      </motion.span>
+      </m.span>
     </div>
   )
 }
@@ -210,7 +210,7 @@ function Lineups({ matchup, teamName }) {
 
       <AnimatePresence initial={false}>
         {open && (
-          <motion.div
+          <m.div
             id={panelId}
             key="lineups"
             initial={{ height: 0, opacity: 0 }}
@@ -230,7 +230,7 @@ function Lineups({ matchup, teamName }) {
                 <LineupColumn title="Opponent" lineup={matchup.opponentLineup} players={players} gameStatus={matchup.gameStatus} />
               </div>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>
@@ -265,7 +265,7 @@ const RESULT_LABELS = { won: 'Won', lost: 'Lost', tied: 'Tied' }
 function ResultBadge({ result, stamp }) {
   const won = result === 'won'
   return (
-    <motion.span
+    <m.span
       className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.65rem] font-medium uppercase tracking-[0.14em]"
       style={{
         color: won ? 'var(--color-accent)' : 'var(--color-text-secondary)',
@@ -278,7 +278,7 @@ function ResultBadge({ result, stamp }) {
     >
       {won && <Trophy size={12} strokeWidth={1.8} aria-hidden="true" />}
       {RESULT_LABELS[result]}
-    </motion.span>
+    </m.span>
   )
 }
 

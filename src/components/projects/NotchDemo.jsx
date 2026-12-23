@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import sunset from './notch-sunset.svg'
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useInView, useReducedMotion } from 'motion/react'
 import {
   Check,
   ClipboardList,
@@ -97,9 +97,9 @@ function Glyph({ icon: Icon, tint, effect, active }) {
       className="flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full"
       style={{ backgroundColor: `${tint}2e`, boxShadow: `inset 0 0 0 0.5px ${tint}38`, color: tint }}
     >
-      <motion.span className="flex" {...motionProps}>
+      <m.span className="flex" {...motionProps}>
         <Icon size={9} strokeWidth={2.5} />
-      </motion.span>
+      </m.span>
     </span>
   )
 }
@@ -109,7 +109,7 @@ function Waveform({ active, tint }) {
   return (
     <span className="flex h-[11px] items-center gap-[2px]">
       {[0.45, 0.8, 1, 0.65, 0.4].map((height, bar) => (
-        <motion.span
+        <m.span
           key={bar}
           className="w-[2px] rounded-full"
           style={{ height: `${height * 100}%`, backgroundColor: tint }}
@@ -304,15 +304,15 @@ function Surface({ state, active }) {
   })
 
   return (
-    <motion.div
+    <m.div
       className="relative"
       initial={false}
       animate={{ width, height: state.height }}
       transition={spring}
     >
-      <motion.span className="absolute left-0 top-0" initial={false} animate={ear('left')} transition={spring} />
-      <motion.span className="absolute right-0 top-0" initial={false} animate={ear('right')} transition={spring} />
-      <motion.div
+      <m.span className="absolute left-0 top-0" initial={false} animate={ear('left')} transition={spring} />
+      <m.span className="absolute right-0 top-0" initial={false} animate={ear('right')} transition={spring} />
+      <m.div
         className="absolute inset-y-0 overflow-hidden bg-black font-sans"
         initial={false}
         animate={{
@@ -325,7 +325,7 @@ function Surface({ state, active }) {
       >
         {/* MusicAmbientGlow: the cover's accent washes down from the top of the surface,
             which itself stays pure black so it meets the hardware cutout without a seam. */}
-        <motion.span
+        <m.span
           className="pointer-events-none absolute inset-0"
           style={{
             background: `radial-gradient(170px circle at 50% 6%, ${MUSIC}42, transparent), linear-gradient(to bottom, ${MUSIC}4d, ${MUSIC_AMBIENT}33 45%, transparent 90%)`,
@@ -340,7 +340,7 @@ function Surface({ state, active }) {
             springs. Both copies are absolute, so the default (sync) mode keeps them
             centred; popLayout would re-pin the exiting copy and drop the centring margin. */}
         <AnimatePresence initial={false}>
-          <motion.div
+          <m.div
             key={kind}
             className="absolute left-1/2 top-0 origin-top"
             style={{ width: state.body, marginLeft: -state.body / 2 }}
@@ -349,10 +349,10 @@ function Surface({ state, active }) {
             exit={{ opacity: 0, scale: 0.96, filter: 'blur(8px)', transition: CONTENT_EXIT }}
           >
             <NotchContent kind={kind} active={active} />
-          </motion.div>
+          </m.div>
         </AnimatePresence>
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
   )
 }
 

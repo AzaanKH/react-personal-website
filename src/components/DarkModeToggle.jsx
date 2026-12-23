@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom'
-import { motion, AnimatePresence } from 'motion/react'
+import { m, AnimatePresence } from 'motion/react'
 import { Sun, Moon, Monitor } from 'lucide-react'
 import { syncThemeColor, useSystemTheme } from '../hooks/useDarkMode'
 
@@ -80,7 +80,7 @@ export default function DarkModeToggle({ theme, setTheme }) {
           answers immediately instead of waiting out an exit. Blur blends the two shapes
           into one change rather than two icons swapping. */}
       <AnimatePresence initial={false}>
-        <motion.div
+        <m.div
           key={theme}
           className="[grid-area:1/1]"
           initial={{ opacity: 0, scale: 0.9, filter: 'blur(4px)' }}
@@ -89,7 +89,7 @@ export default function DarkModeToggle({ theme, setTheme }) {
           transition={{ type: 'spring', duration: 0.2, bounce: 0 }}
         >
           <Icon size={18} strokeWidth={1.5} />
-        </motion.div>
+        </m.div>
       </AnimatePresence>
     </button>
   )
