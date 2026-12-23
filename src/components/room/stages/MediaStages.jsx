@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, m } from 'motion/react'
 import { Camera, ChevronLeft, ChevronRight } from 'lucide-react'
 import { findSecret } from '../../../lib/roomSecrets'
 
@@ -98,7 +98,7 @@ export function PosterStage({ stage, title, oneUp = false }) {
       <div className="room-lives" aria-live="polite">
         <AnimatePresence>
           {lives.map(({ id, dx }) => (
-            <motion.span
+            <m.span
               key={id}
               className="room-life"
               style={{ left: dx }}
@@ -108,7 +108,7 @@ export function PosterStage({ stage, title, oneUp = false }) {
               onAnimationComplete={() => setLives((current) => current.filter((life) => life.id !== id))}
             >
               +1 life
-            </motion.span>
+            </m.span>
           ))}
         </AnimatePresence>
       </div>

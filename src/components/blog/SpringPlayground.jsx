@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 
 const SLIDERS = [
   { key: 'stiffness', label: 'Stiffness', min: 20, max: 600, step: 10 },
@@ -16,13 +16,16 @@ export default function SpringPlayground() {
 
   return (
     <figure className="hairline-card my-8 p-5 md:p-6">
-      <div className={`flex rounded-full p-1 ${atEnd ? 'justify-end' : 'justify-start'}`} style={{ background: 'var(--color-surface-elevated)', border: '1px solid var(--color-border)' }}>
-        <motion.span
-          layout
+      <div className="rounded-full p-1" style={{ background: 'var(--color-surface-elevated)', border: '1px solid var(--color-border)' }}>
+        {/* As wide as the dot's travel, so moving by 100% puts the dot at the other end. */}
+        <m.span
+          initial={false}
+          animate={{ x: atEnd ? '100%' : '0%' }}
           transition={{ type: 'spring', ...spring }}
-          className="block h-7 w-7 rounded-full"
-          style={{ background: 'var(--color-accent)', boxShadow: 'var(--shadow-sm)' }}
-        />
+          className="block w-[calc(100%-1.75rem)]"
+        >
+          <span className="block h-7 w-7 rounded-full" style={{ background: 'var(--color-accent)', boxShadow: 'var(--shadow-sm)' }} />
+        </m.span>
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">

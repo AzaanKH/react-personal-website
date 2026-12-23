@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { AnimatePresence, MotionConfig } from 'motion/react'
+import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import { useDarkMode } from './hooks/useDarkMode'
 import Navigation from './components/Navigation'
 import { StudioContext } from './studio/context'
@@ -147,62 +147,64 @@ export default function App({ initialPath }) {
   }, [activePage, slug, route.roomReturn])
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div
-        className="relative h-dvh overflow-hidden"
-        style={{
-          backgroundColor: 'var(--color-bg)',
-          transition: 'background-color 0.2s ease',
-        }}
-      >
-        <a href="#main" className="skip-link">
-          Skip to content
-        </a>
-
-        {/* Grain texture overlay */}
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">
         <div
-          className="fixed inset-0 -z-10 grain-overlay"
+          className="relative h-dvh overflow-hidden"
           style={{
-            opacity: isDark ? 0.03 : 0.02,
-            transition: 'opacity 0.2s ease',
+            backgroundColor: 'var(--color-bg)',
+            transition: 'background-color 0.2s ease',
           }}
-        />
-
-        {/* Subtle accent gradient — top-right corner wash */}
-        <div
-          className="fixed inset-0 -z-10 pointer-events-none"
-          style={{
-            background: isDark
-              ? 'radial-gradient(ellipse 60% 50% at 80% 10%, rgba(224, 122, 95, 0.06) 0%, transparent 70%)'
-              : 'radial-gradient(ellipse 60% 50% at 80% 10%, rgba(196, 93, 62, 0.05) 0%, transparent 70%)',
-            transition: 'background 0.2s ease',
-          }}
-        />
-
-        <Navigation activePage={activePage} roomReturn={route.roomReturn} onNavigate={navigateToPage} theme={theme} setTheme={setTheme} />
-
-        {/* Page Content. <main> is the scroller (the shell is h-dvh and clipped), so the
-            gutter is reserved here: short and long pages get the same width, and
-            both-edges keeps content centred under the viewport-centred nav. */}
-        <main
-          ref={mainRef}
-          id="main"
-          tabIndex={-1}
-          className="relative h-full overflow-y-auto scrollbar-gutter-both focus:outline-hidden"
         >
-          <StudioContext.Provider value={{ dark: isDark, season, setSeason, preview, ...style, setLook }}>
-            <AnimatePresence mode="wait" initial={false} custom={route.swiped}>
-              <PageTransition key={postSlug ? `post:${postSlug}` : projectSlug ? `project:${projectSlug}` : activePage} focusHeading={hasNavigated} scroll={route.scroll}>
-                {/* Keyed by the transition's key (its parent), so a page that threw gets a
-                    fresh start on the next navigation. */}
-                <ErrorBoundary>
-                  <PageComponent onNavigate={navigateToPage} slug={slug} />
-                </ErrorBoundary>
-              </PageTransition>
-            </AnimatePresence>
-          </StudioContext.Provider>
-        </main>
-      </div>
-    </MotionConfig>
+          <a href="#main" className="skip-link">
+            Skip to content
+          </a>
+
+          {/* Grain texture overlay */}
+          <div
+            className="fixed inset-0 -z-10 grain-overlay"
+            style={{
+              opacity: isDark ? 0.03 : 0.02,
+              transition: 'opacity 0.2s ease',
+            }}
+          />
+
+          {/* Subtle accent gradient — top-right corner wash */}
+          <div
+            className="fixed inset-0 -z-10 pointer-events-none"
+            style={{
+              background: isDark
+                ? 'radial-gradient(ellipse 60% 50% at 80% 10%, rgba(224, 122, 95, 0.06) 0%, transparent 70%)'
+                : 'radial-gradient(ellipse 60% 50% at 80% 10%, rgba(196, 93, 62, 0.05) 0%, transparent 70%)',
+              transition: 'background 0.2s ease',
+            }}
+          />
+
+          <Navigation activePage={activePage} roomReturn={route.roomReturn} onNavigate={navigateToPage} theme={theme} setTheme={setTheme} />
+
+          {/* Page Content. <main> is the scroller (the shell is h-dvh and clipped), so the
+              gutter is reserved here: short and long pages get the same width, and
+              both-edges keeps content centred under the viewport-centred nav. */}
+          <main
+            ref={mainRef}
+            id="main"
+            tabIndex={-1}
+            className="relative h-full overflow-y-auto scrollbar-gutter-both focus:outline-hidden"
+          >
+            <StudioContext.Provider value={{ dark: isDark, season, setSeason, preview, ...style, setLook }}>
+              <AnimatePresence mode="wait" initial={false} custom={route.swiped}>
+                <PageTransition key={postSlug ? `post:${postSlug}` : projectSlug ? `project:${projectSlug}` : activePage} focusHeading={hasNavigated} scroll={route.scroll}>
+                  {/* Keyed by the transition's key (its parent), so a page that threw gets a
+                      fresh start on the next navigation. */}
+                  <ErrorBoundary>
+                    <PageComponent onNavigate={navigateToPage} slug={slug} />
+                  </ErrorBoundary>
+                </PageTransition>
+              </AnimatePresence>
+            </StudioContext.Provider>
+          </main>
+        </div>
+      </MotionConfig>
+    </LazyMotion>
   )
 }

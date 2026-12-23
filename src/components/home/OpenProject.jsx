@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, m } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { openFacts } from '../../data/projects'
 import { EASE_OUT, usePrefersReducedMotion } from '../../lib/motion'
@@ -55,7 +55,7 @@ function MonitorPanel({ project, ...actions }) {
   // wall shows where the panel will be.
   const reduced = usePrefersReducedMotion()
   return (
-    <motion.div className="home-panel"
+    <m.div className="home-panel"
       initial={reduced ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, transition: { duration: .12 } }}
@@ -64,7 +64,7 @@ function MonitorPanel({ project, ...actions }) {
       <p>{summary}.</p>
       <Stat project={project} />
       <Actions project={project} {...actions} />
-    </motion.div>
+    </m.div>
   )
 }
 
@@ -78,24 +78,24 @@ function NotchPanel({ project, ...actions }) {
   const reduced = usePrefersReducedMotion()
   const from = state => reduced ? false : state
   return (
-    <motion.div className="home-menu-bar"
+    <m.div className="home-menu-bar"
       initial={from({ opacity: 0 })}
       animate={{ opacity: 1, transition: { delay: .42, duration: .2 } }}
       exit={{ opacity: 0, transition: { duration: .12 } }}>
       <span aria-hidden="true">Finder</span>
       <span aria-hidden="true">Mon 9:41</span>
-      <motion.div className="home-notch"
+      <m.div className="home-notch"
         initial={from({ clipPath: SHUT })}
         animate={{ clipPath: OPEN, transition: { ...SPRING, delay: .5 } }}>
-        <motion.div
+        <m.div
           initial={from({ opacity: 0, scale: .96, filter: 'blur(8px)' })}
           animate={{ opacity: 1, scale: 1, filter: 'blur(0px)', transition: { ...SPRING, delay: .66 } }}>
           <p className="home-notch-app"><i aria-hidden="true" /> {project.name}</p>
           <Title>{project.featured.summary}</Title>
           <p>{unbroken(project.featured.result)}</p>
           <Actions project={project} {...actions} />
-        </motion.div>
-      </motion.div>
-    </motion.div>
+        </m.div>
+      </m.div>
+    </m.div>
   )
 }

@@ -39,7 +39,7 @@ Claude Code loads these when you open a matching file. Other agents: read the on
 - **Every page renders exactly one `h1`** and must work without `window`: it is prerendered at build time, and a page that throws there fails the build. Guard browser access, keep it in effects, and give `useSyncExternalStore` a server snapshot.
 - **Adding a page** means updating `src/lib/routes.js`, `pages` in `src/App.jsx`, and `netlify.toml`.
 - Link with `components/RouteLink.jsx`. Go back with `goBack()` from `lib/history.js`, never `history.back()`.
-- Import Motion from `motion/react`, not `framer-motion`. `MotionConfig reducedMotion="user"` covers reduced motion globally.
+- Import `m` from `motion/react` (`<m.div>`), never `motion` or `framer-motion`. App loads only Motion's animation features, so `layout`, `layoutId` and `drag` do nothing: the full set costs every page 15 KB. `MotionConfig reducedMotion="user"` covers reduced motion globally.
 - Something that animates in after a page's first render needs its own `<AnimatePresence>`: App's `initial={false}` applies to every motion element on a direct visit.
 - Heavy main-thread work waits for the entrance animation (`usePageEntered()` in `lib/pageEntered.js`). Started during it, the work swallows the animation on phones.
 - Pages load with no layout shift (CLS 0, checked by the browser suite). Reserve space for anything whose size depends on late data.

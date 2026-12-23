@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -88,7 +88,7 @@ function CaseStudy({ steps }) {
   return (
     <ol className="relative">
       {steps.map((step, index) => (
-        <motion.li
+        <m.li
           key={step.label}
           className="relative grid gap-1 pb-5 pl-6 last:pb-0 md:grid-cols-[112px_minmax(0,1fr)] md:gap-6 md:pl-0"
           initial={{ opacity: 0, x: -8 }}
@@ -132,7 +132,7 @@ function CaseStudy({ steps }) {
               </ul>
             )}
           </div>
-        </motion.li>
+        </m.li>
       ))}
     </ol>
   )

@@ -93,7 +93,7 @@ const MANUAL = [
   },
   {
     when: (file) => /motion|animate|transition|keyframes|studio\.css|room\.css|index\.css/i.test(file),
-    checks: ['Motion changed: run the review-animations skill, and check reduced motion (no blank frames when pages fade in iOS Safari).'],
+    checks: ['Motion changed: check it against .agents/skills/review-animations/SKILL.md, and check reduced motion (no blank frames when pages fade in iOS Safari).'],
   },
   {
     when: (file) => /^src\/(studio|components\/room)\//.test(file),

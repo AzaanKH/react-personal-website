@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { EASE_OUT } from '../../lib/motion'
 import NotchDemo from './NotchDemo'
 
@@ -143,7 +143,7 @@ function TerminalSession({ session, still }) {
   return (
     <div className="flex flex-1 flex-col justify-between gap-3 wrap-anywhere font-mono text-[0.72rem] leading-relaxed">
       {session.map(({ command, output, warn }, index) => (
-        <motion.div
+        <m.div
           key={command}
           initial={still ? false : { opacity: 0, x: -6 }}
           animate={{ opacity: 1, x: 0 }}
@@ -157,7 +157,7 @@ function TerminalSession({ session, still }) {
             {warn ? '! ' : '→ '}
             {output}
           </p>
-        </motion.div>
+        </m.div>
       ))}
       <p aria-hidden="true" style={{ color: 'var(--color-accent)' }}>
         $ <span className="terminal-cursor">▍</span>

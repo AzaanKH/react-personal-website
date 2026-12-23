@@ -24,7 +24,16 @@ async function getJson(url, expected = 200) {
   return body
 }
 
-const imageWorks = async (url) => Boolean(url) && (await fetch(url, { method: 'HEAD', signal: signal() })).ok
+// Asks again after a dropped connection: one among 89 requests isn't a missing image.
+async function imageWorks(url, tries = 3) {
+  if (!url) return false
+  try {
+    return (await fetch(url, { method: 'HEAD', signal: signal() })).ok
+  } catch (error) {
+    if (tries === 1) throw error
+    return imageWorks(url, tries - 1)
+  }
+}
 
 async function missingPosters() {
   const shelves = JSON.parse(readFileSync(path.resolve(import.meta.dirname, '../../src/data/interests.json'), 'utf8'))

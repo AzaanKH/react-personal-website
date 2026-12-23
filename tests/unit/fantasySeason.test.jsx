@@ -263,6 +263,9 @@ describe('the weekly chart', () => {
     await user.keyboard('{End}{ArrowRight}')
     expect(chart).toHaveAttribute('aria-valuenow', '3')
     expect(screen.getByText('Won one, lost one')).toBeInTheDocument()
+    // A mouse resting on the chart doesn't undo that when it leaves.
+    fireEvent.pointerLeave(chart, { pointerType: 'mouse' })
+    expect(chart).toHaveAttribute('aria-valuenow', '3')
 
     vi.spyOn(chart, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 300 })
     fireEvent.click(chart, { clientX: 150 })
