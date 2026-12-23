@@ -21,6 +21,8 @@ describe('the Room’s labels', () => {
       disconnect() {}
     })
     context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
+    // jsdom refuses to capture a pointer it isn't tracking, and fireEvent's are never tracked.
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {})
     engine.peek.mockReset().mockImplementation(() => new Promise(resolve => { finishPeek = () => act(async () => resolve(true)) }))
     engine.start.mockReset().mockReturnValue(true)
     engine.drag.mockClear()
