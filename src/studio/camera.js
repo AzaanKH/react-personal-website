@@ -12,7 +12,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
   const room = buildRoom(season)
-  const { left, back, enclosure, shelf, lift, isolate, showProject, openMac, showDraft, showDemo } = room
+  const { left, back, enclosure, shelf, lift, isolate, showProject, openMac, showDraft, showDemo, showSeason } = room
   const looks = createLooks(renderer, room, season)
   // Turning the camera moves no shadow, so the shadow map is drawn again only when something
   // that casts one has moved, come or gone.
@@ -264,14 +264,16 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   // camera, and leave the drawing to it while it's moving.
   const mac = openMac(() => { if (attached) draw() })
   let draft
+  let tv // the fantasy season, while the TV shows it
   let screenFrame = 0
   const screenPace = createPace(100)
   function runScreens(now) {
     const dt = screenPace.next(now) / 1000
     const lidMoving = mac.step(dt)
     const demoMoving = draft?.step(dt)
+    const tvMoving = tv?.step(dt)
     if (!flying && !peekFrame) draw()
-    screenFrame = lidMoving || demoMoving ? requestAnimationFrame(runScreens) : 0
+    screenFrame = lidMoving || demoMoving || tvMoving ? requestAnimationFrame(runScreens) : 0
   }
   function startScreens() {
     if (screenFrame) return
@@ -341,6 +343,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       onArrival = undefined
       if (draft || activeProject) showProject()
       draft = activeProject = undefined
+      if (tv) tv = showSeason()
       pose(view)
     },
     lost: () => renderer.getContext().isContextLost(),
@@ -422,6 +425,24 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       else if (!run) startScreens() // a lid left open closes
       else if (arriving) onArrival = start
       else start()
+      draw()
+    },
+    // The fantasy season on the TV (seasonDrive.js), played once the camera is there, or shown
+    // as it ends. Without one, the TV's game comes back.
+    season(season, play) {
+      if (!attached || !season && !tv) return
+      onArrival = undefined
+      tv = showSeason(season)
+      const start = () => {
+        tv?.play()
+        startScreens()
+      }
+      if (!tv || !play || reduce.matches) tv?.end()
+      else {
+        tv.start()
+        if (arriving) onArrival = start
+        else start()
+      }
       draw()
     },
     light(night, sky, festive) {

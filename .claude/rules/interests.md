@@ -3,6 +3,7 @@ paths:
   - "src/components/interests/**"
   - "src/data/interests.json"
   - "src/lib/sleeper.js"
+  - "src/lib/fantasySeason.js"
   - "src/lib/nflPlayers.js"
   - "src/lib/carousel.js"
   - "src/lib/posters.js"
@@ -20,6 +21,9 @@ paths:
 - **Privacy: only the owner's team is ever named.** Opponents are a score only, and the league name, ID and Sleeper link are left out of the summary, not just hidden, so the league can't be found from the page.
 - The schedule and headshots come from **undocumented** Sleeper endpoints, so the page must work without them. The schedule has its own 4s timeout and never holds back scores; headshots fall back to initials.
 - `matchupResult` returns won, lost or tied only once **every** game that week is `complete`, so a Thursday lead never counts. It covers the head-to-head only; the league also has median games, so the record has two results a week.
+- **Finished weeks and the playoffs** (`fetchSeason`, `lib/fantasySeason.js`) never hold back the score either. A finished week is kept in the saved summary and not asked for again, except the latest, whose stats can still be corrected. Bump `CACHE_KEY` in `useSleeper.js` when the summary's shape changes.
+- In a playoff week with no game (a bye), Sleeper has no matchup, so the card says where the season stands instead (`PlayoffNote`).
+- The weekly chart (`SeasonWeeks.jsx`) is one `slider`: each column is narrower than a finger, so the whole chart is the target and the arrow keys read out each week.
 - The win confetti (`VictoryBurst.jsx`) plays once per week per page load, tracked outside the component so a schedule fetch that fails and recovers doesn't replay it.
 
 ## Steam (`hooks/useSteamData.js`)

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { fetchSleeperSummary } from '../lib/sleeper'
 
-// v3: lineups, game status; league name and URL removed. Bump when the summary shape changes.
-const CACHE_KEY = 'sleeper_summary_v3'
+// v4: finished weeks and the playoffs. Bump when the summary shape changes.
+const CACHE_KEY = 'sleeper_summary_v4'
 export const SLEEPER_REFRESH_MS = 3 * 60 * 1000
 
 function readCache() {
@@ -36,7 +36,7 @@ export function useSleeper() {
       controller = new AbortController()
       const { signal } = controller
 
-      fetchSleeperSummary({ signal })
+      fetchSleeperSummary({ signal, known: readCache() ?? undefined })
         .then((next) => {
           if (signal.aborted) return
           setSummary(next)

@@ -55,10 +55,10 @@ export function MediaCredit() {
   )
 }
 
-export function Football({ onNavigate, onOpenProject }) {
+export function Football({ onNavigate, onOpenProject, onSeason, onReplay }) {
   return (
     <>
-      <ErrorBoundary compact><FantasySection /></ErrorBoundary>
+      <ErrorBoundary compact><FantasySection onSeason={onSeason} onReplay={onReplay} /></ErrorBoundary>
       <div className="room-project-pair">
         <h3>My fantasy football tools</h3>
         <RoomProjects sports onNavigate={onNavigate} onOpenProject={onOpenProject} />

@@ -1,3 +1,5 @@
+import { lastFinishedWeek, playoffStatus, summarizeWeek } from './fantasySeason'
+
 // Sleeper's read-only API needs no key and allows browser requests
 // (Access-Control-Allow-Origin: *), so the room calls it directly instead of
 // going through a Netlify Function. https://docs.sleeper.com/
@@ -121,11 +123,36 @@ export function summarizeLeague({ state, league, rosters, users, matchups, sched
   }
 }
 
+const withTimeout = (signal, timeoutMs) => {
+  const timeout = AbortSignal.timeout(timeoutMs)
+  return signal ? AbortSignal.any([signal, timeout]) : timeout
+}
+
 // Resolves to null on any failure or after `timeoutMs`, never rejects.
 function fetchSchedule(seasonType, season, signal, timeoutMs) {
-  const timeout = AbortSignal.timeout(timeoutMs)
-  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
-  return getJson(`/${seasonType}/${season}`, combined, SLEEPER_SCHEDULE).catch(() => null)
+  return getJson(`/${seasonType}/${season}`, withTimeout(signal, timeoutMs), SLEEPER_SCHEDULE).catch(() => null)
+}
+
+// The finished weeks and the playoffs, for the chart and the drive. Like the schedule they
+// never hold back the score: on a failure or after `timeoutMs` it's what was `known`. Known
+// weeks aren't asked for again, except the latest, whose stats can still be corrected.
+async function fetchSeason({ state, league, rosterId, known, signal, timeoutMs }) {
+  const limit = withTimeout(signal, timeoutMs)
+  const last = lastFinishedWeek(state, league)
+  const medianGames = Boolean(league.settings?.league_average_match)
+  const kept = new Map((known?.weeks ?? []).filter(({ week }) => week < last).map((entry) => [entry.week, entry]))
+  const weeks = Array.from({ length: last }, (_, i) => i + 1)
+  const [played, playoffs] = await Promise.all([
+    Promise.all(weeks.map(async (week) => kept.get(week)
+      ?? summarizeWeek(week, await getJson(`/league/${league.league_id}/matchups/${week}`, limit), rosterId, medianGames)))
+      .catch(() => known?.weeks ?? []),
+    ['post_season', 'complete'].includes(league.status)
+      ? getJson(`/league/${league.league_id}/winners_bracket`, limit)
+        .then((bracket) => playoffStatus(league, bracket, rosterId))
+        .catch(() => known?.playoffs ?? null)
+      : null,
+  ])
+  return { weeks: played.filter(Boolean), playoffs }
 }
 
 export async function fetchSleeperSummary({
@@ -133,6 +160,7 @@ export async function fetchSleeperSummary({
   userId = SLEEPER_USER_ID,
   leagueName = SLEEPER_LEAGUE_NAME,
   scheduleTimeoutMs = SCHEDULE_TIMEOUT_MS,
+  known, // the last summary, whose finished weeks are kept
 } = {}) {
   const state = await getJson('/state/nfl', signal)
   const season = state.league_season ?? state.season
@@ -150,5 +178,11 @@ export async function fetchSleeperSummary({
   ])
 
   const summary = summarizeLeague({ state, league, rosters, users, matchups, schedule, userId })
-  return summary && { ...summary, fetchedAt: Date.now() }
+  if (!summary) return null
+  const { weeks, playoffs } = await fetchSeason({
+    state, league, signal, timeoutMs: scheduleTimeoutMs,
+    rosterId: rosters.find((roster) => roster.owner_id === userId).roster_id,
+    known: known?.season === summary.season ? known : undefined,
+  })
+  return { ...summary, weeks, playoffs, fetchedAt: Date.now() }
 }

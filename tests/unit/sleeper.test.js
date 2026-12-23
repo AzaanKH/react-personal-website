@@ -94,6 +94,9 @@ describe('fetchSleeperSummary', () => {
       '/league/L1/rosters': fixture.rosters,
       '/league/L1/users': fixture.users,
       '/league/L1/matchups/4': fixture.matchups,
+      '/league/L1/matchups/1': fixture.matchups,
+      '/league/L1/matchups/2': fixture.matchups,
+      '/league/L1/matchups/3': fixture.matchups,
       'https://api.sleeper.app/schedule/nfl/regular/2026': [
         { week: 4, home: 'CAR', away: 'DET', status: 'pre_game' },
         { week: 3, home: 'KC', away: 'LV', status: 'complete' },
@@ -107,7 +110,16 @@ describe('fetchSleeperSummary', () => {
     expect(summary.season).toBe('2026')
     expect(summary.matchup.myPoints).toBe(125.92)
     expect(summary.matchup.gameStatus).toEqual({ CAR: 'pre_game', DET: 'pre_game' })
-    expect(fetchMock).toHaveBeenCalledTimes(6)
+    // Three finished weeks on top of the six.
+    expect(fetchMock).toHaveBeenCalledTimes(9)
+    expect(summary.weeks[0]).toEqual({ week: 1, points: 125.92, median: 106, opponent: 122, wins: 2, games: 2 })
+    expect(JSON.stringify(summary)).not.toMatch(/Rude Name|Test League|L1/)
+
+    // The next check only asks for the latest of them again.
+    fetchMock.mockClear()
+    const next = await fetchSleeperSummary({ userId: ME, leagueName: 'Test League', known: summary })
+    expect(next.weeks).toEqual(summary.weeks)
+    expect(fetchMock.mock.calls.map(([url]) => url).filter((url) => /matchups\/[123]$/.test(url))).toHaveLength(1)
   })
 
   it('still summarizes when the (undocumented) schedule endpoint fails', async () => {
@@ -148,6 +160,8 @@ describe('fetchSleeperSummary', () => {
 
     expect(summary.matchup.myPoints).toBe(125.92)
     expect(summary.matchup.gameStatus).toBeNull()
+    // Nor do the finished weeks, which failed here.
+    expect(summary.weeks).toEqual([])
   })
 
   it('rejects when Sleeper fails', async () => {

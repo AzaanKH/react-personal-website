@@ -35,6 +35,12 @@ The Interests page and the Room are one page: the interests are what's on the ro
 - **The demos** (`studio/projectDemos.js`, `draftDemo.js`, and `ask` in `macbook.js`) play once, after a click and once the camera is there (`demo` in `studio/camera.js`), in under five seconds (WCAG 2.2.2), and end on a frame that reads by itself. A link, Back and reduced motion go straight to that frame. Set nothing on the monitor smaller than 44px of its 1280, or phones can't read it.
 - An open project is always seen from outside the room: the inside view's canvas is another shape, which would squash it.
 
+## The fantasy season on the TV
+
+- The football collection plays the season as one drive down a field on the TV (`studio/seasonDrive.js`). `planDrive` in `lib/fantasySeason.js` turns weeks into yards. The regular season stops at the 10-yard line at most: only winning the title reaches the end zone.
+- It follows the demos' rules: once, after a click, in under five seconds whatever the number of weeks, ending on a frame that reads by itself, which a link, a swipe back and reduced motion go straight to. `studio/useSeasonDrive.js` connects the collection to the scene; leaving football puts the TV's game back.
+- It's drawn 320 pixels wide and blown up. Set anything that has to be read at size 2 or more, and check a new letter has a glyph.
+
 ## The page on a computer
 
 - From 1000px wide, the page is one grid (end of `studio/desktopRoom.css`): the room takes the whole height at the left, and the title, "Browse all collections", the tour and the list share the right column. Close-ups and the inside view hide the title (it's still the `h1`) and keep that row in view.

@@ -122,7 +122,7 @@ function Shelf({ group, ...actions }) {
   )
 }
 
-export function Collection({ wall, group, expandMovies, phone = false, onNavigate, onOpenProject, project, preview, ...actions }) {
+export function Collection({ wall, group, expandMovies, phone = false, onNavigate, onOpenProject, project, preview, football, ...actions }) {
   const { onOpen } = actions
   if (wall === 'shelf') return <Shelf group={group} {...actions} />
   if (wall === 'window') return <WindowStrip phone={phone} onNavigate={onNavigate} />
@@ -138,7 +138,7 @@ export function Collection({ wall, group, expandMovies, phone = false, onNavigat
       </>
     )
   }
-  if (group === 'football') return <Football onNavigate={onNavigate} onOpenProject={onOpenProject} />
+  if (group === 'football') return <Football onNavigate={onNavigate} onOpenProject={onOpenProject} {...football} />
   if (group === 'consoles') return <Items wall={wall} label="Consoles" {...actions} />
   const media = MEDIA_SECTIONS.find(item => item.id === group)
   return (

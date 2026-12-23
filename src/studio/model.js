@@ -12,6 +12,7 @@ import { projectScreen } from './projectScreen'
 import { macbook } from './macbook'
 import { draftDemo } from './draftDemo'
 import { projectDemo } from './projectDemos'
+import { seasonDrive } from './seasonDrive'
 
 export function buildRoom(season) {
   const studio = season !== 'original'
@@ -254,6 +255,14 @@ export function buildRoom(season) {
     canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
     monitor.needsUpdate = true
   }
+  // The fantasy season on the TV. Without one, the game that's always on.
+  function showSeason(season) {
+    const tv = textures.get('game')
+    if (season) return seasonDrive(tv, season)
+    tv.dispose()
+    tv.image = paint('game')
+    tv.needsUpdate = true
+  }
   function lift(id, easing) {
     let moving = false
     for (const prop of props) {
@@ -278,5 +287,6 @@ export function buildRoom(season) {
     // showProject() clears again.
     showDraft: (first, second) => draftDemo(textures.get('stream'), first, second),
     showDemo: slug => projectDemo(textures.get('stream'), slug),
+    showSeason,
   }
 }

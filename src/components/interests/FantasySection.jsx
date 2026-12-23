@@ -5,6 +5,7 @@ import { useSleeper } from '../../hooks/useSleeper'
 import { loadNflPlayers } from '../../lib/nflPlayers'
 import { matchupResult, playerGameState } from '../../lib/sleeper'
 import Section, { UpdatedAt } from './Section'
+import SeasonWeeks from './SeasonWeeks'
 import VictoryBurst from './VictoryBurst'
 import { EASE_OUT } from '../../lib/motion'
 
@@ -235,6 +236,27 @@ function Lineups({ matchup, teamName }) {
   )
 }
 
+// What stands in for a matchup between games: where the season is.
+function PlayoffNote({ playoffs }) {
+  const { state, round, toGo, week, bye } = playoffs
+  const [title, note] = {
+    alive: [`${round} next`, [bye && 'First-round bye', week && `Week ${week}`, `${toGo} ${toGo === 1 ? 'win' : 'wins'} from the title`].filter(Boolean).join(' · ')],
+    champion: ['League champion', 'Won the final'],
+    'runner-up': ['Runner-up', 'Lost the final'],
+    out: ['Out of the playoffs', `Lost in the ${round?.toLowerCase()}`],
+    missed: ['Season over', 'Missed the playoffs'],
+  }[state]
+  return (
+    <>
+      <p className="flex items-center gap-2 text-xl font-semibold" style={{ color: 'var(--color-text)' }}>
+        {state === 'champion' && <Trophy size={20} strokeWidth={1.8} aria-hidden="true" style={{ color: 'var(--color-accent)' }} />}
+        {title}
+      </p>
+      <p className="mt-1 text-sm" style={{ color: 'var(--color-text-secondary)' }}>{note}</p>
+    </>
+  )
+}
+
 const RESULT_LABELS = { won: 'Won', lost: 'Lost', tied: 'Tied' }
 
 // The week's result once every game is final. A win gets a stamped badge; the confetti
@@ -260,7 +282,9 @@ function ResultBadge({ result, stamp }) {
 }
 
 function FantasyCard({ summary }) {
-  const { record, matchup } = summary
+  const { record, matchup, playoffs } = summary
+  // A playoff week is called by its round.
+  const round = playoffs?.week === matchup?.week ? playoffs?.round : null
   const recordText = `${record.wins}–${record.losses}${record.ties ? `–${record.ties}` : ''}`
   const iAmLeading = matchup && matchup.myPoints >= (matchup.opponentPoints ?? 0)
   const result = matchupResult(matchup)
@@ -313,7 +337,7 @@ function FantasyCard({ summary }) {
           <>
             <div className="mb-3 flex min-h-6 items-center justify-between gap-3">
               <p className="eyebrow" style={{ color: 'var(--color-text-secondary)' }}>
-                Week {matchup.week} {result ? '· Final' : 'matchup'}
+                {round && `${round} · `}Week {matchup.week} {result ? '· Final' : 'matchup'}
               </p>
               {/* Waits for the card to be on screen, so a win's stamp lands with the confetti. */}
               <AnimatePresence>
@@ -327,7 +351,7 @@ function FantasyCard({ summary }) {
               <ScoreRow label="Opponent" points={matchup.opponentPoints} leading={!iAmLeading} />
             </div>
           </>
-        ) : (
+        ) : playoffs ? <PlayoffNote playoffs={playoffs} /> : (
           <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
             No matchup this week.
           </p>
@@ -339,8 +363,14 @@ function FantasyCard({ summary }) {
   )
 }
 
-export default function FantasySection() {
+// `onSeason` hears the summary once there are finished weeks, for the Room's TV, and
+// `onReplay` plays them there again.
+export default function FantasySection({ onSeason, onReplay }) {
   const { summary, loading, error, lastUpdated } = useSleeper()
+  const played = summary?.weeks?.length > 0
+  useEffect(() => {
+    if (played) onSeason?.(summary)
+  }, [played, summary, onSeason])
 
   return (
     <Section
@@ -360,7 +390,10 @@ export default function FantasySection() {
           aria-label="Loading fantasy football"
         />
       ) : summary ? (
-        <FantasyCard summary={summary} />
+        <>
+          <FantasyCard summary={summary} />
+          {played && <SeasonWeeks summary={summary} onReplay={onReplay} />}
+        </>
       ) : (
         <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
           {error ? 'Sleeper is unavailable right now.' : 'No Sleeper league this season yet.'}
