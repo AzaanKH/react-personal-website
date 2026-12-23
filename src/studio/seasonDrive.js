@@ -12,7 +12,8 @@ const SCALE = 4
 const FIELD = { top: 38, bottom: 120 }
 const LEAD = .35 // before the first play
 const PLAY = .32
-const LONGEST = 4.2 // for all the plays together
+const LONGEST = 3.9 // for all the plays together
+const DEADLINE = 4900 // however slowly it's drawn, in milliseconds
 const COLORS = { won: '#d8ff9a', split: '#ffd35c', lost: '#ff7b70', stopped: '#ff7b70' }
 const CREAM = '#fff8e6'
 const NIGHT = '#15101f'
@@ -26,7 +27,7 @@ const GLYPHS = {
   U: '101101101101111', V: '101101101101010', W: '1000110001101011101110001', X: '101101010101101', Y: '101101010010010',
   Z: '111001010100111', 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001011001111',
   4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111',
-  9: '111101111001111', '-': '000000111000000', '+': '000010111010000', '.': '000000000000010', ',': '000000000010100',
+  9: '111101111001111', '-': '000000111000000', '+': '000010111010000', '.': '000000000000010', '·': '000000010000000',
 }
 const wide = letter => (GLYPHS[letter]?.length ?? 15) / 5
 const lengthOf = (words, size) => [...words].reduce((sum, letter) => sum + (wide(letter) + 1) * size, -size)
@@ -44,7 +45,7 @@ export function driveEnding({ weeks, playoffs }) {
   if (state === 'runner-up') return ['Runner-up', 'Lost the final']
   if (state === 'out') return ['Stopped short', `Out in the ${round}`]
   if (state === 'missed') return ['Season over', 'Missed the playoffs']
-  if (state === 'alive') return [`${toGo} ${toGo === 1 ? 'win' : 'wins'} to go`, week ? `${round}, week ${week}` : round]
+  if (state === 'alive') return [`${toGo} ${toGo === 1 ? 'win' : 'wins'} to go`, week ? `${round} · week ${week}` : round]
   return [`After week ${weeks.at(-1).week}`, 'Season under way']
 }
 
@@ -64,6 +65,9 @@ export function seasonDrive(texture, season) {
   const length = LEAD + each * plays.length + .25
   let clock = 0
   let playing = false
+  let began = 0
+  let last = 0
+  let slowest = 0
   texture.dispose()
   texture.image = screen
   texture.anisotropy = 8
@@ -97,7 +101,12 @@ export function seasonDrive(texture, season) {
     rect(0, top, 28, bottom - top, '#c85f42')
     rect(yard(100), top, WIDTH - yard(100), bottom - top, '#c85f42')
     rect(yard(80), top, 53, bottom - top, '#ff3b3b2b')
-    for (let i = 0; i <= 10; i++) rect(yard(i * 10), top, 1, bottom - top, CREAM)
+    // The lines stop for the yard numbers, or 10 reads as 1D.
+    for (let i = 0; i <= 10; i++) {
+      const numbered = i % 10 > 0
+      rect(yard(i * 10), top, 1, (numbered ? 101 : bottom) - top, CREAM)
+      if (numbered) rect(yard(i * 10), 117, 1, bottom - 117, CREAM)
+    }
     for (let at = 2; at < 100; at += 2) for (const y of [64, 92]) rect(yard(at), y, 1, 2, '#fff8e6a0')
     rect(0, top, WIDTH, 2, CREAM)
     rect(0, bottom - 2, WIDTH, 2, CREAM)
@@ -149,7 +158,7 @@ export function seasonDrive(texture, season) {
       if (end >= 100) for (const [x, y, color] of CONFETTI) rect(x, y, 2, 3, ['#ffd35c', '#ff7adf', '#d8ff9a', CREAM][color])
     } else {
       const called = { won: 'First down', split: '+3 yards', lost: 'Sacked', stopped: 'Stopped' }[play.result]
-      board(called, play.round ?? `Week ${play.week}, ${play.points.toFixed(1)}`, COLORS[play.result], '')
+      board(called, play.round ?? `Week ${play.week} · ${play.points.toFixed(1)}`, COLORS[play.result], '')
     }
     out.imageSmoothingEnabled = false
     out.drawImage(small, 0, 0, screen.width, screen.height)
@@ -164,17 +173,25 @@ export function seasonDrive(texture, season) {
     },
     play() {
       playing = true
-      clock = 0
+      clock = began = 0
     },
     end() {
       playing = false
       clock = length
       paint()
     },
-    // One frame. False once it has finished.
-    step(dt) {
+    // One frame, `dt` seconds on, drawn at `now`. False once it has finished. A machine that
+    // draws slowly skips to the end rather than run late.
+    step(dt, now = 0) {
       if (!playing || clock >= length) return false
-      clock = Math.min(length, clock + dt)
+      if (!began) {
+        began = last = now
+        slowest = 0
+      }
+      slowest = Math.max(slowest, now - last)
+      const late = now + slowest - began > DEADLINE
+      last = now
+      clock = late ? length : Math.min(length, clock + dt)
       paint()
       return clock < length
     },

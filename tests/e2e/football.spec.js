@@ -68,6 +68,48 @@ test('the season plays on the TV beside its weekly chart', async ({ page }) => {
   await expect(canvas(page)).not.toHaveAttribute('aria-label', /end zone/)
 })
 
+// The TV's own pixels, once nothing moves. Reduced motion shows how the drive ends at once.
+test('the drive is drawn on the TV, and the game that was there comes back', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await gotoPage(page, '/room#view-screen')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible()
+  // The middle of the picture, clear of the labels over it.
+  const tv = async () => {
+    const box = await page.locator('.model-view').boundingBox()
+    const clip = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.3, width: box.width * 0.2, height: box.height * 0.15 }
+    return (await page.screenshot({ clip })).toString('base64')
+  }
+  const game = await tv()
+  await page.getByRole('button', { name: 'Fantasy football', exact: true }).click()
+  await expect(canvas(page)).toHaveAttribute('aria-label', /12 yards from the end zone/)
+  await page.locator('#main').evaluate((main) => { main.scrollTop = 0 })
+  await expect.poll(tv).not.toBe(game)
+  await page.getByRole('button', { name: 'Consoles', exact: true }).click()
+  await page.locator('#main').evaluate((main) => { main.scrollTop = 0 })
+  await expect.poll(tv).toBe(game)
+})
+
+test('the season arriving late moves nothing below it', async ({ page }) => {
+  let release
+  const held = new Promise((resolve) => { release = resolve })
+  // The score comes first; the finished weeks and the playoffs are held back.
+  await page.route(/matchups\/(\d|1[0-4])$|winners_bracket$/, async (route) => {
+    await held
+    await route.fallback()
+  })
+  await gotoPage(page, '/room#football')
+  const below = page.locator('.room-project-pair')
+  const place = () => below.evaluate((element) => element.offsetTop)
+  await expect(page.getByLabel('Loading fantasy football').or(page.getByText('Test Team'))).toBeVisible()
+  const loading = await place()
+  await expect(page.getByText('Test Team')).toBeVisible()
+  expect(Math.abs(await place() - loading)).toBeLessThanOrEqual(1)
+  release()
+  await expect(page.getByText('Semifinal next')).toBeVisible()
+  await expect(page.getByRole('slider', { name: 'Weekly scores' })).toBeVisible()
+  expect(Math.abs(await place() - loading)).toBeLessThanOrEqual(1)
+})
+
 for (const theme of ['light', 'dark']) {
   test.describe(`${theme} theme`, () => {
     test.use({ theme, allowedProblems: [/connect-src.*fonts\.googleapis\.com|fonts\.googleapis\.com.*connect-src/] })

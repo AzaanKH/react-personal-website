@@ -16,6 +16,8 @@
   top: var(--header);
   z-index: 6;
   background: var(--color-bg);
+  /* Paints past the page's margins without widening it: the room behind reaches the edges. */
+  border-image: linear-gradient(var(--color-bg), var(--color-bg)) fill 0 / 0 / 0 100vw;
   min-height: var(--area-bar);
   gap: 12px;
 }
@@ -129,6 +131,8 @@
   padding-bottom: 12px;
   scroll-margin-top: calc(var(--header) + var(--area-bar) - 1rem);
 }
+/* "Play it again" brings the TV back to just below the bars. */
+.mobile-room .model-view { scroll-margin-top: calc(var(--header) + var(--area-bar) - 1rem) }
 .mobile-choices {
   position: sticky;
   top: calc(var(--header) + var(--area-bar));
@@ -189,6 +193,9 @@
    leaves space for its toolbar and the first of the four areas below it (its labels lead to
    all four), and a close-up for the start of its collection. */
 @media (orientation: portrait) {
+  /* Edge to edge as well, like the bar above it. That covers a border, so the line is drawn. */
+  .mobile-choices { border-bottom: 0; padding-bottom: 1px; border-image: linear-gradient(var(--color-bg), var(--color-bg)) fill 0 / 0 / 0 100vw }
+  .mobile-choices::after { content: ''; position: absolute; inset: auto 0 0; height: 1px; background: var(--hairline) }
   .mobile-room .clay-overview .seasonal-studio, .mobile-room .clay-overview .seasonal-studio .model { width: 100% }
   .mobile-room .clay-overview { --stage: min(100vw, 640px, max(300px, (100svh - var(--header) - 262px) * 1.16)) }
   .mobile-room .clay-overview .model-stage { width: var(--stage); margin-inline: calc((100% - var(--stage)) / 2) }
@@ -197,12 +204,16 @@
      screen and the desk below it, never the screen, nor the strip of wall Replay sits on. */
   .mobile-room .clay-overview[data-project] {
     --whole: calc(var(--stage) * .8585);
-    --seen: clamp(var(--stage) * .64, 100svh - var(--header) - var(--area-bar) - 284px, var(--whole));
+    --seen: clamp(var(--stage) * .68, 100svh - var(--header) - var(--area-bar) - 284px, var(--whole));
   }
   .mobile-room .clay-overview[data-project] .model-stage { height: var(--seen); overflow: hidden }
-  .mobile-room .clay-overview[data-project] .model-view { top: calc((var(--seen) - var(--whole)) * .21) }
+  .mobile-room .clay-overview[data-project] .model-view { top: min(0px, max((var(--seen) - var(--whole)) * .21, 54px - var(--stage) * .17)) }
   .mobile-collection .room-project { padding-top: 0 }
   .mobile-room .clay-overview[data-focus=shelf] .model-toolbar { right: auto; left: calc((100% - var(--stage)) / 2 + 8px) }
+}
+/* With no height for an open project's words as well, its buttons come before them. */
+@media (orientation: portrait) and (max-height: 659px) {
+  .mobile-collection .room-project > :is(p, figure) { order: 1 }
 }
 @media (orientation: portrait) and (max-width: 640px) and (min-height: 660px) {
   .mobile-room .clay-overview[data-focus] :is(.model-view, .model-stage) { border-radius: 0 }

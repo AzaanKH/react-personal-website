@@ -131,7 +131,7 @@ function Stage({
     for (const src of [assistant, compare]) if (ready && src) loadPicture(src)
   }, [ready, assistant, compare])
 
-  useDriveOnTv(engine, { ready, showing: football, still, drive })
+  useDriveOnTv(engine, { ready, showing: football, play, drive })
 
   useEffect(() => {
     if (ready) engine.current?.lift?.(highlight)
@@ -145,7 +145,7 @@ function Stage({
   const dragThrough = useDragThrough(engine, () => {
     skip()
     setTurning(true)
-  }, () => setTurning(false))
+  }, () => setTurning(false), phone ? atEdge : undefined)
 
   function look(event) {
     if (openProject || !(inside || phone) || !ready || event.altKey || event.metaKey || event.ctrlKey) return
@@ -319,7 +319,7 @@ export function RoomOverview({ onOpen, onNavigate }) {
   function changeArea(id, section) {
     const hash = collectionHash(id, section)
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + hash)
-    setLocation({ view: id, group: section })
+    setLocation({ view: id, group: section, play: true })
     setHighlight(null)
     setPointing(null)
   }

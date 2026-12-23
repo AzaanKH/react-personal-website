@@ -4,6 +4,7 @@ import { titles, keepsakes } from './shelfLayout'
 import { dressShelf, disposeMeshes } from './shelfArt'
 import { buildRoom } from './model'
 import { createPace } from './pace'
+import { placeLabels } from './labels'
 import { createLooks } from './lookRenderer'
 
 // Both cameras project the same object positions onto the HTML controls.
@@ -131,40 +132,29 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     castShadows()
     looks.render(camera, width, 1 - current.overview, t)
     if (!idleFrame && looks.scenic && looks.lively) wake()
-    const placed = []
+    const labels = []
     for (const pin of pins) {
       const { element, point, onLeft, label, halfWidth } = pin
       looks.shift(element.dataset.wall, projected.copy(point))
       projected.project(camera)
       element.hidden = Math.abs(projected.z) > 1 || (onLeft && !left.visible)
         || Math.abs(projected.x) > .95 || Math.abs(projected.y) > .94
-      let px = (projected.x + 1) * width / 2
-      let py = (1 - projected.y) * height / 2
-      // Keep whole labels on the canvas. A label that only just overlaps an earlier one
-      // moves clear of it, up, down or sideways, whichever is nearest (on a phone's narrow
-      // map, Window sits against Desk); when the room is turned edge-on, leave overlapping
-      // destinations to the directory below.
-      if (label && !element.hidden && element.style.visibility === 'visible') {
-        px = T.MathUtils.clamp(px, halfWidth, width - halfWidth)
-        py = T.MathUtils.clamp(py, 22, height - 22)
-        const overlaps = (x, y) => placed.filter(p => p.halfWidth + halfWidth - Math.abs(p.x - x) > .01 && Math.abs(p.y - y) < 44)
-        const away = ([x, y]) => Math.abs(x - px) + Math.abs(y - py)
-        const hits = overlaps(px, py)
-        if (hits.length) {
-          const clear = hits.flatMap(p => [
-            [px, p.y + 44], [px, p.y - 44], [p.x + p.halfWidth + halfWidth, py], [p.x - p.halfWidth - halfWidth, py],
-          ]).filter(([x, y]) => away([x, y]) <= 24 && x >= halfWidth && x <= width - halfWidth
-            && y >= 22 && y <= height - 22 && !overlaps(x, y).length)
-            .sort((a, b) => away(a) - away(b))[0]
-          if (clear) [px, py] = clear
-          else element.hidden = true
-        }
-        if (!element.hidden) placed.push({ x: px, y: py, halfWidth })
-        // Inside the room the canvas clips, so an open label slides in from its edges.
-        if (pin.openHalf) {
-          const nudge = T.MathUtils.clamp(px, pin.openHalf, width - pin.openHalf) - px
-          element.style.setProperty('--nudge', Math.round(nudge) + 'px')
-        }
+      pin.x = (projected.x + 1) * width / 2
+      pin.y = (1 - projected.y) * height / 2
+      if (label && !element.hidden && element.style.visibility === 'visible') labels.push({ pin, x: pin.x, y: pin.y, halfWidth })
+    }
+    placeLabels(labels, width, height).forEach((place, i) => {
+      const { pin } = labels[i]
+      if (place) [pin.x, pin.y] = place
+      else pin.element.hidden = true
+    })
+    for (const pin of pins) {
+      const { element, point, label } = pin
+      const { x: px, y: py } = pin
+      // Inside the room the canvas clips, so an open label slides in from its edges.
+      if (label && pin.openHalf && !element.hidden) {
+        const nudge = T.MathUtils.clamp(px, pin.openHalf, width - pin.openHalf) - px
+        element.style.setProperty('--nudge', Math.round(nudge) + 'px')
       }
       if (pin.size && !element.hidden) {
         const { width: w, height: h } = pin.size
@@ -179,8 +169,6 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
         element.style.width = 2 * pin.halfWidth + 'px'
         element.style.height = 2 * pin.halfHeight + 'px'
       }
-      pin.x = px
-      pin.y = py
       element.style.left = px + 'px'
       element.style.top = py + 'px'
     }
@@ -271,7 +259,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     const dt = screenPace.next(now) / 1000
     const lidMoving = mac.step(dt)
     const demoMoving = draft?.step(dt)
-    const tvMoving = tv?.step(dt)
+    const tvMoving = tv?.step(dt, now)
     if (!flying && !peekFrame) draw()
     screenFrame = lidMoving || demoMoving || tvMoving ? requestAnimationFrame(runScreens) : 0
   }

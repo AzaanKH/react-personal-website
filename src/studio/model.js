@@ -256,10 +256,13 @@ export function buildRoom(season) {
     monitor.needsUpdate = true
   }
   // The fantasy season on the TV. Without one, the game that's always on.
+  let sharpness
   function showSeason(season) {
     const tv = textures.get('game')
+    sharpness ??= tv.anisotropy
     if (season) return seasonDrive(tv, season)
     tv.dispose()
+    tv.anisotropy = sharpness
     tv.image = paint('game')
     tv.needsUpdate = true
   }

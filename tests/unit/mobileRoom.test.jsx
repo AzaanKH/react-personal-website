@@ -92,7 +92,7 @@ describe('the room on a phone', () => {
   })
 
   it('keeps both scores, player names and game status available in the expanded matchup', async () => {
-    localStorage.setItem('sleeper_summary_v4', JSON.stringify({
+    localStorage.setItem('sleeper_summary_v5', JSON.stringify({
       fetchedAt: Date.now(), season: '2026', teamName: 'Amon a Plane to London',
       rank: 2, totalTeams: 10, pointsFor: 1994.3, record: { wins: 18, losses: 8 },
       matchup: {

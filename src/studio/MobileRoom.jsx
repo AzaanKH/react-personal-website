@@ -145,7 +145,8 @@ export default function MobileRoom({ onOpen, onNavigate }) {
 
   function browse(id) {
     window.history.replaceState(window.history.state, '', collectionHash(view, id))
-    setLocation({ view, group: id })
+    setLocation({ view, group: id, play: true })
+    setSwiped(false)
     const collection = room.current.querySelector('.mobile-collection')
     const choices = collection.querySelector('.mobile-choices')
     // When the filters have stuck to the header, a new collection should start

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
 import { ChevronDown, Trophy } from 'lucide-react'
 import { useSleeper } from '../../hooks/useSleeper'
+import { canDrive } from '../../lib/fantasySeason'
 import { loadNflPlayers } from '../../lib/nflPlayers'
 import { matchupResult, playerGameState } from '../../lib/sleeper'
 import Section, { UpdatedAt } from './Section'
-import SeasonWeeks from './SeasonWeeks'
+import SeasonWeeks, { SeasonWeeksPlaceholder } from './SeasonWeeks'
 import VictoryBurst from './VictoryBurst'
 import { EASE_OUT } from '../../lib/motion'
 
@@ -309,8 +310,9 @@ function FantasyCard({ summary }) {
   const finishCelebration = useCallback(() => setCelebration(weekKey, 'done'), [weekKey])
 
   return (
-    // overflow-clip keeps the confetti from widening <main>'s scroll area.
-    <div ref={cardRef} className="hairline-card relative grid grid-cols-1 gap-8 overflow-clip p-6 sm:p-8 md:grid-cols-[1fr_1.1fr]">
+    // overflow-clip keeps the confetti from widening <main>'s scroll area. min-h-71 is the
+    // loading card's height, and enough for the playoffs' note, which can come late.
+    <div ref={cardRef} className="hairline-card relative grid min-h-71 grid-cols-1 gap-8 overflow-clip p-6 sm:p-8 md:grid-cols-[1fr_1.1fr]">
       <div>
         <p className="text-sm font-medium" style={{ color: 'var(--color-accent)' }}>
           {summary.teamName}
@@ -351,7 +353,7 @@ function FantasyCard({ summary }) {
               <ScoreRow label="Opponent" points={matchup.opponentPoints} leading={!iAmLeading} />
             </div>
           </>
-        ) : playoffs ? <PlayoffNote playoffs={playoffs} /> : (
+        ) : playoffs ? <PlayoffNote playoffs={playoffs} /> : summary.weeks && (
           <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
             No matchup this week.
           </p>
@@ -363,14 +365,16 @@ function FantasyCard({ summary }) {
   )
 }
 
-// `onSeason` hears the summary once there are finished weeks, for the Room's TV, and
-// `onReplay` plays them there again.
+// `onSeason` hears the season for the Room's TV: undefined until it's known, null if there is
+// none to show. `onReplay` plays it there again.
 export default function FantasySection({ onSeason, onReplay }) {
-  const { summary, loading, error, lastUpdated } = useSleeper()
-  const played = summary?.weeks?.length > 0
+  const { summary, loading, settled, error, lastUpdated } = useSleeper()
+  // Not while a saved one is being checked: the TV would play it, then change.
+  const season = settled ? canDrive(summary) ? summary : null : undefined
   useEffect(() => {
-    if (played) onSeason?.(summary)
-  }, [played, summary, onSeason])
+    onSeason?.(season)
+  }, [season, onSeason])
+  useEffect(() => () => onSeason?.(undefined), [onSeason])
 
   return (
     <Section
@@ -384,15 +388,20 @@ export default function FantasySection({ onSeason, onReplay }) {
       }
     >
       {loading ? (
-        <div
-          className="hairline-card h-56 animate-pulse"
-          aria-busy="true"
-          aria-label="Loading fantasy football"
-        />
+        <>
+          <div
+            className="hairline-card h-71 animate-pulse"
+            aria-busy="true"
+            aria-label="Loading fantasy football"
+          />
+          <SeasonWeeksPlaceholder onReplay={onReplay} />
+        </>
       ) : summary ? (
         <>
           <FantasyCard summary={summary} />
-          {played && <SeasonWeeks summary={summary} onReplay={onReplay} />}
+          {summary.weeks
+            ? summary.weeks.length > 0 && <SeasonWeeks summary={summary} onReplay={onReplay} />
+            : <SeasonWeeksPlaceholder onReplay={onReplay} />}
         </>
       ) : (
         <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>

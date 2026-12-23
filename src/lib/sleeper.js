@@ -1,4 +1,4 @@
-import { lastFinishedWeek, playoffStatus, summarizeWeek } from './fantasySeason'
+import { firstWeek, lastFinishedWeek, playoffStatus, summarizeWeek } from './fantasySeason'
 
 // Sleeper's read-only API needs no key and allows browser requests
 // (Access-Control-Allow-Origin: *), so the room calls it directly instead of
@@ -133,34 +133,54 @@ function fetchSchedule(seasonType, season, signal, timeoutMs) {
   return getJson(`/${seasonType}/${season}`, withTimeout(signal, timeoutMs), SLEEPER_SCHEDULE).catch(() => null)
 }
 
-// The finished weeks and the playoffs, for the chart and the drive. Like the schedule they
-// never hold back the score: on a failure or after `timeoutMs` it's what was `known`. Known
-// weeks aren't asked for again, except the latest, whose stats can still be corrected.
-async function fetchSeason({ state, league, rosterId, known, signal, timeoutMs }) {
-  const limit = withTimeout(signal, timeoutMs)
-  const last = lastFinishedWeek(state, league)
-  const medianGames = Boolean(league.settings?.league_average_match)
-  const kept = new Map((known?.weeks ?? []).filter(({ week }) => week < last).map((entry) => [entry.week, entry]))
-  const weeks = Array.from({ length: last }, (_, i) => i + 1)
-  const [played, playoffs] = await Promise.all([
-    Promise.all(weeks.map(async (week) => kept.get(week)
-      ?? summarizeWeek(week, await getJson(`/league/${league.league_id}/matchups/${week}`, limit), rosterId, medianGames)))
-      .catch(() => known?.weeks ?? []),
-    ['post_season', 'complete'].includes(league.status)
-      ? getJson(`/league/${league.league_id}/winners_bracket`, limit)
-        .then((bracket) => playoffStatus(league, bracket, rosterId))
-        .catch(() => known?.playoffs ?? null)
-      : null,
-  ])
-  return { weeks: played.filter(Boolean), playoffs }
+// Tells whether saved weeks belong to this league and its scoring. A fingerprint, because the
+// summary never holds the league's ID.
+function fingerprint(league, rosterId) {
+  const { league_id: id, scoring_settings: scoring, settings } = league
+  let hash = 0
+  for (const letter of JSON.stringify([id, rosterId, scoring, settings?.league_average_match])) {
+    hash = (hash * 31 + letter.charCodeAt(0)) | 0
+  }
+  return hash
 }
 
+// The finished weeks and the playoffs, for the chart and the drive. What fails, or takes longer
+// than `timeoutMs`, stays as it was `known`, week by week, and a week that was never known is
+// listed in `missing`. Known weeks aren't asked for again, except the latest, whose stats can
+// still be corrected.
+async function fetchSeason({ state, league, rosterId, known, signal, timeoutMs }) {
+  const limit = withTimeout(signal, timeoutMs)
+  const first = firstWeek(league)
+  const last = lastFinishedWeek(state, league)
+  const medianGames = Boolean(league.settings?.league_average_match)
+  const saved = new Map(known?.weeks?.map((entry) => [entry.week, entry]))
+  const asked = Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i)
+  const [weeks, playoffs] = await Promise.all([
+    Promise.all(asked.map(async (week) => {
+      if (week < last && saved.has(week)) return saved.get(week)
+      // An answer that can't be read counts as none.
+      const fresh = await getJson(`/league/${league.league_id}/matchups/${week}`, limit)
+        .then((matchups) => summarizeWeek(week, matchups, rosterId, medianGames)).catch(() => null)
+      return fresh ?? saved.get(week)
+    })),
+    ['post_season', 'complete'].includes(league.status)
+      ? getJson(`/league/${league.league_id}/winners_bracket`, limit)
+        .then((bracket) => playoffStatus(league, bracket, rosterId)).catch(() => null)
+        .then((status) => status ?? known?.playoffs ?? null)
+      : null,
+  ])
+  return { weeks: weeks.filter(Boolean), missing: asked.filter((_, i) => !weeks[i]), playoffs }
+}
+
+// `onScore` gets the summary as soon as the score is known, with the finished weeks still as
+// they were in `known`, the last summary: null if they weren't.
 export async function fetchSleeperSummary({
   signal,
   userId = SLEEPER_USER_ID,
   leagueName = SLEEPER_LEAGUE_NAME,
   scheduleTimeoutMs = SCHEDULE_TIMEOUT_MS,
-  known, // the last summary, whose finished weeks are kept
+  known,
+  onScore,
 } = {}) {
   const state = await getJson('/state/nfl', signal)
   const season = state.league_season ?? state.season
@@ -170,19 +190,26 @@ export async function fetchSleeperSummary({
 
   const week = state.display_week || state.week
   const seasonType = state.season_type === 'post' ? 'post' : 'regular'
-  const [rosters, users, matchups, schedule] = await Promise.all([
-    getJson(`/league/${league.league_id}/rosters`, signal),
+  const asked = getJson(`/league/${league.league_id}/rosters`, signal)
+  // Beside the rest, so it doesn't wait for the schedule.
+  const history = asked.then((rosters) => {
+    const rosterId = rosters.find((roster) => roster.owner_id === userId)?.roster_id
+    const source = fingerprint(league, rosterId)
+    const saved = known?.season === league.season && known.source === source ? known : null
+    const fetched = rosterId == null ? null : fetchSeason({ state, league, rosterId, known: saved, signal, timeoutMs: scheduleTimeoutMs })
+    return { source, saved, fetched }
+  })
+  const [rosters, users, matchups, schedule, { source, saved, fetched }] = await Promise.all([
+    asked,
     getJson(`/league/${league.league_id}/users`, signal),
     week ? getJson(`/league/${league.league_id}/matchups/${week}`, signal) : Promise.resolve([]),
     week ? fetchSchedule(seasonType, season, signal, scheduleTimeoutMs) : Promise.resolve(null),
+    history,
   ])
 
   const summary = summarizeLeague({ state, league, rosters, users, matchups, schedule, userId })
   if (!summary) return null
-  const { weeks, playoffs } = await fetchSeason({
-    state, league, signal, timeoutMs: scheduleTimeoutMs,
-    rosterId: rosters.find((roster) => roster.owner_id === userId).roster_id,
-    known: known?.season === summary.season ? known : undefined,
-  })
-  return { ...summary, weeks, playoffs, fetchedAt: Date.now() }
+  const score = { ...summary, source, fetchedAt: Date.now() }
+  onScore?.({ ...score, weeks: saved?.weeks ?? null, missing: saved?.missing ?? [], playoffs: saved?.playoffs ?? null })
+  return { ...score, ...await fetched }
 }

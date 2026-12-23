@@ -52,6 +52,29 @@ test('a project in the Room opens on its screen, plays, and Back returns to its 
   await expect(page).toHaveURL(/#desk-projects$/)
 })
 
+// Short windows, with Safari's bars taken off. The left monitor's picture reaches from .17 to
+// .67 of the scene's width below its top (framing.js), and must be all there, clear of Replay.
+for (const [width, height] of [[375, 548], [390, 664], [402, 681]]) {
+  test(`an open project fits a ${width}x${height} phone`, async ({ page }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Phones only')
+    test.slow()
+    await page.setViewportSize({ width, height })
+    // Paxos and Start/Sit have the most words.
+    for (const slug of ['paxos', 'start-sit']) {
+      await gotoPage(page, `/room#${slug}`)
+      await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByRole('link', { name: 'Read case study' })).toBeInViewport({ ratio: 1 })
+      const scene = await page.locator('.model-view').boundingBox()
+      const seen = await page.locator('.model-stage').boundingBox()
+      const replay = await page.getByRole('button', { name: 'Replay' }).boundingBox()
+      expect(scene.y + scene.width * 0.17).toBeGreaterThanOrEqual(replay.y + replay.height - 1)
+      expect(scene.y + scene.width * 0.67).toBeLessThanOrEqual(seen.y + seen.height + 1)
+      // A new address in the same document is only a hash change.
+      await page.goto('about:blank')
+    }
+  })
+}
+
 // Home once its dots are out and the room is still. Each test starts here rather than after
 // another's movement: without a GPU (CI) the room takes many seconds to settle.
 async function homeWithDots(page) {

@@ -343,6 +343,16 @@ test('all four labels fit on the map on small phones, each with its own tap area
   }
 })
 
+test('a phone on its side still names all four areas on its map', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Phones only')
+  await page.setViewportSize({ width: 750, height: 292 }) // an iPhone 17's, less its safe areas
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  // Pixel's room is the smallest.
+  await gotoPage(page, '/room?look=pixel')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.wall-label[data-state=name]:visible')).toHaveCount(4)
+})
+
 test('a finger on a label scrolls the page up and down, and turns the room sideways', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone-chromium', 'Real touches need Chromium’s devtools protocol')
   await page.setViewportSize({ width: 375, height: 600 }) // short enough to scroll
@@ -356,9 +366,10 @@ test('a finger on a label scrolls the page up and down, and turns the room sidew
   })
   const session = await page.context().newCDPSession(page)
   const desk = page.locator('.wall-label[data-wall=desk]')
-  const swipe = async (dx, dy) => {
+  const swipe = async (dx, dy, x) => {
     const box = await desk.boundingBox()
-    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+    const y = box.y + box.height / 2
+    x ??= box.x + box.width / 2
     // Not the sticky bar, which a scrolled label slides under.
     expect(await desk.evaluate((label, at) => label.contains(document.elementFromPoint(...at)), [x, y])).toBe(true)
     const send = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints })
@@ -381,6 +392,10 @@ test('a finger on a label scrolls the page up and down, and turns the room sidew
   await expect(page.locator('.model-view')).not.toHaveAttribute('data-turning')
   await expect(desk).toHaveCSS('opacity', '1')
   expect(await scrolled()).toBeLessThan(10)
+  // From the very edge of the screen, the swipe is Safari's.
+  await desk.evaluate(label => { label.style.translate = `${-label.getBoundingClientRect().left}px 0` })
+  await swipe(90, 6, 12)
+  expect(await page.evaluate(() => window.hid)).toBe(1)
   await expect(page).toHaveURL(/\/room$/)
 })
 

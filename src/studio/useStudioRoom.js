@@ -185,8 +185,8 @@ export function usePeek(surface, active, { engine, canvas }) {
 // The labels over the canvas are buttons, so a drag that begins on one would do nothing.
 // Once a press moves it's a drag: the pointer goes to the canvas, so the room turns and
 // letting go doesn't click the label. Spread the result on each button. `onStart` and
-// `onEnd` run around each drag.
-export function useDragThrough(engine, onStart, onEnd) {
+// `onEnd` run around each drag. A press that `leave` accepts never becomes one.
+export function useDragThrough(engine, onStart, onEnd, leave) {
   const pressed = useRef(null)
   const release = event => {
     if (event.pointerId === pressed.current?.pointerId) pressed.current = null
@@ -195,7 +195,7 @@ export function useDragThrough(engine, onStart, onEnd) {
     onPointerDown(event) {
       if (!event.isPrimary || event.button !== 0) return
       // On the still picture nothing turns, and a press that slides off isn't a click.
-      if (!engine.current) return
+      if (!engine.current || leave?.(event)) return
       pressed.current = event
       // A quick drag leaves the label before its first move.
       event.currentTarget.setPointerCapture?.(event.pointerId)
