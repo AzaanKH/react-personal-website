@@ -26,7 +26,8 @@ export const views = {
   laptop: { angle: 0, pitch: .31, zoom: 12.4, x: -1.94, y: 1.86, z: -1.82 },
   // The Room's NotchRouter: the whole MacBook.
   macbook: { angle: .16, pitch: .3, zoom: 8.4, x: -1.94, y: 1.87, z: -1.86 },
-  screen: { angle: .075, pitch: .128, zoom: 2.42, x: 2.33, y: 1.78, z: -2.51 },
+  // A little left of the TV's middle: further right, the wall ends.
+  screen: { angle: .075, pitch: .128, zoom: 2.6, x: 2.14, y: 1.78, z: -2.51 },
   shelf: { angle: 1.49, pitch: .14, zoom: 2.38, x: -3.65, y: 1.62, z: .96 },
 }
 

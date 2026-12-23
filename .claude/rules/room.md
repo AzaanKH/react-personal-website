@@ -35,6 +35,16 @@ The Interests page and the Room are one page: the interests are what's on the ro
 - **The demos** (`studio/projectDemos.js`, `draftDemo.js`, and `ask` in `macbook.js`) play once, after a click and once the camera is there (`demo` in `studio/camera.js`), in under five seconds (WCAG 2.2.2), and end on a frame that reads by itself. A link, Back and reduced motion go straight to that frame. Set nothing on the monitor smaller than 44px of its 1280, or phones can't read it.
 - An open project is always seen from outside the room: the inside view's canvas is another shape, which would squash it.
 
+## The page on a computer
+
+- From 1000px wide, the page is one grid (end of `studio/desktopRoom.css`): the room takes the whole height at the left, and the title, "Browse all collections", the tour and the list share the right column. Close-ups and the inside view hide the title (it's still the `h1`) and keep that row in view.
+- The room's height leaves 92px for its toolbar, so both fit in the window without scrolling, and nothing scrolls the page on the way in or out of a close-up.
+
+## The page on a phone
+
+- Upright, the room runs from edge to edge (`--stage` in `studio/mobileRoom.css`), less on a short phone so the first area or collection shows below it. A touch that starts within 24px of the screen's edge doesn't turn it (`atEdge` in `studio/Diorama.jsx`): that's where Safari's swipe back begins.
+- An open project trims its picture above and below (`--seen`) so its first button stays in view. The project's screen and the strip Replay sits on are never trimmed.
+
 ## Labels
 
 - Home and the Room share one label, `studio/SceneLabel.jsx` (`.scene-label` in `studio.css`), black and coral in both themes. The round marks on objects use the same colours (`--label-*`), and the blueprint look sets its own navy and white ones. Buttons keep the site's accent in every look.

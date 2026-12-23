@@ -27,6 +27,10 @@ export function StudioScene(props) {
   )
 }
 
+// A phone's room reaches the edges of the screen, where a swipe goes back a page.
+const EDGE = 24
+const atEdge = ({ pointerType, clientX }) => pointerType === 'touch' && (clientX < EDGE || clientX > window.innerWidth - EDGE)
+
 // These pointer shortcuts repeat the accessible controls below.
 const pointerOnly = { tabIndex: -1, 'aria-hidden': true }
 
@@ -159,7 +163,7 @@ function Stage({
           {/* Holds the room's canvas (placed above); its events bubble up to here. */}
           <div ref={host} className="model-canvas" onKeyDown={look}
             onPointerDown={event => {
-              if (openProject) return
+              if (openProject || phone && atEdge(event)) return
               skip()
               engine.current?.start(event)
             }}

@@ -38,7 +38,7 @@ test('a project in the Room opens on its screen, plays, and Back returns to its 
   await expect(title).toBeFocused()
   await expect(page).toHaveURL(/#paxos$/)
   // Its screen and the way on are both in view, on phones too.
-  await expect(page.locator('.model-view')).toBeInViewport({ ratio: .9 })
+  await expect(page.locator('.model-stage')).toBeInViewport({ ratio: .9 })
   await expect(page.getByRole('link', { name: 'Read case study' })).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible()
   await expectNoSidewaysScroll(page, 'an open project')

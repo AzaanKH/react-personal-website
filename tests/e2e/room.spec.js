@@ -202,6 +202,31 @@ test('Home and the Room hand one 3D room between them, without the lamp', async 
   expect(await page.evaluate(() => window.lampSeen)).toBe(false)
 })
 
+test('the room has the space, and what is around it stays in view', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await gotoPage(page, '/room')
+  const main = page.locator('#main')
+  const scene = page.locator('.model-view')
+  if (isMobile) {
+    // From edge to edge, with the page no wider for it.
+    const width = page.viewportSize().width
+    await expect.poll(async () => Math.round((await scene.boundingBox()).width)).toBe(width)
+    expect(await main.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+    await expect(page.locator('.mobile-directory a').first()).toBeInViewport({ ratio: 1 })
+    return
+  }
+  // Going closer or inside once scrolled this row under the header.
+  const browse = page.getByText('Browse all collections')
+  const guide = page.getByRole('button', { name: 'Show me around' })
+  for (const target of ['.clay-directory [data-view=screen]', '.clay-back', '.enter-room']) {
+    await page.locator(target).click()
+    await expect(browse).toBeInViewport({ ratio: 1 })
+    await expect(guide).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.model-toolbar')).toBeInViewport({ ratio: 1 })
+    expect(await main.evaluate(element => element.scrollTop)).toBe(0)
+  }
+})
+
 test('Back closes a card opened from a deep link', async ({ page }) => {
   await gotoPage(page, '/room')
   await page.evaluate(() => { window.location.hash = 'ddia' })

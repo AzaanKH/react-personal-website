@@ -541,9 +541,11 @@ void main() {
   float box_ = max(abs(t.x) - 2.1, abs(t.y) - .78);
   rule_ = max(rule_, 1. - smoothstep(px, 2.2 * px, abs(box_)));
   rule_ = max(rule_, step(box_, 0.) * (1. - smoothstep(px, 2.2 * px, abs(t.y + .08))));
-  sheet = mix(sheet, vec3(.86, .93, 1.), rule_);
+  sheet = mix(sheet, vec3(.86, .93, 1.), rule_ * (1. - near));
   if (box_ < 0. && print_ < .5 && a < .5) a = 0.;
-  show(mix(vec3(.93, .97, 1.), c, base.a), a, vec4(sheet, 1. - smoothstep(-px, px, edge)));
+  c = mix(vec3(.93, .97, 1.), c, base.a);
+  // Close up, the paper carries on past the end of a wall, to the edge of the canvas.
+  show(mix(sheet, c, max(a, 1. - near)), max(a, near), vec4(sheet, 1. - smoothstep(-px, px, edge)));
 }`
 
 export const shaders = { anime, watercolour, pixel, blueprint }

@@ -185,16 +185,27 @@
   .mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: none }
   .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-detail { flex: none; width: auto; padding-inline: 14px }
 }
-/* Reserve space for the four destinations. On short phones the map stays
-   large enough for the icons, and the directory can scroll. */
+/* The room runs from edge to edge, past the page's margins, on any phone tall enough. The map
+   leaves space for its toolbar and the first of the four areas below it (its labels lead to
+   all four), and a close-up for the start of its collection. */
 @media (orientation: portrait) {
-  .mobile-room .clay-overview[data-focus=home] .model-stage {
-    margin-inline: auto;
-    width: min(100%, 440px, max(270px, (100svh - var(--header) - 416px) * 1.16));
+  .mobile-room .clay-overview .seasonal-studio, .mobile-room .clay-overview .seasonal-studio .model { width: 100% }
+  .mobile-room .clay-overview { --stage: min(100vw, 640px, max(300px, (100svh - var(--header) - 262px) * 1.16)) }
+  .mobile-room .clay-overview .model-stage { width: var(--stage); margin-inline: calc((100% - var(--stage)) / 2) }
+  .mobile-room .clay-overview:not([data-focus=home]) .model-toolbar { right: calc((100% - var(--stage)) / 2 + 8px) }
+  /* An open project keeps its first button in view: the picture loses some of the wall above its
+     screen and the desk below it, never the screen, nor the strip of wall Replay sits on. */
+  .mobile-room .clay-overview[data-project] {
+    --whole: calc(var(--stage) * .8585);
+    --seen: clamp(var(--stage) * .64, 100svh - var(--header) - var(--area-bar) - 284px, var(--whole));
   }
+  .mobile-room .clay-overview[data-project] .model-stage { height: var(--seen); overflow: hidden }
+  .mobile-room .clay-overview[data-project] .model-view { top: calc((var(--seen) - var(--whole)) * .21) }
+  .mobile-collection .room-project { padding-top: 0 }
+  .mobile-room .clay-overview[data-focus=shelf] .model-toolbar { right: auto; left: calc((100% - var(--stage)) / 2 + 8px) }
 }
-@media (max-height: 720px) and (orientation: portrait) {
-  .mobile-room .clay-overview:not([data-focus=home]) .seasonal-studio { width: min(100%, max(254px, 42svh)) }
+@media (orientation: portrait) and (max-width: 640px) and (min-height: 660px) {
+  .mobile-room .clay-overview[data-focus] :is(.model-view, .model-stage) { border-radius: 0 }
 }
 /* On its side there's no room under the toolbar, which is narrower than the panel: the panel
    opens above it, from the room's left edge. */
@@ -224,7 +235,13 @@
   .mobile-room .clay-overview[data-focus=shelf] .seasonal-studio .model { min-width: min(100%, 242px) }
   .mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: none }
   .mobile-room .mobile-room-bar h1 { font-size: 1.75rem }
-  .mobile-room-guide { margin: 0 }
+  /* Over the list, so the room beside it starts at the top. */
+  .mobile-room .mobile-room-guide { width: calc(50% - 8px); margin: 0 0 0 auto; position: relative; z-index: 1 }
+  .mobile-room .clay-overview[data-focus=home] { margin-top: -44px; transition: margin .25s cubic-bezier(.4,0,.2,1) }
+  .mobile-room .mobile-destinations { padding-top: 44px; transition: padding .25s cubic-bezier(.4,0,.2,1) }
+  .mobile-room:has(.room-tour:not([data-leaving])) .clay-overview { margin-top: 0 }
+  .mobile-room:has(.room-tour:not([data-leaving])) .mobile-destinations { padding-top: 0 }
+  .room-page .mobile-room .clay-overview[data-focus=home] .seasonal-studio .model { width: min(100%, max(205px, (100dvh - 156px) * 1.16)) }
   .mobile-directory a { gap: 9px; padding: 5px 2px; min-height: 50px }
   .mobile-directory small { font-size: 12px }
   .mobile-choices button { font-size: 13px }
