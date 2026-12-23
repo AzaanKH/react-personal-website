@@ -277,6 +277,16 @@ describe('the room on a phone', () => {
     }
   })
 
+  it('marks the project that was open, however it was opened', () => {
+    const { container } = renderPhone('#start-sit')
+    const marked = () => container.querySelector('[data-active]')?.dataset.project ?? container.querySelector('[data-active]')?.textContent
+    choose('Projects')
+    expect(marked()).toMatch(/start.sit/i)
+    changeHash('#paxos')
+    choose('Projects')
+    expect(marked()).toMatch(/paxos/i)
+  })
+
   it('restores the desktop directory and keeps its tour alongside the guide', async () => {
     const { desktop, container } = renderPhone()
     choose('Quick tour')

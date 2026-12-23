@@ -34,15 +34,17 @@ export function Stat({ project }) {
   return <p className="home-panel-stat"><b>{unbroken(stat)}</b> {unbroken(measure)}</p>
 }
 
+// Without 3D there's no screen to go to (`onOpen` is undefined), so the next one is a link too.
 export function Actions({ project, next, onOpen, onNavigate }) {
+  const onward = <>{openFacts(next).name} <ArrowRight size={17} aria-hidden="true" /></>
   return (
     <div className="home-keys">
       <RouteLink to="projects" slug={project.slug} onNavigate={onNavigate} className="clay-key home-key is-main">
         Read case study <ArrowRight size={17} aria-hidden="true" />
       </RouteLink>
-      <button type="button" className="clay-key home-key" onClick={() => onOpen(next)}>
-        {openFacts(next).name} <ArrowRight size={17} aria-hidden="true" />
-      </button>
+      {onOpen
+        ? <button type="button" className="clay-key home-key" onClick={() => onOpen(next)}>{onward}</button>
+        : <RouteLink to="projects" slug={next.slug} onNavigate={onNavigate} className="clay-key home-key">{onward}</RouteLink>}
     </div>
   )
 }

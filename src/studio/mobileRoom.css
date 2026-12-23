@@ -63,7 +63,7 @@
 }
 .mobile-room .clay-overview[data-focus=home] .enter-room svg { display: block; flex: none; color: var(--color-accent) }
 /* Under the toolbar, over the list, so the room stays in view. */
-.mobile-room .look-panel { right:0; translate:none; bottom:auto; top:calc(100% + 8px); width:min(348px, 89vw); transform-origin:top right }
+.mobile-room .look-panel { scroll-margin:calc(var(--header) + var(--area-bar) + 6px) 0 calc(var(--bottom) + 10px); right:0; translate:none; bottom:auto; top:calc(100% + 8px); width:min(348px, 89vw); transform-origin:top right }
 /* Keep reset opposite the plushies, including in a short landscape viewport. */
 .mobile-room .clay-overview[data-focus=shelf] .model-toolbar { right: auto; left: 8px }
 .mobile-room .clay-overview[data-focus=desk] .clay-pin {
@@ -194,6 +194,14 @@
 }
 @media (max-height: 720px) and (orientation: portrait) {
   .mobile-room .clay-overview:not([data-focus=home]) .seasonal-studio { width: min(100%, max(254px, 42svh)) }
+}
+/* On its side there's no room under the toolbar, which is narrower than the panel: the panel
+   opens above it, from the room's left edge. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mobile-room .look-menu { position: static }
+  .mobile-room .look-panel { left: 0; right: auto; top: auto; bottom: calc(100% + 6px); transform-origin: bottom left }
+  /* As wide as its buttons need, which on a short phone is wider than the room. */
+  .mobile-room .clay-overview[data-focus=home] .model-toolbar { position: relative; left: 50%; translate: -50% 0; width: max-content }
 }
 @media (orientation: landscape) and (min-width: 620px) and (max-height: 500px) {
   .room-page > .mobile-room:first-child { --area-bar: 48px }

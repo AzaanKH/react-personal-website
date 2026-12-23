@@ -5,6 +5,7 @@ import { collectionHash, collectionLocation } from './collections'
 
 // The project open in the Room (/room#<slug>). Opening one from a list adds a history entry,
 // so Back and iOS's edge swipe return to that list; going from one to the next replaces it.
+// `fromRoomList` keeps the one that was opened: the TV's list has only the football projects.
 // A link straight to a project has no list behind it, so closing goes to the desk's.
 //
 // `location.play` says it was opened by a click, so its screen plays. `open` is undefined
@@ -13,25 +14,26 @@ export default function useRoomProject(location, setLocation) {
   const project = projects.find(({ slug }) => slug === location.project)
   const [flat, setFlat] = useState(() => typeof window !== 'undefined' && !window.WebGL2RenderingContext)
   const leaving = useRef(false)
-  const last = useRef(null)
+  const last = useRef([])
 
   useEffect(() => {
     leaving.current = false
     // Focus returns to the row that opened it, if that's what is showing now. The visit's first
     // Back also makes PageTransition focus the page's heading, before or after this: the
     // mark tells it to use the row.
-    const row = !project && last.current && document.querySelector(`[data-project="${last.current}"]`)
+    const row = !project && last.current
+      .map(slug => slug && document.querySelector(`[data-project="${slug}"]`)).find(Boolean)
     if (row) {
       row.dataset.pageFocus = 'first'
       row.focus()
     }
-    last.current = project?.slug ?? null
+    last.current = project ? [project.slug, window.history.state?.fromRoomList] : []
   }, [project])
 
   function open(next) {
     const { state } = window.history
     if (project) window.history.replaceState(state, '', '#' + next.slug)
-    else window.history.pushState({ ...state, fromRoomList: true }, '', '#' + next.slug)
+    else window.history.pushState({ ...state, fromRoomList: next.slug }, '', '#' + next.slug)
     setLocation({ ...collectionLocation(), play: true })
   }
   // Once per press: a second Back would leave the page.

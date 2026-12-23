@@ -68,6 +68,8 @@ function Stage({
 }) {
   // In-app navigation moves in from the overview; a direct visit opens on the wall.
   const entered = usePageEntered()
+  // Whether the open project's screenshots didn't load, so nothing can play.
+  const [failed, setFailed] = useState(false)
   const { host, engine, canvas, status } = useStudioRoom({
     webgl, season, onBuild, dark, sky, festive,
     startView: entered ? 'home' : openProject ? screenOf(openProject) : view,
@@ -75,7 +77,7 @@ function Stage({
       setInside?.(false)
       onStill?.()
     },
-    label: openProject ? openFacts(openProject).demo : inside
+    label: openProject ? failed ? `${openProject.name} on the desk’s monitor` : openFacts(openProject).demo : inside
       ? 'Inside Azaan’s studio. Drag or use the left and right arrows to look around.'
       : 'Azaan’s desk and gaming setup in 3D',
     focusable: inside || phone,
@@ -97,18 +99,23 @@ function Stage({
   }, [engine, ready, project])
   // The open project's screen plays once the camera arrives (camera.js demo).
   const [assistant, compare] = view === 'desk' && project?.featured?.screens || []
-  async function show(run, gone) {
-    const pictures = await Promise.all([assistant, compare].map(src => src && loadPicture(src)))
-    if (!gone?.()) engine.current?.demo?.(openProject, run, ...pictures)
+  // Only the latest request counts: its pictures can arrive after another project has opened.
+  const request = useRef(0)
+  async function show(run) {
+    const id = request.current += 1
+    const wanted = [assistant, compare].filter(Boolean)
+    const pictures = await Promise.all(wanted.map(loadPicture))
+    if (id !== request.current) return
+    setFailed(pictures.some(picture => !picture))
+    engine.current?.demo?.(openProject, run, ...pictures)
   }
-  const showOpened = useEffectEvent(gone => show(play && !still, gone))
+  const showOpened = useEffectEvent(() => show(play && !still))
   useEffect(() => {
     if (!ready || !openProject) return
     const room = engine.current
-    let gone = false
-    showOpened(() => gone)
+    showOpened()
     return () => {
-      gone = true
+      request.current += 1
       room.demo?.()
     }
   }, [engine, ready, openProject])
@@ -209,8 +216,8 @@ function Stage({
         </div>
       </div>
       <div className="model-toolbar" style={{ visibility: ready ? 'visible' : 'hidden' }}>
-        {openProject ? !reduced && (
-          <button type="button" className="model-detail model-replay" onClick={() => show(true)}><RotateCcw /> Replay</button>
+        {openProject ? (failed || !reduced) && (
+          <button type="button" className="model-detail model-replay" onClick={() => show(true)}><RotateCcw /> {failed ? 'Demo didn’t load. Retry' : 'Replay'}</button>
         ) : <>
         <button type="button" title="Turn left" aria-label="Turn left" onClick={() => { skip(); engine.current.turn(-1) }}><ChevronLeft /></button>
         <span>{inside ? 'Drag to look' : 'Drag to rotate'}</span>
@@ -246,7 +253,10 @@ export function RoomOverview({ onOpen, onNavigate }) {
   const opened = useRoomProject(location, setLocation)
   // A project is always seen from outside, beside its panel. Closing it goes back in.
   const inside = entered && !opened.project
+  // The project on the monitor and marked in the list. One that opens stays so once it closes,
+  // however it was opened: from its row, a link, or Back.
   const [project, setProject] = useState(opened.project ?? projects[0])
+  if (opened.project && opened.project !== project) setProject(opened.project)
   const overview = useRef(null)
   useEffect(() => {
     function followLink() {
@@ -272,7 +282,6 @@ export function RoomOverview({ onOpen, onNavigate }) {
   }, [])
 
   function openProject(next) {
-    setProject(next)
     opened.open(next)
     // The list may have been scrolled past the scene.
     overview.current?.scrollIntoView?.({ block: 'start' })
@@ -333,7 +342,7 @@ export function RoomOverview({ onOpen, onNavigate }) {
         else if (inside) toggleInside()
       }}>
       <StudioScene inside={inside} setInside={setInside} gameDay={gameDay} toggleInside={toggleInside} highlight={highlight} previewItem={previewItem} pointing={pointing}
-        view={view} group={group} browse={browse} onGo={select} onOpen={onOpen} selected={opened.project ?? project} play={opened.play} onStill={opened.onStill} {...projectProps} />
+        view={view} group={group} browse={browse} onGo={select} onOpen={onOpen} selected={project} play={opened.play} onStill={opened.onStill} {...projectProps} />
       <ClayCollection inside={inside} highlight={highlight} setHighlight={setHighlight} setPointing={setPointing}
         view={view} group={group} expandMovies={location.expandMovies} browse={browse} select={select} onOpen={onOpen} onNavigate={onNavigate}
         project={project} preview={setProject} onCloseProject={opened.close} {...projectProps} />

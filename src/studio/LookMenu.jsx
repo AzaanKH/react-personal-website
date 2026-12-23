@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Palette } from 'lucide-react'
 import { usePrefersReducedMotion } from '../lib/motion'
 import useDismiss from '../lib/useDismiss'
@@ -12,6 +12,11 @@ export default function LookMenu() {
   const [open, setOpen] = useState(false)
   const holder = useDismiss(open, setOpen)
   const button = useRef(null)
+  const panel = useRef(null)
+  // On a short screen it can open past the edge of the page.
+  useEffect(() => {
+    if (open) panel.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [open])
   const reduced = usePrefersReducedMotion()
   if (!setLook) return null
   const { name, moves } = LOOKS.find(({ id }) => id === look)
@@ -27,7 +32,7 @@ export default function LookMenu() {
         <Palette aria-hidden="true" />Style
       </button>
       {open && (
-        <div id="look-panel" className="look-panel">
+        <div id="look-panel" ref={panel} className="look-panel">
           <fieldset>
             <legend className="sr-only">Room style</legend>
             {LOOKS.map(({ id, name }) => (

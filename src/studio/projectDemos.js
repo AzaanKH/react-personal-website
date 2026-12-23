@@ -69,18 +69,16 @@ function startSit({ fill, box, dot, text, faded }, t) {
   for (const [i, [name, score, low, high]] of [['Williams', 18.7, 9.8, 32.7], ['Cook', 15.6, 7.1, 28.7]].entries()) {
     const y = 372 + i * 168, wins = i === 0
     const grown = part(t, .3 + i * .15, .7)
-    faded(wins ? 1 : 1 - picked * .5, () => {
-      text(name, 64, y, 60, white)
-      faded(part(t, .25 + i * .15, .3), () => text(score.toFixed(1), 1216, y, 76, wins && picked > .5 ? green : white, { weight: 700, align: 'right' }))
-      box(64, y + 34, 1152, 36, '#0f2a1d', 18)
-      const [from, to] = [at(mix(score, low, grown)), at(mix(score, high, grown))]
-      if (grown) box(from, y + 34, to - from, 36, blue, 18)
-      if (wins) faded(picked, () => box(from, y + 34, to - from, 36, green, 18))
-      dot(at(score), y + 52, 26, '#173a29')
-      dot(at(score), y + 52, 18, white)
-    })
+    text(name, 64, y, 60, white)
+    faded(part(t, .25 + i * .15, .3), () => text(score.toFixed(1), 1216, y, 76, wins && picked > .5 ? green : white, { weight: 700, align: 'right' }))
+    box(64, y + 34, 1152, 36, '#0f2a1d', 18)
+    const [from, to] = [at(mix(score, low, grown)), at(mix(score, high, grown))]
+    if (grown) box(from, y + 34, to - from, 36, blue, 18)
+    if (wins) faded(picked, () => box(from, y + 34, to - from, 36, green, 18))
+    dot(at(score), y + 52, 26, '#173a29')
+    dot(at(score), y + 52, 18, white)
   }
-  text('Bars show where 8 in 10 scores land', 64, 676, 44, pale, { weight: 500 })
+  text('Bars aim to cover 8 in 10 scores', 64, 676, 44, pale, { weight: 500 })
 }
 
 // An assistant finds what holds a port, and has to ask before it ends it.
@@ -158,7 +156,6 @@ function paxos({ ctx, fill, dot, text, faded }, t) {
 }
 
 const demos = { 'start-sit': [startSit, 2], 'devenv-mcp': [devenv, 2.4], paxos: [paxos, 2.6] }
-export const DEMOS = Object.keys(demos)
 
 // Takes over the monitor's texture, fading from what was on it. Nothing for a project that
 // isn't here.

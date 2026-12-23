@@ -48,7 +48,7 @@ The Interests page and the Room are one page: the interests are what's on the ro
 - The canvas isn't React's: it is appended to an empty `.model-canvas` host, whose handlers catch its bubbling events.
 - **A swipe back jumps** (`browserMoved` in `lib/history.js`): Safari has already drawn the page, so Home and the phone Room pass `still` to `focus`, which also takes the canvas's new size at once. Flying showed the close-up again over the map.
 - The next page renders before the leaving one unmounts (`AnimatePresence mode="wait"`), so the leaving page offers its room as soon as `useIsPresent()` turns false. Without that, the next page builds a second one.
-- A lost WebGL context is rebuilt. Crossing the phone breakpoint on `/room` also rebuilds.
+- When the WebGL context is lost, the page shows the still picture, and the next page to show the room builds a new one. Crossing the phone breakpoint on `/room` also rebuilds.
 - The room never waits for weather: it starts from Seattle's calendar and clock, and a late forecast updates the sky and lights in place.
 - The first build waits for `usePageEntered()`. A desk lamp covers waits over 300 ms; its timer sits on `#root` so it survives React replacing the prerendered page.
 - The shadow map is redrawn only when something that casts a shadow has moved, come or gone (`castShadows` in `studio/camera.js`). Moving a light, or changing a mesh's shape in place, needs `shadowMap.needsUpdate`.

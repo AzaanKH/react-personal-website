@@ -101,9 +101,9 @@ vec3 lines(vec2 uv, float width) {
   vec4 c = texture2D(tInk, uv);
   vec4 l = texture2D(tInk, uv - vec2(d.x, 0.)), r = texture2D(tInk, uv + vec2(d.x, 0.));
   vec4 b = texture2D(tInk, uv - vec2(0., d.y)), t = texture2D(tInk, uv + vec2(0., d.y));
-  // Lettering has its own outline, if any.
+  // Lettering has its own outline, if any. Less than NOTHING is bare paper.
   vec4 plain = vec4(l.x + l.y, r.x + r.y, b.x + b.y, t.x + t.y);
-  if (any(lessThan(plain + step(vec4(l.w, r.w, b.w, t.w), vec4(.9)) * 9., vec4(.12)))) return vec3(0.);
+  if (any(lessThan(plain + step(vec4(l.w, r.w, b.w, t.w), vec4(NOTHING)) * 9., vec4(.12)))) return vec3(0.);
   // A flat wall seen at a slant gets steadily further away, so only a break in that counts.
   float step_ = max(abs(l.w + r.w - 2. * c.w), abs(b.w + t.w - 2. * c.w));
   float fold = length(l.xy - r.xy) + length(b.xy - t.xy);

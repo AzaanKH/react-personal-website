@@ -1,13 +1,19 @@
 // The Draft Assistant working on the desk's left monitor: a cursor presses the app's own
-// "Compare top 4" and its compare screen slides in. Both frames are real screenshots of the
-// app, so when either is retaken, check BUTTON and the crop below against it.
+// "Compare top 4", its compare screen slides in, and the view moves in on the first two
+// players. Both frames are real screenshots of the app, so when either is retaken, check
+// BUTTON, FOUR and TWO below against it.
 const WIDTH = 1600
 const HEIGHT = 897
 const BUTTON = { x: 1355, y: 548, w: 366, h: 70 } // its centre and size at 1600 wide
 const FROM = { x: 860, y: 800 }
 const PRESS = 1.85
 const SLIDE = 2.05
-const END = 2.7
+const CLOSER = 3.1
+const END = 3.9
+// Parts of the compare screen, in its own pixels: the four cards, then the first two, which
+// can be read on a phone. The height follows from the monitor's shape.
+const FOUR = { x: 6, y: 124, w: 1352 }
+const TWO = { x: 14, y: 128, w: 699 }
 const clamp = value => Math.min(1, Math.max(0, value))
 const easeInOut = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2
 const easeOut = t => 1 - (1 - t) ** 4
@@ -55,9 +61,10 @@ export function draftDemo(texture, first, second) {
       ctx.fill()
     }
     if (slide > 0) {
-      // The left two thirds of the compare screen, so the four cards are big enough to read.
+      const closer = easeInOut(clamp((clock - CLOSER) / .8))
+      const [x, y, w] = ['x', 'y', 'w'].map(key => FOUR[key] + (TWO[key] - FOUR[key]) * closer)
       ctx.globalAlpha = Math.min(1, slide * 2)
-      ctx.drawImage(second, 6, 124, 1352, 1352 * HEIGHT / WIDTH, 0, (1 - slide) * 170, WIDTH, HEIGHT)
+      ctx.drawImage(second, x, y, w, w * HEIGHT / WIDTH, 0, (1 - slide) * 170, WIDTH, HEIGHT)
       ctx.globalAlpha = 1
     }
     const visible = clamp((clock - .8) / .2) * (1 - clamp((clock - SLIDE) / .2))

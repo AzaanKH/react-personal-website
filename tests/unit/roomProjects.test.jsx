@@ -1,17 +1,18 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
 import { openFacts, projects } from '../../src/data/projects'
-import { DEMOS } from '../../src/studio/projectDemos'
 
 const engine = vi.hoisted(() => ({ light() {}, dispose() {}, focus: vi.fn(), project: vi.fn(), demo: vi.fn() }))
 vi.mock('../../src/studio/camera', () => ({ mountRoom: () => engine }))
 // jsdom loads no images.
-vi.mock('../../src/studio/pictures', () => ({ loadPicture: async src => src }))
+const loadPicture = vi.hoisted(() => vi.fn())
+vi.mock('../../src/studio/pictures', () => ({ loadPicture }))
 
 describe('projects in the room', () => {
   beforeEach(() => {
+    loadPicture.mockImplementation(async src => src)
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
     window.history.replaceState(null, '', '/room')
     Element.prototype.scrollIntoView = vi.fn()
@@ -89,8 +90,10 @@ describe('projects in the room', () => {
     }
   })
 
-  it('has something to play for every project', () => {
-    expect([...DEMOS, 'draft-assistant', 'notchrouter'].sort()).toEqual(projects.map(({ slug }) => slug).sort())
+  it('links an open project to the next one’s case study without WebGL', async () => {
+    window.history.replaceState(null, '', '/room#notchrouter')
+    render(<App />)
+    expect(await screen.findByRole('link', { name: 'Start/Sit' })).toHaveAttribute('href', '/projects/start-sit')
   })
 
   describe('in 3D', () => {
@@ -140,7 +143,7 @@ describe('projects in the room', () => {
       expect(window.history.length).toBe(before + 1)
       engine.demo.mockClear()
       await user.click(screen.getByRole('button', { name: 'Replay' }))
-      await waitFor(() => expect(engine.demo).toHaveBeenLastCalledWith(projects[1], true, undefined, undefined))
+      await waitFor(() => expect(engine.demo).toHaveBeenLastCalledWith(projects[1], true))
 
       await user.keyboard('{Escape}')
       await waitFor(() => expect(row(/NotchRouter/)).toHaveFocus())
@@ -154,10 +157,37 @@ describe('projects in the room', () => {
       window.history.replaceState(null, '', '/room#notchrouter')
       render(<App />)
       await title('NotchRouter')
-      await waitFor(() => expect(engine.demo).toHaveBeenLastCalledWith(projects[1], false, undefined, undefined))
+      await waitFor(() => expect(engine.demo).toHaveBeenLastCalledWith(projects[1], false))
       await user.click(screen.getByRole('button', { name: 'Back to projects' }))
       await waitFor(() => expect(row(/NotchRouter/)).toHaveFocus())
       expect(window.location.hash).toBe('#desk-projects')
+    })
+
+    it('forgets a replay whose pictures arrive after another project has opened', async () => {
+      const user = userEvent.setup()
+      window.history.replaceState(null, '', '/room#draft-assistant')
+      render(<App />)
+      await waitFor(() => expect(engine.demo).toHaveBeenLastCalledWith(projects[0], false, ...projects[0].featured.screens))
+      let arrive
+      loadPicture.mockImplementation(() => new Promise(resolve => { arrive = resolve }))
+      await user.click(screen.getByRole('button', { name: 'Replay' }))
+      await user.click(screen.getByRole('button', { name: 'NotchRouter' }))
+      await waitFor(() => expect(engine.demo).toHaveBeenLastCalledWith(projects[1], true))
+      engine.demo.mockClear()
+      await act(async () => arrive('late'))
+      expect(engine.demo).not.toHaveBeenCalled()
+    })
+
+    it('says when a demo’s pictures didn’t load, and tries again', async () => {
+      const user = userEvent.setup()
+      loadPicture.mockImplementation(async () => null)
+      window.history.replaceState(null, '', '/room#draft-assistant')
+      render(<App />)
+      const retry = await screen.findByRole('button', { name: /didn’t load/ })
+      loadPicture.mockImplementation(async src => src)
+      await user.click(retry)
+      expect(await screen.findByRole('button', { name: 'Replay' })).toBeInTheDocument()
+      expect(engine.demo).toHaveBeenLastCalledWith(projects[0], true, ...projects[0].featured.screens)
     })
 
     it('opens a football tool from the TV, and returns there', async () => {
@@ -170,7 +200,13 @@ describe('projects in the room', () => {
       expect(engine.focus).toHaveBeenLastCalledWith('monitor', false, false)
       await user.click(screen.getByRole('button', { name: 'Back to projects' }))
       await waitFor(() => expect(window.location.hash).toBe('#football'))
-      expect(await screen.findByRole('navigation', { name: 'Fantasy football projects' })).toBeInTheDocument()
+      const list = await screen.findByRole('navigation', { name: 'Fantasy football projects' })
+
+      // The next project isn't in the TV's list, so closing it goes to the one opened from there.
+      await user.click(within(list).getByRole('button', { name: /^Start\/Sit Predictor/ }))
+      await user.click(await screen.findByRole('button', { name: 'DevEnv MCP' }))
+      await user.click(screen.getByRole('button', { name: 'Back to projects' }))
+      await waitFor(() => expect(screen.getByRole('button', { name: /^Start\/Sit Predictor/ })).toHaveFocus())
     })
   })
 })

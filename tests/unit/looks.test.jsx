@@ -36,6 +36,14 @@ describe('the room’s looks', () => {
     expect(readLook().look).toBe('clay')
   })
 
+  it('doesn’t save a look that only came from the URL', () => {
+    saveLook({ look: 'anime' })
+    window.history.replaceState(null, '', '/room?look=pixel')
+    saveLook({ moving: false })
+    window.history.replaceState(null, '', '/room')
+    expect(readLook()).toMatchObject({ look: 'anime', moving: false })
+  })
+
   it('has a tree for every season, bare in winter, and lets the URL choose the season', () => {
     expect(Object.keys(TREE).sort()).toEqual([...SEASONS].sort())
     expect(TREE.winter).toMatchObject({ leaves: [], falls: 0 })

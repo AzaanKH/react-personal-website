@@ -43,8 +43,10 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   // The HTML controls laid over the canvas. Each page that shows the room has its own,
   // so they're found again whenever the canvas is attached to a page.
   let pins = []
+  let atHome = false
   function bindPins() {
     const root = canvas.closest('.model-view') ?? canvas.parentElement
+    atHome = Boolean(canvas.closest('.home-page'))
     pins = [...root.querySelectorAll('[data-wall]')].map(element => ({
       element,
       bank: element.dataset.bank,
@@ -70,6 +72,11 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   pose(initialView)
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
   let frame
+  // Whether a page is showing the room, whether it's on screen, and the frames drawn at rest.
+  let attached = false
+  let shown = false
+  let idleFrame = 0
+  let idleLast = 0
   // Whether move() is drawing.
   let flying = false
   // Whether it's on its way to another view, and what to do once there.
@@ -90,10 +97,10 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     const angle = current.angle + sway
     const camera = t > 0 ? perspective : ortho
     const fit = overviewZoom(angle, pitch) / defaultView.zoom
-    // On a phone on its side the height is short too, and the project's panel stands
-    // beside the monitor (home.css, max-height:500px).
+    // On a phone on its side the height is short too, and Home's panel stands beside the
+    // monitor (home.css, max-height:500px).
     const { innerWidth: across, innerHeight: down } = window
-    const narrow = Math.min(1, across * 1.17 / width, ...down > 500 ? [] : [(across - 320) * 1.17 / width, down * 1.2 / height])
+    const narrow = Math.min(1, across * 1.17 / width, ...!atHome || down > 500 || across <= down ? [] : [(across - 320) * 1.17 / width, down * 1.2 / height])
     const scale = zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, narrow, current.fitted) * T.MathUtils.lerp(1, looks.stage.fit, current.overview * (1 - t))
     const aspect = width / height
     direction.set(Math.sin(angle) * Math.cos(pitch), Math.sin(pitch), Math.cos(angle) * Math.cos(pitch))
@@ -123,6 +130,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     back.visible = t > 0 || camera.position.z > 0
     castShadows()
     looks.render(camera, width, 1 - current.overview, t)
+    if (!idleFrame && looks.scenic && looks.lively) wake()
     const placed = []
     for (const pin of pins) {
       const { element, point, onLeft, label, halfWidth } = pin
@@ -206,27 +214,23 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     draw()
   }
   // Some looks move a little at rest (petals, torches). Only while on screen, and never
-  // under reduced motion; clay asks for no frames.
-  let idleFrame
-  let idleLast = 0
+  // under reduced motion; clay asks for no frames. draw() starts it again when the
+  // surroundings come back into view.
   function idle(now) {
     const rate = looks.lively
-    if (!rate) return
-    idleFrame = requestAnimationFrame(idle)
-    if (!looks.scenic || flying || peekFrame || screenFrame || now - idleLast < 1000 / rate - 4) return
+    idleFrame = rate && looks.scenic ? requestAnimationFrame(idle) : 0
+    if (!idleFrame || flying || peekFrame || screenFrame || now - idleLast < 1000 / rate - 4) return
     idleLast = now
     draw()
   }
   function wake() {
     cancelAnimationFrame(idleFrame)
-    if (attached && shown) idleFrame = requestAnimationFrame(idle)
+    idleFrame = attached && shown ? requestAnimationFrame(idle) : 0
   }
-  let shown = false
   const onScreen = new IntersectionObserver(([entry]) => {
     shown = entry.isIntersecting
     wake()
   })
-  let attached = false
   function attach() {
     if (attached) return
     attached = true
@@ -248,6 +252,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     cancelAnimationFrame(screenFrame)
     screenFrame = 0
     cancelAnimationFrame(idleFrame)
+    idleFrame = 0
+    shown = false
     onScreen.disconnect()
     land()
     pins = []
@@ -402,7 +408,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       else if (first) draft = showDraft(first, second)
       else draft = showDemo(project.slug)
       if (project && !onMac && !draft) showProject(project) // its screenshots didn't load
-      if (!onMac) mac.set('shut')
+      if (!onMac) mac.set('shut', reduce.matches)
       else if (run) mac.set('shut', true)
       else mac.set('ask', true)
       if (draft && run) draft.start?.()
@@ -412,7 +418,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
         else draft?.play(true)
         startScreens()
       }
-      if (!run) startScreens() // a lid left open closes
+      if (reduce.matches) draw()
+      else if (!run) startScreens() // a lid left open closes
       else if (arriving) onArrival = start
       else start()
       draw()

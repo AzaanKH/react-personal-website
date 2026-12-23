@@ -66,7 +66,10 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   const [pointing, setPointing] = useState(null)
   const opened = useRoomProject(location, setLocation)
   const inside = entered && !opened.project
+  // The project on the monitor and marked in the list. One that opens stays so once it closes,
+  // however it was opened: from its row, a link, or Back.
   const [project, setProject] = useState(opened.project ?? projects[0])
+  if (opened.project && opened.project !== project) setProject(opened.project)
   const room = useRef(null)
   const tourButton = useRef(null)
   const game = useGameDay()
@@ -106,7 +109,6 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   }, [view])
 
   function openProject(next) {
-    setProject(next)
     setSwiped(false)
     opened.open(next)
     // Its screen is above the list, which may have been scrolled.
@@ -183,7 +185,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
         <StudioScene phone inside={inside} setInside={goInside} toggleInside={() => goInside(!inside)} still={swiped}
           gameDay={game?.status === 'complete' ? undefined : game?.team}
           view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen} pointing={pointing}
-          selected={opened.project ?? project} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} onStill={opened.onStill} />
+          selected={project} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} onStill={opened.onStill} />
         {!area ? (
           <div className="mobile-destinations">
             <RoomTour phone triggerRef={tourButton} />
@@ -191,7 +193,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
           </div>
         ) : opened.project ? (
           <section className="mobile-collection" aria-label={opened.project.name}>
-            <RoomProject project={opened.project} onOpen={openProject} onNavigate={onNavigate} still={swiped} />
+            <RoomProject project={opened.project} onOpen={opened.open && openProject} onNavigate={onNavigate} still={swiped} />
           </section>
         ) : (
           <section className="mobile-collection" aria-label={name}>

@@ -16,17 +16,20 @@ export const SEASONS = ['winter', 'spring', 'summer', 'fall', 'original']
 const KEY = 'room_look_v1'
 const known = id => LOOKS.some(look => look.id === id)
 
+function stored() {
+  try {
+    return JSON.parse(localStorage.getItem(KEY))
+  } catch {
+    return null // Storage blocked or unreadable.
+  }
+}
+
 // What to show first: the URL's ?look (to share or try one, never saved), then this visitor's
 // last choice, then clay. ?sky=snow stands in for the live weather in the same way.
 export function readLook() {
   if (typeof window === 'undefined') return { look: 'clay', moving: true }
   const query = new URLSearchParams(window.location.search)
-  let saved
-  try {
-    saved = JSON.parse(localStorage.getItem(KEY))
-  } catch {
-    // Storage blocked or unreadable: start from clay.
-  }
+  const saved = stored()
   const look = [query.get('look'), saved?.look].find(known) ?? 'clay'
   const sky = SKIES.find(id => id === query.get('sky'))
   return { look, moving: saved?.moving !== false, sky }
@@ -38,9 +41,10 @@ export function readSeason() {
   return SEASONS.find(id => id === asked) ?? 'auto'
 }
 
-export function saveLook({ look, moving }) {
+// Saves only what was chosen, so turning the scenery off doesn't keep a ?look as well.
+export function saveLook(change) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ look, moving }))
+    localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...change }))
   } catch {
     // Then it lasts until the tab closes.
   }

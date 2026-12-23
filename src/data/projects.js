@@ -35,7 +35,7 @@ export const projects = [
       view: 'monitor',
       screens: ['/projects/fantasy-draft-assistant/assistant.webp', '/projects/fantasy-draft-assistant/assistant-compare.webp'],
     },
-    inRoom: { demo: 'A cursor presses Compare top 4, and the four best available players appear side by side.' },
+    inRoom: { demo: 'A cursor presses Compare top 4, and the four best available players appear side by side. The top two, Saquon Barkley and Kyren Williams, fill the screen.' },
     highlight: 'In the mock draft shown here, Saquon Barkley is the last running back in his tier, and all four teams picking before my next turn still need one. He has a 33% chance of lasting to 3.05.',
     screenshot: {
       type: 'image',
@@ -305,7 +305,7 @@ export const projects = [
       name: 'Start/Sit',
       summary: 'Weekly fantasy projections for two players, with a likely range for each',
       stat: '74.3%',
-      measure: 'of the time it picked the higher-scoring running back, on weeks held out of training',
+      measure: 'of running back matchups called right, in weeks held out of training. Leaves out finishes within 3 points and projections under 5',
       demo: 'Two likely score ranges appear. Kyren Williams projects 18.7 points, 3.1 more than James Cook, so he starts.',
     },
     highlight: 'On weeks held out of training, the predictor picked the higher-scoring running back 74.3% of the time. Using the last three games alone got 68.3%.',

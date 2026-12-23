@@ -93,7 +93,10 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
   const prints = new Map() // lettering's material -> the one that cuts its outline
   const built = {} // each look's set, once shown
   const still = window.matchMedia('(prefers-reduced-motion: reduce)')
+  // When the look on show was first drawn, and whether it has finished arriving. Its shaders
+  // are compiled for the first frame, which can take a phone longer than the arrival does.
   let arrived = 0
+  let settled = true
   let moving = true
   let [clock, pace, last] = [0, 1, 0] // what moves runs on its own clock, which can slow to a stop
   let scenic = false // whether the surroundings, which are all that moves, are in view
@@ -102,8 +105,12 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
 
   function build() {
     const size = new T.Vector2(1, 1)
+    // A few phones can't draw to half floats. Bytes show faint bands in the dark, and no more.
+    const half = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(name => renderer.extensions.has(name))
+    const gl = renderer.getContext()
+    const [most = 0] = gl.getInternalformatParameter(gl.RENDERBUFFER, half ? gl.RGBA16F : gl.RGBA8, gl.SAMPLES) ?? []
     const target = mipmaps => new T.WebGLRenderTarget(1, 1, {
-      type: T.HalfFloatType, samples: 4, generateMipmaps: mipmaps,
+      type: half ? T.HalfFloatType : T.UnsignedByteType, samples: Math.min(4, most), generateMipmaps: mipmaps,
       minFilter: mipmaps ? T.LinearMipmapLinearFilter : T.LinearFilter, depthBuffer: true,
     })
     const lit = target(true), ink = target(false)
@@ -116,7 +123,7 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
     left.add(beams)
     const { falling: [leaf, leafTo], falls } = TREE[season] ?? TREE.original
     kit = {
-      lit, ink, squares, page, beams, size, gradient: bands(),
+      half, lit, ink, squares, page, beams, size, gradient: bands(),
       solid: inked(0), content: inked(1), hidden: new T.MeshBasicMaterial({ visible: false }),
       camera: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1),
       uniforms: {
@@ -132,7 +139,7 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
   function material(id = look, fragmentShader = shaders[id]) {
     return materials[id] ??= new T.ShaderMaterial({
       vertexShader: screenVertex, fragmentShader, uniforms: kit.uniforms,
-      defines: { PALETTE: PALETTE.length }, blending: T.NoBlending, depthTest: false, depthWrite: false,
+      defines: { PALETTE: PALETTE.length, NOTHING: kit.half ? '.9' : '.04' }, blending: T.NoBlending, depthTest: false, depthWrite: false,
     })
   }
   function toon(clay) {
@@ -249,11 +256,15 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       look = id
       if (look !== 'clay' && !kit) build()
       if (look !== 'clay') built[look] ??= sets[look](season)
-      arrived = performance.now()
+      arrived = 0
+      settled = false
       furnish(look)
       dress()
       repaint()
-      if (look === 'clay') place(0)
+      if (look !== 'clay') return
+      place(0)
+      // These are large, and clay doesn't use them. Drawing to one again makes it anew.
+      for (const part of ['lit', 'ink', 'squares']) kit[part].dispose()
     },
     // How much smaller the whole room is drawn, and how much lower the camera looks.
     get stage() { return STAGE[look] ?? { fit: 1, drop: 0 } },
@@ -261,7 +272,7 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
     // Frames a second it wants at rest. While a look arrives it wants them all.
     get lively() {
       if (look === 'clay' || still.matches) return 0
-      if (performance.now() - arrived < 1300) return 60
+      if (!settled) return 60
       return moving || pace > 0 ? LIVELY[look] ?? 0 : 0
     },
     move(on) { moving = on },
@@ -315,7 +326,8 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       pace = T.MathUtils.clamp(pace + (moving ? passed : -passed) / .7, 0, 1)
       clock += passed * pace
       const time = still.matches ? 0 : Math.floor(clock * 12) / 12
-      const t = still.matches ? 1 : Math.min(1, (now - arrived) / 1200)
+      const t = still.matches ? 1 : arrived ? Math.min(1, (now - arrived) / 1200) : 0
+      settled = t === 1
       const settle = 1 - (1 - t) ** 3
       const spread = (1 - near) * (1 - inside)
       uniforms.settle.value = settle
@@ -355,6 +367,7 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       renderer.setRenderTarget(null)
       page.material = look === 'pixel' ? material('screen', pixelScreen) : material()
       renderer.render(page, kit.camera)
+      arrived ||= performance.now()
     },
     dispose() {
       // The room disposes the materials its meshes wear, so give it back its own.

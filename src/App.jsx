@@ -65,7 +65,7 @@ export default function App({ initialPath }) {
   const [style, setStyle] = useState(readLook)
   const setLook = (change) => {
     setStyle({ ...style, ...change })
-    saveLook({ ...style, ...change })
+    saveLook(change)
   }
   const isDark = resolvedTheme === 'dark'
   const PageComponent = postSlug ? BlogPostPage : pages[activePage]
