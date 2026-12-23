@@ -56,7 +56,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }], ['./tests/e2e/summaryReporter.js']],
   // @shots and @looks are screenshot galleries (`npm run shots`, `npm run looks`), not tests.
-  grepInvert: process.env.SHOTS ? undefined : /@(shots|looks)/,
+  // SHOTS names the one being taken, so `-g` can't pull in the other's.
+  grepInvert: { shots: /@looks/, looks: /@shots/ }[process.env.SHOTS] ?? /@(shots|looks)/,
   // Drawing Home's room in software can hold the main thread for over 10s on a slow CI
   // machine, and a check gets no answer until it's done.
   timeout: gpu ? 45_000 : 60_000,

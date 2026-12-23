@@ -1,7 +1,7 @@
 // Screenshot gallery, not a test: every page in every project, light and dark, full page,
 // into test-results/shots/<project>/. `npm run shots` runs it and writes a contact sheet
 // (test-results/shots/index.html) to look over a UI change in one place. Skipped by the
-// normal run (playwright.config.js leaves out @shots unless SHOTS=1).
+// normal run (playwright.config.js leaves out @shots unless SHOTS is set).
 //
 // `npm run looks` takes the Room and Home in every style, sky and theme instead (@looks).
 import { LOOKS, SKIES } from '../../src/studio/looks.js'

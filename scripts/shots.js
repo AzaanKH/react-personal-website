@@ -28,7 +28,7 @@ ensureBuild()
 if (!filtered) rmSync(DIR, { recursive: true, force: true })
 const run = spawnSync('npx', ['playwright', 'test', 'shots.spec.js', ...args], {
   stdio: 'inherit',
-  env: { ...process.env, SHOTS: '1' },
+  env: { ...process.env, SHOTS: gallery },
 })
 if (!existsSync(DIR)) {
   console.error('No screenshots were taken.')
