@@ -7,7 +7,6 @@
 //   pc     the PC, built in code (components/room/stages/pcScene.js)
 //   headset and plush use the same geometry as their studio props
 //   photos My own photos, with optional custom 3D models and matching camera angles
-//   clip   a looping screen recording
 //   poster a movie/game poster from TMDB or IGDB (same entries as the shelves on the page), or a
 //          book cover in public/room/books
 // The newer shelf posters, and Coding Interview Patterns, have no `line` yet (Azaan's words to come).
@@ -68,19 +67,6 @@ const HELMET_VIEWS = photoViews('helmet', [
 
 export const OBJECTS = [
   // 01 Desk
-  {
-    id: 'notchrouter',
-    wall: 'desk',
-    title: 'NotchRouter demo',
-    kicker: 'On the left monitor',
-    line: 'I built NotchRouter so I could see when a coding agent needs me, even when its terminal is on another desktop.',
-    facts: [
-      { k: 'Built with', v: 'Swift 6, AppKit, SwiftUI' },
-      { k: 'Runs on', v: 'macOS 14 or later' },
-    ],
-    stage: { type: 'clip', src: '/room/clips/notchrouter-loop.mp4', poster: '/room/clips/notchrouter-poster.webp', label: 'NotchRouter’s panel opening over the notch' },
-    link: { page: 'projects', slug: 'notchrouter', label: 'Read the case study' },
-  },
   {
     id: 'pc',
     wall: 'desk',

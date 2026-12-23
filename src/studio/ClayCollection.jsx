@@ -5,6 +5,7 @@ import BookProgress from '../components/room/BookProgress'
 import useCurrentRead from '../lib/currentRead'
 import useGameDay from '../lib/gameDay'
 import { DeskLinks, Football, MediaCredit, WindowStrip } from '../components/room/RoomFlat'
+import RoomProject from '../components/room/RoomProject'
 import { SteamStatus } from '../components/room/LiveBits'
 import GamingSection from '../components/interests/GamingSection'
 import MediaSection from '../components/interests/MediaSection'
@@ -33,7 +34,7 @@ function GameCount({ platform }) {
 function Items({ wall, label, ...actions }) {
   return (
     <div className="clay-items" role="group" aria-label={label} data-browse={label}>
-      {objectsOnWall(wall).filter(item => item.stage.type !== 'clip').map(item => (
+      {objectsOnWall(wall).map(item => (
         <ObjectButton key={item.id} item={item} {...actions}>
           {item.title}
           {item.platform && <GameCount platform={item.platform} />}
@@ -121,13 +122,13 @@ function Shelf({ group, ...actions }) {
   )
 }
 
-export function Collection({ wall, group, expandMovies, phone = false, onNavigate, project, preview, ...actions }) {
+export function Collection({ wall, group, expandMovies, phone = false, onNavigate, onOpenProject, project, preview, ...actions }) {
   const { onOpen } = actions
   if (wall === 'shelf') return <Shelf group={group} {...actions} />
   if (wall === 'window') return <WindowStrip phone={phone} onNavigate={onNavigate} />
   if (wall === 'desk') {
     if (group === 'gaming') return <GamingSection compact pcOnly onOpen={onOpen} />
-    const links = <DeskLinks onOpen={onOpen} active={project} preview={preview} onNavigate={onNavigate} />
+    const links = <DeskLinks onOpenProject={onOpenProject} active={project} preview={preview} onNavigate={onNavigate} />
     if (group === 'projects') return links
     return (
       <>
@@ -137,7 +138,7 @@ export function Collection({ wall, group, expandMovies, phone = false, onNavigat
       </>
     )
   }
-  if (group === 'football') return <Football onNavigate={onNavigate} />
+  if (group === 'football') return <Football onNavigate={onNavigate} onOpenProject={onOpenProject} />
   if (group === 'consoles') return <Items wall={wall} label="Consoles" {...actions} />
   const media = MEDIA_SECTIONS.find(item => item.id === group)
   return (
@@ -149,7 +150,7 @@ export function Collection({ wall, group, expandMovies, phone = false, onNavigat
   )
 }
 
-export default function ClayCollection({ inside, view, group, browse, select, setPointing, ...actions }) {
+export default function ClayCollection({ inside, view, group, browse, select, setPointing, openProject, onCloseProject, ...actions }) {
   const tabs = inside || view !== 'home'
   const wall = WALLS.find(w => w.id === view)
   return (
@@ -183,7 +184,11 @@ export default function ClayCollection({ inside, view, group, browse, select, se
           )
         })}
       </nav>
-      {wall && (
+      {openProject ? (
+        <section id={view} aria-label={openProject.name} className="clay-selection">
+          <RoomProject project={openProject} onOpen={actions.onOpenProject} onClose={onCloseProject} onNavigate={actions.onNavigate} />
+        </section>
+      ) : wall && (
         <section id={view} aria-label={wall.title} className="clay-selection">
           <h2 data-page-focus tabIndex={-1}>{wall.title}</h2>
           {collections[view].length > 0 && (

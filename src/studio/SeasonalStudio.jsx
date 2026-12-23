@@ -10,10 +10,11 @@ const icons = { winter: Snowflake, spring: Flower2, summer: Sun, fall: Leaf, ori
 const label = id => id === 'original' ? 'Classic' : id[0].toUpperCase() + id.slice(1)
 
 export default function SeasonalStudio({ children, view }) {
-  const { season: mode, setSeason, dark, preview } = useContext(StudioContext)
+  const { season: mode, setSeason, dark, preview, look, sky } = useContext(StudioContext)
   const weather = useWeather()
   const clock = useSeattleClock()
   const live = studioWeather(mode, weather, clock)
+  if (sky) live.sky = sky
 
   // Use whatever forecast is available when the first scene is built.
   // A still image is ready immediately. Later forecasts only change sky and light.
@@ -26,7 +27,7 @@ export default function SeasonalStudio({ children, view }) {
     ? `Bellevue · ${weather.temp}°F · ${weather.text || weather.condition}`
     : weather.loading ? 'Checking Bellevue weather' : 'Using the Seattle calendar'
   return (
-    <div className="seasonal-studio" data-season={season} data-sky={live.sky}>
+    <div className="seasonal-studio" data-season={season} data-sky={live.sky} data-look={look}>
       {children({
         webgl, season, onBuild: mode === 'auto' ? setBuiltSeason : undefined,
         sky: live.sky, dark: dark || live.night, festive: mode === 'winter' || clock?.month === 12,

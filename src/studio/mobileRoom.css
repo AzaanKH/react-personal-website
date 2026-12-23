@@ -49,11 +49,11 @@
   margin: 0 auto;
   padding: 0 4px;
 }
-.mobile-room .model-toolbar > :not(.model-reset, .enter-room, span) { display: none }
+.mobile-room .model-toolbar > :not(.model-reset, .enter-room, .model-replay, .look-menu, span) { display: none }
 .mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: flex; margin-right: auto; font-size: 13px }
 .mobile-room .clay-overview[data-inside][data-focus=home] .model-toolbar { margin-top: 6px }
 .mobile-room .clay-overview .model-toolbar button { min-width: 44px; height: 44px }
-.mobile-room .clay-overview[data-focus=home] .model-toolbar .enter-room {
+.mobile-room .clay-overview[data-focus=home] .model-toolbar .model-detail {
   background: transparent;
   border-color: var(--hairline);
   box-shadow: none;
@@ -62,6 +62,8 @@
   font-size: 13px;
 }
 .mobile-room .clay-overview[data-focus=home] .enter-room svg { display: block; flex: none; color: var(--color-accent) }
+/* Under the toolbar, over the list, so the room stays in view. */
+.mobile-room .look-panel { right:0; translate:none; bottom:auto; top:calc(100% + 8px); width:min(348px, 89vw); transform-origin:top right }
 /* Keep reset opposite the plushies, including in a short landscape viewport. */
 .mobile-room .clay-overview[data-focus=shelf] .model-toolbar { right: auto; left: 8px }
 .mobile-room .clay-overview[data-focus=desk] .clay-pin {
@@ -79,9 +81,10 @@
   right: 0;
   padding: 4px 8px;
   font: 600 11px/1.3 var(--font-body);
-  color: #ffb59d;
+  color: var(--label-ink);
   border-radius: 20px;
-  background: #000;
+  background: var(--label-bg);
+  box-shadow: var(--label-edge);
 }
 :is([data-keepsake=minions], [data-keepsake=minion-duo]) .keepsake-label {
   right: 50%; top: -30px; transform: translateX(50%);
@@ -89,8 +92,8 @@
 [data-keepsake=cap] .keepsake-label { top: -12px; left: 50%; right: auto; transform: translateX(-50%) }
 [data-keepsake][data-game-day] .keepsake-label { box-shadow: 0 0 0 1px #98ff78 }
 .mobile-room .clay-overview:has([data-group=keepsakes][aria-pressed=true]) .keepsake-label {
-  color: #241410;
-  background: #ff9676;
+  color: var(--label-on-ink);
+  background: var(--label-on);
 }
 /* Keep the full 44px hit areas for Books, Reset, the cap and the helmet apart. */
 .mobile-room [data-focus=shelf] .model-stage { container-type: inline-size }
@@ -172,12 +175,14 @@
 .mobile-collection > .room-strip-foot { margin-top: 16px }
 @media (max-width: 370px) {
   .mobile-directory a { gap: 10px }
+  .mobile-room .look-panel fieldset label { font-size: 11px }
   .mobile-directory small { font-size: 12px }
   .mobile-back + h1 svg, .mobile-room .clay-overview[data-focus=home] .enter-room svg { display: none }
   .mobile-room-bar { gap: 7px }
   .mobile-room-bar .room-chip { font-size: 12px; padding: 0 }
-  .mobile-room .clay-overview[data-focus=home] .model-toolbar span { font-size: 12px }
-  .mobile-room .clay-overview[data-focus=home] .model-toolbar .enter-room { padding-inline: 10px }
+  .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-reset { margin-right: auto }
+  .mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: none }
+  .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-detail { flex: none; width: auto; padding-inline: 14px }
 }
 /* Reserve space for the four destinations. On short phones the map stays
    large enough for the icons, and the directory can scroll. */
@@ -202,13 +207,6 @@
   .mobile-directory a { gap: 9px; padding: 5px 2px; min-height: 50px }
   .mobile-directory small { font-size: 12px }
   .mobile-choices button { font-size: 13px }
-}
-.mobile-room .clay-overview[data-focus=desk] .monitor-switch {
-  position: absolute;
-  bottom: 4%;
-  width: min(86%, 320px);
-  margin: 0;
-  transform: translateX(-50%);
 }
 /* The phone tour shares the directory's column so the room stays unobstructed. */
 /* It folds away rather than vanishing, so the room under it doesn't jump. max-height is

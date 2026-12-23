@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { loadPicture } from './pictures'
 import RoomLoading from './RoomLoading'
 import SceneLabel from './SceneLabel'
 import SeasonalStudio from './SeasonalStudio'
@@ -19,23 +20,6 @@ const MARKERS = [
   { wall: 'laptop', label: 'Needs review', from: 'Claude Code' },
 ]
 
-// Loaded once, after the room is up, and shared between visits to Home.
-const pictures = new Map()
-function loadPicture(src) {
-  if (!pictures.has(src)) {
-    pictures.set(src, new Promise(resolve => {
-      const image = new Image()
-      image.onload = () => resolve(image)
-      image.onerror = () => {
-        pictures.delete(src)
-        resolve(null)
-      }
-      image.src = src
-    }))
-  }
-  return pictures.get(src)
-}
-
 // The room on Home. `view` is the project being looked at ('monitor' or 'laptop'), or
 // undefined for the whole room. `screens` are the Draft Assistant's two screenshots, for the
 // left monitor. `pointing` is the view whose card the mouse is on, and `onAsk(view)` opens
@@ -53,6 +37,7 @@ function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, poin
     webgl, season, onBuild, dark, sky, festive, onStill,
     startView: view ?? 'home',
     label: 'Azaan’s desk and gaming setup in 3D',
+    brief: true,
   })
   const ready = status === 'ready'
   const { peeking, skip } = usePeek('home', ready && !view, { engine, canvas })

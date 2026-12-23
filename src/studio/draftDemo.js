@@ -77,6 +77,12 @@ export function draftDemo(texture, first, second) {
       clock = 0
       paint()
     },
+    // Straight to how it ends.
+    end() {
+      playing = Boolean(second?.naturalWidth)
+      clock = END + 1
+      paint()
+    },
     // One frame. False once it has finished.
     step(dt) {
       if (!playing || clock > END) return false

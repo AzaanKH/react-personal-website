@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import ErrorBoundary from '../components/ErrorBoundary'
+import RoomProject from '../components/room/RoomProject'
 import { Collection } from './ClayCollection'
 import { collectionHash, collectionLocation, collections } from './collections'
 import SecretsHud from '../components/room/SecretsHud'
@@ -12,6 +13,7 @@ import useGameDay from '../lib/gameDay'
 import { browserMoved, goBack } from '../lib/history'
 import AreaIcon from './AreaIcon'
 import { StudioScene } from './Diorama'
+import useRoomProject from './useRoomProject'
 
 const areas = {
   screen: {
@@ -59,10 +61,12 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   // The browser animated the last move itself (lib/history.js), so the camera and the labels
   // shouldn't: Safari had already drawn the map, and the area flashed back over it.
   const [swiped, setSwiped] = useState(false)
-  const [inside, setInside] = useState(false)
+  const [entered, setInside] = useState(false)
   // The area whose row the mouse is on, in a narrow window on a computer.
   const [pointing, setPointing] = useState(null)
-  const [project, setProject] = useState(projects[0])
+  const opened = useRoomProject(location, setLocation)
+  const inside = entered && !opened.project
+  const [project, setProject] = useState(opened.project ?? projects[0])
   const room = useRef(null)
   const tourButton = useRef(null)
   const game = useGameDay()
@@ -100,6 +104,18 @@ export default function MobileRoom({ onOpen, onNavigate }) {
     if (main) main.scrollTop = 0
     if (!document.querySelector('dialog[open]')) room.current.querySelector('h1').focus({ preventScroll: true })
   }, [view])
+
+  function openProject(next) {
+    setProject(next)
+    setSwiped(false)
+    opened.open(next)
+    // Its screen is above the list, which may have been scrolled.
+    document.getElementById('main')?.scrollTo?.(0, 0)
+  }
+  function closeProject() {
+    setSwiped(false)
+    opened.close()
+  }
 
   function select(id) {
     window.history.pushState({ ...window.history.state, fromRoomMap: true }, '', `#view-${id}`)
@@ -139,14 +155,16 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   return (
     <div className="mobile-room page-shell" ref={room} onKeyDown={event => {
       if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
-      if (area) back()
+      if (event.defaultPrevented) return
+      if (opened.project) closeProject()
+      else if (area) back()
       else goInside(false)
     }}>
       <div className="mobile-room-bar">
         {area ? (
           <>
-            <button type="button" className="mobile-back" onClick={back}>
-              <ArrowLeft size={18} aria-hidden="true" /> Room
+            <button type="button" className="mobile-back" onClick={opened.project ? closeProject : back}>
+              <ArrowLeft size={18} aria-hidden="true" /> {opened.project ? 'Projects' : 'Room'}
             </button>
             <h1 className="display-heading" tabIndex={-1}><AreaIcon id={view} />{name}</h1>
           </>
@@ -161,16 +179,20 @@ export default function MobileRoom({ onOpen, onNavigate }) {
           <button type="button" ref={tourButton} onClick={() => window.dispatchEvent(new Event('room-tour'))}>Quick tour</button>
         </div>
       )}
-      <div className="clay-overview" data-focus={view} data-inside={inside || undefined} data-swiped={swiped || undefined}>
+      <div className="clay-overview" data-focus={view} data-project={opened.project ? '' : undefined} data-inside={inside || undefined} data-swiped={swiped || undefined}>
         <StudioScene phone inside={inside} setInside={goInside} toggleInside={() => goInside(!inside)} still={swiped}
           gameDay={game?.status === 'complete' ? undefined : game?.team}
-          view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen} onNavigate={onNavigate} pointing={pointing}
-          selected={project} setProject={setProject} />
+          view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen} pointing={pointing}
+          selected={opened.project ?? project} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} onStill={opened.onStill} />
         {!area ? (
           <div className="mobile-destinations">
             <RoomTour phone triggerRef={tourButton} />
             <Directory select={select} setPointing={setPointing} />
           </div>
+        ) : opened.project ? (
+          <section className="mobile-collection" aria-label={opened.project.name}>
+            <RoomProject project={opened.project} onOpen={openProject} onNavigate={onNavigate} still={swiped} />
+          </section>
         ) : (
           <section className="mobile-collection" aria-label={name}>
             {group && (
@@ -182,7 +204,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
               </div>
             )}
             <ErrorBoundary compact key={group?.id}>
-              <Collection phone wall={view} group={group?.id} expandMovies={location.expandMovies} onOpen={onOpen} onNavigate={onNavigate} project={project} />
+              <Collection phone wall={view} group={group?.id} expandMovies={location.expandMovies} onOpen={onOpen} onNavigate={onNavigate} project={project} onOpenProject={opened.open && openProject} />
             </ErrorBoundary>
           </section>
         )}

@@ -1,6 +1,6 @@
 // Draw directly onto the window texture when the weather or daylight changes.
 // The monitor keeps its own wallpaper. No animation loop runs while idle.
-export function paintView({ rect, disc, gradient, polygon, rand }, { season, sky, night }) {
+export function paintView({ rect, disc, gradient, polygon, rand }, { season, sky, night, painted }) {
   const wet = sky === 'rain'
   const gray = sky !== 'clear'
   const summer = season === 'summer'
@@ -13,14 +13,17 @@ export function paintView({ rect, disc, gradient, polygon, rand }, { season, sky
   }[season]
   let top = { summer:'#38b9ec', spring:'#7bcadf', fall:'#ff9864', winter:'#83b1da' }[season]
   if (gray) top = wet ? '#6d819c' : '#a7bfd3'
+  const towers = painted === 'anime' && !gray
+  if (towers) top = season === 'fall' ? '#ff7d5c' : '#1f7fe0'
   rect(0,0,512,512,gradient(night ? '#161938' : top,night ? '#af7098' : gray ? '#edf7fc' : '#ffefb4'))
   if (night) {
     if (!gray) for (let i=0;i<100;i++) disc(rand()*512,rand()*250,rand()*2,'#e6edff')
     disc(365,108,35,'#fff0c7')
-  } else if (!gray) {
+  } else if (!gray && !towers) {
     disc(352,141,62,'#fff7c2')
   }
-  for (let i=0;i<(gray ? 18 : 5);i++) {
+  if (towers) cumulus()
+  else for (let i=0;i<(gray ? 18 : 5);i++) {
     const x=rand()*580-34, y=45+rand()*124
     for (let j=0;j<4;j++) disc(x+j*31,y,16+rand()*22,night ? '#aebce118' : '#fffded55')
   }
@@ -68,6 +71,20 @@ export function paintView({ rect, disc, gradient, polygon, rand }, { season, sky
       const x=rand()*512, y=rand()*512
       if (wet) polygon([[x,y],[x+2,y],[x-6,y+31],[x-8,y+31]],'#e9fbff91')
       else disc(x,y,rand()*4+1,'#ffffffcf')
+    }
+  }
+
+  // The anime look's sky: tall summer clouds, lit on one side and flat underneath.
+  function cumulus() {
+    const [shade, body, light] = night ? ['#3a3f78','#5a5f9e','#8f93cc'] : ['#9dc3ee','#dcecfb','#ffffff']
+    for (const [x,y,wide,tall] of [[70,250,105,150],[430,262,130,190],[265,150,62,38]]) {
+      for (const [color,dx,dy,size] of [[shade,0,8,1],[body,-5,-2,.93],[light,-13,-11,.74]]) {
+        for (let i=0;i<26;i++) {
+          const up = (i%13)/12
+          const lean = Math.sin(i*2.4)*(1-up*.62)
+          disc(x+dx+lean*wide, y+dy-up*tall, (24+15*Math.cos(i*1.7))*size*(1-up*.3)*(wide/110), color)
+        }
+      }
     }
   }
 }

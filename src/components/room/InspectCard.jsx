@@ -10,7 +10,7 @@ import { findSecret } from '../../lib/roomSecrets'
 import { gameObject, objectById, withCurrentRead, withGameDay } from '../../data/room'
 import useCurrentRead from '../../lib/currentRead'
 import useGameDay from '../../lib/gameDay'
-import { ClipStage, PhotoStage, PosterStage } from './stages/MediaStages'
+import { PhotoStage, PosterStage } from './stages/MediaStages'
 import { GameShelf } from './LiveBits'
 
 // The 3D stage pulls in three.js, so it's its own chunk, loaded when a card needs it.
@@ -40,8 +40,6 @@ function Stage({ object, stage, pose, onUnavailable, settled }) {
         </Suspense>
       )
     }
-    case 'clip':
-      return <ClipStage stage={stage} />
     default:
       return <PosterStage stage={stage} title={object.title} oneUp={object.oneUp} />
   }

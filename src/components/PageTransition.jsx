@@ -41,7 +41,7 @@ export default function PageTransition({ children, focusHeading = false, scroll 
   // reader and keyboard users land on the new content instead of the old nav link.
   useEffect(() => {
     if (!focusHeading) return
-    const heading = ref.current?.querySelector('[data-page-focus]') ?? ref.current?.querySelector('h1')
+    const heading = ref.current?.querySelector('[data-page-focus=first]') ?? ref.current?.querySelector('[data-page-focus]') ?? ref.current?.querySelector('h1')
     if (!heading) return
 
     // A row or card marked data-page-focus is a link, and stays in the tab order.

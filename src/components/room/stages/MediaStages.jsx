@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Camera, ChevronLeft, ChevronRight } from 'lucide-react'
 import { findSecret } from '../../../lib/roomSecrets'
 
@@ -58,26 +58,6 @@ export function PhotoStage({ stage, index, select }) {
           </button>
         ))}
       </div>
-    </div>
-  )
-}
-
-// A short looping screen recording. Reduced motion gets the poster and play controls.
-export function ClipStage({ stage }) {
-  const reducedMotion = useReducedMotion()
-  return (
-    <div className="room-stage room-stage--clip">
-      <video
-        className="room-clip"
-        src={stage.src}
-        poster={stage.poster}
-        muted
-        loop
-        playsInline
-        autoPlay={!reducedMotion}
-        controls={Boolean(reducedMotion)}
-        aria-label={stage.label}
-      />
     </div>
   )
 }

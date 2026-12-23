@@ -1,18 +1,21 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useIsPresent, useReducedMotion } from 'motion/react'
 import { usePageEntered } from '../lib/pageEntered'
+import { StudioContext } from './context'
 import { canReuseRoom, dropRoom, keepRoom, takeRoom, withdrawRoom } from './keptRoom'
 
 // The 3D room on a page: builds it, or takes the one kept from an earlier page
 // (keptRoom.js), and hands it on when the page leaves. Home (HomeRoom.jsx) and the Room
 // (Diorama.jsx) each lay their own controls over it.
 //
-// `label` describes the canvas, and `focusable` lets the keyboard reach it.
+// `label` describes the canvas, and `focusable` lets the keyboard reach it. `brief` stops a
+// moving style within five seconds (WCAG 2.2.2), for a page without the switch in LookMenu.jsx.
 // Returns `host`, for the empty element that holds the canvas; `engine` and `canvas` refs;
 // `status`: 'loading', 'ready', or 'static' where WebGL is missing or was lost; and
 // `reused`: whether it was ready from the first frame.
-export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festive, startView, onStill, label, focusable }) {
+export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festive, startView, onStill, label, focusable, brief }) {
+  const { look, moving } = useContext(StudioContext)
   const host = useRef()
   const canvas = useRef()
   const engine = useRef()
@@ -28,7 +31,7 @@ export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festi
   const keptHere = useEffectEvent(() => reused ? takeRoom(season) : null)
   const startRoom = useEffectEvent((mountRoom, element) => {
     onBuild?.(season)
-    return { engine: mountRoom(element, season, [dark, sky, festive], startView), canvas: element, season }
+    return { engine: mountRoom(element, season, [dark, sky, festive], startView, look), canvas: element, season }
   })
   const resumeRoom = useEffectEvent(engine => {
     engine.reset?.(startView)
@@ -112,6 +115,16 @@ export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festi
   useEffect(() => {
     if (ready) engine.current?.light(dark, sky, festive)
   }, [dark, ready, sky, festive])
+  useEffect(() => {
+    if (ready) engine.current?.look?.(look)
+  }, [ready, look])
+  useEffect(() => {
+    if (!ready) return
+    engine.current?.animate?.(moving)
+    if (!moving || !brief) return
+    const timer = setTimeout(() => engine.current?.animate?.(false), 4000)
+    return () => clearTimeout(timer)
+  }, [ready, look, moving, brief])
 
   return { host, engine, canvas, status, reused }
 }

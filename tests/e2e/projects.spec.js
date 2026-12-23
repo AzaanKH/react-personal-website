@@ -28,6 +28,30 @@ test('a card on Home opens its project in the room, and Back returns to the card
   await expect(page.locator('.home-card[data-slug=draft-assistant]')).toBeInViewport({ ratio: 1 })
 })
 
+test('a project in the Room opens on its screen, plays, and Back returns to its row', async ({ page }) => {
+  test.slow()
+  await gotoPage(page, '/room#desk-projects')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  const row = page.locator('[data-project=paxos]')
+  await row.click()
+  const title = page.getByRole('heading', { level: 2, name: 'Paxos Replicated State Machine' })
+  await expect(title).toBeFocused()
+  await expect(page).toHaveURL(/#paxos$/)
+  // Its screen and the way on are both in view, on phones too.
+  await expect(page.locator('.model-view')).toBeInViewport({ ratio: .9 })
+  await expect(page.getByRole('link', { name: 'Read case study' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible()
+  await expectNoSidewaysScroll(page, 'an open project')
+
+  await page.getByRole('link', { name: 'Read case study' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paxos Replicated State Machine')
+  await page.goBack()
+  await expect(title).toBeFocused()
+  await page.goBack()
+  await expect(row).toBeFocused()
+  await expect(page).toHaveURL(/#desk-projects$/)
+})
+
 // Home once its dots are out and the room is still. Each test starts here rather than after
 // another's movement: without a GPU (CI) the room takes many seconds to settle.
 async function homeWithDots(page) {

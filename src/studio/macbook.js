@@ -6,6 +6,7 @@ import wallpaper from '../components/projects/notch-sunset.svg'
 //   shut  the lid is closed, as it is in the Room
 //   idle  open, with a request waiting in the notch: Home at rest
 //   open  open, the notch empty: Home draws its own notch over the whole window
+//   ask   open, and an agent asks for approval: the Room's NotchRouter
 const WIDTH = 1280
 const HEIGHT = 800
 const SCALE = 3.2 // canvas pixels per point: the screen is 400 points wide
@@ -15,7 +16,9 @@ const ORANGE = '#ff9f0a'
 const NOTCH = {
   rest: { w: 112, h: MENU_BAR, r: 9, ear: 5 },
   waiting: { w: 324, h: MENU_BAR + 3, r: 11, ear: 6 },
+  asking: { w: 344, h: 164, r: 24, ear: 7 },
 }
+const SHOWS = { idle: 'waiting', ask: 'asking' } // the notch each mode ends on
 const clamp = value => Math.min(1, Math.max(0, value))
 
 // Moves { x, v } towards the goal. True while it's still moving.
@@ -63,11 +66,12 @@ export function macbook(hinge, onLoad) {
   const lid = { x: 0, v: 0 }
   const outline = Object.fromEntries(Object.entries(NOTCH.rest).map(([key, x]) => [key, { x, v: 0 }]))
 
-  function text(value, x, y, size, color, weight = 600, align = 'left') {
+  // `most` squeezes a line that a wider fallback font would push out of the notch.
+  function text(value, x, y, size, color, weight = 600, align = 'left', most) {
     ctx.font = `${weight} ${size}px -apple-system, "SF Pro Text", system-ui, sans-serif`
     ctx.textAlign = align
     ctx.fillStyle = color
-    ctx.fillText(value, x, y)
+    ctx.fillText(value, x, y, most)
   }
   function dot(x, y, radius, color) {
     ctx.fillStyle = color
@@ -116,6 +120,22 @@ export function macbook(hinge, onLoad) {
       text('Review', left + NOTCH.waiting.w - 13, 18.2, 12, ORANGE, 600, 'right')
       ctx.restore()
     }
+    if (shown === 'asking') {
+      ctx.save()
+      ctx.clip()
+      ctx.globalAlpha = content
+      dot(52, 46, 10, ORANGE + '38')
+      dot(52, 46, 4.4, ORANGE)
+      text('Claude Code', 70, 51.5, 16, '#d6d3d1')
+      text('Needs review', 352, 51.5, 16, ORANGE, 600, 'right')
+      text('Review checkout changes', 48, 88, 24, '#f5f5f4', 700, 'left', 304)
+      ctx.fillStyle = ORANGE
+      ctx.beginPath()
+      ctx.roundRect(48, 106, 304, 40, 12)
+      ctx.fill()
+      text('Open session', 200, 132.5, 18, '#1c1204', 700, 'center')
+      ctx.restore()
+    }
     // The camera itself.
     dot(200, 11, 4, '#17171c')
     dot(200, 11, 1.7, '#2b3a5c')
@@ -126,11 +146,11 @@ export function macbook(hinge, onLoad) {
     set(next, still) {
       if (next === mode && !still) return
       mode = next
-      wait = next === 'idle' ? .95 : 0
-      if (next !== 'idle') notch = 'rest'
+      wait = SHOWS[next] ? .95 : 0
+      if (!SHOWS[next]) notch = 'rest'
       if (!still) return
       wait = 0
-      notch = shown = next === 'idle' ? 'waiting' : 'rest'
+      notch = shown = SHOWS[next] ?? 'rest'
       content = 1
       light = next === 'shut' ? 0 : 1
       Object.assign(lid, { x: next === 'shut' ? 0 : OPEN_ANGLE, v: 0 })
@@ -143,7 +163,7 @@ export function macbook(hinge, onLoad) {
       const open = mode !== 'shut'
       if (wait > 0) {
         wait -= dt
-        if (wait <= 0) notch = 'waiting'
+        if (wait <= 0) notch = SHOWS[mode]
       }
       let moving = spring(lid, open ? OPEN_ANGLE : 0, dt, open ? 62 : 90, open ? .8 : 1)
       if (lid.x < 0) Object.assign(lid, { x: 0, v: 0 })

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
+import { openFacts } from '../../data/projects'
 import { EASE_OUT, usePrefersReducedMotion } from '../../lib/motion'
 import RouteLink from '../RouteLink'
 
@@ -19,29 +20,35 @@ export default function OpenProject({ project, ...props }) {
   )
 }
 
-function Title({ children }) {
+// The Room opens projects with the same three parts (components/room/RoomProject.jsx).
+export function Title({ children }) {
   const heading = useRef(null)
-  // The card that was pressed has gone, so focus follows to what it opened. PageTransition
+  // What was pressed has gone, so focus follows to what it opened. PageTransition
   // looks for data-page-focus when Back lands here from the case study.
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
   return <h2 ref={heading} tabIndex={-1} data-page-focus>{children}</h2>
 }
 
-function Actions({ project, next, onOpen, onNavigate }) {
+export function Stat({ project }) {
+  const { stat, measure } = openFacts(project)
+  return <p className="home-panel-stat"><b>{unbroken(stat)}</b> {unbroken(measure)}</p>
+}
+
+export function Actions({ project, next, onOpen, onNavigate }) {
   return (
     <div className="home-keys">
       <RouteLink to="projects" slug={project.slug} onNavigate={onNavigate} className="clay-key home-key is-main">
         Read case study <ArrowRight size={17} aria-hidden="true" />
       </RouteLink>
       <button type="button" className="clay-key home-key" onClick={() => onOpen(next)}>
-        {next.featured.name} <ArrowRight size={17} aria-hidden="true" />
+        {openFacts(next).name} <ArrowRight size={17} aria-hidden="true" />
       </button>
     </div>
   )
 }
 
 function MonitorPanel({ project, ...actions }) {
-  const { summary, stat, measure } = project.featured
+  const { summary } = project.featured
   // Reduced motion shows it at once: Motion would keep the fade and its delay, and the bare
   // wall shows where the panel will be.
   const reduced = usePrefersReducedMotion()
@@ -53,7 +60,7 @@ function MonitorPanel({ project, ...actions }) {
       transition={{ duration: .32, ease: EASE_OUT, delay: .2 }}>
       <Title>{project.name}</Title>
       <p>{summary}.</p>
-      <p className="home-panel-stat"><b>{stat}</b> {measure}</p>
+      <Stat project={project} />
       <Actions project={project} {...actions} />
     </motion.div>
   )

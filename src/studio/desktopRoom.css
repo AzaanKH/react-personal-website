@@ -78,11 +78,22 @@
 }
 .room-project-row { display:flex; align-items:center; border-bottom:1px solid var(--hairline) }
 .room-project-row .clay-project { flex:1; min-width:0; overflow-wrap:anywhere; border-bottom:none }
-.desk-demo {
-  display:inline-flex; align-items:center; gap:7px; padding:0 6px; min-height:44px;
-  font-size:14px; font-weight:600; color:var(--color-accent); cursor:pointer;
+.room-project-study { display:inline-flex; align-items:center; min-height:44px; padding:0 6px; font-size:14px; font-weight:600; white-space:nowrap; color:var(--color-accent) }
+@media (hover:hover) and (pointer:fine) { .room-project-study:hover { text-decoration:underline; text-underline-offset:4px } }
+
+/* A project open on the desk (components/room/RoomProject.jsx) */
+.model[data-project] canvas { cursor:default }
+.room-project { display:grid; gap:12px; justify-items:start; padding-top:14px }
+.clay-selection .room-project h2, .mobile-collection .room-project h2 {
+  margin:0; font:700 clamp(27px,6cqw,42px)/1.08 var(--font-body); letter-spacing:-.03em; text-wrap:balance;
 }
-@media (hover:hover) and (pointer:fine) { .desk-demo:hover { text-decoration:underline; text-underline-offset:4px } }
+.room-project > p { font-size:clamp(16px,2.8cqw,19px); line-height:1.45; color:var(--muted); max-width:32em }
+.room-project > .home-panel-stat { color:var(--color-text) }
+.room-project .home-keys { margin-top:8px }
+.room-project-back { display:inline-flex; align-items:center; gap:7px; min-height:44px; font-size:14px; font-weight:600; color:var(--color-accent) }
+.room-project figure { width:min(100%,454px); margin-top:14px }
+.room-project video { display:block; width:100%; height:auto; border-radius:14px; background:#17131f }
+.room-project figcaption { margin-top:7px; font-size:13px; color:var(--muted) }
 .desk-activity { padding:12px; gap:14px; margin-bottom:10px }
 .desk-activity img { flex:none; width:31%; border-radius:7px; aspect-ratio:460/215; object-fit:cover }
 .desk-activity > span { gap:4px }
