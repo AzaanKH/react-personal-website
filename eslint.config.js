@@ -1,5 +1,7 @@
 import js from '@eslint/js'
 import globals from 'globals'
+// Its peer range stops at ESLint 9, but its rules work on 10. package.json overrides the range;
+// drop the override once eslint-plugin-react allows 10.
 import react from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
