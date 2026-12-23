@@ -83,8 +83,8 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
   const isDuo = sceneName === 'minion-duo'
   const isPlush = isDuo || sceneName === 'plush'
   // Less reflected light keeps the yellow fabric and silver rims distinct.
-  if (isDuo) scene.environmentIntensity = .4
-  scene.add(new HemisphereLight('#fff4e0', '#2a2018', 0.6))
+  scene.environmentIntensity = isDuo ? .32 : .8
+  scene.add(new HemisphereLight('#fff4e0', '#2a2018', 0.3))
   const key = new DirectionalLight('#ffe2bf', 1.6)
   key.position.set(2.5, 3, 2)
   scene.add(key)

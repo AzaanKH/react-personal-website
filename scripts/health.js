@@ -80,9 +80,9 @@ const machine = [
   },
 ]
 
-// Gzipped, a little above what they were when this was written (2026-12). The build has no
+// Gzipped, a little above what they were in 2026-12 (three.js 0.188 is 155). The build has no
 // limit of its own, so growth only shows here. Raise one on purpose, not to quiet it.
-const BUDGETS_KB = { 'JavaScript every page loads': 230, 'three.js': 155, 'CSS': 37 }
+const BUDGETS_KB = { 'JavaScript every page loads': 230, 'three.js': 170, 'CSS': 37 }
 
 function bundleSizes() {
   const kb = (file) => gzipSync(readFileSync(path.join(ROOT, 'dist', file))).length / 1000

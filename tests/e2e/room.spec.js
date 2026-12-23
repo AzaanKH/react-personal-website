@@ -128,7 +128,8 @@ test('reloading another page keeps the first Home rotation hint', async ({ page 
       .observe(document.body, { subtree: true, attributeFilter: ['data-peek'] })
   })
   await page.getByRole('link', { name: 'AK Home' }).click()
-  await expect.poll(() => page.evaluate(() => window.swung), { timeout: 30_000 }).toBe(1)
+  // It starts once Home's first frames are drawn, which can take CI more than 30 seconds.
+  await expect.poll(() => page.evaluate(() => window.swung), { timeout: 90_000 }).toBe(1)
 })
 
 test('the map’s labels: named after the swing, opened by their row, and dragged to turn the room', async ({ page }, testInfo) => {

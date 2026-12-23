@@ -211,7 +211,7 @@ export function buildRoom(season) {
     if (skyline) skyline.material.color.set(night ? '#9695ea' : '#ffffff')
     sky.color.set(night ? '#8da9ff' : '#fff5fa')
     sky.groundColor.set(night ? '#cf83bc' : '#ffceb3')
-    sky.intensity = night ? 1.08 : 1.84
+    sky.intensity = night ? 1.02 : 1.72
     sun.color.set(night ? '#bda8ff' : '#fff0df')
     sun.intensity = night ? .92 : 2.06
     lamp.intensity = night ? 10 : 3
