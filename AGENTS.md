@@ -1,6 +1,6 @@
 # Agent Instructions
 
-`CLAUDE.md` is the full guide to this project; this file covers the essentials for agents that don't read it.
+`CLAUDE.md` has the rules for every change and lists a guide for each area in `.claude/rules/`. Read it, and the guide for the area you're changing; this file covers only the essentials.
 
 ## Local Development
 
