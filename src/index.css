@@ -615,6 +615,10 @@
   .arch-packet::before { left: 0; top: 50%; margin-left: 0; margin-top: -2.5px; }
 }
 
+/* The current step's bar, filling for as long as Trace stays on it. */
+.arch-step-fill { display: block; height: 100%; background: var(--color-accent); transform-origin: left; animation-timing-function: linear; }
+@keyframes arch-step-fill { from { transform: scaleX(0); } }
+
 /* Compact shelves (the phone room): "Show all" brings in the posters past the first three
    with a short, capped stagger instead of twenty landing in one frame. Collapsing is instant. */
 .poster-reveal > li:nth-child(n+4) { animation: poster-reveal 200ms var(--ease-out) backwards; }

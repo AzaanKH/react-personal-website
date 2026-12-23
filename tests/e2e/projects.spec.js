@@ -129,6 +129,17 @@ test('Back and Forward return to where each page was scrolled', async ({ page })
   await expect.poll(scrollTop).toBe(260)
 })
 
+// App's `initial={false}` skipped this animation when the project was the first page opened.
+test('Trace fills the current step’s bar on a page opened directly', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'The same in every browser')
+  await gotoPage(page, '/projects/draft-assistant')
+  await page.getByRole('button', { name: 'Trace the flow' }).click()
+  const filled = await page.locator('.arch-step-fill').first().evaluate((bar) => (
+    bar.getBoundingClientRect().width / bar.parentElement.getBoundingClientRect().width
+  ))
+  expect(filled).toBeLessThan(0.5)
+})
+
 test('Home shows its projects without scrolling', async ({ page }, testInfo) => {
   test.slow()
   await gotoPage(page, '/')
