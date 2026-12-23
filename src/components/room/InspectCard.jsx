@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Box, Gift, Images, Trophy, X } from 'lucide-react'
 import BookProgress from './BookProgress'
 import { SecretToast } from './SecretsHud'
-import { syncThemeColor } from '../../hooks/useDarkMode'
+import { syncThemeColor, useSystemTheme } from '../../hooks/useDarkMode'
 import RouteLink from '../RouteLink'
 import interests from '../../data/interests.json'
 import modelCredits from '../../data/modelCredits.json'
@@ -97,6 +97,7 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
   const [settled, setSettled] = useState(false)
   const read = useCurrentRead()
   const game = useGameDay()
+  const systemTheme = useSystemTheme()
 
   // Each card is its own mount (RoomPage keys it by object), so this runs once per card.
   useEffect(() => {
@@ -203,6 +204,9 @@ export default function InspectCard({ object, onClose, onNavigate, onOpen }) {
           The card's entrance runs on the inner box, so the dialog has no transform and the
           bar stays pinned to the viewport. */}
       <div className="room-dialog-bar" aria-hidden="true" />
+      {/* The same for the bottom toolbar. Safari reads that edge once per element, not when its
+          colour changes, so a new system theme makes a new element. */}
+      <div key={systemTheme} className="room-dialog-bar room-dialog-bar--bottom" aria-hidden="true" />
       <div className="room-dialog-inner">
         <div className="room-card-actions">
           {hasGames && <p className="room-label room-label--accent">{kicker}</p>}

@@ -94,7 +94,7 @@ The Room runs under the header: RoomPage sets `data-room` on `#main`, and the CS
 - A shelf object with a `source` key (`movies:tmdb:155`, `games:steam:1245620`) **is** that entry's card wherever it is opened from. A test checks every `source` matches an entry.
 - A card opened by tap focuses the dialog itself, because iOS Safari drew a focus ring on Close. From the keyboard, focus goes to Close.
 - The 3D stage mounts after the 320ms `room-card-in` animation.
-- **iOS bars under an open card.** Safari takes the status bar colour from a fixed, opaque element at the top, inside the dialog when one is open. So the card renders `.room-dialog-bar` and animates `.room-dialog-inner`: a transform on the dialog itself would unpin the bar. Don't dim `html`/`body` as well (it doubles), and the backdrop doesn't fade on touch (it left a hard-edged band).
+- **iOS bars under an open card.** Safari takes the status bar colour from a fixed, opaque element at the top, inside the dialog when one is open. So the card renders `.room-dialog-bar` and animates `.room-dialog-inner`: a transform on the dialog itself would unpin the bar. A second, thin band does the same for the bottom toolbar, keyed on the system theme: Safari reads that edge again only for a new element, so without the key the toolbar keeps the old theme's colour until the card closes. Don't dim `html`/`body` as well (it doubles), and the backdrop doesn't fade on touch (it left a hard-edged band).
 - Models need author, source, licence and edits in `src/data/modelCredits.json`; the cards show them.
 
 ## Secrets (`lib/roomSecrets.js`)
