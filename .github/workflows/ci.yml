@@ -18,6 +18,7 @@ jobs:
   check:
     name: Lint, test, build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -33,22 +34,31 @@ jobs:
 
   # In parallel, because the suite is most of CI's time (the Room's WebGL draws on the CPU
   # here) and public repos don't pay for runner minutes. Chromium takes two to three
-  # times as long as WebKit, so each of its projects is split in three.
+  # times as long as WebKit, so each of its projects is split in three. Playwright splits by
+  # number of tests, and the slow ones (Home and the Room) come last, so `weights` gives the
+  # later parts fewer. It's Playwright's own undocumented variable: if it goes away, the
+  # parts are uneven again but every test still runs.
+  #
+  # WebKit runs in Playwright's image, which has its 160 or so system packages: installing them
+  # took over 18 minutes when Ubuntu's mirror was slow. The image's version must be
+  # @playwright/test's in package-lock.json, or no browser is found.
   browser:
     name: Browser suite (${{ matrix.project }} ${{ matrix.shard }})
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container: ${{ matrix.image }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { project: desktop-chromium, browser: chromium, webkit: '0', shard: 1/3 }
-          - { project: desktop-chromium, browser: chromium, webkit: '0', shard: 2/3 }
-          - { project: desktop-chromium, browser: chromium, webkit: '0', shard: 3/3 }
-          - { project: phone-chromium, browser: chromium, webkit: '0', shard: 1/3 }
-          - { project: phone-chromium, browser: chromium, webkit: '0', shard: 2/3 }
-          - { project: phone-chromium, browser: chromium, webkit: '0', shard: 3/3 }
-          - { project: desktop-webkit, browser: webkit, webkit: '1', shard: 1/1 }
-          - { project: iphone-webkit, browser: webkit, webkit: '1', shard: 1/1 }
+          - { project: desktop-chromium, shard: 1/3, weights: '60:42:23' }
+          - { project: desktop-chromium, shard: 2/3, weights: '60:42:23' }
+          - { project: desktop-chromium, shard: 3/3, weights: '60:42:23' }
+          - { project: phone-chromium, shard: 1/3, weights: '60:42:23' }
+          - { project: phone-chromium, shard: 2/3, weights: '60:42:23' }
+          - { project: phone-chromium, shard: 3/3, weights: '60:42:23' }
+          - { project: desktop-webkit, shard: 1/1, image: 'mcr.microsoft.com/playwright:v1.66.0-noble' }
+          - { project: iphone-webkit, shard: 1/1, image: 'mcr.microsoft.com/playwright:v1.66.0-noble' }
     steps:
       - uses: actions/checkout@v4
 
@@ -59,10 +69,12 @@ jobs:
 
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright install --with-deps chromium
+        if: ${{ !matrix.image }}
       - run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
         env:
-          E2E_WEBKIT: ${{ matrix.webkit }}
+          E2E_WEBKIT: ${{ matrix.image && '1' || '0' }}
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
 
       - uses: actions/upload-artifact@v4
         if: failure()

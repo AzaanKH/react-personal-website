@@ -17,8 +17,5 @@
     "shadcn",
     "netlify",
     "puppeteer"
-  ],
-  "enabledPlugins": {
-    "example-skills@anthropic-agent-skills": true
-  }
+  ]
 }

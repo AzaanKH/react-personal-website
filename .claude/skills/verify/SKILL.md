@@ -16,11 +16,13 @@ Reading a browser-suite failure:
 - `page-problems` in the failure output is what the page itself reported: an uncaught error, a console error, or `CSP: <directive> blocked <url>`. A CSP line means `netlify.toml` needs the host (`connect-src` for an API the browser calls, `img-src`/`font-src`/`style-src` for assets), or an inline script's hash changed.
 - axe failures list the rule, impact and selectors. Contrast failures name the element; fix the colour token in `src/index.css`, not the one element, and recheck both themes.
 - `npx playwright show-report` has every failure's screenshot and trace; `npx playwright show-trace <trace.zip>` steps through one.
-- A Room test timing out under load is usually WebGL drawn on the CPU, not the app: rerun it alone (`-g "deep link" --project=desktop-chromium`) before treating it as a bug. `E2E_GPU=1` draws on the Windows GPU, which is much faster, but WSL has gone down during such runs.
+- A Room test timing out under load is usually WebGL drawn on the CPU, not the app: rerun it alone (`-g "deep link" --project=desktop-chromium`) before treating it as a bug.
+- A key press or click that did nothing, in a test that passes alone: the page may have moved the focus a frame later, and that frame came late. Wait for the page's own focus (`toBeFocused()`) before the test moves it.
 - "dist/ is older than ..." means the build is out of date: `npm run test:e2e` builds, a bare `npx playwright test` doesn't. "already used" about the port means another run or checkout is on it (`E2E_PORT` picks another).
-- Runs keep to half the CPUs so the desktop stays usable (`E2E_CPUS=all` for a faster run when nothing else is open; `E2E_CPUS=4` to leave more free).
 
-If the suite reports `WebKit projects skipped`, Safari coverage didn't run. Say so in the report; `sudo npx playwright install-deps webkit` adds it (CI runs WebKit regardless).
+If the suite reports `WebKit projects skipped`, Safari coverage didn't run. Say so in the report; `sudo npx playwright install-deps webkit` adds it. CI runs WebKit regardless, in Playwright's Docker image: after updating `@playwright/test`, set the same version in `.github/workflows/ci.yml`.
+
+If motion changed, check it against `.agents/skills/review-animations/SKILL.md`. Read the file: only the user can start that skill, with `/review-animations`.
 
 ## 2. Look at it: `npm run shots`
 
