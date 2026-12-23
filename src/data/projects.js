@@ -305,7 +305,7 @@ export const projects = [
       name: 'Start/Sit',
       summary: 'Weekly fantasy projections for two players, with a likely range for each',
       stat: '74.3%',
-      measure: 'of running back matchups called right, in weeks held out of training. Leaves out finishes within 3 points and projections under 5',
+      measure: 'of running back matchups called right, in weeks held out of training, leaving out finishes within 3 points and projections under 5',
       demo: 'Two likely score ranges appear. Kyren Williams projects 18.7 points, 3.1 more than James Cook, so he starts.',
     },
     highlight: 'On weeks held out of training, the predictor picked the higher-scoring running back 74.3% of the time. Using the last three games alone got 68.3%.',

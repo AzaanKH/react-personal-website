@@ -46,12 +46,13 @@
 .room-page .mobile-room .clay-overview { margin: 0; gap: 10px }
 .mobile-room .clay-overview[data-focus=home] .model-toolbar {
   gap: 6px;
-  margin: 0 auto;
+  margin: 6px auto 0;
   padding: 0 4px;
 }
 .mobile-room .model-toolbar > :not(.model-reset, .enter-room, .model-replay, .look-menu, span) { display: none }
 .mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: flex; margin-right: auto; font-size: 13px }
-.mobile-room .clay-overview[data-inside][data-focus=home] .model-toolbar { margin-top: 6px }
+/* The same size as the map, so going inside moves nothing below it. */
+.mobile-room .clay-overview[data-inside][data-focus=home] .model-view { aspect-ratio: 10.6/9.1 }
 .mobile-room .clay-overview .model-toolbar button { min-width: 44px; height: 44px }
 .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-detail {
   background: transparent;
@@ -200,13 +201,25 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .mobile-room .look-menu { position: static }
   .mobile-room .look-panel { left: 0; right: auto; top: auto; bottom: calc(100% + 6px); transform-origin: bottom left }
+  /* One row: with Safari's tab bar there's no height for two. */
+  .mobile-room .look-panel:has(.look-moving) { display: flex; width: min(440px, 89vw) }
+  .mobile-room .look-panel:has(.look-moving) fieldset { flex: 1 }
+  .mobile-room .look-panel .look-moving { flex-direction: column; justify-content: center; gap: 4px; margin: 0 0 0 9px; padding: 0 6px; font-size: 12px; text-align: center }
+  .mobile-room .look-panel .look-moving::before { inset: 4px auto 4px -5px; border: 0; border-left: 1px solid var(--color-border) }
   /* As wide as its buttons need, which on a short phone is wider than the room. */
   .mobile-room .clay-overview[data-focus=home] .model-toolbar { position: relative; left: 50%; translate: -50% 0; width: max-content }
+}
+/* Narrower than two columns, the toolbar is in the middle of the page. */
+@media (orientation: landscape) and (max-width: 619px) and (max-height: 500px) {
+  .mobile-room .look-panel { left: 50%; translate: -50% 0; transform-origin: bottom }
 }
 @media (orientation: landscape) and (min-width: 620px) and (max-height: 500px) {
   .room-page > .mobile-room:first-child { --area-bar: 48px }
   .room-page .mobile-room .clay-overview .seasonal-studio { top: calc(var(--header) + var(--area-bar)) }
   .room-page .mobile-room .clay-overview .seasonal-studio .model { width: min(100%, max(205px, (100dvh - 178px) * 1.16)) }
+  /* An open project has no toolbar under it. Replay goes below its screen, not over it. */
+  .room-page .mobile-room .clay-overview[data-project] .seasonal-studio .model { width: min(100%, max(240px, (100dvh - 122px) * 1.16)) }
+  .mobile-room .clay-overview[data-project] .model-toolbar { top: auto; bottom: 8px }
   /* Allow room between Reset and the duo on short phones. */
   .mobile-room .clay-overview[data-focus=shelf] .seasonal-studio .model { min-width: min(100%, 242px) }
   .mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: none }
