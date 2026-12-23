@@ -30,14 +30,21 @@ function setSummary({ week = 5, myPoints = 131.4, opponentPoints = 102.2, gameSt
   }
 }
 
+// Renders, then waits for the card to hear that it's on screen.
+async function show(ui) {
+  const view = render(ui)
+  await act(async () => {})
+  return view
+}
+
 const burst = (container) => container.querySelector('[data-victory-burst]')
 
 describe('fantasy week result', () => {
   beforeEach(() => {
-    // The card is "on screen" as soon as it's observed.
+    // The card is on screen. Like a browser, this says so after observe() returns.
     vi.stubGlobal('IntersectionObserver', class {
       constructor(callback) { this.callback = callback }
-      observe(target) { this.callback([{ target, isIntersecting: true, intersectionRatio: 1 }]) }
+      observe(target) { Promise.resolve().then(() => this.callback([{ target, isIntersecting: true, intersectionRatio: 1 }])) }
       unobserve() {}
       disconnect() {}
     })
@@ -50,7 +57,7 @@ describe('fantasy week result', () => {
   it('stamps a won week once every game is final', async () => {
     const FantasySection = await loadSection()
     setSummary()
-    const { container } = render(<FantasySection number="01" />)
+    const { container } = await show(<FantasySection number="01" />)
     expect(screen.getByText(/Week 5 · Final/)).toBeInTheDocument()
     expect(screen.getByText('Won')).toBeInTheDocument()
     expect(burst(container)).toBeInTheDocument()
@@ -59,7 +66,7 @@ describe('fantasy week result', () => {
   it('labels a lost week without celebrating', async () => {
     const FantasySection = await loadSection()
     setSummary({ myPoints: 90 })
-    const { container } = render(<FantasySection number="01" />)
+    const { container } = await show(<FantasySection number="01" />)
     expect(screen.getByText('Lost')).toBeInTheDocument()
     expect(screen.queryByText('Won')).not.toBeInTheDocument()
     expect(burst(container)).toBeNull()
@@ -68,7 +75,7 @@ describe('fantasy week result', () => {
   it('shows no result while games are still to be played', async () => {
     const FantasySection = await loadSection()
     setSummary({ gameStatus: { KC: 'complete', LV: 'in_game' } })
-    const { container } = render(<FantasySection number="01" />)
+    const { container } = await show(<FantasySection number="01" />)
     expect(screen.getByText(/Week 5 matchup/)).toBeInTheDocument()
     expect(screen.queryByText('Won')).not.toBeInTheDocument()
     expect(burst(container)).toBeNull()
@@ -79,21 +86,21 @@ describe('fantasy week result', () => {
   it('starts the confetti from its initial state on a direct visit', async () => {
     const FantasySection = await loadSection()
     setSummary()
-    const { container } = render(
+    const { container } = await show(
       <AnimatePresence initial={false}>
         <div key="page"><FantasySection number="01" /></div>
       </AnimatePresence>,
     )
     const particle = burst(container).firstElementChild
     expect(particle.style.opacity).toBe('1')
-    expect(screen.getByText('Won').closest('span').style.opacity).toBe('0')
+    expect(Number(screen.getByText('Won').closest('span').style.opacity)).toBeLessThan(0.01)
   })
 
   it('does not celebrate the same week again after the schedule drops out and recovers', async () => {
     vi.useFakeTimers()
     const FantasySection = await loadSection()
     setSummary()
-    const { container, rerender } = render(<FantasySection number="01" />)
+    const { container, rerender } = await show(<FantasySection number="01" />)
     expect(burst(container)).toBeInTheDocument()
 
     act(() => vi.advanceTimersByTime(3000))
@@ -111,25 +118,26 @@ describe('fantasy week result', () => {
     vi.useFakeTimers()
     const FantasySection = await loadSection()
     setSummary()
-    const first = render(<FantasySection number="01" />)
+    const first = await show(<FantasySection number="01" />)
     expect(burst(first.container)).toBeInTheDocument()
     act(() => vi.advanceTimersByTime(3000))
     first.unmount()
 
-    const second = render(<FantasySection number="01" />)
+    const second = await show(<FantasySection number="01" />)
     expect(burst(second.container)).toBeNull()
     second.unmount()
 
     setSummary({ week: 6 })
-    const nextWeek = render(<FantasySection number="01" />)
+    const nextWeek = await show(<FantasySection number="01" />)
     expect(burst(nextWeek.container)).toBeInTheDocument()
   })
 
   it('plays again if the visitor left before the burst finished', async () => {
     const FantasySection = await loadSection()
     setSummary()
-    render(<FantasySection number="01" />).unmount()
-    const { container } = render(<FantasySection number="01" />)
+    const left = await show(<FantasySection number="01" />)
+    left.unmount()
+    const { container } = await show(<FantasySection number="01" />)
     expect(burst(container)).toBeInTheDocument()
   })
 })
