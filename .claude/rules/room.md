@@ -35,6 +35,12 @@ The Interests page and the Room are one page: the interests are what's on the ro
 - **The demos** (`studio/projectDemos.js`, `draftDemo.js`, and `ask` in `macbook.js`) play once, after a click and once the camera is there (`demo` in `studio/camera.js`), in under five seconds (WCAG 2.2.2), and end on a frame that reads by itself. A link, Back and reduced motion go straight to that frame. Set nothing on the monitor smaller than 44px of its 1280, or phones can't read it.
 - An open project is always seen from outside the room: the inside view's canvas is another shape, which would squash it.
 
+## The fantasy season on the TV
+
+- The football collection plays the season as one drive down a field on the TV (`studio/seasonDrive.js`). `planDrive` in `lib/fantasySeason.js` turns weeks into yards. The regular season stops at the 10-yard line at most: only winning the title reaches the end zone.
+- It follows the demos' rules: once, after a click, in under five seconds whatever the number of weeks or the speed of the machine (`DEADLINE`), ending on a frame that reads by itself, which a link, a swipe back and reduced motion go straight to. `studio/useSeasonDrive.js` connects the collection to the scene; leaving football puts the TV's game back. Only a click sets `play` in the location, and it's used up once, so Sleeper's next answer never plays it again.
+- It's drawn 320 pixels wide and blown up. Set anything that has to be read at size 2 or more, and check a new letter has a glyph.
+
 ## The page on a computer
 
 - From 1000px wide, the page is one grid (end of `studio/desktopRoom.css`): the room takes the whole height at the left, and the title, "Browse all collections", the tour and the list share the right column. Close-ups and the inside view hide the title (it's still the `h1`) and keep that row in view.
@@ -42,13 +48,14 @@ The Interests page and the Room are one page: the interests are what's on the ro
 
 ## The page on a phone
 
-- Upright, the room runs from edge to edge (`--stage` in `studio/mobileRoom.css`), less on a short phone so the first area or collection shows below it. A touch that starts within 24px of the screen's edge doesn't turn it (`atEdge` in `studio/Diorama.jsx`): that's where Safari's swipe back begins.
-- An open project trims its picture above and below (`--seen`) so its first button stays in view. The project's screen and the strip Replay sits on are never trimmed.
+- Upright, the room runs from edge to edge (`--stage` in `studio/mobileRoom.css`), less on a short phone so the first area or collection shows below it. A touch that starts within 24px of the screen's edge doesn't turn it, on a label either (`atEdge` in `studio/Diorama.jsx`): that's where Safari's swipe back begins.
+- An open project trims its picture above and below (`--seen`) so its first button stays in view. The project's screen and the strip Replay sits on are never trimmed. In windows under 660px tall the buttons also come before the words.
 
 ## Labels
 
 - Home and the Room share one label, `studio/SceneLabel.jsx` (`.scene-label` in `studio.css`), black and coral in both themes. The round marks on objects use the same colours (`--label-*`), and the blueprint look sets its own navy and white ones. Buttons keep the site's accent in every look.
 - The map's four labels (`OverviewPins` in `studio/Diorama.jsx`) are dots until the peek is over, then their names pop out. **Anything that skips the peek must also end the wait** (`due` and `skip` from `usePeek`), or they stay dots. Pointing at one, or at its row in the list, opens its second line (`hint` in `WALLS`), one at a time.
+- `studio/labels.js` keeps them off each other. On a map under 240px wide (a phone on its side) it tries other arrangements before it leaves one out.
 - Names stay visible at rest: they are the way around the room, and phones have no hover. The labels in the close-ups have no entrance.
 - A drag that begins on a label or a mark turns the room (`useDragThrough`). Spread it on any new button over the canvas. A finger moving up or down is left to the page, and the drag's end is listened for on `window`: iOS Safari can cancel the touch before the canvas has it, which once left all four labels hidden.
 

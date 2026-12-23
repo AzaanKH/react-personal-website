@@ -14,6 +14,7 @@ import { openFacts, projects } from '../data/projects'
 import { usePrefersReducedMotion } from '../lib/motion'
 import { loadPicture } from './pictures'
 import useRoomProject from './useRoomProject'
+import useSeasonDrive, { driveLabel, useDriveOnTv } from './useSeasonDrive'
 import useStudioRoom, { useDragThrough, usePeek } from './useStudioRoom'
 
 // Where a project's screen is on the desk (framing.js).
@@ -68,8 +69,9 @@ function OverviewPins({ visible, waiting, pointing, onGo, ...dragThrough }) {
 // next view without flying.
 function Stage({
   webgl, season, onBuild, dark, sky, festive, onGo, view, onOpen, selected, onOpenProject, openProject, play, onStill,
-  group, browse, inside, toggleInside, highlight, previewItem, pointing, setInside, gameDay, phone, still = false,
+  group, browse, inside, toggleInside, highlight, previewItem, pointing, setInside, gameDay, phone, still = false, drive,
 }) {
+  const football = view === 'screen' && group === 'football'
   // In-app navigation moves in from the overview; a direct visit opens on the wall.
   const entered = usePageEntered()
   // Whether the open project's screenshots didn't load, so nothing can play.
@@ -83,6 +85,7 @@ function Stage({
     },
     label: openProject ? failed ? `${openProject.name} on the desk’s monitor` : openFacts(openProject).demo : inside
       ? 'Inside Azaan’s studio. Drag or use the left and right arrows to look around.'
+      : football && drive.season ? driveLabel(drive.season)
       : 'Azaan’s desk and gaming setup in 3D',
     focusable: inside || phone,
   })
@@ -128,6 +131,8 @@ function Stage({
     for (const src of [assistant, compare]) if (ready && src) loadPicture(src)
   }, [ready, assistant, compare])
 
+  useDriveOnTv(engine, { ready, showing: football, play, drive })
+
   useEffect(() => {
     if (ready) engine.current?.lift?.(highlight)
   }, [engine, ready, highlight])
@@ -140,7 +145,7 @@ function Stage({
   const dragThrough = useDragThrough(engine, () => {
     skip()
     setTurning(true)
-  }, () => setTurning(false))
+  }, () => setTurning(false), phone ? atEdge : undefined)
 
   function look(event) {
     if (openProject || !(inside || phone) || !ready || event.altKey || event.metaKey || event.ctrlKey) return
@@ -255,6 +260,7 @@ export function RoomOverview({ onOpen, onNavigate }) {
   const game = useGameDay()
   const gameDay = game?.status === 'complete' ? undefined : game?.team
   const opened = useRoomProject(location, setLocation)
+  const { drive, football, onStill } = useSeasonDrive()
   // A project is always seen from outside, beside its panel. Closing it goes back in.
   const inside = entered && !opened.project
   // The project on the monitor and marked in the list. One that opens stays so once it closes,
@@ -313,7 +319,7 @@ export function RoomOverview({ onOpen, onNavigate }) {
   function changeArea(id, section) {
     const hash = collectionHash(id, section)
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + hash)
-    setLocation({ view: id, group: section })
+    setLocation({ view: id, group: section, play: true })
     setHighlight(null)
     setPointing(null)
   }
@@ -346,9 +352,9 @@ export function RoomOverview({ onOpen, onNavigate }) {
         else if (inside) toggleInside()
       }}>
       <StudioScene inside={inside} setInside={setInside} gameDay={gameDay} toggleInside={toggleInside} highlight={highlight} previewItem={previewItem} pointing={pointing}
-        view={view} group={group} browse={browse} onGo={select} onOpen={onOpen} selected={project} play={opened.play} onStill={opened.onStill} {...projectProps} />
+        view={view} group={group} browse={browse} onGo={select} onOpen={onOpen} selected={project} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} {...projectProps} />
       <ClayCollection inside={inside} highlight={highlight} setHighlight={setHighlight} setPointing={setPointing}
-        view={view} group={group} expandMovies={location.expandMovies} browse={browse} select={select} onOpen={onOpen} onNavigate={onNavigate}
+        view={view} group={group} expandMovies={location.expandMovies} browse={browse} select={select} onOpen={onOpen} onNavigate={onNavigate} football={football}
         project={project} preview={setProject} onCloseProject={opened.close} {...projectProps} />
     </div>
   )

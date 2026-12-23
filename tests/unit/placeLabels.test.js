@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { placeLabels } from '../../src/studio/labels'
+
+const label = (x, y, halfWidth = 32) => ({ x, y, halfWidth })
+const clear = (labels, places) => places.every((a, i) => !a || places.every((b, j) => !b || i === j
+  || Math.abs(a[1] - b[1]) >= 44 || Math.abs(a[0] - b[0]) >= labels[i].halfWidth + labels[j].halfWidth - 0.1))
+
+describe('the map’s labels', () => {
+  it('stay where they are when they fit, and inside the canvas', () => {
+    expect(placeLabels([label(100, 100), label(300, 100), label(5, 3)], 400, 340)).toEqual([[100, 100], [300, 100], [32, 22]])
+  })
+
+  it('move clear of an earlier one that just overlaps, or are left out', () => {
+    expect(placeLabels([label(100, 100), label(150, 100)], 400, 340)).toEqual([[100, 100], [164, 100]])
+    expect(placeLabels([label(100, 100), label(102, 101)], 400, 340)).toEqual([[100, 100], null])
+  })
+
+  it('make room for the last one on a small map', () => {
+    // Window has nowhere to go at the left edge, but Desk can move right.
+    const labels = [label(150, 90, 24), label(45, 95), label(85, 45, 30), label(36, 45, 36)]
+    const places = placeLabels(labels, 190, 163)
+    expect(places).not.toContain(null)
+    expect(clear(labels, places)).toBe(true)
+  })
+})

@@ -94,6 +94,9 @@ describe('fetchSleeperSummary', () => {
       '/league/L1/rosters': fixture.rosters,
       '/league/L1/users': fixture.users,
       '/league/L1/matchups/4': fixture.matchups,
+      '/league/L1/matchups/1': fixture.matchups,
+      '/league/L1/matchups/2': fixture.matchups,
+      '/league/L1/matchups/3': fixture.matchups,
       'https://api.sleeper.app/schedule/nfl/regular/2026': [
         { week: 4, home: 'CAR', away: 'DET', status: 'pre_game' },
         { week: 3, home: 'KC', away: 'LV', status: 'complete' },
@@ -107,7 +110,17 @@ describe('fetchSleeperSummary', () => {
     expect(summary.season).toBe('2026')
     expect(summary.matchup.myPoints).toBe(125.92)
     expect(summary.matchup.gameStatus).toEqual({ CAR: 'pre_game', DET: 'pre_game' })
-    expect(fetchMock).toHaveBeenCalledTimes(6)
+    // Three finished weeks on top of the six.
+    expect(fetchMock).toHaveBeenCalledTimes(9)
+    expect(summary.weeks[0]).toEqual({ week: 1, points: 125.92, median: 106, opponent: 122, beat: true, wins: 2, ties: 0, games: 2 })
+    expect(summary.missing).toEqual([])
+    expect(JSON.stringify(summary)).not.toMatch(/Rude Name|Test League|L1/)
+
+    // The next check only asks for the latest of them again.
+    fetchMock.mockClear()
+    const next = await fetchSleeperSummary({ userId: ME, leagueName: 'Test League', known: summary })
+    expect(next.weeks).toEqual(summary.weeks)
+    expect(fetchMock.mock.calls.map(([url]) => url).filter((url) => /matchups\/[123]$/.test(url))).toHaveLength(1)
   })
 
   it('still summarizes when the (undocumented) schedule endpoint fails', async () => {
@@ -148,6 +161,58 @@ describe('fetchSleeperSummary', () => {
 
     expect(summary.matchup.myPoints).toBe(125.92)
     expect(summary.matchup.gameStatus).toBeNull()
+    // Nor do the finished weeks, which failed here.
+    expect(summary).toMatchObject({ weeks: [], missing: [1, 2, 3] })
+  })
+
+  // `answer(week)` is what Sleeper says about a finished week: undefined fails.
+  function stubSeason(answer, league = fixture.league) {
+    const responses = {
+      '/state/nfl': fixture.state,
+      [`/user/${ME}/leagues/nfl/2026`]: [league],
+      [`/league/${league.league_id}/rosters`]: fixture.rosters,
+      [`/league/${league.league_id}/users`]: fixture.users,
+      [`/league/${league.league_id}/matchups/4`]: fixture.matchups,
+    }
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      const path = url.replace('https://api.sleeper.app/v1', '')
+      const week = Number(path.match(/matchups\/([123])$/)?.[1])
+      const body = week ? await answer(week) : responses[path]
+      return body ? Response.json(body) : new Response('', { status: 500 })
+    }))
+    return (options) => fetchSleeperSummary({ userId: ME, leagueName: 'Test League', scheduleTimeoutMs: 1000, ...options })
+  }
+
+  it('gives the score while the finished weeks are still on their way', async () => {
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    const load = stubSeason(() => held.then(() => fixture.matchups))
+    const onScore = vi.fn()
+    const whole = load({ onScore })
+    await vi.waitFor(() => expect(onScore).toHaveBeenCalledOnce())
+    expect(onScore.mock.calls[0][0]).toMatchObject({ matchup: { myPoints: 125.92 }, weeks: null })
+    release()
+    expect((await whole).weeks).toHaveLength(3)
+  })
+
+  it('keeps the weeks that came when one fails, and what was known of the latest', async () => {
+    const partial = await stubSeason((week) => week !== 2 && fixture.matchups)()
+    expect(partial.weeks.map(({ week }) => week)).toEqual([1, 3])
+    expect(partial.missing).toEqual([2])
+    // The next check fills the gap, though the latest week now comes back empty.
+    const next = await stubSeason((week) => week === 3 ? { nonsense: true } : fixture.matchups)({ known: partial })
+    expect(next.weeks.map(({ week }) => week)).toEqual([1, 2, 3])
+    expect(next.missing).toEqual([])
+  })
+
+  it('forgets the weeks of another league, or of other scoring', async () => {
+    const known = await stubSeason(() => fixture.matchups)()
+    for (const changed of [{ league_id: 'L2' }, { scoring_settings: { rec: 1 } }]) {
+      const onScore = vi.fn()
+      const next = await stubSeason(() => undefined, { ...fixture.league, ...changed })({ known, onScore })
+      expect(onScore.mock.calls[0][0].weeks).toBeNull()
+      expect(next.weeks).toEqual([])
+    }
   })
 
   it('rejects when Sleeper fails', async () => {

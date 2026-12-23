@@ -2,9 +2,11 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
 import { ChevronDown, Trophy } from 'lucide-react'
 import { useSleeper } from '../../hooks/useSleeper'
+import { canDrive } from '../../lib/fantasySeason'
 import { loadNflPlayers } from '../../lib/nflPlayers'
 import { matchupResult, playerGameState } from '../../lib/sleeper'
 import Section, { UpdatedAt } from './Section'
+import SeasonWeeks, { SeasonWeeksPlaceholder } from './SeasonWeeks'
 import VictoryBurst from './VictoryBurst'
 import { EASE_OUT } from '../../lib/motion'
 
@@ -235,6 +237,27 @@ function Lineups({ matchup, teamName }) {
   )
 }
 
+// What stands in for a matchup between games: where the season is.
+function PlayoffNote({ playoffs }) {
+  const { state, round, toGo, week, bye } = playoffs
+  const [title, note] = {
+    alive: [`${round} next`, [bye && 'First-round bye', week && `Week ${week}`, `${toGo} ${toGo === 1 ? 'win' : 'wins'} from the title`].filter(Boolean).join(' · ')],
+    champion: ['League champion', 'Won the final'],
+    'runner-up': ['Runner-up', 'Lost the final'],
+    out: ['Out of the playoffs', `Lost in the ${round?.toLowerCase()}`],
+    missed: ['Season over', 'Missed the playoffs'],
+  }[state]
+  return (
+    <>
+      <p className="flex items-center gap-2 text-xl font-semibold" style={{ color: 'var(--color-text)' }}>
+        {state === 'champion' && <Trophy size={20} strokeWidth={1.8} aria-hidden="true" style={{ color: 'var(--color-accent)' }} />}
+        {title}
+      </p>
+      <p className="mt-1 text-sm" style={{ color: 'var(--color-text-secondary)' }}>{note}</p>
+    </>
+  )
+}
+
 const RESULT_LABELS = { won: 'Won', lost: 'Lost', tied: 'Tied' }
 
 // The week's result once every game is final. A win gets a stamped badge; the confetti
@@ -260,7 +283,9 @@ function ResultBadge({ result, stamp }) {
 }
 
 function FantasyCard({ summary }) {
-  const { record, matchup } = summary
+  const { record, matchup, playoffs } = summary
+  // A playoff week is called by its round.
+  const round = playoffs?.week === matchup?.week ? playoffs?.round : null
   const recordText = `${record.wins}–${record.losses}${record.ties ? `–${record.ties}` : ''}`
   const iAmLeading = matchup && matchup.myPoints >= (matchup.opponentPoints ?? 0)
   const result = matchupResult(matchup)
@@ -285,8 +310,9 @@ function FantasyCard({ summary }) {
   const finishCelebration = useCallback(() => setCelebration(weekKey, 'done'), [weekKey])
 
   return (
-    // overflow-clip keeps the confetti from widening <main>'s scroll area.
-    <div ref={cardRef} className="hairline-card relative grid grid-cols-1 gap-8 overflow-clip p-6 sm:p-8 md:grid-cols-[1fr_1.1fr]">
+    // overflow-clip keeps the confetti from widening <main>'s scroll area. min-h-71 is the
+    // loading card's height, and enough for the playoffs' note, which can come late.
+    <div ref={cardRef} className="hairline-card relative grid min-h-71 grid-cols-1 gap-8 overflow-clip p-6 sm:p-8 md:grid-cols-[1fr_1.1fr]">
       <div>
         <p className="text-sm font-medium" style={{ color: 'var(--color-accent)' }}>
           {summary.teamName}
@@ -313,7 +339,7 @@ function FantasyCard({ summary }) {
           <>
             <div className="mb-3 flex min-h-6 items-center justify-between gap-3">
               <p className="eyebrow" style={{ color: 'var(--color-text-secondary)' }}>
-                Week {matchup.week} {result ? '· Final' : 'matchup'}
+                {round && `${round} · `}Week {matchup.week} {result ? '· Final' : 'matchup'}
               </p>
               {/* Waits for the card to be on screen, so a win's stamp lands with the confetti. */}
               <AnimatePresence>
@@ -327,7 +353,7 @@ function FantasyCard({ summary }) {
               <ScoreRow label="Opponent" points={matchup.opponentPoints} leading={!iAmLeading} />
             </div>
           </>
-        ) : (
+        ) : playoffs ? <PlayoffNote playoffs={playoffs} /> : summary.weeks && (
           <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
             No matchup this week.
           </p>
@@ -339,8 +365,16 @@ function FantasyCard({ summary }) {
   )
 }
 
-export default function FantasySection() {
-  const { summary, loading, error, lastUpdated } = useSleeper()
+// `onSeason` hears the season for the Room's TV: undefined until it's known, null if there is
+// none to show. `onReplay` plays it there again.
+export default function FantasySection({ onSeason, onReplay }) {
+  const { summary, loading, settled, error, lastUpdated } = useSleeper()
+  // Not while a saved one is being checked: the TV would play it, then change.
+  const season = settled ? canDrive(summary) ? summary : null : undefined
+  useEffect(() => {
+    onSeason?.(season)
+  }, [season, onSeason])
+  useEffect(() => () => onSeason?.(undefined), [onSeason])
 
   return (
     <Section
@@ -354,13 +388,21 @@ export default function FantasySection() {
       }
     >
       {loading ? (
-        <div
-          className="hairline-card h-56 animate-pulse"
-          aria-busy="true"
-          aria-label="Loading fantasy football"
-        />
+        <>
+          <div
+            className="hairline-card h-71 animate-pulse"
+            aria-busy="true"
+            aria-label="Loading fantasy football"
+          />
+          <SeasonWeeksPlaceholder onReplay={onReplay} />
+        </>
       ) : summary ? (
-        <FantasyCard summary={summary} />
+        <>
+          <FantasyCard summary={summary} />
+          {summary.weeks
+            ? summary.weeks.length > 0 && <SeasonWeeks summary={summary} onReplay={onReplay} />
+            : <SeasonWeeksPlaceholder onReplay={onReplay} />}
+        </>
       ) : (
         <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
           {error ? 'Sleeper is unavailable right now.' : 'No Sleeper league this season yet.'}

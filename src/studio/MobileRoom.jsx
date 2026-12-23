@@ -14,6 +14,7 @@ import { browserMoved, goBack } from '../lib/history'
 import AreaIcon from './AreaIcon'
 import { StudioScene } from './Diorama'
 import useRoomProject from './useRoomProject'
+import useSeasonDrive from './useSeasonDrive'
 
 const areas = {
   screen: {
@@ -65,6 +66,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   // The area whose row the mouse is on, in a narrow window on a computer.
   const [pointing, setPointing] = useState(null)
   const opened = useRoomProject(location, setLocation)
+  const { drive, football, onStill } = useSeasonDrive()
   const inside = entered && !opened.project
   // The project on the monitor and marked in the list. One that opens stays so once it closes,
   // however it was opened: from its row, a link, or Back.
@@ -143,7 +145,8 @@ export default function MobileRoom({ onOpen, onNavigate }) {
 
   function browse(id) {
     window.history.replaceState(window.history.state, '', collectionHash(view, id))
-    setLocation({ view, group: id })
+    setLocation({ view, group: id, play: true })
+    setSwiped(false)
     const collection = room.current.querySelector('.mobile-collection')
     const choices = collection.querySelector('.mobile-choices')
     // When the filters have stuck to the header, a new collection should start
@@ -185,7 +188,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
         <StudioScene phone inside={inside} setInside={goInside} toggleInside={() => goInside(!inside)} still={swiped}
           gameDay={game?.status === 'complete' ? undefined : game?.team}
           view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen} pointing={pointing}
-          selected={project} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} onStill={opened.onStill} />
+          selected={project} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} />
         {!area ? (
           <div className="mobile-destinations">
             <RoomTour phone triggerRef={tourButton} />
@@ -206,7 +209,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
               </div>
             )}
             <ErrorBoundary compact key={group?.id}>
-              <Collection phone wall={view} group={group?.id} expandMovies={location.expandMovies} onOpen={onOpen} onNavigate={onNavigate} project={project} onOpenProject={opened.open && openProject} />
+              <Collection phone wall={view} group={group?.id} expandMovies={location.expandMovies} onOpen={onOpen} onNavigate={onNavigate} football={football} project={project} onOpenProject={opened.open && openProject} />
             </ErrorBoundary>
           </section>
         )}

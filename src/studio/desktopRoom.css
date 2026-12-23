@@ -155,7 +155,8 @@
   .clay-overview[data-inside] { margin-top:4px; scroll-margin-top:calc(var(--header) + 54px) }
   .clay-overview[data-inside] .seasonal-studio { width:min(100%, max(570px, (100dvh - var(--header) - 213px) * 1.72)) }
 }
-@media (min-width:761px) and (max-width:999px) {
+/* The page scrolls to the room in these windows, so it stops below that row. */
+@media (min-width:761px) and (max-width:999px), (min-width:1000px) and (max-height:500px) {
   .room-page:has(.clay-overview:not([data-focus=home])) > .page-shell:first-child { padding-top:6px }
   .clay-overview:not([data-focus=home],[data-inside]) { margin-top:4px; scroll-margin-top:calc(var(--header) + 54px) }
 }

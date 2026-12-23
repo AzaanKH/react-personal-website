@@ -8,7 +8,7 @@ import { collectionHash, collectionLocation } from './collections'
 // `fromRoomList` keeps the one that was opened: the TV's list has only the football projects.
 // A link straight to a project has no list behind it, so closing goes to the desk's.
 //
-// `location.play` says it was opened by a click, so its screen plays. `open` is undefined
+// `location.play` says it was opened by a click, so its screen plays (the TV's season too). `open` is undefined
 // without 3D: there is nothing to fly to, and the lists are plain links to the case studies.
 export default function useRoomProject(location, setLocation) {
   const project = projects.find(({ slug }) => slug === location.project)

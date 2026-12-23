@@ -6,7 +6,8 @@
 // anything else inside WSL (an editor, a dev server) comes first.
 //
 // E2E_CPUS=<n> sets the number of CPUs (default: half of them, at least 2); E2E_CPUS=all
-// turns the cap off. Never applied in CI. Needs Linux's taskset, so a no-op elsewhere.
+// turns the cap off. Never applied in CI. The pin needs Linux's taskset; elsewhere the run
+// only starts that many workers.
 import { execFileSync } from 'node:child_process'
 import os from 'node:os'
 
@@ -18,28 +19,28 @@ export function cpuBudget() {
   return Math.min(total, Number.isInteger(asked) && asked > 0 ? asked : Math.max(2, Math.floor(total / 2)))
 }
 
-// Returns the number of CPUs this process may use from now on.
+// Returns the number of CPUs this process should use from now on, and so how many workers fit.
 export function applyCpuBudget() {
   // Children inherit the pin and the priority, so only the first process in a run applies them.
   if (process.env.E2E_CPU_BUDGET_APPLIED) return Number(process.env.E2E_CPU_BUDGET_APPLIED)
-  const cpus = pin(cpuBudget())
+  const cpus = cpuBudget()
+  pin(cpus)
   process.env.E2E_CPU_BUDGET_APPLIED = String(cpus)
   return cpus
 }
 
 function pin(cpus) {
-  if (cpus >= total) return total
+  if (cpus >= total) return
   try {
     os.setPriority(10)
   } catch {
     // Not allowed here: the CPU pin still applies.
   }
-  if (process.platform !== 'linux') return total
+  if (process.platform !== 'linux') return
   try {
     // -a: every thread of this process, so whichever one starts a child passes the pin on.
     execFileSync('taskset', ['-a', '-p', '--cpu-list', `0-${cpus - 1}`, String(process.pid)], { stdio: 'ignore' })
-    return cpus
   } catch {
-    return total
+    // No taskset, or refused: the number of workers still holds it down.
   }
 }
