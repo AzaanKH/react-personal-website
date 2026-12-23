@@ -11,7 +11,7 @@ import { createLooks } from './lookRenderer'
 export function mountRoom(canvas, season, light, initialView = 'home', look = 'clay') {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = T.PCFSoftShadowMap
+  renderer.shadowMap.type = T.PCFShadowMap
   const room = buildRoom(season)
   const { left, back, enclosure, shelf, lift, isolate, showProject, openMac, showDraft, showDemo, showSeason } = room
   const looks = createLooks(renderer, room, season)
