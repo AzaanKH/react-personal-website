@@ -24,6 +24,8 @@ export default function SeasonWeeks({ summary, onReplay }) {
   const { weeks, medianGames, missing } = summary
   const best = weeks.reduce((top, entry, i) => (entry.points > weeks[top].points ? i : top), 0)
   const [picked, setPicked] = useState(null)
+  // A mouse that leaves takes its own pick with it, not one made with the keys.
+  const byMouse = useRef(false)
   const at = Math.min(picked ?? best, weeks.length - 1)
   const shown = weeks[at]
   const most = Math.max(...weeks.flatMap((entry) => [entry.points, entry.median]))
@@ -36,18 +38,24 @@ export default function SeasonWeeks({ summary, onReplay }) {
   }
   // A finger picks with a tap or a slide. One that sets off up or down is scrolling the page.
   const touched = useRef(null)
+  const press = (event) => {
+    touched.current = { x: event.clientX, y: event.clientY }
+    byMouse.current = event.pointerType === 'mouse'
+  }
   const move = (event) => {
     const from = touched.current
     if (event.pointerType === 'touch' && !from?.sliding) {
       if (!from || Math.abs(event.clientX - from.x) <= Math.abs(event.clientY - from.y)) return
       from.sliding = true
     }
+    byMouse.current = event.pointerType === 'mouse'
     point(event)
   }
   const onKeyDown = (event) => {
     const next = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: weeks.length - 1 }[event.key]
     if (next === undefined) return
     event.preventDefault()
+    byMouse.current = false
     setPicked(Math.max(0, Math.min(weeks.length - 1, next)))
   }
 
@@ -70,10 +78,10 @@ export default function SeasonWeeks({ summary, onReplay }) {
         aria-valuemax={weeks.at(-1).week}
         aria-valuenow={shown.week}
         aria-valuetext={describeWeek(shown)}
-        onPointerDown={(event) => { touched.current = { x: event.clientX, y: event.clientY } }}
+        onPointerDown={press}
         onPointerMove={move}
         onClick={point}
-        onPointerLeave={(event) => { if (event.pointerType === 'mouse') setPicked(null) }}
+        onPointerLeave={() => { if (byMouse.current) setPicked(null) }}
         onKeyDown={onKeyDown}
       >
         {weeks.map((entry, i) => (

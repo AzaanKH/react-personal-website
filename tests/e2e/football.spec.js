@@ -47,7 +47,11 @@ const canvas = (page) => page.locator('.model-view canvas')
 test('the season plays on the TV beside its weekly chart', async ({ page }) => {
   await gotoPage(page, '/room#view-screen')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible()
-  await page.getByRole('button', { name: 'Fantasy football', exact: true }).click()
+  const filter = page.getByRole('button', { name: 'Fantasy football', exact: true })
+  await filter.click()
+  // The Room focuses the filter on the next frame. On a slow machine that came after the
+  // chart was focused below, and took the key press with it.
+  await expect(filter).toBeFocused()
 
   await expect(page.getByText('Semifinal next')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Beat the league median in 11 of 14 weeks' })).toBeVisible()
