@@ -38,15 +38,19 @@ for (const target of PAGES) {
   })
 }
 
-for (const width of [320, 360, 375]) {
-  test(`nothing scrolls sideways at ${width}px`, async ({ page }, testInfo) => {
+// One load per page, then each width: loading is the slow part, and most of it is the 3D room.
+for (const target of PAGES) {
+  test(`${target.name} never scrolls sideways on small phones`, async ({ page }, testInfo) => {
     test.skip(!isPhone(testInfo) || !isChromium(testInfo), 'Small widths once, on the Chromium phone')
-    test.slow()
-    await page.setViewportSize({ width, height: 700 })
-    for (const target of PAGES) {
-      await gotoPage(page, target.path)
-      await page.waitForLoadState('load')
-      await expectNoSidewaysScroll(page, target.path)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 320, height: 700 })
+    await gotoPage(page, target.path)
+    await page.waitForLoadState('load')
+    for (const width of [320, 360, 375]) {
+      await page.setViewportSize({ width, height: 700 })
+      // The layout, then anything a ResizeObserver changes after it.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      await expectNoSidewaysScroll(page, `${target.path} at ${width}px`)
     }
   })
 }

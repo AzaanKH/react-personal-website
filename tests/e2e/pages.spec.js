@@ -75,13 +75,16 @@ test('reduced motion starts on the saved page color before the main stylesheet a
   await expect(page.locator('#main > div').first()).toHaveCSS('will-change', 'auto')
 })
 
-test('unknown paths get the 404 page', async ({ request }) => {
+// The server's answers don't depend on the browser, so these run once.
+test('unknown paths get the 404 page', async ({ request }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'No browser involved')
   const missing = await request.get('/this-page-does-not-exist')
   expect(missing.status()).toBe(404)
 })
 
 for (const [from, to] of [['/gaming', '/room#gaming'], ['/interests', '/room']]) {
-  test(`renamed pages redirect from ${from} to ${to}`, async ({ page }) => {
+  test(`renamed pages redirect from ${from} to ${to}`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chromium', 'The same in every browser')
     await page.goto(from)
     await expect(page).toHaveURL(to)
   })

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { render, screen, waitFor, within } from '@testing-library/react'
@@ -116,14 +115,6 @@ describe('deploy config', () => {
         expect(toml, alias).toMatch(new RegExp(`from = "${alias}"\\s+to = "${pagePath}(#[a-z]+)?"\\s+status = 301`))
       }
     }
-  })
-
-  // The build checks this too (on the built page); this catches it at `npm test`.
-  it('allows the inline theme script in the Content-Security-Policy by its hash', () => {
-    const html = readFileSync(path.join(root, 'index.html'), 'utf8').replace(/\r\n/g, '\n')
-    const [, themeScript] = /<script>([\s\S]*?)<\/script>/.exec(html)
-    const hash = createHash('sha256').update(themeScript).digest('base64')
-    expect(toml).toContain(`'sha256-${hash}'`)
   })
 
   it('ships a robots.txt that points at the sitemap', () => {

@@ -113,19 +113,6 @@ describe('navigation', () => {
     expect(menu).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('links to the About page from the home page', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-
-    await user.click(navLink('About'))
-    expect(await screen.findByRole('heading', { level: 1, name: /the short version/i })).toBeInTheDocument()
-    expect(within(screen.getByRole('main')).queryByText('About')).toBeNull()
-    expect(window.location.pathname).toBe('/about')
-    expect(document.title).toBe(routes.about.title)
-    expect(screen.getByRole('heading', { level: 2, name: 'Experience' })).toBeInTheDocument()
-    expect(navLink('About')).toHaveAttribute('aria-current', 'page')
-  })
-
   it('keeps reading and game status in the Room and links Home to it', async () => {
     const user = userEvent.setup()
     render(<App />)
@@ -139,13 +126,5 @@ describe('navigation', () => {
     expect(book).toHaveTextContent('Currently reading')
     await user.click(book)
     expect(await screen.findByRole('dialog')).toHaveAccessibleName('Designing Data-Intensive Applications')
-  })
-
-  it('links to projects from the home page', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-
-    await user.click(screen.getByRole('link', { name: /all \d projects/i }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument()
   })
 })

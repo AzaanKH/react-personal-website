@@ -6,12 +6,15 @@
 // Emulated phones are not real ones: these catch regressions in our code, not Safari's
 // quirks. Run the manual checklist in .claude/skills/verify/SKILL.md on a device or the
 // iOS Simulator for anything touching layout, motion, focus, or the header.
+//
+// The header is the same on every page, so its tests open /about: without a graphics card,
+// Home's 3D room adds half a minute to a test that never looks at it.
 import { expect, gotoPage, test } from './support.js'
 
 test.skip(({ isMobile }) => !isMobile, 'Phone projects only')
 
 test('tapping a menu link navigates and closes the menu', async ({ page }) => {
-  await gotoPage(page, '/')
+  await gotoPage(page, '/about')
   const menu = page.getByRole('button', { name: 'Menu' })
   await menu.tap()
   await expect(menu).toHaveAttribute('aria-expanded', 'true')
@@ -37,7 +40,7 @@ test('Escape closes the menu and returns focus to the Menu button', async ({ pag
 })
 
 test('header controls are at least 44px tap targets', async ({ page }) => {
-  await gotoPage(page, '/')
+  await gotoPage(page, '/about')
   const small = await page.evaluate(() =>
     [...document.querySelectorAll('.site-bar a, .site-bar button')]
       .filter((element) => element.offsetParent !== null)
@@ -48,10 +51,12 @@ test('header controls are at least 44px tap targets', async ({ page }) => {
   expect(small).toEqual([])
 })
 
+// axe's own target-size rule doesn't cover this: it passes a 14px button with space around it.
 // Navigating away mid-load cancels the studio's blob textures in WebKit. Give each
 // page its own context so real texture errors and CSP violations still fail that page.
 for (const path of ['/', '/room', '/projects', '/blog', '/about', '/contact']) {
   test(`every button on ${path} is at least 24px (WCAG 2.5.8)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }) // sizes only, so don't wait for the room to swing
     await gotoPage(page, path)
     await page.waitForLoadState('load')
     const small = await page.evaluate(() =>
@@ -78,7 +83,7 @@ test('form fields are at least 16px so iOS does not zoom on focus', async ({ pag
 })
 
 test('the viewport covers the notch and never disables zoom', async ({ page }) => {
-  await gotoPage(page, '/')
+  await gotoPage(page, '/about')
   const viewport = await page.locator('meta[name="viewport"]').getAttribute('content')
   expect(viewport).toContain('viewport-fit=cover')
   expect(viewport).not.toMatch(/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/)
@@ -86,7 +91,7 @@ test('the viewport covers the notch and never disables zoom', async ({ page }) =
 
 test('theme-color follows the theme so Safari bars match the page', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await gotoPage(page, '/')
+  await gotoPage(page, '/about')
   const metaMatchesPage = () =>
     page.evaluate(() => {
       const background = getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim().toLowerCase()

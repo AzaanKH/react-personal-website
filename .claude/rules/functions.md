@@ -8,12 +8,14 @@ paths:
   - "src/lib/currentRead.js"
   - "src/hooks/useSteamData.js"
   - "src/hooks/useWeather.js"
-  - "tests/live/**"
+  - "scripts/lib/liveChecks.js"
 ---
 
 # Netlify Functions and the contact form
 
 Functions are v2: `export default async (req, context) => Response` plus `export const config`. Read env with `Netlify.env.get()`. Logic lives in `netlify/lib/*.js` and takes explicit parameters, so it can be tested without the runtime.
+
+`npm run test:live` asks each deployed function for an answer, and runs weekly (`.github/workflows/live-check.yml`). A new function or outside service gets a check in `scripts/lib/liveChecks.js`.
 
 ## Rate limits
 

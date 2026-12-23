@@ -1,25 +1,43 @@
 // One command to check a change before calling it done:
 //   npm run verify            lint, unit tests, build, browser suite
-//   npm run verify -- --quick lint and unit tests only (seconds, for mid-change checks)
+//   npm run verify -- --quick lint and unit tests only (a minute, for mid-change checks)
+//   npm run verify -- --changed  only the browser specs that cover the changed files, in Chromium
 //   npm run verify -- --shots everything, plus the screenshot gallery
+// Each step's output is also kept in test-results/verify/<step>.log.
 // Every step runs even after a failure (except the browser suite, which needs the build),
 // then it prints a summary and the manual checks this change calls for: the things no
 // automated check here can see, picked from the files that changed.
-import { spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
+import { createWriteStream, mkdirSync } from 'node:fs'
+import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { applyCpuBudget } from './lib/cpuBudget.js'
+import { changedFiles, defaultBase, specsFor } from './lib/changed.js'
 
 const { values } = parseArgs({
   options: {
     quick: { type: 'boolean', default: false },
+    changed: { type: 'boolean', default: false },
     shots: { type: 'boolean', default: false },
-    base: { type: 'string', default: 'main' },
+    base: { type: 'string', default: defaultBase() },
   },
 })
 
 // Half the CPUs at a lower priority, so the machine stays usable; every step inherits it.
 const cpus = applyCpuBudget()
 console.log(`Using ${cpus} CPUs (E2E_CPUS=<n> or E2E_CPUS=all to change)`)
+
+const LOGS = path.resolve(import.meta.dirname, '../test-results/verify')
+mkdirSync(LOGS, { recursive: true })
+
+const files = changedFiles(values.base)
+// null means every spec, [] means the change has nothing for the browser suite.
+const specs = values.changed ? specsFor(files) : null
+const browserArgs = [
+  'playwright', 'test',
+  ...(specs ?? []).map((spec) => `${spec}.spec.js`),
+  ...(values.changed ? ['--project=desktop-chromium', '--project=phone-chromium'] : []),
+]
 
 const steps = [
   { name: 'Lint', command: 'npx', args: ['eslint', '.'] },
@@ -28,10 +46,26 @@ const steps = [
     ? []
     : [
         { name: 'Build', command: 'npx', args: ['vite', 'build'] },
-        { name: 'Browser suite', command: 'npx', args: ['playwright', 'test'], needs: 'Build' },
+        ...(specs?.length === 0 ? [] : [{ name: 'Browser suite', command: 'npx', args: browserArgs, needs: 'Build' }]),
       ]),
   ...(values.shots ? [{ name: 'Screenshots', command: 'npm', args: ['run', 'shots'], needs: 'Build' }] : []),
 ]
+
+// Runs a step on screen and into its log.
+function run({ name, command, args }) {
+  return new Promise((resolve) => {
+    const log = createWriteStream(path.join(LOGS, `${name.toLowerCase().replaceAll(' ', '-')}.log`))
+    const child = spawn(command, args, { stdio: ['inherit', 'pipe', 'pipe'], env: { ...process.env, FORCE_COLOR: '1' } })
+    for (const [stream, screen] of [[child.stdout, process.stdout], [child.stderr, process.stderr]]) {
+      stream.on('data', (chunk) => {
+        screen.write(chunk)
+        log.write(chunk)
+      })
+    }
+    child.on('error', () => resolve(false))
+    child.on('close', (code) => log.end(() => resolve(code === 0)))
+  })
+}
 
 const results = []
 for (const step of steps) {
@@ -42,21 +76,8 @@ for (const step of steps) {
   }
   console.log(`\n━━ ${step.name} ━━ ${step.command} ${step.args.join(' ')}`)
   const started = Date.now()
-  const run = spawnSync(step.command, step.args, { stdio: 'inherit', env: { ...process.env, FORCE_COLOR: '1' } })
-  results.push({ name: step.name, ok: run.status === 0, seconds: (Date.now() - started) / 1000 })
-}
-
-// Files changed on this branch plus uncommitted and untracked ones.
-function changedFiles() {
-  const git = (...args) => spawnSync('git', args, { encoding: 'utf8' }).stdout?.split('\n').filter(Boolean) ?? []
-  const base = git('merge-base', 'HEAD', values.base)[0]
-  return [
-    ...new Set([
-      ...(base ? git('diff', '--name-only', base, 'HEAD') : []),
-      ...git('diff', '--name-only', 'HEAD'),
-      ...git('ls-files', '--others', '--exclude-standard'),
-    ]),
-  ]
+  const ok = await run(step)
+  results.push({ name: step.name, ok, seconds: (Date.now() - started) / 1000 })
 }
 
 // What the automated checks can't see, keyed by what changed. Each line comes from a bug
@@ -80,7 +101,7 @@ const MANUAL = [
   },
   {
     when: (file) => /^netlify\/(functions|lib)\//.test(file),
-    checks: ['Function changed: `netlify dev`, then request it (curl http://localhost:8888/api/...). For Steam, `npm run test:live` against a deploy preview.'],
+    checks: ['Function changed: `netlify dev`, then request it (curl http://localhost:8888/api/...). On a deploy preview, `TEST_BASE_URL=<url> npm run test:live`.'],
   },
   {
     when: (file) => file === 'netlify.toml',
@@ -96,7 +117,6 @@ const MANUAL = [
   },
 ]
 
-const files = changedFiles()
 const manual = [...new Set(MANUAL.filter((rule) => files.some(rule.when)).flatMap((rule) => rule.checks))]
 
 console.log('\n━━ Summary ━━')
@@ -106,6 +126,11 @@ for (const result of results) {
 }
 if (results.some((result) => result.name === 'Browser suite' && !result.ok && !result.skipped)) {
   console.log('\n  Browser suite report: npx playwright show-report   (traces and failure screenshots in test-results/e2e)')
+}
+if (!results.every((result) => result.ok)) console.log(`\n  Full output of each step: ${path.relative(process.cwd(), LOGS)}/`)
+if (values.changed) {
+  console.log(`\n  Browser specs run: ${specs === null ? 'all' : specs.join(', ') || 'none, nothing they cover changed'} (Chromium only).`)
+  console.log('  CI runs all of them, Safari included. Before calling the change done: npm run verify')
 }
 if (manual.length) {
   console.log(`\n━━ Manual checks for this change (${files.length} files changed against ${values.base}) ━━`)

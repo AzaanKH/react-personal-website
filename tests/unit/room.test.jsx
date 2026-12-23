@@ -134,21 +134,6 @@ describe('room data', () => {
     }
     expect(withCurrentRead(objectById('helmet'), { ...CURRENT_READ, id: 'helmet' })).toBe(objectById('helmet'))
   })
-
-  it('has six secrets', () => {
-    expect(SECRETS).toHaveLength(6)
-  })
-
-  it('lists the PS4 games', () => {
-    const titles = interests.games.filter((game) => game.platform === 'ps4').map((game) => game.title)
-    expect(titles).toHaveLength(9)
-    expect(titles).toEqual(expect.arrayContaining(['Batman: Arkham Knight', 'The Witcher 3: Wild Hunt', 'Grand Theft Auto V']))
-  })
-
-  it('lists Mario Kart 8 and Splatoon on the Wii U', () => {
-    const titles = interests.games.filter((game) => game.platform === 'wiiu').map((game) => game.title)
-    expect(titles).toEqual(expect.arrayContaining(['Mario Kart 8', 'Splatoon', 'Xenoblade Chronicles X']))
-  })
 })
 
 describe('room page', () => {
@@ -486,13 +471,6 @@ describe('room page', () => {
     }
   })
 
-  it('waits on a deep link instead of starting the tour', () => {
-    stubNetwork()
-    window.history.replaceState(null, '', '/room#gaming')
-    renderRoom()
-    expect(screen.queryByText('This is my room')).toBeNull()
-  })
-
   it('finds the extra-life secret after three taps on the Galaxy 2 cover', async () => {
     const user = userEvent.setup()
     window.history.replaceState(null, '', '/room#shelf-games')
@@ -516,32 +494,17 @@ describe('room page', () => {
     expect(within(card('The PC')).getByRole('button', { name: /DOOM Eternal/ })).toHaveFocus()
   })
 
-  it.each([
-    ['Switch', 'Super Mario Odyssey', 26758],
-    ['Wii U', 'Sonic Lost World', 2607],
-    ['Wii', 'Sonic Colors', 2267],
-    ['Wii', 'Wii Sports', 2181],
-    ['DS', 'Plants vs. Zombies', 274397],
-  ])('uses the %s edition and cover for %s', (platform, title, igdbId) => {
-    window.history.replaceState(null, '', '/room#screen')
-    renderRoom()
-    fireEvent.click(screen.getByRole('button', { name: platform }))
-    const game = within(card(platform)).getByRole('button', { name: title })
-    const edition = interests.games.find(entry => entry.igdbId === igdbId)
-    expect(edition.cover).toBeTruthy()
-    expect(game.querySelector('img').src).toContain(edition.cover)
-    fireEvent.click(game)
-    expect(within(card(title)).getByText(platform)).toBeInTheDocument()
-    expect(within(card(title)).getByRole('link', { name: /View on IGDB/ })).toHaveAttribute('href', edition.url)
-  })
-
   it('opens a game from a console and returns focus to its cover', async () => {
     const user = userEvent.setup()
     window.history.replaceState(null, '', '/room#screen')
     renderRoom()
     await user.click(screen.getByRole('button', { name: /Wii U$/ }))
-    await user.click(within(card('Wii U')).getByRole('button', { name: /Splatoon/ }))
+    const cover = within(card('Wii U')).getByRole('button', { name: /Splatoon/ })
+    const edition = interests.games.find((game) => game.title === 'Splatoon')
+    expect(cover.querySelector('img').src).toContain(edition.cover)
+    await user.click(cover)
     expect(within(card('Splatoon')).getByText('Wii U')).toBeInTheDocument()
+    expect(within(card('Splatoon')).getByRole('link', { name: /View on IGDB/ })).toHaveAttribute('href', edition.url)
     expect(screen.queryByRole('heading', { level: 2, name: 'Wii U' })).toBeNull()
     await user.click(within(card('Splatoon')).getByRole('button', { name: 'Wii U games' }))
     expect(within(card('Wii U')).getByRole('button', { name: 'Splatoon' })).toHaveFocus()

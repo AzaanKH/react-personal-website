@@ -11,7 +11,6 @@ export default [
       'dist', 
       'node_modules', 
       'netlify/functions/**/*.cjs',
-      'tests/live/**/*.js',
       // Browser-suite output (Playwright reports, traces, screenshots).
       'test-results/**',
       'playwright-report/**',

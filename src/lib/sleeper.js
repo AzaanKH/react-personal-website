@@ -1,4 +1,4 @@
-import { firstWeek, lastFinishedWeek, playoffStatus, summarizeWeek } from './fantasySeason'
+import { firstWeek, lastFinishedWeek, playoffStatus, summarizeWeek } from './fantasySeason.js'
 
 // Sleeper's read-only API needs no key and allows browser requests
 // (Access-Control-Allow-Origin: *), so the room calls it directly instead of
