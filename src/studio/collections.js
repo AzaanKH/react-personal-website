@@ -1,4 +1,5 @@
 import { MEDIA_SECTIONS, SHELF_GROUPS, WALLS } from '../data/room'
+import { projects } from '../data/projects'
 import { hashObject } from '../lib/roomLocation'
 
 // Each address opens one collection, including links to the former long page.
@@ -24,12 +25,14 @@ export function collectionLocation() {
   if (typeof window === 'undefined') return { view: 'home' }
   const object = hashObject()
   if (object) {
-    if (object.wall === 'desk' && object.stage.type === 'clip') return { view: object.wall, group: 'projects' }
     const group = object.wall === 'shelf' ? SHELF_GROUPS.find(g => g.matches(object)).id : undefined
     return { view: object.wall, group }
   }
   const hash = window.location.hash
   if (hash === '#all-movies') return { view: 'screen', group: 'movies', expandMovies: true }
+  // A project open on the desk (useRoomProject.js).
+  const project = projects.find(({ slug }) => hash === '#' + slug)
+  if (project) return { view: 'desk', group: 'projects', project: project.slug }
   if (hash === '#desk-projects') return { view: 'desk', group: 'projects' }
   for (const { id } of WALLS) {
     if (hash === '#' + id || hash === '#view-' + id) {

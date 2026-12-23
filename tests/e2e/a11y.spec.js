@@ -17,7 +17,8 @@ for (const theme of ['light', 'dark']) {
 
     // Home again with each project open, which covers the page with its own colours.
     const opened = ['draft-assistant', 'notchrouter'].map((slug) => ({ name: `home with ${slug} open`, path: '/', open: slug }))
-    for (const target of [...PAGES, ...opened]) {
+    const inRoom = ['start-sit', 'notchrouter'].map((slug) => ({ name: `the Room with ${slug} open`, path: `/room#${slug}` }))
+    for (const target of [...PAGES, ...opened, ...inRoom]) {
       test(`${target.name} has no serious accessibility violations`, async ({ page }) => {
         await gotoPage(page, target.path)
         await page.waitForLoadState('load')

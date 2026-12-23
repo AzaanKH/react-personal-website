@@ -6,10 +6,10 @@ import RouteLink from '../RouteLink'
 import { CONTACT_LINKS, MEDIA_SECTIONS } from '../../data/room'
 import { SeattleWindow } from './LiveBits'
 
-export function DeskLinks({ onNavigate, onOpen, active, preview }) {
+export function DeskLinks({ onNavigate, onOpenProject, active, preview }) {
   return (
     <>
-      <RoomProjects onOpen={onOpen} onNavigate={onNavigate} active={active} preview={preview} />
+      <RoomProjects onOpenProject={onOpenProject} onNavigate={onNavigate} active={active} preview={preview} />
       <div className="room-strip-foot">
         <RouteLink to="projects" onNavigate={onNavigate} className="room-cta">
           See all projects
@@ -55,13 +55,13 @@ export function MediaCredit() {
   )
 }
 
-export function Football({ onNavigate }) {
+export function Football({ onNavigate, onOpenProject }) {
   return (
     <>
       <ErrorBoundary compact><FantasySection /></ErrorBoundary>
       <div className="room-project-pair">
         <h3>My fantasy football tools</h3>
-        <RoomProjects sports onNavigate={onNavigate} />
+        <RoomProjects sports onNavigate={onNavigate} onOpenProject={onOpenProject} />
       </div>
     </>
   )

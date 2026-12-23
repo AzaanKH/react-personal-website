@@ -4,6 +4,7 @@ import { AnimatePresence, MotionConfig } from 'motion/react'
 import { useDarkMode } from './hooks/useDarkMode'
 import Navigation from './components/Navigation'
 import { StudioContext } from './studio/context'
+import { readLook, readSeason, saveLook } from './studio/looks'
 import ErrorBoundary from './components/ErrorBoundary'
 import PageTransition from './components/PageTransition'
 import HomePage from './pages/HomePage'
@@ -59,7 +60,13 @@ export default function App({ initialPath }) {
   // Keep author controls off public pages. Opt in locally with ?seasons=1.
   const [preview] = useState(() => import.meta.env.DEV && typeof window !== 'undefined'
     && new URLSearchParams(window.location.search).get('seasons') === '1')
-  const [season, setSeason] = useState('auto')
+  const [season, setSeason] = useState(readSeason)
+  // How the 3D room is drawn: { look, moving, sky } (studio/looks.js).
+  const [style, setStyle] = useState(readLook)
+  const setLook = (change) => {
+    setStyle({ ...style, ...change })
+    saveLook(change)
+  }
   const isDark = resolvedTheme === 'dark'
   const PageComponent = postSlug ? BlogPostPage : pages[activePage]
 
@@ -183,7 +190,7 @@ export default function App({ initialPath }) {
           tabIndex={-1}
           className="relative h-full overflow-y-auto scrollbar-gutter-both focus:outline-hidden"
         >
-          <StudioContext.Provider value={{ dark: isDark, season, setSeason, preview }}>
+          <StudioContext.Provider value={{ dark: isDark, season, setSeason, preview, ...style, setLook }}>
             <AnimatePresence mode="wait" initial={false} custom={route.swiped}>
               <PageTransition key={postSlug ? `post:${postSlug}` : projectSlug ? `project:${projectSlug}` : activePage} focusHeading={hasNavigated} scroll={route.scroll}>
                 {/* Keyed by the transition's key (its parent), so a page that threw gets a

@@ -11,18 +11,20 @@ import { paint } from './art'
 import { projectScreen } from './projectScreen'
 import { macbook } from './macbook'
 import { draftDemo } from './draftDemo'
+import { projectDemo } from './projectDemos'
 
 export function buildRoom(season) {
   const studio = season !== 'original'
   const palette = studios[season]
   const [,, trim, wood, ink, accent, pop, milk] = palette
   const scene = new T.Scene()
+  const floor = new T.Group()
   const left = new T.Group()
   const back = new T.Group()
   const ottoman = new T.Group()
   const book = new T.Group()
   const chair = new T.Group()
-  scene.add(left, back, ottoman, book, chair)
+  scene.add(floor, left, back, ottoman, book, chair)
   const desk = new T.Group()
   const media = new T.Group()
   const foreground = new T.Group()
@@ -100,10 +102,11 @@ export function buildRoom(season) {
     }
   }
   const parts = { box, cylinder, ball, panel, plant, shade, add }
-  const groups = { left, back, base: scene, foreground, ornaments, desk, chair, media }
+  const groups = { left, back, base: floor, foreground, ornaments, desk, chair, media }
   function setWall(side) {
     group = groups[side]
   }
+  group = floor
   // Plinth and individual floorboards.
   box(0,-.24,0,8.54,.46,6.66,trim,.13)
   for (let i=0; i<16; i++) {
@@ -192,12 +195,14 @@ export function buildRoom(season) {
   scene.add(tvGlow)
   scene.add(sky,sun,lamp,fill,screen)
   let lastView
-  function illuminate(night, weather = 'clear', festive = true) {
+  function illuminate(night, weather = 'clear', festive = true, look = 'clay') {
     ornaments.visible = festive
     const skyline = scene.getObjectByName('skyline')
-    if (studio && lastView !== weather + night) {
-      lastView = weather + night
-      const map = new T.CanvasTexture(paint('skyline', { season, sky: weather, night }))
+    const painted = look === 'anime' ? 'anime' : 'plain'
+    const view = [weather, night, painted].join()
+    if (studio && lastView !== view) {
+      lastView = view
+      const map = new T.CanvasTexture(paint('skyline', { season, sky: weather, night, painted }))
       map.colorSpace = T.SRGBColorSpace
       if (skyline.material.map !== textures.get('window')) skyline.material.map.dispose()
       skyline.material.map = map
@@ -237,7 +242,7 @@ export function buildRoom(season) {
     }
     const home = view === 'home'
     chair.visible = foreground.visible = ottoman.visible = book.visible = home
-    desk.visible = home || view === 'desk' || view === 'monitor' || view === 'laptop'
+    desk.visible = home || view === 'desk' || view === 'monitor' || view === 'laptop' || view === 'macbook'
     media.visible = home || view === 'screen'
     groups.shelves.visible = home || view === 'shelf' || view === 'window'
   }
@@ -264,11 +269,14 @@ export function buildRoom(season) {
     return moving
   }
   return {
-    scene, left, back, enclosure, lift, shelf: groups.shelves, illuminate, isolate, showProject,
+    scene, left, back, enclosure, lights: { sky, sun, lamp, fill }, lift, palette, solid,
+    // What the blueprint look pulls apart (lookRenderer.js).
+    parts: { left, back, desk, media, chair, ottoman, book, foreground, shelves: groups.shelves, base: floor }, shelf: groups.shelves, illuminate, isolate, showProject,
     // Drawn again when the wallpaper on its screen loads.
     openMac: onLoad => macbook(groups.lid, onLoad),
     // The Draft Assistant's screenshots on the monitor showProject draws on, which
     // showProject() clears again.
     showDraft: (first, second) => draftDemo(textures.get('stream'), first, second),
+    showDemo: slug => projectDemo(textures.get('stream'), slug),
   }
 }

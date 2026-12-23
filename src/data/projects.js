@@ -9,6 +9,9 @@
 // sentence (`result`) and as a number (`stat`, with `short` on its card and `measure`
 // in the panel). They must match the case study and the résumé. `view` is where it lives in the
 // room (studio/framing.js), and `screens` the monitor's two screenshots (studio/draftDemo.js).
+//
+// `inRoom` is what the others say when they're opened in the Room, and `demo`, for all of
+// them, describes what the screen there plays. `openFacts` puts the two together.
 export const projects = [
   {
     // Copy, facts, and status come from the project's portfolio handoff, updated for the
@@ -32,6 +35,7 @@ export const projects = [
       view: 'monitor',
       screens: ['/projects/fantasy-draft-assistant/assistant.webp', '/projects/fantasy-draft-assistant/assistant-compare.webp'],
     },
+    inRoom: { demo: 'A cursor presses Compare top 4, and the four best available players appear side by side. The top two, Saquon Barkley and Kyren Williams, fill the screen.' },
     highlight: 'In the mock draft shown here, Saquon Barkley is the last running back in his tier, and all four teams picking before my next turn still need one. He has a 33% chance of lasting to 3.05.',
     screenshot: {
       type: 'image',
@@ -200,6 +204,11 @@ export const projects = [
       name: 'NotchRouter',
       view: 'laptop',
     },
+    inRoom: {
+      measure: 'CPU use while agents run',
+      demo: 'The MacBook opens, and Claude Code asks for a review in its notch.',
+      recording: { src: '/room/clips/notchrouter-loop.mp4', poster: '/room/clips/notchrouter-poster.webp', width: 908, height: 568, label: 'NotchRouter’s panel opening over the notch' },
+    },
     highlight: 'An approval request takes priority over music, downloads and my focus timer.',
     screenshot: {
       type: 'notch',
@@ -292,6 +301,13 @@ export const projects = [
     short: 'Who starts this week?',
     description: 'Pick two players for the same lineup spot. The predictor compares their weekly fantasy points and shows a range of likely scores for each.',
     method: '2025 weeks 5–18. Both players had a projection of at least 5 points and finished at least 3 points apart.',
+    inRoom: {
+      name: 'Start/Sit',
+      summary: 'Weekly fantasy projections for two players, with a likely range for each',
+      stat: '74.3%',
+      measure: 'of running back matchups called right, in weeks held out of training, leaving out finishes within 3 points and projections under 5',
+      demo: 'Two likely score ranges appear. Kyren Williams projects 18.7 points, 3.1 more than James Cook, so he starts.',
+    },
     highlight: 'On weeks held out of training, the predictor picked the higher-scoring running back 74.3% of the time. Using the last three games alone got 68.3%.',
     screenshot: {
       type: 'image',
@@ -384,6 +400,13 @@ export const projects = [
     eyebrow: 'Developer tools · Python',
     short: 'Local environments for AI assistants',
     description: 'When a dev server won’t start, an AI assistant can use this MCP server to find what’s occupying the port, inspect Docker containers and check Python environments.',
+    inRoom: {
+      name: 'DevEnv MCP',
+      summary: 'Lets an AI assistant inspect ports, containers and Python environments',
+      stat: '5.1 → 1.2 seconds',
+      measure: 'to list Python environments',
+      demo: 'An assistant finds that node is using port 3000, then waits for confirmation before stopping it.',
+    },
     highlight: 'The assistant can look up a process immediately. Stopping it requires confirmation.',
     // Illustrative tool calls and results for a port conflict.
     screenshot: {
@@ -480,6 +503,13 @@ export const projects = [
     eyebrow: 'Distributed systems · Java',
     short: 'Keeping replicas in agreement',
     description: 'I built a key-value store that keeps accepting writes when a majority of its servers can reach each other. Multi-Paxos gives them a shared order for every command.',
+    inRoom: {
+      name: 'Paxos',
+      summary: 'A key-value store that keeps accepting writes while most of its servers can reach each other',
+      stat: '3 of 5',
+      measure: 'servers are enough to commit a write',
+      demo: 'Five servers split into groups of three and two. The three agree and save a write; the two wait.',
+    },
     highlight: 'Split five servers into groups of three and two. Only the group of three can commit a new write.',
     screenshot: {
       type: 'quorum',
@@ -569,3 +599,6 @@ export const projects = [
 ]
 
 export const getProject = (slug) => projects.find((project) => project.slug === slug)
+
+// What an open project says beside its screen, on Home and in the Room.
+export const openFacts = ({ name, featured, inRoom }) => ({ name, ...featured, ...inRoom })

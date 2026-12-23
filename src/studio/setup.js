@@ -136,11 +136,9 @@ function workstation({ box, add, cylinder, ball, panel, shade }, pop, setWall) {
     const x=center+.96*side, a=-side*.29
     add(new BoxGeometry(1.09,.107,.126).rotateZ(.44*side),center+.457*side,2.217,-2.57,dark)
     box(x,2.49,-2.464,.15,.15,.39,dark,.032)
-    setWall(side < 0 ? 'notchrouter' : 'desk')
     box(x,2.52,-2.25,1.97,1.14,.087,dark,.035,a)
     panel(side<0?'stream':'code',x+.05*Math.sin(a),2.52,-2.25+.05*Math.cos(a),1.888,1.059,a)
   }
-  setWall('desk')
   box(center,1.496,-1.738,3.92,.023,1.236,'#3d3032',.011)
   setWall('keyboard')
   // RGB backplate and dark keycaps.

@@ -155,10 +155,12 @@ describe('the room on a phone', () => {
     choose('Audeze Maxwell headset')
     expect(screen.getByRole('dialog')).toHaveTextContent('90 mm planar magnetic')
     choose('Close')
-    expect(screen.queryByRole('button', { name: 'NotchRouter demo' })).toBeNull()
+    expect(screen.queryByRole('link', { name: /NotchRouter/ })).toBeNull()
     choose('Projects')
     expect(window.location.hash).toBe('#desk-projects')
-    expect(button('NotchRouter demo')).toBeInTheDocument()
+    // Nothing to fly to, so the rows go straight to the case studies.
+    expect(screen.queryByRole('button', { name: /NotchRouter/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /NotchRouter/ })).toHaveAttribute('href', '/projects/notchrouter')
     expect(screen.getByRole('link', { name: /Paxos/ })).toHaveAttribute('href', '/projects/paxos')
     expect(screen.queryByText('More from my desk')).toBeNull()
     choose('Room')
@@ -273,6 +275,16 @@ describe('the room on a phone', () => {
     } finally {
       context.mockRestore()
     }
+  })
+
+  it('marks the project that was open, however it was opened', () => {
+    const { container } = renderPhone('#start-sit')
+    const marked = () => container.querySelector('[data-active]')?.dataset.project ?? container.querySelector('[data-active]')?.textContent
+    choose('Projects')
+    expect(marked()).toMatch(/start.sit/i)
+    changeHash('#paxos')
+    choose('Projects')
+    expect(marked()).toMatch(/paxos/i)
   })
 
   it('restores the desktop directory and keeps its tour alongside the guide', async () => {

@@ -1,35 +1,49 @@
-import { ArrowUpRight, Play } from 'lucide-react'
-import { objectById } from '../../data/room'
+import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { projects } from '../../data/projects'
 import ProjectIcon from '../projects/ProjectIcon'
 import RouteLink from '../RouteLink'
 
 const football = projects.filter(({ slug }) => slug === 'draft-assistant' || slug === 'start-sit')
 
-export default function RoomProjects({ onNavigate, onOpen, active, preview, sports = false }) {
+// Each row opens its project on the desk (`onOpenProject`) and has a link straight to the case
+// study. Pointing at a row previews it on the monitor. Without 3D the whole row is the link.
+export default function RoomProjects({ onNavigate, onOpenProject, active, preview, sports = false }) {
   const entries = sports ? football : projects
   return (
     <nav aria-label={sports ? 'Fantasy football projects' : 'Project case studies'} className="room-projects">
       {entries.map(project => {
-        const demo = objectById(project.slug)
+        const look = {
+          className: 'clay-project',
+          'data-active': active === project || undefined,
+          onFocus: () => preview?.(project),
+          onPointerMove: event => {
+            // Opening the desk scrolls a new list under the stationary pointer.
+            if (event.pointerType === 'mouse' && (event.movementX || event.movementY)) preview?.(project)
+          },
+        }
+        const about = (
+          <>
+            <ProjectIcon slug={project.slug} />
+            <span>{project.name}<small>{project.short}</small></span>
+          </>
+        )
         return (
           <div key={project.slug} className="room-project-row">
-            <RouteLink className="clay-project" to="projects" slug={project.slug}
-              onNavigate={onNavigate} data-active={active === project || undefined}
-              onFocus={() => preview?.(project)}
-              onPointerMove={event => {
-                // Opening the desk scrolls a new list under the stationary pointer.
-                if (event.pointerType === 'mouse' && (event.movementX || event.movementY)) preview?.(project)
-              }}>
-              <ProjectIcon slug={project.slug} />
-              <span>{project.name}<small>{project.short}</small></span>
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </RouteLink>
-            {demo?.stage.type === 'clip' && (
-              <button className="desk-demo" type="button" data-object={demo.id} aria-label={demo.title}
-                aria-haspopup="dialog" onClick={() => onOpen(demo.id)}>
-                <Play size={14} aria-hidden="true" /> Demo
-              </button>
+            {onOpenProject ? (
+              <>
+                <button type="button" {...look} data-project={project.slug} onClick={() => onOpenProject(project)}>
+                  {about}
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+                <RouteLink className="room-project-study" to="projects" slug={project.slug} onNavigate={onNavigate}>
+                  Case study<span className="sr-only">: {project.name}</span>
+                </RouteLink>
+              </>
+            ) : (
+              <RouteLink {...look} to="projects" slug={project.slug} onNavigate={onNavigate}>
+                {about}
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </RouteLink>
             )}
           </div>
         )

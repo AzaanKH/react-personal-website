@@ -4,26 +4,49 @@ import { titles, keepsakes } from './shelfLayout'
 import { dressShelf, disposeMeshes } from './shelfArt'
 import { buildRoom } from './model'
 import { createPace } from './pace'
+import { createLooks } from './lookRenderer'
 
 // Both cameras project the same object positions onto the HTML controls.
-export function mountRoom(canvas, season, light, initialView = 'home') {
+export function mountRoom(canvas, season, light, initialView = 'home', look = 'clay') {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
-  const { scene, left, back, enclosure, shelf, lift, illuminate, isolate, showProject, openMac, showDraft } = buildRoom(season)
+  const room = buildRoom(season)
+  const { left, back, enclosure, shelf, lift, isolate, showProject, openMac, showDraft, showDemo } = room
+  const looks = createLooks(renderer, room, season)
+  // Turning the camera moves no shadow, so the shadow map is drawn again only when something
+  // that casts one has moved, come or gone.
+  renderer.shadowMap.autoUpdate = false
+  let cast
+  function castShadows() {
+    let now = 7
+    room.scene.updateMatrixWorld()
+    room.scene.traverseVisible(({ castShadow, id, matrixWorld }) => {
+      if (!castShadow) return
+      now = Math.imul(now, 31) + id | 0
+      for (const value of matrixWorld.elements) now = Math.imul(now, 31) + Math.round(value * 4096) | 0
+    })
+    if (now !== cast) renderer.shadowMap.needsUpdate = true
+    cast = now
+  }
   const ortho = new T.OrthographicCamera(-bounds.width/2, bounds.width/2, bounds.height/2, -bounds.height/2, .1, 60)
   const perspective = new T.PerspectiveCamera()
   const eye = new T.Vector3()
   const direction = new T.Vector3()
-  const shelfArt = dressShelf(shelf, draw)
+  const shelfArt = dressShelf(shelf, () => {
+    looks.dress()
+    draw()
+  })
   const points = objectPositions()
   const sizes = new Map(titles.map(entry => [entry.item.id, entry]))
   for (const entry of keepsakes) sizes.set(entry.id, entry)
   // The HTML controls laid over the canvas. Each page that shows the room has its own,
   // so they're found again whenever the canvas is attached to a page.
   let pins = []
+  let atHome = false
   function bindPins() {
     const root = canvas.closest('.model-view') ?? canvas.parentElement
+    atHome = Boolean(canvas.closest('.home-page'))
     pins = [...root.querySelectorAll('[data-wall]')].map(element => ({
       element,
       bank: element.dataset.bank,
@@ -49,8 +72,16 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
   pose(initialView)
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
   let frame
+  // Whether a page is showing the room, whether it's on screen, and the frames drawn at rest.
+  let attached = false
+  let shown = false
+  let idleFrame = 0
+  let idleLast = 0
   // Whether move() is drawing.
   let flying = false
+  // Whether it's on its way to another view, and what to do once there.
+  let arriving = false
+  let onArrival
   const pace = createPace(16)
   let drag
   let highlighted
@@ -61,15 +92,16 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
   let peekFrame = 0
   let settlePeek
   function draw() {
-    const { pitch, zoom, x, y, z, inside: t, yaw, tilt } = current
+    const { pitch, zoom, x, z, inside: t, yaw, tilt } = current
+    const y = current.y - looks.stage.drop * current.overview * (1 - t)
     const angle = current.angle + sway
     const camera = t > 0 ? perspective : ortho
     const fit = overviewZoom(angle, pitch) / defaultView.zoom
-    // On a phone on its side the height is short too, and the project's panel stands
-    // beside the monitor (home.css, max-height:500px).
+    // On a phone on its side the height is short too, and Home's panel stands beside the
+    // monitor (home.css, max-height:500px).
     const { innerWidth: across, innerHeight: down } = window
-    const narrow = Math.min(1, across * 1.17 / width, ...down > 500 ? [] : [(across - 320) * 1.17 / width, down * 1.2 / height])
-    const scale = zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, narrow, current.fitted)
+    const narrow = Math.min(1, across * 1.17 / width, ...!atHome || down > 500 || across <= down ? [] : [(across - 320) * 1.17 / width, down * 1.2 / height])
+    const scale = zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, narrow, current.fitted) * T.MathUtils.lerp(1, looks.stage.fit, current.overview * (1 - t))
     const aspect = width / height
     direction.set(Math.sin(angle) * Math.cos(pitch), Math.sin(pitch), Math.cos(angle) * Math.cos(pitch))
     if (t > 0) {
@@ -96,11 +128,14 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     camera.updateProjectionMatrix()
     left.visible = t > 0 || camera.position.x > 0
     back.visible = t > 0 || camera.position.z > 0
-    renderer.render(scene,camera)
+    castShadows()
+    looks.render(camera, width, 1 - current.overview, t)
+    if (!idleFrame && looks.scenic && looks.lively) wake()
     const placed = []
     for (const pin of pins) {
       const { element, point, onLeft, label, halfWidth } = pin
-      projected.copy(point).project(camera)
+      looks.shift(element.dataset.wall, projected.copy(point))
+      projected.project(camera)
       element.hidden = Math.abs(projected.z) > 1 || (onLeft && !left.visible)
         || Math.abs(projected.x) > .95 || Math.abs(projected.y) > .94
       let px = (projected.x + 1) * width / 2
@@ -178,12 +213,30 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     measureLabels()
     draw()
   }
-  let attached = false
+  // Some looks move a little at rest (petals, torches). Only while on screen, and never
+  // under reduced motion; clay asks for no frames. draw() starts it again when the
+  // surroundings come back into view.
+  function idle(now) {
+    const rate = looks.lively
+    idleFrame = rate && looks.scenic ? requestAnimationFrame(idle) : 0
+    if (!idleFrame || flying || peekFrame || screenFrame || now - idleLast < 1000 / rate - 4) return
+    idleLast = now
+    draw()
+  }
+  function wake() {
+    cancelAnimationFrame(idleFrame)
+    idleFrame = attached && shown ? requestAnimationFrame(idle) : 0
+  }
+  const onScreen = new IntersectionObserver(([entry]) => {
+    shown = entry.isIntersecting
+    wake()
+  })
   function attach() {
     if (attached) return
     attached = true
     bindPins()
     observer.observe(canvas)
+    onScreen.observe(canvas)
     document.fonts?.addEventListener('loadingdone', fontLoaded)
     resize()
   }
@@ -198,10 +251,16 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     cancelAnimationFrame(frame)
     cancelAnimationFrame(screenFrame)
     screenFrame = 0
+    cancelAnimationFrame(idleFrame)
+    idleFrame = 0
+    shown = false
+    onScreen.disconnect()
     land()
     pins = []
+    arriving = false
+    onArrival = undefined
   }
-  // The MacBook's lid and the Draft Assistant's demo, on Home. They run apart from the
+  // The MacBook's lid and the demo on the left monitor. They run apart from the
   // camera, and leave the drawing to it while it's moving.
   const mac = openMac(() => { if (attached) draw() })
   let draft
@@ -219,7 +278,12 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     screenPace.stop()
     screenFrame = requestAnimationFrame(runScreens)
   }
-  illuminate(...light)
+  function illuminate() {
+    room.illuminate(...light, look)
+    looks.light(...light)
+  }
+  looks.set(look)
+  illuminate()
   attach()
   shelfArt.load()
   // No render loop at rest. Stop as soon as the camera reaches the requested view.
@@ -239,7 +303,13 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
     }
     draw()
     if (moving) frame = requestAnimationFrame(move)
-    else land()
+    else {
+      land()
+      arriving = false
+      const then = onArrival
+      onArrival = undefined
+      then?.()
+    }
   }
   function land() {
     flying = false
@@ -267,6 +337,8 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       drag = null
       // The room as every page expects it: the lid down and the stream on the monitor.
       mac.set('shut', true)
+      arriving = false
+      onArrival = undefined
       if (draft || activeProject) showProject()
       draft = activeProject = undefined
       pose(view)
@@ -322,11 +394,55 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       draw()
       if (on && !reduce.matches) startScreens()
     },
+    // The Room's open project: its demo on the left monitor, or NotchRouter on the MacBook.
+    // `play` runs it once the camera is there; otherwise it shows how it ends. The Draft
+    // Assistant needs its two screenshots. Without a project, everything goes back.
+    demo(project, play, first, second) {
+      if (!attached) return
+      onArrival = undefined
+      const run = play && !reduce.matches
+      const onMac = project?.slug === 'notchrouter'
+      draft = undefined
+      if (!project) showProject(activeProject)
+      else if (onMac) showProject() // nothing beside it that competes
+      else if (first) draft = showDraft(first, second)
+      else draft = showDemo(project.slug)
+      if (project && !onMac && !draft) showProject(project) // its screenshots didn't load
+      if (!onMac) mac.set('shut', reduce.matches)
+      else if (run) mac.set('shut', true)
+      else mac.set('ask', true)
+      if (draft && run) draft.start?.()
+      else draft?.end()
+      const start = () => {
+        if (onMac) mac.set('ask')
+        else draft?.play(true)
+        startScreens()
+      }
+      if (reduce.matches) draw()
+      else if (!run) startScreens() // a lid left open closes
+      else if (arriving) onArrival = start
+      else start()
+      draw()
+    },
     light(night, sky, festive) {
       if (night === light[0] && sky === light[1] && festive === light[2]) return
       light = [night, sky, festive]
-      illuminate(...light)
+      illuminate()
       draw()
+    },
+    // Whether what's around a moving style moves.
+    animate(on) {
+      looks.move(on)
+      wake()
+    },
+    // How the room is drawn (looks.js).
+    look(id) {
+      if (id === look) return
+      look = id
+      looks.set(look)
+      illuminate()
+      draw()
+      wake()
     },
     // Whether it took the pointer, which then ends in a lostpointercapture on the canvas.
     start(e) {
@@ -414,6 +530,7 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       // begin the move on the frame after the paint, counting from there.
       cancelAnimationFrame(frame)
       land()
+      arriving = true
       draw()
       frame = requestAnimationFrame(() => { frame = requestAnimationFrame(move) })
     },
@@ -421,7 +538,8 @@ export function mountRoom(canvas, season, light, initialView = 'home') {
       detach()
       stopPeek()
       shelfArt.dispose()
-      disposeMeshes(scene)
+      looks.dispose()
+      disposeMeshes(room.scene)
       renderer.dispose()
     },
   }

@@ -82,6 +82,8 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
   content:''; position:absolute; inset:58% 0 0; background:radial-gradient(ellipse at center,#2c191e44,transparent 64%);
   filter:blur(15px); z-index:-1;
 }
+/* The other looks bring their own surroundings (lookSets.js). */
+.seasonal-studio:not([data-look=clay]) .model-view::before { content:none }
 .dark .model-view::before { background:radial-gradient(ellipse at center,#0009,transparent 69%) }
 /* The canvas moves between pages (keptRoom.js), so it sits in a host of its own. */
 .model-canvas { display:contents }
@@ -151,33 +153,42 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .model-view:is(:has(canvas:active),[data-turning]) .area-pin { opacity:0 }
 
 /* The room's labels (SceneLabel.jsx), on Home and in the Room. --k is one pixel, for Home's
-   scaled canvas. The colours stay the same in both themes, like the room. */
+   scaled canvas. The colours stay the same in both themes, like the room, and the round marks on
+   objects share them. The blueprint draws them as part of its sheet. */
+.seasonal-studio {
+  --label-bg:#000; --label-ink:#ffb59d; --label-note:#d6d3d1; --label-dot:#ff9676; --label-halo:#ff967638;
+  --label-hover:#3a2119; --label-on:#ff9676; --label-on-ink:#241410; --label-glow:#e67f5faa; --label-edge:0 0 0 0 #0000;
+}
+.seasonal-studio[data-look=blueprint] {
+  --label-bg:#0b2a6b; --label-ink:#fff; --label-note:#c9dafc; --label-dot:#fff; --label-halo:#ffffff38;
+  --label-hover:#1746a0; --label-on:#fff; --label-on-ink:#0b2a6b; --label-glow:#8fb4ffaa; --label-edge:0 0 0 1.5px #dbe8ff;
+}
 .model-view { --ease-pop:cubic-bezier(.25,1.45,.45,1) }
 .scene-label {
   display:flex; align-items:center; gap:calc(9 * var(--k, 1px)); width:max-content;
   padding:calc(9 * var(--k, 1px)) calc(16 * var(--k, 1px)) calc(9 * var(--k, 1px)) calc(11 * var(--k, 1px));
-  border-radius:calc(17 * var(--k, 1px)); background:#000; white-space:nowrap; text-align:left; box-shadow:0 6px 22px #0006;
+  border-radius:calc(17 * var(--k, 1px)); background:var(--label-bg); white-space:nowrap; text-align:left; box-shadow:var(--label-edge),0 6px 22px #0006;
 }
-.scene-label b { font-size:calc(14 * var(--k, 1px)); line-height:1.2; font-weight:600; color:#ffb59d }
-.scene-label small { display:block; font-size:calc(12 * var(--k, 1px)); font-weight:500; color:#d6d3d1 }
+.scene-label b { font-size:calc(14 * var(--k, 1px)); line-height:1.2; font-weight:600; color:var(--label-ink) }
+.scene-label small { display:block; font-size:calc(12 * var(--k, 1px)); font-weight:500; color:var(--label-note) }
 .scene-label i,:is(.home-ping,.wall-label)::after {
-  width:calc(12 * var(--k, 1px)); height:calc(12 * var(--k, 1px)); border-radius:50%; background:#ff9676;
+  width:calc(12 * var(--k, 1px)); height:calc(12 * var(--k, 1px)); border-radius:50%; background:var(--label-dot);
 }
-.scene-label i { flex:none; margin:calc(4 * var(--k, 1px)); box-shadow:0 0 0 calc(5 * var(--k, 1px)) #ff967638 }
+.scene-label i { flex:none; margin:calc(4 * var(--k, 1px)); box-shadow:0 0 0 calc(5 * var(--k, 1px)) var(--label-halo) }
 /* The dot a label shrinks to. */
 :is(.home-ping,.wall-label)::after {
   content:''; border:calc(2.5 * var(--k, 1px)) solid #fff; box-shadow:0 1px 5px #0006; scale:0; transition:scale .3s var(--ease-out);
 }
 :is(.home-ping,.wall-label)[data-state=dot]::after { scale:1 }
 /* One line, for the Room. */
-.scene-label[data-small] { gap:6px; padding:7px 12px 7px 8px; box-shadow:0 3px 12px #0005 }
+.scene-label[data-small] { gap:6px; padding:7px 12px 7px 8px; box-shadow:var(--label-edge),0 3px 12px #0005 }
 .scene-label[data-small] b { font-size:13px; line-height:1.25 }
-.scene-label[data-small] i { width:7px; height:7px; margin:3px; box-shadow:0 0 0 3px #ff967638 }
-.area-pin[aria-pressed=true] .scene-label { background:#ff9676 }
-.area-pin[aria-pressed=true] b { color:#241410 }
-.area-pin[aria-pressed=true] i { background:#241410; box-shadow:0 0 0 3px #24141030 }
+.scene-label[data-small] i { width:7px; height:7px; margin:3px; box-shadow:0 0 0 3px var(--label-halo) }
+.area-pin[aria-pressed=true] .scene-label { background:var(--label-on) }
+.area-pin[aria-pressed=true] b { color:var(--label-on-ink) }
+.area-pin[aria-pressed=true] i { background:var(--label-on-ink); box-shadow:0 0 0 3px color-mix(in srgb,var(--label-on-ink) 19%,transparent) }
 @media (hover:hover) and (pointer:fine) {
-  .area-pin:not(.wall-label,[aria-pressed=true]):hover .scene-label { background:#3a2119 }
+  .area-pin:not(.wall-label,[aria-pressed=true]):hover .scene-label { background:var(--label-hover) }
 }
 @container (max-width:420px) {
   .scene-label[data-small] { gap:3px; padding:6px 8px 6px 5px }
@@ -392,14 +403,14 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .clay-overview .model-toolbar { margin-top:12px }
 .clay-overview[data-focus=home] { align-items:center }
 .clay-pin {
-  position:absolute; transform:translate(-50%,-50%); width:29px; height:29px; padding:6px; background:#000;
-  border-radius:50%; color:#ffb59d; box-shadow:0 3px 12px #0005; touch-action:pan-y; cursor:pointer;
+  position:absolute; transform:translate(-50%,-50%); width:29px; height:29px; padding:6px; background:var(--label-bg);
+  border-radius:50%; color:var(--label-ink); box-shadow:var(--label-edge),0 3px 12px #0005; touch-action:pan-y; cursor:pointer;
 }
 .clay-pin[data-narrow] { width:3%; height:12%; padding:0; border-radius:3px; opacity:0 }
 .clay-pin[data-narrow] svg { display:none }
 .clay-pin[data-narrow][data-highlight] {
   z-index:2; opacity:1; background:#fff2; outline:2px solid white;
-  box-shadow:0 0 0 4px #e67f5faa,0 4px 8px #0004;
+  box-shadow:0 0 0 4px var(--label-glow),0 4px 8px #0004;
 }
 .clay-pin[data-bank=consoles] { display:none }
 @media (hover:hover) and (pointer:fine) {
@@ -407,7 +418,7 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
     .clay-pin[data-bank=consoles] { display:grid; place-items:center }
     .area-pin[data-wall=consoles] { display:none }
   }
-  .clay-pin:hover { background:#ff9676; color:#241410 }
+  .clay-pin:hover { background:var(--label-on); color:var(--label-on-ink) }
 }
 .clay-directory a {
   display:flex; align-items:center; width:100%; gap:1rem; text-align:left;
@@ -464,7 +475,7 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 }
 /* The monitor, desk list and TV link to the same project pages. */
 .clay-project { gap:12px; padding:10px 6px; line-height:1.3; border-bottom:1px solid var(--hairline) }
-.clay-project span { flex:1; font-weight:600 }
+.clay-project span { flex:1; text-align:left; font-weight:600 }
 .clay-project small { display:block; margin-top:3px; color:var(--muted); font-size:13px; font-weight:400 }
 .clay-project svg { flex:none; color:var(--muted) }
 .clay-project:is([data-active],:focus-visible) { background:var(--color-border-subtle); color:var(--color-accent) }
@@ -481,28 +492,6 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .room-project-pair { margin-block:28px 48px }
 .room-project-pair h3 { font-weight:600; font-size:20px; margin-bottom:6px }
 .monitor-link { display:grid; place-items:center }
-.monitor-switch {
-  position:absolute; bottom:4%; left:50%; transform:translateX(-50%); width:min(94%,360px);
-  display:flex; align-items:center; padding:2px; background:var(--wash);
-  border:1px solid var(--hairline); border-radius:25px; color:var(--color-text); box-shadow:var(--shadow-sm)
-}
-/* Keep the project selector between the tower and the headset. */
-@media (min-width:761px) {
-  .clay-overview:not([data-inside]) .monitor-switch {
-    width:clamp(186px,41%,340px); left:49%;
-  }
-}
-.monitor-switch button,.monitor-switch a { display:flex; align-items:center; justify-content:center; min-height:44px }
-.monitor-switch button { width:44px; flex-shrink:0; border-radius:50% }
-.monitor-switch a { flex:1; gap:6px; text-align:center; font-weight:600; font-size:14px; line-height:1.2 }
-.monitor-switch a svg { flex:none; color:var(--color-accent) }
-@media (hover:hover) and (pointer:fine) {
-  .monitor-switch :is(a,button):hover { color:var(--color-accent) }
-}
-@container (max-width:560px) {
-  .monitor-switch a { min-width:0; font-size:12px; overflow-wrap:anywhere }
-  .monitor-switch a svg { display:none }
-}
 /* Let the panel adapt to its own width in both the split and inside views. */
 @container (min-width:500px) {
   .clay-directory a { padding-block:clamp(18px,3.2cqw,28px) }
@@ -600,6 +589,44 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
   .model:has(+ .season-control) { padding-top:12px }
 }
 
+/* The Style button and its panel (LookMenu.jsx). */
+.look-menu { position:relative }
+.model-toolbar .model-detail { white-space:nowrap }
+/* A small laptop's toolbar has no room for the hint as well. */
+@media (min-width:761px) and (max-width:1100px) { .model-toolbar > span { display:none } }
+.model-toolbar :is(.look-menu .model-detail, .model-replay) svg { stroke:currentColor }
+.model-toolbar .look-menu .model-detail[aria-expanded=true] { border-color:var(--color-accent); color:var(--color-accent) }
+.look-panel {
+  /* A low row, so the room stays in view while it changes. */
+  position:absolute; right:50%; translate:50% 0; bottom:calc(100% + 8px); z-index:30; width:348px; padding:6px;
+  border-radius:16px; border:1px solid var(--color-border); background:var(--color-surface-elevated); color:var(--color-text);
+  box-shadow:0 14px 34px #0004; transform-origin:bottom;
+  transition:opacity 160ms var(--ease-out),scale 160ms var(--ease-out);
+}
+@starting-style { .look-panel { opacity:0; scale:.96 } }
+.look-panel fieldset { display:grid; grid-template-columns:repeat(5,1fr); margin:0; padding:0; border:0; min-width:0 }
+.look-panel label { position:relative; display:flex; align-items:center; border-radius:10px; font:500 12px var(--font-body); cursor:pointer }
+.look-panel fieldset label { flex-direction:column; justify-content:center; gap:6px; min-height:62px }
+.look-panel input[type=radio] { position:absolute; inset:0; opacity:0; cursor:pointer }
+.look-panel label:has(input[type=radio]:checked) { background:var(--color-border-subtle); color:var(--color-accent) }
+.look-panel label:has(:focus-visible) { outline:2px solid var(--color-accent); outline-offset:-2px }
+@media (hover:hover) and (pointer:fine) { .look-panel fieldset label:hover { color:var(--color-accent) } }
+/* A dab of each style's colours. */
+.model-toolbar .look-panel i { display:block; flex:none; width:22px; height:22px; margin:0; border-radius:50%; box-shadow:inset 0 0 0 1px #0002 }
+.look-panel i[data-look=clay] { background:linear-gradient(135deg,#ecc7ad 50%,#c4613f 0) }
+.look-panel i[data-look=anime] { background:linear-gradient(135deg,#ff9dbd 50%,#3f4a78 0) }
+.look-panel i[data-look=watercolour] { background:radial-gradient(circle at 35% 40%,#a0c069 40%,#9ecbdc 75%) }
+.look-panel i[data-look=pixel] { background:conic-gradient(#ffd35c 25%,#6d7697 0 50%,#a83a55 0 75%,#2f7fae 0) }
+.look-panel i[data-look=blueprint] { background:repeating-linear-gradient(90deg,#fff6 0 1px,#0000 1px 6px),repeating-linear-gradient(#fff6 0 1px,#0000 1px 6px),#13408f }
+.look-panel .look-moving { justify-content:space-between; min-height:44px; margin-top:6px; padding:0 10px; font-size:13px }
+.look-panel .look-moving::before { content:''; position:absolute; inset:-3px 2px auto; border-top:1px solid var(--color-border) }
+.look-moving input { appearance:none; flex:none; width:36px; height:22px; margin:0; border-radius:11px; background:var(--color-text-secondary); cursor:pointer; transition:background-color .16s ease }
+.look-moving input::before { content:''; display:block; width:16px; height:16px; margin:3px; border-radius:50%; background:#fff; transition:translate .16s var(--ease-out) }
+.look-moving input:checked { background:var(--color-accent) }
+.look-moving input:checked::before { translate:14px 0 }
+.look-moving input:focus-visible { outline:none }
+@media (prefers-reduced-motion:reduce) { .look-panel, .look-moving input, .look-moving input::before { transition:none } }
+
 /* Shared room view and shelf interactions */
 .clay-overview .model-toolbar .enter-room svg { stroke:currentColor; color:inherit }
 .clay-overview .model-toolbar .enter-room { gap:7px; padding-inline:14px; color:var(--color-text) }
@@ -627,9 +654,9 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .clay-pin[data-keepsake=cap][data-game-day] svg { box-shadow:0 0 0 1px #98ff78 }
 .shelf-caption {
   position:absolute; left:50%; transform:translateX(-50%); bottom:3%; z-index:3;
-  background:#000; color:#ffb59d; border-radius:17px;
+  background:var(--label-bg); color:var(--label-ink); border-radius:17px;
   padding:8px 14px; font-weight:600; font-size:14px; text-align:center;
-  pointer-events:none; width:max-content; max-width:90%; box-shadow:0 4px 16px #0003;
+  pointer-events:none; width:max-content; max-width:90%; box-shadow:var(--label-edge),0 4px 16px #0003;
 }
 .clay-items button[data-highlight] { background:var(--color-border-subtle); color:var(--color-accent) }
 /* The whole miniature is clickable. Keep the plus clear of the patch and visor. */
@@ -639,15 +666,15 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .model-view .clay-pin[data-keepsake]::after { content:none }
 .clay-pin[data-keepsake] svg {
   position:absolute; right:-4px; top:-2px; padding:6px; width:28px; height:28px;
-  color:#ffb59d; border-radius:50%; background:#000; box-shadow:0 3px 12px #0005;
+  color:var(--label-ink); border-radius:50%; background:var(--label-bg); box-shadow:var(--label-edge),0 3px 12px #0005;
 }
 @media (hover:hover) and (pointer:fine) {
-  .clay-pin[data-keepsake]:hover svg { background:#ff9676; color:#241410 }
+  .clay-pin[data-keepsake]:hover svg { background:var(--label-on); color:var(--label-on-ink) }
 }
 .clay-pin[data-keepsake=cap] svg { top:-12px }
 .clay-pin:is([data-keepsake=minions],[data-keepsake=minion-duo]) svg { top:-16px; right:-4px }
 .clay-pin[data-keepsake][data-highlight] { outline:2px solid white }
-.clay-pin[data-keepsake][data-highlight] svg { background:#ff9676; color:#241410 }
+.clay-pin[data-keepsake][data-highlight] svg { background:var(--label-on); color:var(--label-on-ink) }
 .clay-overview[data-focus=home] .model-toolbar .enter-room {
   background:var(--color-accent); color:var(--color-bg); border-color:transparent; box-shadow:0 3px 0 var(--color-accent-edge);
   transition:translate .14s var(--ease-key),box-shadow .14s var(--ease-key);
@@ -676,15 +703,12 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
   .clay-overview:not([data-focus=home]) .model-toolbar {
     position:absolute; top:8px; right:8px; margin:0; z-index:3;
   }
-  .clay-overview:not([data-focus=home]) .model-toolbar > :not(.model-reset,.enter-room) { display:none }
-  .clay-overview:not([data-focus=home]) .model-toolbar :is(.model-reset,.enter-room) {
-    background:#000; color:#ffb59d; border-color:transparent;
+  .clay-overview:not([data-focus=home]) .model-toolbar > :not(.model-reset,.enter-room,.model-replay) { display:none }
+  .clay-overview:not([data-focus=home]) .model-toolbar :is(.model-reset,.enter-room,.model-replay) {
+    background:var(--label-bg); color:var(--label-ink); border-color:transparent;
   }
   /* Drawn at 34px, like the marks beside it, in a 44px tap area. */
   .clay-overview:not([data-focus=home]) .model-toolbar .model-reset { border:5px solid transparent; background-clip:padding-box }
-  .clay-overview[data-focus=desk] .monitor-switch {
-    position:static; transform:none; margin:8px auto 0; width:100%;
-  }
 }
 
 /* In landscape keep the controls and the picker within reach together. */

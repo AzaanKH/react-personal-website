@@ -1,17 +1,23 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { ArrowUpRight, DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Play, Plus, RotateCcw } from 'lucide-react'
+import { DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, Maximize2, PcCase, Plus, RotateCcw } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
 import { usePageEntered } from '../lib/pageEntered'
 import SecretsHud from '../components/room/SecretsHud'
-import RouteLink from '../components/RouteLink'
+import LookMenu from './LookMenu'
 import RoomLoading from './RoomLoading'
 import SceneLabel from './SceneLabel'
 import SeasonalStudio from './SeasonalStudio'
 import ClayCollection from './ClayCollection'
 import { collections, collectionHash, collectionLocation } from './collections'
 import { OBJECTS, SHELF_GROUPS, WALLS, objectById } from '../data/room'
-import { projects } from '../data/projects'
+import { openFacts, projects } from '../data/projects'
+import { usePrefersReducedMotion } from '../lib/motion'
+import { loadPicture } from './pictures'
+import useRoomProject from './useRoomProject'
 import useStudioRoom, { useDragThrough, usePeek } from './useStudioRoom'
+
+// Where a project's screen is on the desk (framing.js).
+const screenOf = ({ slug }) => slug === 'notchrouter' ? 'macbook' : 'monitor'
 
 export function StudioScene(props) {
   return (
@@ -21,10 +27,14 @@ export function StudioScene(props) {
   )
 }
 
+// A phone's room reaches the edges of the screen, where a swipe goes back a page.
+const EDGE = 24
+const atEdge = ({ pointerType, clientX }) => pointerType === 'touch' && (clientX < EDGE || clientX > window.innerWidth - EDGE)
+
 // These pointer shortcuts repeat the accessible controls below.
 const pointerOnly = { tabIndex: -1, 'aria-hidden': true }
 
-const deskIcons = { headset: Headphones, controller: Gamepad2, keyboard: Keyboard, pc: PcCase, notchrouter: Play }
+const deskIcons = { headset: Headphones, controller: Gamepad2, keyboard: Keyboard, pc: PcCase }
 const keepsakeLabels = { 'minion-duo': 'Duo', minions: 'Trio', cap: 'Cap', helmet: 'Halo' }
 
 function ObjectMark({ id, phone }) {
@@ -57,16 +67,21 @@ function OverviewPins({ visible, waiting, pointing, onGo, ...dragThrough }) {
 // The Room's scene: its map, each wall's controls, and the toolbar. `still` moves to the
 // next view without flying.
 function Stage({
-  webgl, season, onBuild, dark, sky, festive, onGo, onNavigate, view, onOpen, selected, setProject,
+  webgl, season, onBuild, dark, sky, festive, onGo, view, onOpen, selected, onOpenProject, openProject, play, onStill,
   group, browse, inside, toggleInside, highlight, previewItem, pointing, setInside, gameDay, phone, still = false,
 }) {
   // In-app navigation moves in from the overview; a direct visit opens on the wall.
   const entered = usePageEntered()
+  // Whether the open project's screenshots didn't load, so nothing can play.
+  const [failed, setFailed] = useState(false)
   const { host, engine, canvas, status } = useStudioRoom({
     webgl, season, onBuild, dark, sky, festive,
-    startView: entered ? 'home' : view,
-    onStill: () => setInside?.(false),
-    label: inside
+    startView: entered ? 'home' : openProject ? screenOf(openProject) : view,
+    onStill: () => {
+      setInside?.(false)
+      onStill?.()
+    },
+    label: openProject ? failed ? `${openProject.name} on the desk’s monitor` : openFacts(openProject).demo : inside
       ? 'Inside Azaan’s studio. Drag or use the left and right arrows to look around.'
       : 'Azaan’s desk and gaming setup in 3D',
     focusable: inside || phone,
@@ -76,13 +91,42 @@ function Stage({
   const project = view === 'desk' ? selected : undefined
 
   // Not when `still` alone changes, which would undo a turn.
-  const aim = useEffectEvent(() => engine.current?.focus(view, inside, still))
+  const aim = useEffectEvent(() => {
+    if (openProject) engine.current?.focus(screenOf(openProject), false, still)
+    else engine.current?.focus(view, inside, still)
+  })
   useEffect(() => {
     if (ready) aim()
-  }, [ready, view, inside])
+  }, [ready, view, inside, openProject])
   useEffect(() => {
     if (ready) engine.current?.project(project)
   }, [engine, ready, project])
+  // The open project's screen plays once the camera arrives (camera.js demo).
+  const [assistant, compare] = view === 'desk' && project?.featured?.screens || []
+  // Only the latest request counts: its pictures can arrive after another project has opened.
+  const request = useRef(0)
+  async function show(run) {
+    const id = request.current += 1
+    const wanted = [assistant, compare].filter(Boolean)
+    const pictures = await Promise.all(wanted.map(loadPicture))
+    if (id !== request.current) return
+    setFailed(pictures.some(picture => !picture))
+    engine.current?.demo?.(openProject, run, ...pictures)
+  }
+  const showOpened = useEffectEvent(() => show(play && !still))
+  useEffect(() => {
+    if (!ready || !openProject) return
+    const room = engine.current
+    showOpened()
+    return () => {
+      request.current += 1
+      room.demo?.()
+    }
+  }, [engine, ready, openProject])
+  // Fetched as the desk opens, so the Draft Assistant is on the screen by the time it plays.
+  useEffect(() => {
+    for (const src of [assistant, compare]) if (ready && src) loadPicture(src)
+  }, [ready, assistant, compare])
 
   useEffect(() => {
     if (ready) engine.current?.lift?.(highlight)
@@ -99,19 +143,18 @@ function Stage({
   }, () => setTurning(false))
 
   function look(event) {
-    if (!(inside || phone) || !ready || event.altKey || event.metaKey || event.ctrlKey) return
+    if (openProject || !(inside || phone) || !ready || event.altKey || event.metaKey || event.ctrlKey) return
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
       engine.current.turn(event.key === 'ArrowLeft' ? -1 : 1)
     }
   }
 
-  function cycle(step) {
-    setProject(current => projects[(projects.indexOf(current) + step + projects.length) % projects.length])
-  }
-
+  const reduced = usePrefersReducedMotion()
+  // Nothing on the desk is labelled while a project fills the view.
+  const near = openProject ? 'project' : view
   return (
-    <div className="model">
+    <div className="model" data-project={openProject ? '' : undefined}>
       <div className="model-stage">
         <div className="model-view" data-loading={loading || undefined} data-preview={highlight || undefined} data-peek={peeking || undefined} data-turning={turning || undefined} data-tour={phone && view === 'home' ? 'walls' : undefined}>
           {loading && <RoomLoading />}
@@ -120,6 +163,7 @@ function Stage({
           {/* Holds the room's canvas (placed above); its events bubble up to here. */}
           <div ref={host} className="model-canvas" onKeyDown={look}
             onPointerDown={event => {
+              if (openProject || phone && atEdge(event)) return
               skip()
               engine.current?.start(event)
             }}
@@ -129,12 +173,11 @@ function Stage({
               if (bank) browse(bank)
             }}
             onLostPointerCapture={() => engine.current?.end()} />
-          <RouteLink className="clay-pin monitor-link" data-wall="projects" to="projects" draggable={false} {...dragThrough}
-            slug={project?.slug} onNavigate={onNavigate} title={project?.name}
-            aria-label={project && `Open ${project.name} case study`}
-            style={{ visibility: ready && project && (!phone || group === 'projects') ? 'visible' : 'hidden' }}>
-            <ArrowUpRight size={16} />
-          </RouteLink>
+          <button type="button" className="clay-pin monitor-link" data-wall="projects" {...pointerOnly} {...dragThrough}
+            title={project && `Open ${project.name}`} onClick={() => onOpenProject(project)}
+            style={{ visibility: ready && near === 'desk' && project && onOpenProject && (!phone || group === 'projects') ? 'visible' : 'hidden' }}>
+            <Maximize2 size={16} />
+          </button>
           <OverviewPins visible={view === 'home'} waiting={due && status !== 'static'} pointing={pointing} onGo={onGo} {...dragThrough} />
           {SHELF_GROUPS.filter(item => item.id !== 'keepsakes').map(({ id, label }) => (
             <button type="button" key={id} data-wall={id} className="area-pin" {...pointerOnly} {...dragThrough}
@@ -150,9 +193,7 @@ function Stage({
             style={{ visibility: ready && view === 'screen' && group !== 'consoles' ? 'visible' : 'hidden' }}
             onClick={() => browse('consoles')}><SceneLabel small name={phone ? 'See consoles' : 'All consoles'} /></button>
           {OBJECTS.map(item => {
-            const visible = item.stage.type === 'clip'
-              ? project?.slug === item.id && (!phone || group === 'projects')
-              : view === item.wall && group !== 'projects'
+            const visible = near === item.wall && group !== 'projects'
             const props = {
               'data-wall': item.id,
               'aria-label': item.title,
@@ -177,17 +218,11 @@ function Stage({
             <span className="shelf-caption" aria-hidden="true">{objectById(highlight).title}</span>
           )}
         </div>
-        {ready && project && (!phone || group === 'projects') && (
-          <div className="monitor-switch" role="group" aria-label="Desk projects">
-            <button type="button" aria-label="Previous project" onClick={() => cycle(-1)}><ChevronLeft size={18} /></button>
-            <RouteLink to="projects" slug={project.slug} onNavigate={onNavigate} aria-live="polite">
-              {project.name} <ArrowUpRight size={15} />
-            </RouteLink>
-            <button type="button" aria-label="Next project" onClick={() => cycle(1)}><ChevronRight size={18} /></button>
-          </div>
-        )}
       </div>
       <div className="model-toolbar" style={{ visibility: ready ? 'visible' : 'hidden' }}>
+        {openProject ? (failed || !reduced) && (
+          <button type="button" className="model-detail model-replay" onClick={() => show(true)}><RotateCcw /> {failed ? 'Demo didn’t load. Retry' : 'Replay'}</button>
+        ) : <>
         <button type="button" title="Turn left" aria-label="Turn left" onClick={() => { skip(); engine.current.turn(-1) }}><ChevronLeft /></button>
         <span>{inside ? 'Drag to look' : 'Drag to rotate'}</span>
         <button type="button" title="Turn right" aria-label="Turn right" onClick={() => { skip(); engine.current.turn(1) }}><ChevronRight /></button>
@@ -199,6 +234,8 @@ function Stage({
             {inside ? <LogOut /> : <DoorOpen />}{phone ? (inside ? 'Outside view' : 'Inside view') : (inside ? 'Exit room' : 'Enter room')}
           </button>
         )}
+        </>}
+        {ready && (!phone || view === 'home') && <LookMenu />}
         {/* Shown before the scene is ready too, so it works with the static fallback. */}
         {!phone && <div className="secrets-slot" style={{ visibility: 'visible' }} data-tour="secrets"><SecretsHud placement="toolbar" /></div>}
       </div>
@@ -214,10 +251,16 @@ export function RoomOverview({ onOpen, onNavigate }) {
   const [highlight, setHighlight] = useState(null)
   // The wall whose row in the list the mouse is on.
   const [pointing, setPointing] = useState(null)
-  const [inside, setInside] = useState(false)
+  const [entered, setInside] = useState(false)
   const game = useGameDay()
   const gameDay = game?.status === 'complete' ? undefined : game?.team
-  const [project, setProject] = useState(projects[0])
+  const opened = useRoomProject(location, setLocation)
+  // A project is always seen from outside, beside its panel. Closing it goes back in.
+  const inside = entered && !opened.project
+  // The project on the monitor and marked in the list. One that opens stays so once it closes,
+  // however it was opened: from its row, a link, or Back.
+  const [project, setProject] = useState(opened.project ?? projects[0])
+  if (opened.project && opened.project !== project) setProject(opened.project)
   const overview = useRef(null)
   useEffect(() => {
     function followLink() {
@@ -232,14 +275,24 @@ export function RoomOverview({ onOpen, onNavigate }) {
       followLink()
       if (document.querySelector('dialog[open]')) return
       requestAnimationFrame(() => {
-        if (document.querySelector('dialog[open]')) return
-        overview.current?.querySelector('.shelf-filters [aria-pressed=true], .clay-directory a, .clay-selection h2')?.focus({ preventScroll: true })
+        // Closing a project has already put the focus back on its row (useRoomProject.js).
+        if (document.querySelector('dialog[open]') || document.activeElement?.dataset.project) return
+        overview.current?.querySelector('.room-project h2, .shelf-filters [aria-pressed=true], .clay-directory a, .clay-selection h2')?.focus({ preventScroll: true })
       })
     }
     followLink()
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
+
+  function openProject(next) {
+    opened.open(next)
+    // The list may have been scrolled past the scene.
+    overview.current?.scrollIntoView?.({ block: 'start' })
+  }
+  const projectProps = {
+    openProject: opened.project, onOpenProject: opened.open && openProject,
+  }
 
   function previewItem(item) {
     setHighlight(item?.id ?? null)
@@ -288,14 +341,15 @@ export function RoomOverview({ onOpen, onNavigate }) {
   return (
     <div className="clay-overview" ref={overview} data-focus={view} data-inside={inside || undefined}
       onKeyDown={e => {
-        if (inside && e.key === 'Escape' && !document.querySelector('dialog[open]')) toggleInside()
+        if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return
+        if (opened.project) opened.close()
+        else if (inside) toggleInside()
       }}>
       <StudioScene inside={inside} setInside={setInside} gameDay={gameDay} toggleInside={toggleInside} highlight={highlight} previewItem={previewItem} pointing={pointing}
-        view={view} group={group} browse={browse} onGo={select} onOpen={onOpen} onNavigate={onNavigate}
-        selected={project} setProject={setProject} />
+        view={view} group={group} browse={browse} onGo={select} onOpen={onOpen} selected={project} play={opened.play} onStill={opened.onStill} {...projectProps} />
       <ClayCollection inside={inside} highlight={highlight} setHighlight={setHighlight} setPointing={setPointing}
         view={view} group={group} expandMovies={location.expandMovies} browse={browse} select={select} onOpen={onOpen} onNavigate={onNavigate}
-        project={project} preview={setProject} />
+        project={project} preview={setProject} onCloseProject={opened.close} {...projectProps} />
     </div>
   )
 }

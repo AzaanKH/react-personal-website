@@ -36,6 +36,7 @@ describe('personal studio', () => {
     const points = objectPositions()
     for (const wall of WALLS) expect(views[wall.id]).toBeDefined()
     for (const { featured } of projects) if (featured) expect(views[featured.view]).toBeDefined()
+    expect(views.macbook).toBeDefined()
     expect(points.laptop).toHaveLength(3)
     for (const { id } of [...WALLS, ...OBJECTS]) {
       expect(points[id]).toHaveLength(3)

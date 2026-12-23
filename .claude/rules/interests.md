@@ -1,0 +1,46 @@
+---
+paths:
+  - "src/components/interests/**"
+  - "src/data/interests.json"
+  - "src/lib/sleeper.js"
+  - "src/lib/nflPlayers.js"
+  - "src/lib/carousel.js"
+  - "src/lib/posters.js"
+  - "src/hooks/useSleeper.js"
+  - "src/hooks/useSteamData.js"
+  - "scripts/add.js"
+  - "scripts/lib/catalog.js"
+---
+
+# Fantasy football, Steam and poster shelves
+
+## Sleeper (`lib/sleeper.js`, `hooks/useSleeper.js`)
+
+- Fetched straight from the browser. The league is found by name for `state.league_season`, because a keeper league gets a new `league_id` each season.
+- **Privacy: only the owner's team is ever named.** Opponents are a score only, and the league name, ID and Sleeper link are left out of the summary, not just hidden, so the league can't be found from the page.
+- The schedule and headshots come from **undocumented** Sleeper endpoints, so the page must work without them. The schedule has its own 4s timeout and never holds back scores; headshots fall back to initials.
+- `matchupResult` returns won, lost or tied only once **every** game that week is `complete`, so a Thursday lead never counts. It covers the head-to-head only; the league also has median games, so the record has two results a week.
+- The win confetti (`VictoryBurst.jsx`) plays once per week per page load, tracked outside the component so a schedule fetch that fails and recovers doesn't replay it.
+
+## Steam (`hooks/useSteamData.js`)
+
+- `endpoints` must be a stable reference (module constant or `useMemo`).
+- `refetch()` adds a unique `refresh=<nonce>`: `cache: 'reload'` skips the browser cache but not Netlify's CDN.
+- `lastUpdated` and the cache lifetimes count from the server's `_metadata.timestamp`, not when the browser got it. The lifetimes mirror the proxy's.
+- Failed endpoints keep their old data and are listed in `errors`.
+- Newer games keep store art in hashed folders, so the fixed paths 404. `steamArt` in `lib/posters.js` uses the proxy's `art` first, then the fixed paths.
+
+## Poster carousel (`PosterCarousel.jsx`, maths in `lib/carousel.js`)
+
+- Rows of 7 or more posters are a native scroll container advanced by an animation frame loop. The list renders three times, and the position wraps within the middle copy.
+- The outer copies scroll into view, so they must stay **clickable**: `aria-hidden` plus `tabIndex=-1`, never `inert`.
+- While focus is inside the row it neither moves nor wraps. Check `viewport.contains(document.activeElement)`; focusin/focusout don't always fire.
+- Mouse drag captures the pointer only after 5px, so clicks still reach links.
+- "Show all" swaps to a grid (WCAG 2.2.2). Reduced motion turns off auto-scroll.
+
+## Adding entries
+
+- `npm run add` needs `TMDB_API_KEY`, `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` in `.env` (local only). Pass `--pick N` when there's no terminal to prompt in.
+- Entries show in file order, and new ones go first. Re-adding moves an entry to the front and keeps its rating and review. Ratings are 0.5 to 5 in half steps.
+- Steam favourites (`appid`) get live hours; others use the `hours` in the file.
+- Keep the TMDB notice at the bottom of `/room` and the IGDB credit under Favorites.

@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Sparkles } from 'lucide-react'
 import { SECRETS } from '../../data/room'
 import { dismissLatestSecret, useRoomSecrets } from '../../lib/roomSecrets'
+import useDismiss from '../../lib/useDismiss'
 import VictoryBurst from '../interests/VictoryBurst'
 
 const FINISHED_KEY = 'room_finished_v1'
@@ -101,20 +102,7 @@ export default function SecretsHud({ placement }) {
   const toolbar = placement === 'toolbar'
   const { found, latest, total, complete } = useRoomSecrets()
   const [open, setOpen] = useState(false)
-  const panel = useRef(null)
-
-  useEffect(() => {
-    if (!open) return
-    const dismiss = event => {
-      if (!panel.current?.contains(event.target)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', dismiss)
-    document.addEventListener('focusin', dismiss)
-    return () => {
-      document.removeEventListener('pointerdown', dismiss)
-      document.removeEventListener('focusin', dismiss)
-    }
-  }, [open])
+  const panel = useDismiss(open, setOpen)
 
   const { count, mine } = useFinishers(complete, open)
 

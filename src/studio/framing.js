@@ -24,7 +24,10 @@ export const views = {
   // the window's width, since on a phone the canvas is wider), and the MacBook's screen edge to edge.
   monitor: { angle: .29, pitch: .05, zoom: 4.9, x: -2.72, y: 2.5, z: -2.25, fitted: 1 },
   laptop: { angle: 0, pitch: .31, zoom: 12.4, x: -1.94, y: 1.86, z: -1.82 },
-  screen: { angle: .075, pitch: .128, zoom: 2.42, x: 2.33, y: 1.78, z: -2.51 },
+  // The Room's NotchRouter: the whole MacBook.
+  macbook: { angle: .16, pitch: .3, zoom: 8.4, x: -1.94, y: 1.87, z: -1.86 },
+  // A little left of the TV's middle: further right, the wall ends.
+  screen: { angle: .075, pitch: .128, zoom: 2.6, x: 2.14, y: 1.78, z: -2.51 },
   shelf: { angle: 1.49, pitch: .14, zoom: 2.38, x: -3.65, y: 1.62, z: .96 },
 }
 
@@ -49,7 +52,6 @@ export function objectPositions() {
     controller: [-3.18,1.67,-1.81],
     headset: [-.11,1.064,-.799],
     pc: [-3.245,.74,-1.463],
-    notchrouter: [-3.32,3.12,-2.02],
     projects: [-2.03,3.12,-2.38],
     laptop: [-1.94,1.86,-1.8],
     monitor: [-2.72,2.62,-2.25],
