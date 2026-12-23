@@ -121,8 +121,14 @@ test('reloading another page keeps the first Home rotation hint', async ({ page 
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Check the WebGL hint once in Chromium')
   await gotoPage(page, '/about')
   await page.reload({ waitUntil: 'domcontentloaded' })
+  // The swing lasts under two seconds, which a slow machine can spend between two looks at it.
+  await page.evaluate(() => {
+    window.swung = 0
+    new MutationObserver(changes => { window.swung += changes.filter(({ target }) => target.matches('.home-page .model-view[data-peek]')).length })
+      .observe(document.body, { subtree: true, attributeFilter: ['data-peek'] })
+  })
   await page.getByRole('link', { name: 'AK Home' }).click()
-  await expect(page.locator('.home-page .model-view[data-peek]')).toBeVisible({ timeout: 30_000 })
+  await expect.poll(() => page.evaluate(() => window.swung), { timeout: 30_000 }).toBe(1)
 })
 
 test('the map’s labels: named after the swing, opened by their row, and dragged to turn the room', async ({ page }, testInfo) => {
