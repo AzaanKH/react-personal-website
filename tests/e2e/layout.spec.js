@@ -51,6 +51,14 @@ for (const target of PAGES) {
       // The layout, then anything a ResizeObserver changes after it.
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       await expectNoSidewaysScroll(page, `${target.path} at ${width}px`)
+      // The post scrolls inside #main, so a full-size screenshot can overflow
+      // its comparison grid without making the document itself any wider.
+      if (target.path.startsWith('/blog/')) {
+        const overflow = await page.locator('.post-before-after').evaluateAll((grids) =>
+          grids.filter((grid) => grid.scrollWidth > grid.clientWidth + 1).map((grid) => grid.innerText),
+        )
+        expect(overflow, `${target.path} comparisons at ${width}px`).toEqual([])
+      }
     }
   })
 }
