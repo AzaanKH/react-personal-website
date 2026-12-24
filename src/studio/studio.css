@@ -247,8 +247,7 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
   .site-brand, .site-actions a, .site-actions button { min-width:44px; min-height:44px }
   .about-intro > div { gap:8px }
   .about-intro a { padding-inline:12px; min-height:44px; justify-content:center; letter-spacing:.08em }
-  .blog-page .page-summary a { min-height:44px; align-self:flex-start }
-  .blog-page .page-summary { gap:2px }
+  .blog-page .feed-link { min-height:44px; align-self:flex-start }
   .blog-page > div:first-child { margin-bottom:16px; padding-bottom:16px }
   .post-row .eyebrow { font-size:.7rem }
   .post-row .display-heading { text-wrap:pretty }
