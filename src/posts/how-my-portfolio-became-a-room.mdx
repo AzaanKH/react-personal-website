@@ -1,0 +1,155 @@
+---
+title: How my portfolio became a room
+description: "Two years of redesigns in 29 screenshots, from my first React page to a 3D version of my desk, with the experiments and AI models that helped me get there."
+date: 2026-12-23
+preview: ../assets/blog/how-my-portfolio-became-a-room/home.webp
+---
+
+import { Figure, BeforeAfter } from '@/components/blog/Figure'
+import { shots } from '@/assets/blog/how-my-portfolio-became-a-room'
+
+I went back to the first version of my website to see which of my projects were still on it. I found Paxos, a fantasy football app, and this sentence in the middle of my bio.
+
+> When I'm not coding, you can find me playing games as I am currently enjoying Elden Ring.
+
+Two years later you can [pick up Elden Ring in my room](/room#elden-ring). Getting from that sentence to a shelf took a surprising amount of work. At one point I had a whole page for gaming. At another, I had a website where the biggest thing you could do was read my name.
+
+I rebuilt the designs I could find in Git, grouping updates that looked the same. You can open each screenshot full size and follow the links to the code. I’ve marked the original captures from December 21. The rebuilt pages use their own fallbacks for live data. I can’t pull up my Steam activity as it looked on July 10, 2025.
+
+## My first three projects
+
+I started this site on November 5, 2024, after graduating from the University of Washington. I built it in React with Bootstrap. The first thing I called myself was “Computer Science Graduate | Systems Engineer.” One link gave you my background, my projects, a way to reach me and a PDF of my résumé.
+
+<Figure {...shots.firstHome}>[The first commit](https://github.com/AzaanKH/react-personal-website/commit/5b22ad6). The theme switch made it into the first version. The Home link came [one commit later](https://github.com/AzaanKH/react-personal-website/commit/cee411a).</Figure>
+
+Apparently I was pretty excited about distributed systems. I had three spots for projects and used two of them for Paxos. One was the implementation and the other was a comparison with Raft. The third was NFL Fantasy Picker.
+
+<Figure {...shots.firstProjects}>[Later that same evening](https://github.com/AzaanKH/react-personal-website/commit/5b581d6), with the scroll animations in and dark mode on.</Figure>
+
+I was using ChatGPT in 2024, possibly GPT-4o. I remember the back and forth much better than I remember the model. I’d ask how to do something, try the code on my site, then go back to the same chat to explain what happened. I was the one going between the chat, my editor and the browser.
+
+My favorite find was the contact form. If the November screenshot looks like it’s still loading, that’s how I shipped it.
+
+<BeforeAfter before={shots.pagesContact} after={shots.netlifyContact} beforeLabel="November 17, 2024" afterLabel="December 7, 2024" label="Contact form">The [archived Pages build](https://github.com/AzaanKH/react-personal-website/commit/c49780b) and the [December version](https://github.com/AzaanKH/react-personal-website/commit/f3710a6). The November form really did look like that.</BeforeAfter>
+
+I’d [blurred the entire content wrapper](https://github.com/AzaanKH/react-personal-website/blob/2f8871f/src/index.css#L542-L547) behind the form. Guess where I’d put the form. In December I switched to a Material UI dialog and EmailJS so visitors could send the message right there. The first form just opened their email app.
+
+By January 2025 I was using Claude 3.5 Sonnet. There’s a gap in my Git history between December and July, so I can place the model from memory, but I don’t have a January build to show.
+
+## From paragraphs to cards
+
+On July 7, 2025, I was still animating the same three paragraphs. By July 10 I’d broken them up into a grid of cards so you could pick out what I was working on or playing at a glance. The part about gaming went right in the middle.
+
+<BeforeAfter before={shots.aboutText} after={shots.aboutGrid} beforeLabel="July 7, 2025" afterLabel="July 10, 2025" label="About Me">[The paragraphs](https://github.com/AzaanKH/react-personal-website/commit/900beb5) and [the first grid](https://github.com/AzaanKH/react-personal-website/commit/31d06ef). I kept the three project cards below both.</BeforeAfter>
+
+There’s a catch to that “Currently Playing” label. I’d hooked the card up to Steam to pull in my profile and recent games. If the request failed, it [always said Elden Ring](https://github.com/AzaanKH/react-personal-website/blob/31d06ef/src/components/SteamBentoCard.jsx). Rebuilding the site without Steam is how I got my 2024 bio back.
+
+On July 11 I added a book. I was reading *System Design Interview Vol. 2* and wanted to show how far I’d gotten. My entire progress tracking system was [one line of JavaScript](https://github.com/AzaanKH/react-personal-website/blob/4d17868/src/components/BentoAbout.jsx#L13).
+
+```js
+const readingProgress = 15; // Update this percentage as you progress
+```
+
+<Figure {...shots.readingCard}>[July 11, 2025](https://github.com/AzaanKH/react-personal-website/commit/4d17868). The book got the space where my professional goals had been. Those moved down a row.</Figure>
+
+By November I had Bootstrap, Tailwind and shadcn/ui in the same project. I used the new components to make the project cards easier to scan. You could tell which project had code you could open and which ones were coursework. I also [cached Steam responses](https://github.com/AzaanKH/react-personal-website/blob/9a494bd/src/hooks/useSteamData.js) so the gaming card had something to show while it refreshed.
+
+<BeforeAfter before={shots.shadcnProjects} after={shots.darkCards} beforeLabel="November 11, 2025" afterLabel="January 16, 2026" label="The component refresh">[Project badges and links](https://github.com/AzaanKH/react-personal-website/commit/9a494bd), then [a consistent set of icons](https://github.com/AzaanKH/react-personal-website/commit/ab48b77). Still 15%.</BeforeAfter>
+
+The [review I checked in that November](https://github.com/AzaanKH/react-personal-website/blob/9a494bd/CODE_REVIEW.md) credits “Claude AI.” By January 2026 I was using Claude Code on the site. I don’t have the exact model for that stretch or the rewrite that followed.
+
+## The version I called v8
+
+A month after spending all that time getting the cards to match, I deleted the grid.
+
+<Figure wide {...shots.minimalHome}>[February 22, 2026](https://github.com/AzaanKH/react-personal-website/commit/238c608). I called this one “v8 Architectural Minimalism” in Git. I didn’t number the earlier designs consistently.</Figure>
+
+I’d gone from trying to fit everything into About Me to giving each thing its own page. My name came in one letter at a time. The menu sat at the bottom of Home and sprang up to the top when you picked Projects, Gaming or Contact. I dropped Bootstrap and shadcn/ui in the rewrite.
+
+<BeforeAfter before={shots.minimalProjects} after={shots.viewProjects} beforeLabel="February · Projects" afterLabel="October · Home" label="Finding the work">Projects [collapsed into three rows](https://github.com/AzaanKH/react-personal-website/blob/238c608/src/pages/ProjectsPage.jsx). On [October 4](https://github.com/AzaanKH/react-personal-website/commit/ffde67f) I gave them a much bigger way in.</BeforeAfter>
+
+I’d made the work I wanted people to see easy to miss. The only way in was one of four small labels at the bottom of the screen. The orange **View projects** button fixed that.
+
+I kept the reading tracker in the bottom left. By then I was reading *Designing Data-Intensive Applications*. Eight minutes after committing the rewrite, I made [another commit just to update my reading progress](https://github.com/AzaanKH/react-personal-website/commit/cd1bc8f). I was still deploying my website to move a bookmark.
+
+## What happens when you click Paxos?
+
+In October 2026, [Claude Opus 5.5 started showing up as a co-author](https://github.com/AzaanKH/react-personal-website/commit/ffde67f) in my Git history.
+
+Take that first Paxos card. I’d written that the nodes had to agree, but I’d left out the interesting part. What happens when the servers can’t all talk to one another?
+
+I had two sections called “Case Study” and “Implementation Proof” that repeated each other. I [merged them and made the diagram interactive](https://github.com/AzaanKH/react-personal-website/commit/3d32610). You could pick a node or press Trace and follow one example all the way through.
+
+<Figure wide {...shots.paxosTrace}>[October 9, 2026](https://github.com/AzaanKH/react-personal-website/commit/ff82c87). In this illustration, twelve servers split into groups of seven and five. Only the group of seven can get a majority.</Figure>
+
+Fantasy football had grown in two directions too. I’d built a [Draft Assistant](/projects/draft-assistant) to help me pick my team. Once the season started, I wanted to show how that team was doing. The tool belonged in Projects. My score and starting lineup belonged with the stuff I do for fun.
+
+So Gaming became [Interests](https://github.com/AzaanKH/react-personal-website/commit/16c70ca). Steam got some company from Sleeper, my favorite console games, and rows of movies, shows and anime.
+
+<Figure {...shots.interests}>The movie shelf on October 4. I could finally put all three Dark Knight movies next to each other.</Figure>
+
+I also wanted somewhere to write about what went wrong building the Draft Assistant. That’s how I ended up with [this MDX blog](https://github.com/AzaanKH/react-personal-website/commit/ff82c87) and [my first post](/blog/making-a-codebase-agent-friendly). In November, [Claude Fable 5.2 helped](https://github.com/AzaanKH/react-personal-website/commit/113bc67) give the projects their own links, bring About back and generate the HTML for each page. I could send somebody straight to the case study I was talking about.
+
+## A little door next to View projects
+
+On November 29 I asked for ideas to make the site feel more personal. I liked the idea of clicking a console to see the games I’d played on it. I also wanted to hide a few things for people who’d take the time to look around.
+
+<BeforeAfter before={shots.aboutLink} after={shots.roomDoor} beforeLabel="November 16, 2026" afterLabel="November 29, 2026" label="The first way into the Room">[Before the Room](https://github.com/AzaanKH/react-personal-website/commit/f050dec) and [the day it appeared](https://github.com/AzaanKH/react-personal-website/commit/0c3cd16). Look beside the orange button.</BeforeAfter>
+
+Opus 5.5 helped build [the first Room](https://github.com/AzaanKH/react-personal-website/commit/b4e051f), with GPT-6.2 Sol reviewing it. You could explore an illustrated map, look through an index, or, on a wide screen, step inside a room built with CSS transforms. I put my Kerry Park photos in the window and hid six secrets.
+
+<Figure {...shots.inside}>The original desk. I pinned all five projects to a board above the monitor. The monitor showed NotchRouter.</Figure>
+
+Now I had an Interests page, a map of my room and a 3D room. Where would you go to find a game? I’d managed to give people three different answers. I even missed that you could scroll down on my own Room page.
+
+On December 2 I asked to [put them together](https://github.com/AzaanKH/react-personal-website/commit/6b231df). The old links started taking you to the Room. I [put PC games on the PC](https://github.com/AzaanKH/react-personal-website/commit/498616c) and [linked the book on Home to its spot on the shelf](https://github.com/AzaanKH/react-personal-website/commit/db8cca4).
+
+<Figure {...shots.fourWalls}>[December 2](https://github.com/AzaanKH/react-personal-website/commit/57a44f7). Four walls, with a list you could use even if you never stepped inside.</Figure>
+
+The next day I [connected Hardcover](https://github.com/AzaanKH/react-personal-website/commit/2b0bf7a). Logging a page there finally moved the bookmark on my website.
+
+## Building my actual desk
+
+I asked GPT-6.3 Astra in Codex for five demos of where the site could go next. I liked the studio. Then I sent in photos of my setup and asked if the room could change with the weather. The site already knew the weather in Bellevue. It could use that to light the room.
+
+<Figure wide {...shots.winterStudio}>[December 11](https://github.com/AzaanKH/react-personal-website/commit/7cdeab2). The three.js studio in winter. The little door on Home had grown into half the page.</Figure>
+
+On my phone I found the new Room confusing. I had to read a number, look below the room to find out what it meant, then look back up to tap it. I wanted to explore one area at a time.
+
+<BeforeAfter before={shots.numberedRoom} after={shots.labelledRoom} beforeLabel="December 11" afterLabel="December 15" label="Phone navigation">The [numbered pins](https://github.com/AzaanKH/react-personal-website/commit/de691df) and [the labels that replaced them](https://github.com/AzaanKH/react-personal-website/commit/6d4aefb), both at 390 pixels wide.</BeforeAfter>
+
+Astra helped [split up the mobile view](https://github.com/AzaanKH/react-personal-website/commit/8984649). Opus 5.5 helped with the lighter palette, hover previews and [separate project pages](https://github.com/AzaanKH/react-personal-website/commit/2a7e44d). We also [kept the same 3D scene alive](https://github.com/AzaanKH/react-personal-website/commit/2356290) between pages. On one desktop test, the wait for the room to come back went from about a second to 230 milliseconds.
+
+<Figure {...shots.paperHome}>The [paper theme](https://github.com/AzaanKH/react-personal-website/commit/ec96390). I still had the book and my local time at the bottom. A few days later I [moved reading progress back to the shelf](https://github.com/AzaanKH/react-personal-website/commit/c82d3c6).</Figure>
+
+## Two homepages in eight hours
+
+On December 21 I was back to the same problem I’d had in February. You could get a pretty good look at my desk without seeing much of my work.
+
+At 3:19 that afternoon I committed a version with two big project screenshots below the room. Here’s what you saw if you scrolled.
+
+<Figure {...shots.selectedWork}>[Selected work](https://github.com/AzaanKH/react-personal-website/commit/5e0862c). Draft Assistant on the left and NotchRouter on the right.</Figure>
+
+I told Opus 5.6 I still didn’t think Selected work fit with the room. I had a 3D model of my desk sitting right above two screenshots. Why was I making you scroll past a perfectly good monitor to see what was on it?
+
+I had Opus 5.6 and Astra try different ways of connecting the two. In 2024 I’d have been going back and forth in chat trying to get one version working. Now I could look at several working versions side by side and decide which one felt right. I liked the version that flew you over to the desk. I also liked labeling the screens, but I wasn’t sure how well the lines would work on a phone.
+
+<BeforeAfter before={shots.prototypeLines} after={shots.prototypeScreens} beforeLabel="Labelled room" afterLabel="Fly to my desk" label="December 21 phone prototype">Two original phone captures from the December 21 prototypes. One drew lines to the monitors. The other took you over to pick a screen.</BeforeAfter>
+
+By 11:04 that night, [Home fit on one screen](https://github.com/AzaanKH/react-personal-website/commit/26296bf). Draft Assistant opened on the left monitor. NotchRouter is a Mac app that uses the notch, so it got the MacBook. The browser’s Back button brought you back to your spot in the room.
+
+<BeforeAfter before={shots.oneScreen} after={shots.home} beforeLabel="December 21" afterLabel="December 23" label="Projects on Home">An original capture from that evening and [Home two days later](https://github.com/AzaanKH/react-personal-website/commit/df46bf5). Each project now has [a matching dot on the desk](https://github.com/AzaanKH/react-personal-website/commit/6208d99).</BeforeAfter>
+
+I asked Opus 5.6 to look back through its own work for this post. It had a few project notes and the Git history to go on. Its first credit was that afternoon’s version of Selected work. I counted 36 commits with its name on them from December 21 to 23, excluding merges. Those changes included [five styles for the Room](https://github.com/AzaanKH/react-personal-website/commit/9ceff90) and [a way to play my fantasy season as one drive on the TV](https://github.com/AzaanKH/react-personal-website/commit/22dd3fc). A win gains yards. A loss costs me yards.
+
+<Figure wide {...shots.blueprint}>[The Room in Blueprint](/room?look=blueprint). You can also try Clay, Anime, Storybook and Pixel.</Figure>
+
+## The part I’d keep
+
+The detail I like most is a link inside [*Designing Data-Intensive Applications*](/room#ddia). The chapters on replication and consensus remind me of building a key-value store at UW that had to keep working through a network split. So you can open the book and go straight to [my Paxos project](/projects/paxos).
+
+That project has been on my website since the first night. It took me two years to put it next to the book I’m reading.
+
+And I finally changed “Currently Playing” to something I can stand by.
+
+<Figure {...shots.eldenRing}>[Favorite games.](/room#elden-ring)</Figure>
