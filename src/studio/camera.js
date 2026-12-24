@@ -4,6 +4,7 @@ import { titles, keepsakes } from './shelfLayout'
 import { dressShelf, disposeMeshes } from './shelfArt'
 import { buildRoom } from './model'
 import { createPace } from './pace'
+import { resist, unresist } from './softStop'
 import { placeLabels } from './labels'
 import { createLooks } from './lookRenderer'
 
@@ -85,6 +86,12 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   let onArrival
   const pace = createPace(16)
   let drag
+  // How far the head turns and tilts inside the room, and how much further a drag can pull it
+  // before it eases back. Turning right lowers the yaw.
+  let yawRange = [-insideViews.home.right, insideViews.home.left]
+  const tiltRange = [-.52, .52]
+  const YAW_GIVE = .3
+  const TILT_GIVE = .15
   let highlighted
   let activeProject
   let width, height
@@ -458,7 +465,14 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       if (!e.isPrimary || e.button !== 0) return false
       stopPeek()
       canvas.setPointerCapture(e.pointerId)
-      drag = { x:e.clientX, y:e.clientY, angle:current.angle, pitch:current.pitch, yaw:current.yaw, tilt:current.tilt }
+      drag = {
+        x: e.clientX, y: e.clientY, angle: current.angle, pitch: current.pitch,
+        yaw: unresist(current.yaw, ...yawRange, YAW_GIVE), tilt: unresist(current.tilt, ...tiltRange, TILT_GIVE),
+      }
+      // Caught while easing back from past the limit, the view stays under the finger.
+      if (target.inside) for (const [key, range] of [['yaw', yawRange], ['tilt', tiltRange]]) {
+        if (T.MathUtils.clamp(current[key], ...range) !== current[key]) target[key] = current[key]
+      }
       return true
     },
     drag(e) {
@@ -466,8 +480,11 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return
       drag.moved = true
       if (target.inside) {
-        current.yaw = target.yaw = T.MathUtils.clamp(drag.yaw + (e.clientX - drag.x) * .004, -.88, .88)
-        current.tilt = target.tilt = T.MathUtils.clamp(drag.tilt + (drag.y - e.clientY) * .004, -.52, .52)
+        const yaw = drag.yaw + (e.clientX - drag.x) * .004
+        const tilt = drag.tilt + (drag.y - e.clientY) * .004
+        // Under reduced motion it stops at the limit, as nothing would ease it back.
+        current.yaw = target.yaw = reduce.matches ? T.MathUtils.clamp(yaw, ...yawRange) : resist(yaw, ...yawRange, YAW_GIVE)
+        current.tilt = target.tilt = reduce.matches ? T.MathUtils.clamp(tilt, ...tiltRange) : resist(tilt, ...tiltRange, TILT_GIVE)
         draw()
         return
       }
@@ -499,10 +516,19 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       }
       return nearest
     },
-    end() { drag = null },
+    end() {
+      if (!drag) return
+      drag = null
+      if (!target.inside) return
+      const yaw = T.MathUtils.clamp(target.yaw, ...yawRange)
+      const tilt = T.MathUtils.clamp(target.tilt, ...tiltRange)
+      if (yaw === target.yaw && tilt === target.tilt) return
+      Object.assign(target, { yaw, tilt })
+      move()
+    },
     turn(sign) {
       stopPeek()
-      if (target.inside) target.yaw = T.MathUtils.clamp(target.yaw - sign * .36, -.88, .88)
+      if (target.inside) target.yaw = T.MathUtils.clamp(target.yaw - sign * .36, ...yawRange)
       else target.angle += sign * Math.PI / 6
       move()
     },
@@ -515,7 +541,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       current.angle = pose.angle + T.MathUtils.euclideanModulo(current.angle-pose.angle+Math.PI,Math.PI*2)-Math.PI
       Object.assign(target, defaultView, pose, { overview: view === 'home' ? 1 : 0 })
       if (inside) {
-        const { eye: [eyeX, eyeY, eyeZ], distance, height, span, angle, pitch } = insideViews[view]
+        const { eye: [eyeX, eyeY, eyeZ], distance, height, span, angle, pitch, left, right } = insideViews[view]
+        yawRange = [-right, left]
         const position = { eyeX, eyeY, eyeZ, distance, height, span }
         if (!current.inside) Object.assign(current, position)
         Object.assign(target, position, { angle, pitch, inside: 1 })

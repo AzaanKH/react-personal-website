@@ -406,6 +406,38 @@ test('a finger on a label scrolls the page up and down, and turns the room sidew
   await expect(page).toHaveURL(/\/room$/)
 })
 
+test('inside the room, a drag past the end eases back to the TV', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone-chromium', 'The camera is the same everywhere')
+  await gotoPage(page, '/room')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await page.locator('.enter-room').click()
+  const tv = page.locator('.wall-label[data-wall=screen]')
+  // Where the TV is across the canvas, from 0 to 1, once the camera has stopped.
+  const at = () => tv.evaluate(label => parseFloat(label.style.left) / label.offsetParent.clientWidth)
+  let last
+  const rest = async () => {
+    await expect.poll(async () => last === (last = await at()), { intervals: [300], timeout: 20_000 }).toBe(true)
+    return last
+  }
+  await rest()
+  const box = await page.locator('.model-view canvas').boundingBox()
+  const y = box.y + box.height * .93
+  const pull = async () => {
+    await page.mouse.move(box.x + box.width - 40, y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 30, y, { steps: 4 })
+    const held = await at()
+    await page.mouse.up()
+    return { held, let: await rest() }
+  }
+  const first = await pull()
+  const again = await pull()
+  expect(again.held).toBeLessThan(again.let - .05)
+  expect(again.let).toBeCloseTo(first.let, 2)
+  // The bare wall beside the TV never takes over the view.
+  expect(again.let).toBeGreaterThan(.45)
+})
+
 // iOS Safari has already drawn the page it swipes back to, so the first frame after that has
 // to match it: no flight back from the close-up, and nothing in its old place.
 for (const { name, url, open, ready, marks } of [

@@ -28,6 +28,11 @@ The Interests page and the Room are one page: the interests are what's on the ro
 - Phones use one history entry per area.
 - The peek (`usePeek` in `studio/useStudioRoom.js`) swings the room once per page load, on Home and on the Room's map. A drag cancels it, and reduced motion or a reload skips it.
 
+## Turning your head inside
+
+- The inside view turns only so far each way (`left` and `right` in `insideViews`, `studio/framing.js`): the room has two real walls, and a full turn is mostly bare wall. Seen from outside, it turns all the way round.
+- A drag past the limit meets resistance and eases back on release (`studio/softStop.js`). Under reduced motion it just stops.
+
 ## Projects on the desk
 
 - A project's row flies to its screen and shows the panel Home shows: NotchRouter on the MacBook, the others on the left monitor (`screenOf` in `studio/Diorama.jsx`). Its address is `/room#<slug>`, so a slug must not equal an object or collection id. `studio/useRoomProject.js` owns the history: opening adds an entry, going on to the next replaces it, and closing returns to the list it was opened from, with the focus on its row.

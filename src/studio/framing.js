@@ -32,13 +32,14 @@ export const views = {
 }
 
 // Eye positions in the same room. Span is the desired width at the focus
-// distance, with enough vertical space for landscape screens too.
+// distance, with enough vertical space for landscape screens too. `left` and `right` are how
+// far the head turns. The wall right of the TV is bare, so the views near it stop sooner.
 export const insideViews = {
-  home:   { eye: [1.22, 3.06, 2.91], angle: .475, pitch: .19, distance: 5.35, span: 10.5, height: 5.9 },
-  shelf:  { eye: [-.3, 2.11, 1.18], angle: 1.5, pitch: .12, distance: 2.94, span: 5.1, height: 3.55 },
-  desk:   { eye: [-1.25, 2.65, 1.75], angle: .14, pitch: .335, distance: 3.93, span: 5.85, height: 4.1 },
-  screen: { eye: [1.81, 2.5, .96], angle: -.15, pitch: .228, distance: 3.5, span: 5.18, height: 4.12 },
-  window: { eye: [-.48, 3.12, .63], angle: 1.39, pitch: -.204, distance: 3.53, span: 6.09, height: 3.62 },
+  home:   { eye: [1.22, 3.06, 2.91], angle: .475, pitch: .19, distance: 5.35, span: 10.5, height: 5.9, left: .88, right: .6 },
+  shelf:  { eye: [-.3, 2.11, 1.18], angle: 1.5, pitch: .12, distance: 2.94, span: 5.1, height: 3.55, left: .88, right: .88 },
+  desk:   { eye: [-1.25, 2.65, 1.75], angle: .14, pitch: .335, distance: 3.93, span: 5.85, height: 4.1, left: .88, right: .88 },
+  screen: { eye: [1.81, 2.5, .96], angle: -.15, pitch: .228, distance: 3.5, span: 5.18, height: 4.12, left: .88, right: .2 },
+  window: { eye: [-.48, 3.12, .63], angle: 1.39, pitch: -.204, distance: 3.53, span: 6.09, height: 3.62, left: .88, right: .88 },
 }
 
 export function objectPositions() {
