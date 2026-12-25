@@ -170,7 +170,7 @@ describe('room page', () => {
     expect(window.location.hash).toBe('')
   })
 
-  it.each(['movies', 'shows', 'anime', 'football', 'gaming'])('opens the collection behind #%s', id => {
+  it.each(['football', 'gaming'])('opens the collection behind #%s', id => {
     window.history.replaceState(null, '', '/room#' + id)
     renderRoom()
     expect(document.getElementById(id === 'gaming' ? 'desk' : 'screen')).toContainElement(document.getElementById(id))

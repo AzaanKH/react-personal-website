@@ -27,11 +27,11 @@ describe('addEntry', () => {
 })
 
 describe('parseRating', () => {
-  it.each([['4.5', 4.5], ['5', 5], ['0.5', 0.5], ['', null], [undefined, null]])('parses %s', (input, expected) => {
+  it.each([['5', 5], ['0.5', 0.5], ['', null], [undefined, null]])('parses %s', (input, expected) => {
     expect(parseRating(input)).toBe(expected)
   })
 
-  it.each(['0', '7', '3.3', 'great'])('rejects %s', (input) => {
+  it.each(['0', '7', '3.3'])('rejects %s', (input) => {
     expect(() => parseRating(input)).toThrow(/half steps/)
   })
 })

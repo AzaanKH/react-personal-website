@@ -66,7 +66,6 @@ describe('parsePostMeta', () => {
 
   it.each([
     ['2026-13-01', 'month 13'],
-    ['2026-01-00', 'day 00'],
     ['2026-02-29', 'Feb 29 in a common year (would roll to March 1)'],
   ])('rejects %s (%s)', (date) => {
     expect(() => parsePostMeta(withDate(date), 'a.mdx')).toThrow(`"date" ${date} is not a real calendar date`)

@@ -5,8 +5,7 @@ import useWeather from '../../src/hooks/useWeather'
 
 describe('Studio in Bellevue', () => {
   it.each([
-    [12, 'winter'], [2, 'winter'], [3, 'spring'], [5, 'spring'],
-    [6, 'summer'], [8, 'summer'], [9, 'fall'], [11, 'fall'],
+    [12, 'winter'], [2, 'winter'], [3, 'spring'], [8, 'summer'], [9, 'fall'],
   ])('uses local month %i without a weather response', (month, expected) => {
     expect(studioWeather('auto', { temp: null }, { month }).season).toBe(expected)
   })

@@ -54,23 +54,25 @@ test('a project in the Room opens on its screen, plays, and Back returns to its 
 
 // Short windows, with Safari's bars taken off. The left monitor's picture reaches from .17 to
 // .67 of the scene's width below its top (framing.js), and must be all there, clear of Replay.
-for (const [width, height] of [[375, 548], [390, 664], [402, 681]]) {
-  test(`an open project fits a ${width}x${height} phone`, async ({ page }, testInfo) => {
+// Paxos and Start/Sit have the most words.
+for (const slug of ['paxos', 'start-sit']) {
+  test(`${slug}, open, fits short phones`, async ({ page }, testInfo) => {
     test.skip(!isPhone(testInfo), 'Phones only')
     test.slow()
-    await page.setViewportSize({ width, height })
-    // Paxos and Start/Sit have the most words.
-    for (const slug of ['paxos', 'start-sit']) {
-      await gotoPage(page, `/room#${slug}`)
-      await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-      await expect(page.getByRole('link', { name: 'Read case study' })).toBeInViewport({ ratio: 1 })
-      const scene = await page.locator('.model-view').boundingBox()
-      const seen = await page.locator('.model-stage').boundingBox()
-      const replay = await page.getByRole('button', { name: 'Replay' }).boundingBox()
-      expect(scene.y + scene.width * 0.17).toBeGreaterThanOrEqual(replay.y + replay.height - 1)
-      expect(scene.y + scene.width * 0.67).toBeLessThanOrEqual(seen.y + seen.height + 1)
-      // A new address in the same document is only a hash change.
-      await page.goto('about:blank')
+    await page.setViewportSize({ width: 375, height: 548 })
+    await gotoPage(page, `/room#${slug}`)
+    await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+    for (const [width, height] of [[375, 548], [390, 664], [402, 681]]) {
+      await page.setViewportSize({ width, height })
+      // ResizeObserver lays the scene out again after the size changes.
+      await expect(async () => {
+        await expect(page.getByRole('link', { name: 'Read case study' })).toBeInViewport({ ratio: 1, timeout: 1000 })
+        const scene = await page.locator('.model-view').boundingBox()
+        const seen = await page.locator('.model-stage').boundingBox()
+        const replay = await page.getByRole('button', { name: 'Replay' }).boundingBox()
+        expect(scene.y + scene.width * 0.17, `${width}x${height}`).toBeGreaterThanOrEqual(replay.y + replay.height - 1)
+        expect(scene.y + scene.width * 0.67, `${width}x${height}`).toBeLessThanOrEqual(seen.y + seen.height + 1)
+      }).toPass({ timeout: 10_000 })
     }
   })
 }
@@ -87,14 +89,20 @@ async function homeWithDots(page) {
   }
 }
 
-test('a dot in the room opens its project', async ({ page }) => {
+// The dots answer a mouse, which each engine handles once: Chromium on the desktop layout,
+// WebKit on the phone's.
+const oncePerEngine = (testInfo) => test.skip(!['desktop-chromium', 'iphone-webkit'].includes(testInfo.project.name), 'Once in each engine')
+
+test('a dot in the room opens its project', async ({ page }, testInfo) => {
+  oncePerEngine(testInfo)
   test.slow()
   const { x, y } = await (await homeWithDots(page))()
   await page.mouse.click(x, y)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Fantasy Draft Assistant')
 })
 
-test('a drag that starts on a dot turns the room', async ({ page }) => {
+test('a drag that starts on a dot turns the room', async ({ page }, testInfo) => {
+  oncePerEngine(testInfo)
   test.slow()
   const centre = await homeWithDots(page)
   const { x, y } = await centre()
@@ -159,19 +167,23 @@ test('Home shows its projects without scrolling', async ({ page }, testInfo) => 
 
 // This checks where things end up, so reduced motion skips the flights: without a GPU (CI)
 // drawing them takes longer than the test is allowed.
-for (const size of [{ width: 874, height: 291 }, { width: 667, height: 325 }]) {
-  test(`on a phone on its side (${size.width}x${size.height}), an open project stays clear of its controls`, async ({ page }, testInfo) => {
-    test.skip(!isPhone(testInfo), 'Phones only')
-    test.slow()
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+test('on a phone on its side, an open project stays clear of its controls', async ({ page }, testInfo) => {
+  test.skip(!isPhone(testInfo), 'Phones only')
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const sizes = [{ width: 874, height: 291 }, { width: 667, height: 325 }]
+  await page.setViewportSize(sizes[0])
+  await gotoPage(page, '/')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  const box = (selector) => page.locator(selector).boundingBox()
+  const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+  for (const size of sizes) {
     await page.setViewportSize(size)
-    await gotoPage(page, '/')
-    await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-    const box = (selector) => page.locator(selector).boundingBox()
-    const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
     // The name is below the header, and the cards are below the buttons.
-    expect((await box('h1')).y).toBeGreaterThanOrEqual((await box('header')).height)
-    expect(overlap(await box('.home-words .home-keys'), await box('.home-cards'))).toBe(false)
+    await expect(async () => {
+      expect((await box('h1')).y).toBeGreaterThanOrEqual((await box('header')).height)
+      expect(overlap(await box('.home-words .home-keys'), await box('.home-cards'))).toBe(false)
+    }, `${size.width}x${size.height}`).toPass({ timeout: 10_000 })
     for (const [slug, panel] of [['draft-assistant', '.home-panel'], ['notchrouter', '.home-notch']]) {
       await page.locator(`.home-card[data-slug=${slug}]`).click()
       const back = page.getByRole('button', { name: 'Back to room' })
@@ -183,8 +195,8 @@ for (const size of [{ width: 874, height: 291 }, { width: 667, height: 325 }]) {
       await back.click()
       await expect(back).toBeHidden()
     }
-  })
-}
+  }
+})
 
 test('a narrow window shows pictures in the rows, not under the cursor', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo), 'Needs a mouse')

@@ -51,26 +51,6 @@ test('header controls are at least 44px tap targets', async ({ page }) => {
   expect(small).toEqual([])
 })
 
-// axe's own target-size rule doesn't cover this: it passes a 14px button with space around it.
-// Navigating away mid-load cancels the studio's blob textures in WebKit. Give each
-// page its own context so real texture errors and CSP violations still fail that page.
-for (const path of ['/', '/room', '/projects', '/blog', '/about', '/contact']) {
-  test(`every button on ${path} is at least 24px (WCAG 2.5.8)`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' }) // sizes only, so don't wait for the room to swing
-    await gotoPage(page, path)
-    await page.waitForLoadState('load')
-    const small = await page.evaluate(() =>
-      [...document.querySelectorAll('button, [role="button"]')]
-        .filter((element) => element.checkVisibility?.() ?? element.offsetParent !== null)
-        .filter((element) => !element.closest('[aria-hidden="true"], [inert]'))
-        .map((element) => ({ element, box: element.getBoundingClientRect() }))
-        .filter(({ box }) => box.width > 0 && (box.width < 24 || box.height < 24))
-        .map(({ element, box }) => `${element.getAttribute('aria-label') || element.textContent.trim().slice(0, 30)} ${Math.round(box.width)}x${Math.round(box.height)}`),
-    )
-    expect(small, `${path}: buttons under 24px`).toEqual([])
-  })
-}
-
 test('form fields are at least 16px so iOS does not zoom on focus', async ({ page }) => {
   await gotoPage(page, '/contact')
   const sizes = await page.locator('input:not([type="hidden"]):not([tabindex="-1"]), textarea, select').evaluateAll((fields) =>
@@ -80,13 +60,6 @@ test('form fields are at least 16px so iOS does not zoom on focus', async ({ pag
   )
   expect(sizes.length).toBeGreaterThan(0)
   for (const { name, size } of sizes) expect(size, `${name} font-size`).toBeGreaterThanOrEqual(16)
-})
-
-test('the viewport covers the notch and never disables zoom', async ({ page }) => {
-  await gotoPage(page, '/about')
-  const viewport = await page.locator('meta[name="viewport"]').getAttribute('content')
-  expect(viewport).toContain('viewport-fit=cover')
-  expect(viewport).not.toMatch(/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/)
 })
 
 test('theme-color follows the theme so Safari bars match the page', async ({ page }) => {

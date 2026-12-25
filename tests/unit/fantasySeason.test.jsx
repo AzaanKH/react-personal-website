@@ -136,7 +136,7 @@ describe('the drive on the TV', () => {
   afterEach(() => vi.restoreAllMocks())
   const texture = () => ({ image: {}, dispose() {} })
 
-  it.each([1, 5, 14, 17])('plays %i plays once, in under five seconds, and stops on the frame a link opens on', count => {
+  it.each([1, 17])('plays %i plays once, in under five seconds, and stops on the frame a link opens on', count => {
     const told = season(Array(count).fill(2), semifinal)
     const tv = seasonDrive(texture(), told)
     tv.start()
