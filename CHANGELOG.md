@@ -13,6 +13,7 @@ All notable changes and improvements to this project are documented in this file
 - Home's "currently reading" corner and the book cards in /room follow Hardcover: `/api/reading` asks for the book marked Currently Reading (CDN-cached for an hour) and progress comes from the page logged there. A book that isn't on the shelf links to Hardcover. `status.json` remains the fallback.
 
 ### Changed
+- Faster first load: each page's own styles are in its HTML, both fonts come from this site instead of Google, the shelf uses small copies of the cap and helmet, Home's second screenshot waits, and pictures, models and fonts are cached.
 - Tailwind CSS 3.4 → 4.3 via `@tailwindcss/vite`. `tailwind.config.js` and `postcss.config.js` are gone; the theme and the v3 behaviours the site relies on (class-based dark mode, hover only on fine pointers, gray-200 borders, pointer cursor on buttons) are at the top of `src/index.css`. Renamed utilities updated (`flex-shrink-0` → `shrink-0`, `rounded` → `rounded-sm`, `outline-none` → `outline-hidden`, `backdrop-blur-sm` → `backdrop-blur-xs`, …).
 - Motion 12 → 14 (no API changes needed: the removed APIs were internal, and `@emotion/is-prop-valid` was never used).
 - `npm audit`: 0 findings (was 6, all dev-only: Vite, jsdom's undici, zod, cross-spawn, source-map-js, postcss-selector-parser).

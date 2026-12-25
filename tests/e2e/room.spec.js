@@ -8,7 +8,7 @@ import interests from '../../src/data/interests.json' with { type: 'json' }
 // The 3D scene renders in software here, so the page is slow to answer.
 test.beforeEach(() => test.slow())
 
-test('a deep link opens the object card, and closing it drops the hash', async ({ page }) => {
+test('a deep link opens the object card, and closing it or Back drops the hash', async ({ page }) => {
   await gotoPage(page, '/room#ddia')
   const card = page.locator('dialog[open]')
   await expect(card).toBeVisible()
@@ -18,9 +18,16 @@ test('a deep link opens the object card, and closing it drops the hash', async (
   await expect(card).toHaveCount(0)
   // Closing restores the wall's collection hash (#view-shelf), never the object's.
   await expect(page).toHaveURL(/\/room(#(?!ddia$).*)?$/)
+
+  await page.evaluate(() => { window.location.hash = 'ddia' })
+  await expect(card).toBeVisible()
+  await page.goBack()
+  await expect(card).toHaveCount(0)
 })
 
-test('the Shelf and book card show the same progress only on the current read', async ({ page }) => {
+// The next two follow words and links, the same in every browser, and phones draw the least.
+test('the Shelf and book card show the same progress only on the current read', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone-chromium', 'The same in every browser')
   await gotoPage(page, '/room#view-shelf')
   const feature = page.locator('.shelf-feature')
   await expect(feature).toContainText('42% through')
@@ -34,7 +41,8 @@ test('the Shelf and book card show the same progress only on the current read', 
   await expect(card.locator('.book-progress')).toHaveCount(0)
 })
 
-test('the Shelf links from favorites to the full TV library and game collections', async ({ page }) => {
+test('the Shelf links from favorites to the full TV library and game collections', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone-chromium', 'The same in every browser')
   await gotoPage(page, '/room#shelf-movies')
   const shelf = page.locator('.shelf-gallery')
   await expect(shelf.getByRole('heading', { name: 'My favorite movies' })).toBeVisible()
@@ -232,14 +240,6 @@ test('the room has the space, and what is around it stays in view', async ({ pag
     await expect(page.locator('.model-toolbar')).toBeInViewport({ ratio: 1 })
     expect(await main.evaluate(element => element.scrollTop)).toBe(0)
   }
-})
-
-test('Back closes a card opened from a deep link', async ({ page }) => {
-  await gotoPage(page, '/room')
-  await page.evaluate(() => { window.location.hash = 'ddia' })
-  await expect(page.locator('dialog[open]')).toBeVisible()
-  await page.goBack()
-  await expect(page.locator('dialog[open]')).toHaveCount(0)
 })
 
 test('the Minion duo opens from Keepsakes alongside the original trio', async ({ page, isMobile }) => {

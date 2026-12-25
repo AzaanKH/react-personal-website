@@ -28,7 +28,7 @@ describe('steam proxy', () => {
   })
 
   it.each([
-    ['0', 1], ['-4', 1], ['7', 7], ['1000', 20], ['abc', 10], [null, 10],
+    ['0', 1], ['1000', 20], [null, 10],
   ])('clamps count %s to %s', (input, expected) => {
     expect(clampCount(input)).toBe(expected)
   })

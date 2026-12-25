@@ -36,7 +36,7 @@
 /* Names and text */
 .home-words { position:absolute; left:var(--side); top:calc(50% - 52px); translate:0 -50%; width:min(38%,520px); display:grid; gap:14px; justify-items:start }
 .home-words h1 {
-  font:700 clamp(52px,min(7.6vw,14.5dvh),150px)/.86 var(--font-body); letter-spacing:-.044em;
+  font:700 clamp(52px,min(7.6vw,14.5dvh),150px)/.86 'Space Grotesk','Space Grotesk Capitals Fallback','Space Grotesk Capitals Fallback Android',sans-serif; letter-spacing:-.044em;
   text-transform:uppercase; margin:0 0 8px -.043em;
 }
 .home-words h1 em { display:block; font-style:normal }

@@ -116,7 +116,7 @@ test('the season arriving late moves nothing below it', async ({ page }) => {
 
 for (const theme of ['light', 'dark']) {
   test.describe(`${theme} theme`, () => {
-    test.use({ theme, allowedProblems: [/connect-src.*fonts\.googleapis\.com|fonts\.googleapis\.com.*connect-src/] })
+    test.use({ theme })
 
     test('the season has no serious accessibility violations', async ({ page }, testInfo) => {
       test.skip(!isChromium(testInfo), 'axe runs on Chromium')

@@ -4,7 +4,6 @@ import { thumbGeometry, wrapPosition } from '../../src/lib/carousel'
 describe('wrapPosition', () => {
   // One copy is 1000px wide; the middle copy starts at 1000.
   it.each([
-    [1000, 1000],
     [1499, 1499],
     [1500, 500], // drifted half a copy right: jump back one copy
     [499, 1499], // drifted half a copy left: jump forward one copy

@@ -42,6 +42,8 @@ paths:
 - The build writes an HTML file per page, post and project with its own head and content, plus `sitemap.xml`, `rss.xml` and a share image for each post and project (`vite/ogImage.js`). The HTML comes from an SSR build of `src/entry-server.jsx`.
 - The browser does not hydrate. `main.jsx` uses `createRoot`, which replaces the HTML, because what shows depends on the visitor (theme, cached data, clock).
 - `renderHead` throws if `index.html` loses a tag listed in `HEAD_TAGS`. Keep the key attribute first (`<meta name="…" content="…">`), and leave the JSON-LD script empty: the `home-head` plugin fills it.
+- **Styles in the HTML** (`vite/criticalCss.js`): each page carries the rules its prerendered HTML uses, and the whole stylesheet loads at the end of `<body>`, so text shows without waiting for it. `main.jsx` starts React once it has loaded, because Safari runs scripts without waiting for it. A rule is kept when every class, id, tag and attribute it names is in the page. `tests/e2e/pages.spec.js` compares every element's styles with and without the stylesheet. A class the theme script adds to `<html>` isn't in the page yet, so it goes in `LATER_ON_HTML` there.
+- Home and the Room also preload the 3D code, which App would otherwise ask for only after it runs.
 - `node_modules` code goes in its own `vendor` chunk (three.js apart), so it stays cached across deploys.
 
 ## `netlify.toml`
@@ -49,5 +51,6 @@ paths:
 - **Never add a `/*` → `/index.html` rewrite.** Under `netlify dev` it turns Vite's `/src/*` and `/@vite/*` modules into HTML and the page goes blank. SPA routes are listed one by one (a test checks each page has one).
 - **Content-Security-Policy:** inline scripts are allowed by hash. Editing the theme script in `index.html` fails the build until the hash is updated; the error prints the new one. `.gitattributes` keeps `index.html` LF because CRLF would change the hash.
 - A new third-party host goes in `connect-src` (browser API calls) or `font-src`/`style-src`. Images from any https host are allowed.
+- **Caching:** `/assets/*` and `/fonts/*` are kept for a year, so a changed font needs a new file name. Pictures and models under `/room/` and `/projects/` are kept for a day, then refreshed in the background: a visitor can see a replaced one once more. Those headers name folders, because `/room/*` and `/projects/*` would match the pages too.
 - `netlify dev` serves the CSP too, so the React Fast Refresh preamble must stay the first import in `main.jsx`, with `externalReactPreamble` in `vite.config.js`. Without both, the dev page is blank ("can't detect preamble").
 - Unknown paths get `public/404.html` in production and Vite's fallback in dev.

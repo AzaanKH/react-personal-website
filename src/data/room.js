@@ -149,7 +149,7 @@ export const OBJECTS = [
       views: HELMET_VIEWS,
       label: 'My Halo helmet',
       credit: 'own',
-      model: MODEL('halo-helmet.glb', { label: 'Olive green Halo helmet with a reflective gold visor' }),
+      model: MODEL('halo-helmet.glb', { shelf: '/room/models/halo-helmet-shelf.glb', label: 'Olive green Halo helmet with a reflective gold visor' }),
     },
   },
   {
@@ -169,7 +169,7 @@ export const OBJECTS = [
         ['straight', 'Straight on', 0, .42],
         ['right', 'Turned to the right', -.5, .34],
       ]),
-      model: MODEL('seattle-cap.glb', { label: 'Seahawks cap with a hand patch and a checked green brim' }),
+      model: MODEL('seattle-cap.glb', { shelf: '/room/models/seattle-cap-shelf.glb', label: 'Seahawks cap with a hand patch and a checked green brim' }),
     },
   },
   // The trilogy's TMDB posters ship locally so the 3D shelf can draw them even

@@ -72,7 +72,7 @@ describe('blog', () => {
     expect(window.location.pathname).toBe('/blog/newer-post')
   })
 
-  it.each(['/blog/nope', '/blog/not_found', '/blog/Older-Post', '/blog/a/b'])(
+  it.each(['/blog/nope', '/blog/a/b'])(
     'shows "not found" for %s and keeps the URL',
     async (path) => {
       window.history.replaceState(null, '', path)

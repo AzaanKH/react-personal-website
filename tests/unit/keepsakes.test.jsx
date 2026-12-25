@@ -62,13 +62,17 @@ describe('plush keepsakes', () => {
 describe('shelf photo galleries', () => {
   it.each(['cap', 'helmet'])('ships a self-contained 3D %s and a pose for every photo', id => {
     const { model, views } = objectById(id).stage
-    const file = readFileSync(resolve(import.meta.dirname, '../../public' + model.src))
-    expect(file.toString('ascii', 0, 4)).toBe('glTF')
-    expect(file.readUInt32LE(4)).toBe(2)
-    expect(file.readUInt32LE(8)).toBe(file.length)
-    const meta = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)))
-    expect(meta.meshes.length).toBeGreaterThan(0)
-    expect([...meta.buffers, ...(meta.images ?? [])].every(asset => !asset.uri)).toBe(true)
+    // The shelf draws its own small copy; the card draws the full one.
+    const [, meta] = [model.shelf, model.src].map(src => {
+      const file = readFileSync(resolve(import.meta.dirname, '../../public' + src))
+      expect(file.toString('ascii', 0, 4)).toBe('glTF')
+      expect(file.readUInt32LE(4)).toBe(2)
+      expect(file.readUInt32LE(8)).toBe(file.length)
+      const parsed = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)))
+      expect(parsed.meshes.length).toBeGreaterThan(0)
+      expect([...parsed.buffers, ...(parsed.images ?? [])].every(asset => !asset.uri)).toBe(true)
+      return parsed
+    })
     if (id === 'helmet') {
       const stand = meta.nodes.find(node => node.name === 'Display_Stand')
       expect(stand.children.length).toBeGreaterThan(0)
