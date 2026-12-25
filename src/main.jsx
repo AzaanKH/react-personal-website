@@ -31,8 +31,20 @@ if ((page === 'home' || page === 'room') && window.WebGL2RenderingContext) {
   import('./studio/camera').catch(() => {})
 }
 
+// A built page's HTML has only the styles its own elements use, and the stylesheet at the end of
+// <body> has the rest (vite/criticalCss.js). Chromium runs scripts after it; Safari doesn't wait,
+// and drew the app's first elements unstyled. `sheet` is null until it has loaded. The time limit
+// is for a stylesheet that failed before this ran, whose error event has already passed.
+const stylesheet = document.querySelector('body > link[rel="stylesheet"]')
+const styled = stylesheet && !stylesheet.sheet
+  ? new Promise(resolve => {
+    stylesheet.onload = stylesheet.onerror = resolve
+    setTimeout(resolve, 10_000)
+  })
+  : null
+
 // On a prerendered post, load the body first, so the text already on screen isn't
 // swapped for the "Loading…" fallback and back.
 const post = page === 'blog' && slug && container.hasChildNodes() ? getPost(slug) : null
-if (post) post.ready().then(start, start)
+if (styled || post) Promise.allSettled([styled, post?.ready()]).then(start)
 else start()

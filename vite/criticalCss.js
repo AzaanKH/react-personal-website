@@ -1,6 +1,6 @@
 // The part of the stylesheet a prerendered page needs for its first paint. It goes inline in
 // that page's HTML, so the text shows as soon as the HTML arrives instead of after 160 KB of
-// CSS. The whole stylesheet still loads, from the end of <body>, before React starts.
+// CSS. The whole stylesheet still loads, from the end of <body>, and main.jsx waits for it before React starts.
 //
 // A rule stays if every class, id, tag and attribute it names is somewhere in the page. That
 // keeps some rules the page doesn't need, and shouldn't drop one it does: a browser test

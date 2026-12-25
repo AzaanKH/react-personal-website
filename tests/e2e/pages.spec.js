@@ -40,19 +40,27 @@ for (const [theme, icon] of [['dark', 'moon'], ['light', 'sun'], ['system', 'mon
   })
 }
 
-test('text shows before the stylesheet arrives', async ({ page }) => {
+// iOS Safari runs the app without waiting for a stylesheet in <body>. Started early, React swapped
+// the page for one whose styles hadn't arrived: the Room showed as plain text for a moment.
+test('text shows before the stylesheet arrives, and the app starts after it', async ({ page }) => {
   const css = Promise.withResolvers()
   await page.route('**/assets/index-*.css', async route => {
     await css.promise
     await route.continue()
   })
+  const app = page.waitForEvent('requestfinished', request => /\/assets\/index-.*\.js$/.test(request.url()))
+  const button = page.locator('.theme-switch')
   try {
     await page.goto('/about', { waitUntil: 'commit' })
     await expect.poll(() => page.evaluate(() => performance.getEntriesByName('first-contentful-paint').length)).toBe(1)
+    await app
+    // Long enough for the app to run and draw, if nothing held it back.
+    await page.waitForTimeout(1000)
+    await expect(button).toBeDisabled()
   } finally {
     css.resolve()
   }
-  await expect(page.locator('.theme-switch')).toBeEnabled()
+  await expect(button).toBeEnabled()
 })
 
 // Box and computed styles, ::before and ::after too, for one of each kind of element (the same
