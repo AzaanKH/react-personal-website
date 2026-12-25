@@ -25,6 +25,7 @@ import {
   slugPath,
 } from './src/lib/routes.js'
 import { blogPosts, readPosts } from './vite/blogPosts.js'
+import { inlineCriticalCss } from './vite/criticalCss.js'
 import { renderPostImage, renderProjectImage } from './vite/ogImage.js'
 import { applyCpuBudget } from './scripts/lib/cpuBudget.js'
 
@@ -93,7 +94,7 @@ function prerenderPages() {
     configResolved(config) {
       isSsrBuild = Boolean(config.build.ssr)
     },
-    async writeBundle(options) {
+    async writeBundle(options, bundle) {
       if (isSsrBuild) return
 
       const posts = readPosts(POSTS_DIR)
@@ -115,9 +116,24 @@ function prerenderPages() {
       const template = readFileSync(path.join(options.dir, 'index.html'), 'utf8')
       if (!template.includes(EMPTY_ROOT)) this.error(`index.html has no ${EMPTY_ROOT}`)
       checkInlineScriptHashes(template, (message) => this.error(message))
+      const assets = new Map()
+      const readAsset = (url) => {
+        if (!assets.has(url)) assets.set(url, readFileSync(path.join(options.dir, url), 'utf8'))
+        return assets.get(url)
+      }
+      // Home and the Room draw in 3D. main.jsx asks for the renderer once it runs; naming its
+      // files in the HTML starts them sooner, after everything the text needs.
+      const chunks = Object.values(bundle).filter(({ type }) => type === 'chunk')
+      const renderer = chunks.find(({ facadeModuleId }) => facadeModuleId?.endsWith('/src/studio/camera.js'))
+      if (!renderer) this.error('No chunk for src/studio/camera.js to preload on Home and the Room')
+      const preloads = [renderer.fileName, ...renderer.imports]
+        .filter((file) => !template.includes(file))
+        .map((file) => `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${file}">\n    `).join('')
       for (const target of targets) {
         const body = await render(target.path)
-        const html = renderHead(template, target.metadata).replace(EMPTY_ROOT, () => `<div id="root">${body}</div>`)
+        const page = renderHead(template, target.metadata).replace(EMPTY_ROOT, () => `<div id="root">${body}</div>`)
+        const drawn = [routes.home.path, routes.room.path].includes(target.path)
+        const html = inlineCriticalCss(drawn ? page.replace('<link rel="stylesheet"', (link) => preloads + link) : page, readAsset)
         const file = path.join(options.dir, target.path === '/' ? 'index.html' : `${target.path.slice(1)}.html`)
         mkdirSync(path.dirname(file), { recursive: true })
         writeFileSync(file, html)

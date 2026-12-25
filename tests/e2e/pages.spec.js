@@ -1,19 +1,6 @@
-// Every URL the site serves, in each browser project: it loads without errors or CSP
-// violations, has exactly one h1 and the right title, and never scrolls sideways.
-import { PAGES, expect, expectNoSidewaysScroll, gotoPage, test } from './support.js'
-
-for (const target of PAGES) {
-  test(`${target.name} (${target.path}) loads cleanly`, async ({ page }) => {
-    const response = await gotoPage(page, target.path)
-    expect(response.status()).toBe(200)
-    await page.waitForLoadState('load')
-
-    await expect(page.locator('h1')).toHaveCount(1)
-    if (target.title) await expect(page).toHaveTitle(target.title)
-
-    await expectNoSidewaysScroll(page, target.path)
-  })
-}
+// What each URL serves before and while the page starts: its HTML, first paint and theme.
+// layout.spec.js loads every page and checks the result.
+import { PAGES, expect, test } from './support.js'
 
 test('prerendered HTML has the page content before JavaScript runs', async ({ request }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Checks raw HTML once')
@@ -53,6 +40,79 @@ for (const [theme, icon] of [['dark', 'moon'], ['light', 'sun'], ['system', 'mon
   })
 }
 
+test('text shows before the stylesheet arrives', async ({ page }) => {
+  const css = Promise.withResolvers()
+  await page.route('**/assets/index-*.css', async route => {
+    await css.promise
+    await route.continue()
+  })
+  try {
+    await page.goto('/about', { waitUntil: 'commit' })
+    await expect.poll(() => page.evaluate(() => performance.getEntriesByName('first-contentful-paint').length)).toBe(1)
+  } finally {
+    css.resolve()
+  }
+  await expect(page.locator('.theme-switch')).toBeEnabled()
+})
+
+// Box and computed styles, ::before and ::after too, for one of each kind of element (the same
+// tag and classes in the same kind of parent). Screenshots won't do:
+// Linux draws small monospace text a pixel up or down from one load to the next.
+function elementStyles() {
+  // A running animation's value depends on when it's read. Which one runs is still compared.
+  document.getAnimations().forEach((animation) => animation.cancel())
+  const names = [...getComputedStyle(document.body)]
+  const styles = (element, pseudo) => {
+    const computed = getComputedStyle(element, pseudo)
+    if (pseudo && computed.content === 'none') return {}
+    return Object.fromEntries(names.map((name) => [name, computed.getPropertyValue(name)]))
+  }
+  const seen = new Set()
+  const kind = (element) => `${element?.tagName}.${element?.getAttribute('class')}`
+  return [document.documentElement, document.body, ...document.querySelectorAll('#root *')]
+    // The lamp is on a timer, and a picture's size can wait for its file.
+    .filter((element) => !element.closest('.room-loading, img'))
+    .filter((element) => {
+      const key = `${kind(element.parentElement)} > ${kind(element)}`
+      return !seen.has(key) && seen.add(key)
+    })
+    .map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect()
+      return {
+        name: `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}`,
+        styles: { box: [x, y, width, height].join(), ...styles(element) },
+        before: styles(element, '::before'),
+        after: styles(element, '::after'),
+      }
+    })
+}
+
+// vite/criticalCss.js picks the styles that go in each page's HTML. A rule it wrongly leaves
+// out shows here as an element that changes when the whole stylesheet lands.
+test('the styles in each page’s HTML draw it as the whole stylesheet does', async ({ page, isMobile }, testInfo) => {
+  test.skip(!testInfo.project.name.includes('chromium'), 'The same rules in every browser')
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: isMobile ? 'dark' : 'light' })
+  await page.addInitScript(() => localStorage.removeItem('v8-theme'))
+  await page.route('**/*.js', (route) => route.abort())
+  const read = async (path) => {
+    await page.goto(path, { waitUntil: 'load' })
+    await page.evaluate(() => document.fonts.ready)
+    return page.evaluate(elementStyles)
+  }
+  const whole = new Map()
+  for (const { path } of PAGES) whole.set(path, await read(path))
+  await page.route('**/assets/index-*.css', (route) => route.abort())
+  for (const { path } of PAGES) {
+    const inline = await read(path)
+    const different = whole.get(path).flatMap((element, i) => ['styles', 'before', 'after'].flatMap((part) =>
+      Object.keys({ ...element[part], ...inline[i]?.[part] })
+        .filter((name) => element[part][name] !== inline[i]?.[part][name])
+        .map((name) => `${element.name} ${part}: ${name} is ${inline[i]?.[part][name]}, not ${element[part][name]}`)))
+    expect(different.slice(0, 10), `${path} changes when the stylesheet arrives`).toEqual([])
+  }
+})
+
 test('reduced motion starts on the saved page color before the main stylesheet arrives', async ({ page }) => {
   // The fixture saves light while the device itself prefers dark.
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
@@ -75,17 +135,8 @@ test('reduced motion starts on the saved page color before the main stylesheet a
   await expect(page.locator('#main > div').first()).toHaveCSS('will-change', 'auto')
 })
 
-// The server's answers don't depend on the browser, so these run once.
 test('unknown paths get the 404 page', async ({ request }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'No browser involved')
   const missing = await request.get('/this-page-does-not-exist')
   expect(missing.status()).toBe(404)
 })
-
-for (const [from, to] of [['/gaming', '/room#gaming'], ['/interests', '/room']]) {
-  test(`renamed pages redirect from ${from} to ${to}`, async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop-chromium', 'The same in every browser')
-    await page.goto(from)
-    await expect(page).toHaveURL(to)
-  })
-}

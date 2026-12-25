@@ -84,7 +84,7 @@ export function dressShelf(shelf, draw) {
     import('./shelfModels').then(({ loadKeepsake }) => {
       if (disposed) return
       for (const entry of keepsakes) {
-        const src = objectById(entry.id).stage.model?.src
+        const src = objectById(entry.id).stage.model?.shelf
         if (!src) continue
         loadKeepsake(src).then(model => {
           if (disposed) {

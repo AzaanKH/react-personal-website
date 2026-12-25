@@ -11,9 +11,7 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'axe runs on Chromium
 
 for (const theme of ['light', 'dark']) {
   test.describe(`${theme} theme`, () => {
-    // axe fetch()es cross-origin stylesheets to read their colours, which connect-src
-    // blocks; the page itself loads them with <link> (style-src), so that's axe's noise.
-    test.use({ theme, reducedMotion: 'reduce', allowedProblems: [/connect-src.*fonts\.googleapis\.com|fonts\.googleapis\.com.*connect-src/] })
+    test.use({ theme, reducedMotion: 'reduce' })
 
     // Home again with each project open, which covers the page with its own colours.
     const opened = ['draft-assistant', 'notchrouter'].map((slug) => ({ name: `home with ${slug} open`, path: '/', open: slug }))

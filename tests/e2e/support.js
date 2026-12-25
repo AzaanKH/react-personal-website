@@ -1,8 +1,8 @@
 // Shared setup for the browser suite. Every test gets a page that:
 //   - fails the test on an uncaught error, a console error, or a Content-Security-Policy
 //     violation (the CSP comes from netlify.toml, through scripts/serve-dist.js)
-//   - never reaches another site: Google Fonts load (layout depends on them), every other
-//     external request is stubbed, so results don't depend on TMDB, Steam or Sleeper
+//   - never reaches another site: every external request is stubbed, so results don't
+//     depend on TMDB, Steam or Sleeper
 import { readdirSync } from 'node:fs'
 import path from 'node:path'
 import { test as base, expect } from '@playwright/test'
@@ -26,14 +26,10 @@ export const PAGES = [
 // (interactive-widget is Chromium's, for Android's keyboard; Safari ignores it).
 const IGNORED_CONSOLE = [/Failed to load resource/i, /Viewport argument key "interactive-widget" not recognized/]
 
-const ALLOWED_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com']
-
 export const test = base.extend({
   theme: ['light', { option: true }],
-  // Extra console/CSP lines a spec expects from its own tooling (not from the site).
-  allowedProblems: [[], { option: true }],
 
-  page: async ({ page, theme, allowedProblems, baseURL }, use, testInfo) => {
+  page: async ({ page, theme, baseURL }, use, testInfo) => {
     const problems = []
     const origin = new URL(baseURL).origin
 
@@ -50,7 +46,7 @@ export const test = base.extend({
     }, theme)
 
     await page.route(
-      (url) => url.origin !== origin && !ALLOWED_HOSTS.includes(url.hostname),
+      (url) => url.origin !== origin,
       (route) => {
         const type = route.request().resourceType()
         // Images get a 404 so posters fall back to their text tiles, as they do when a CDN
@@ -70,7 +66,6 @@ export const test = base.extend({
 
     const csp = await page.evaluate(() => window.__cspViolations ?? []).catch(() => [])
     problems.push(...csp.map((line) => `CSP: ${line}`))
-    problems.splice(0, problems.length, ...problems.filter((line) => !allowedProblems.some((pattern) => pattern.test(line))))
     if (problems.length) {
       await testInfo.attach('page-problems', { body: problems.join('\n'), contentType: 'text/plain' })
     }

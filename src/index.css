@@ -10,17 +10,17 @@
   font-weight: 300 700;
   font-display: swap;
 }
-/* Use the same variable fonts preloaded by index.html without waiting for
-   a separate, render-blocking stylesheet from the font provider. */
+/* Served from here rather than Google, which cost a second connection before the titles
+   could show. Cut down to Latin and to these weights. */
 @font-face {
   font-family: 'Cormorant Garamond';
-  src: url("https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtK.woff2") format('woff2');
+  src: url('/fonts/cormorant-garamond-latin-wght-normal.woff2') format('woff2');
   font-weight: 400 600;
   font-display: swap;
 }
 @font-face {
   font-family: 'Cormorant Garamond';
-  src: url("https://fonts.gstatic.com/s/cormorantgaramond/v21/co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtImSo.woff2") format('woff2');
+  src: url('/fonts/cormorant-garamond-latin-wght-italic.woff2') format('woff2');
   font-style: italic;
   font-weight: 400 600;
   font-display: swap;
@@ -103,6 +103,45 @@
   descent-override: 35.0373%;
   line-gap-override: 0%;
   size-adjust: 81.9127%;
+}
+@font-face {
+  font-family: 'Cormorant Garamond Fallback';
+  font-style: italic;
+  src: local('Times New Roman Italic'), local('TimesNewRomanPS-ItalicMT'), local('Liberation Serif Italic'), local('LiberationSerif-Italic');
+  ascent-override: 105.9494%;
+  descent-override: 32.9085%;
+  line-gap-override: 0%;
+  size-adjust: 87.2115%;
+}
+@font-face {
+  font-family: 'Cormorant Garamond Fallback Android';
+  font-style: italic;
+  src: local('Noto Serif Italic'), local('NotoSerif-Italic');
+  ascent-override: 121.7292%;
+  descent-override: 37.8098%;
+  line-gap-override: 0%;
+  size-adjust: 75.9062%;
+}
+/* Home's h1 is bold capitals, which run much narrower against Arial Bold than lowercase does
+   against Arial: with the fallback above, the name took an extra line on phones until the font
+   came. size-adjust is the measured width of the name in each font. */
+@font-face {
+  font-family: 'Space Grotesk Capitals Fallback';
+  font-weight: 700;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  ascent-override: 110.2406%;
+  descent-override: 32.7137%;
+  line-gap-override: 0%;
+  size-adjust: 89.2593%;
+}
+@font-face {
+  font-family: 'Space Grotesk Capitals Fallback Android';
+  font-weight: 700;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  ascent-override: 102.8913%;
+  descent-override: 30.5328%;
+  line-gap-override: 0%;
+  size-adjust: 95.6349%;
 }
 
 /* :root below defines --font-mono, --ease-out and --shadow-sm/md/lg for this site's own

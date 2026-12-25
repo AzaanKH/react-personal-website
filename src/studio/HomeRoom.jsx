@@ -77,9 +77,21 @@ function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, poin
     if (arriving) queueMicrotask(() => setArriving(false))
   }, [engine, ready, mac, arriving, still])
   const [first, second] = screens
+  // The second is only for the demo, so it waits until someone goes for the Draft Assistant,
+  // or until everything else has settled.
+  const [wanted, setWanted] = useState(false)
+  if (!wanted && (settled || view === 'monitor' || named === 'monitor')) setWanted(true)
   const [drafted, setDrafted] = useState(false)
   useEffect(() => {
     if (!ready) return
+    let gone = false
+    loadPicture(first).then(assistant => {
+      if (!gone && assistant) engine.current?.draft?.(assistant)
+    })
+    return () => { gone = true }
+  }, [engine, ready, first])
+  useEffect(() => {
+    if (!ready || !wanted) return
     let gone = false
     Promise.all([loadPicture(first), loadPicture(second)]).then(([assistant, compare]) => {
       if (gone || !assistant) return
@@ -87,7 +99,7 @@ function Scene({ webgl, season, onBuild, dark, sky, festive, view, screens, poin
       setDrafted(true)
     })
     return () => { gone = true }
-  }, [engine, ready, first, second])
+  }, [engine, ready, wanted, first, second])
   useEffect(() => {
     if (drafted) engine.current?.play?.(view === 'monitor')
   }, [engine, drafted, view])
