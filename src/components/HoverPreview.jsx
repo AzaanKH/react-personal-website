@@ -9,6 +9,7 @@ const FOLLOW = 0.16 // how far the card closes on its target per 60Hz frame
 const FRAME_MS = 1000 / 60
 const MAX_TILT = 6 // degrees, from sideways speed
 const BASE_TILT = 3
+const FADE_MS = 300 // a little over the card's fade out (.hover-preview-card, index.css)
 
 // Where the card goes for the row it's showing, in viewport pixels: above the row,
 // centred on the cursor, or (keyboard) beside the list, else above the row's right end.
@@ -99,6 +100,13 @@ export default function HoverPreview({ as: Tag = 'div', render, preload, media =
       document.removeEventListener('scroll', onScroll, { capture: true })
     }
   }, [preview.on])
+
+  // Faded out, the card would stay on the page with its picture still animating.
+  useEffect(() => {
+    if (preview.on || preview.key == null) return
+    const timer = setTimeout(() => setPreview({ key: null, on: false }), FADE_MS)
+    return () => clearTimeout(timer)
+  }, [preview])
 
   const rowFor = (event) => {
     const row = event.target.closest?.('[data-preview]')

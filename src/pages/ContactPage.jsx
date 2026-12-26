@@ -35,10 +35,11 @@ const fields = [
   },
 ]
 
-// The submit button's labels, one per status (lib/contactForm.js).
+// The submit button's labels, one per status (lib/contactForm.js). They're all on the page
+// all the time, so the spinner turns only while the button is busy.
 const SUBMIT_LABELS = [
   { key: 'idle', icon: <Send size={14} strokeWidth={1.5} aria-hidden="true" />, text: 'Send Message' },
-  { key: 'sending', icon: <Loader2 size={14} className="animate-spin" aria-hidden="true" />, text: 'Sending…' },
+  { key: 'sending', icon: <Loader2 size={14} className="animate-spin [animation-play-state:paused] in-aria-busy:[animation-play-state:running]" aria-hidden="true" />, text: 'Sending…' },
   { key: 'success', icon: <Check size={14} aria-hidden="true" />, text: 'Sent' },
   { key: 'error', icon: null, text: 'Try Again' },
 ]

@@ -24,6 +24,11 @@ paths:
 - A `scale-*` hover utility beats `.press:active`; pair it with `enabled:active:scale-[0.97]`.
 - If `npx @tailwindcss/upgrade` is ever rerun, review its diff: it rewrote data strings that look like classes.
 
+## Endless animations
+
+- Animate only `opacity` or transforms: a looping colour restyles the page every frame. Fade a coloured copy instead, as `.phase-step` does.
+- Stop them when they can't be seen. An `opacity: 0` parent doesn't, and Contact's button keeps all its labels on the page.
+
 ## Fonts and layout shift
 
 - Both fonts are served from `public/fonts/`, never from Google: another host costs a phone about half a second before the first letter. Keep the URLs in `index.css` in sync with the preloads in `index.html`. The italic is preloaded because every page title ends in an italic word.

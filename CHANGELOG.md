@@ -26,6 +26,7 @@ All notable changes and improvements to this project are documented in this file
 - After the first, 3D cards in the Room open without a stall: they share one WebGL renderer instead of each setting up its own.
 - Room cards are centred again (Tailwind 4's preflight had zeroed the dialog's auto margin).
 - Worst-case data (dev-only switch, `?data=worst`): a long Hardcover title or author list no longer pushes the reading corner under the nav (title two lines, authors one); the two corners no longer overlap at 640px; translators are no longer listed as authors; a failed weather request no longer leaves a gap in the weather line; the progress bar keeps a usable width under a short title; room object cards in a row share one height; spine labels are kept to 30 characters by a test.
+- Pages at rest do less: the Paxos lights fade a copy instead of repainting every frame, and the picture under the cursor on /projects and the hidden "Sending" spinner stop once nobody can see them.
 
 ---
 

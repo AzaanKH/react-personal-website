@@ -222,3 +222,60 @@ test('the pictures in the rows hold still', async ({ page }, testInfo) => {
     .map((animation) => animation.effect.target.className))
   expect(looping).toEqual([])
 })
+
+test('the picture under the cursor leaves the page once it has faded', async ({ page }, testInfo) => {
+  test.skip(isPhone(testInfo), 'Needs a mouse')
+  await gotoPage(page, '/projects')
+  const preview = page.locator('.hover-preview')
+  const shown = page.locator('.hover-preview[data-on]')
+  const row = page.locator('[data-preview=paxos]')
+  await row.hover({ position: { x: 200, y: 20 } })
+  await expect(shown).toContainText('Decided')
+  // Back before it's gone: it stays, past when the first exit would have removed it.
+  await page.mouse.move(2, 2)
+  await row.hover({ position: { x: 240, y: 20 } })
+  await page.waitForTimeout(500)
+  await expect(shown).toBeVisible()
+  // It used to stay on the page, unseen, with its picture still animating.
+  await page.mouse.move(2, 2)
+  await expect(preview).toHaveCount(0)
+})
+
+// Endless animations that repaint every frame, or that nobody can see. `opacity` and the
+// transforms are the compositor's, which leaves the page itself idle.
+const wastedAnimations = (page) => page.evaluate(() => document.getAnimations()
+  .filter(({ effect, playState }) => playState === 'running' && effect.getTiming().iterations === Infinity)
+  .filter(({ effect }) => !effect.target.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    || effect.getKeyframes().flatMap(Object.keys).some((name) => (
+      !['offset', 'computedOffset', 'easing', 'composite', 'opacity', 'transform', 'translate', 'rotate', 'scale'].includes(name))))
+  .map(({ animationName, effect }) => `${animationName} on ${effect.target.getAttribute('class')}`))
+
+test('the Paxos lights change without repainting the page', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'The same in every browser')
+  await gotoPage(page, '/projects/paxos')
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBeGreaterThan(0)
+  expect(await wastedAnimations(page)).toEqual([])
+})
+
+test('Contact’s spinner turns only while a message is being sent', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'The same in every browser')
+  const answer = Promise.withResolvers()
+  await page.route('**/api/contact', async (route) => {
+    await answer.promise
+    await route.fulfill({ json: { ok: true } })
+  })
+  await gotoPage(page, '/contact')
+  const send = page.locator('button[type=submit]')
+  const spinner = () => send.evaluate((button) => button.getAnimations({ subtree: true })
+    .find(({ animationName }) => animationName === 'spin')?.playState)
+  await expect(send).toBeVisible()
+  expect(await wastedAnimations(page)).toEqual([])
+  await page.getByLabel('Name').fill('Ada Lovelace')
+  await page.getByLabel('Email').fill('ada@example.com')
+  await page.getByLabel('Message').fill('Testing the button.')
+  await send.click()
+  await expect.poll(spinner).toBe('running')
+  answer.resolve()
+  await expect(page.getByText(/your message was sent/i)).toBeVisible()
+  await expect.poll(spinner).not.toBe('running')
+})

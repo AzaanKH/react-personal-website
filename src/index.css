@@ -597,16 +597,29 @@
 .terminal-cursor { animation: terminal-blink 1.1s steps(1) infinite; }
 @keyframes terminal-blink { 50% { opacity: 0; } }
 /* The stills in the /projects rows don't loop. */
-.project-thumb :is(.terminal-cursor, .phase-step) { animation: none; }
-/* One Paxos round: each phase lights up in turn (delays set inline: 0s, 1s, 2s, 3s). */
+.project-thumb .terminal-cursor, .project-thumb .phase-step::after { animation: none; }
+/* One Paxos round: each phase lights up in turn (delays set inline: 0s, 1s, 2s, 3s). A lit
+   copy fades over each one: animating the colours themselves restyled the page every frame. */
 .phase-step {
+  position: relative;
   color: var(--color-text-secondary);
   border: 1px solid var(--color-border);
+}
+.phase-step::after {
+  /* The empty alternative keeps screen readers from reading the name twice; Safari before
+     17.4 needs the line without it. */
+  content: attr(data-phase);
+  content: attr(data-phase) / '';
+  /* An outline lands exactly on the border at any zoom; a border 1px further out doesn't. */
+  position: absolute; inset: 0; padding: inherit; border-radius: calc(var(--radius-md) - 1px);
+  color: var(--color-accent); background: var(--color-surface-elevated); outline: 1px solid var(--color-accent);
+  opacity: 0;
   animation: phase-step 4s ease-in-out infinite;
+  animation-delay: inherit;
 }
 @keyframes phase-step {
-  0%, 22% { color: var(--color-accent); border-color: var(--color-accent); }
-  32%, 100% { color: var(--color-text-secondary); border-color: var(--color-border); }
+  0%, 22% { opacity: 1; }
+  32%, 100% { opacity: 0; }
 }
 
 /* Architecture flow (components/projects/ArchitectureFlow.jsx). Connectors run vertically

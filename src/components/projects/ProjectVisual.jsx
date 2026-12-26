@@ -223,6 +223,7 @@ function QuorumDiagram({ nodes, quorum, phases }) {
         {phases.map((phase, index) => (
           <li
             key={phase}
+            data-phase={phase}
             className="phase-step rounded-md px-1 py-1.5 text-center text-xs"
             style={{ animationDelay: `${index}s` }}
           >
