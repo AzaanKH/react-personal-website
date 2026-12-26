@@ -21,6 +21,7 @@ All notable changes and improvements to this project are documented in this file
 ### Fixed
 - Layout shift (measured on Slow 4G with the cache off, at phone and desktop widths): page titles no longer drop 4px when the italic font arrives (it's preloaded, and both fonts have metric-matched fallbacks); contact errors no longer push the form and Send button down; the Send button and Show/Hide toggles keep one width as their labels change; fantasy lineup rows no longer grow when player names load; Home's weather line no longer moves when the temperature arrives; the NotchRouter demo's caption bar no longer wraps on phones.
 - Contact's Send button keeps its press scale on mouse devices (in Tailwind 4 the hover scale utility would have overridden `.press`).
+- After the first, 3D cards in the Room open without a stall: they share one WebGL renderer instead of each setting up its own.
 - Room cards are centred again (Tailwind 4's preflight had zeroed the dialog's auto margin).
 - Worst-case data (dev-only switch, `?data=worst`): a long Hardcover title or author list no longer pushes the reading corner under the nav (title two lines, authors one); the two corners no longer overlap at 640px; translators are no longer listed as authors; a failed weather request no longer leaves a gap in the weather line; the progress bar keeps a usable width under a short title; room object cards in a row share one height; spine labels are kept to 30 characters by a test.
 

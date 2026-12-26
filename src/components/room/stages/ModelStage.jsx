@@ -8,7 +8,7 @@ const TURN = Math.PI / 4
 // A 3D object you can drag around. three.js and the viewer load only when this mounts.
 // The viewer loads a glTF asset or builds the named scene in code.
 export default function ModelStage({ stage, pose, onUnavailable, children }) {
-  const canvasRef = useRef(null)
+  const hostRef = useRef(null)
   const viewerRef = useRef(null)
   const reducedMotion = useReducedMotion()
   const [status, setStatus] = useState('loading')
@@ -19,17 +19,18 @@ export default function ModelStage({ stage, pose, onUnavailable, children }) {
 
   useEffect(() => {
     let cancelled = false
-    const canvas = canvasRef.current
+    const host = hostRef.current
     function unavailable() {
       if (cancelled) return
       if (onUnavailable) onUnavailable()
       else setStatus('error')
     }
-    if (onUnavailable) canvas.addEventListener('webglcontextlost', unavailable)
+    // It doesn't bubble, so catch it on the way down to the viewer's canvas.
+    if (onUnavailable) host.addEventListener('webglcontextlost', unavailable, true)
     import('./viewer.js')
       .then(({ createViewer }) => {
         if (cancelled) return
-        const viewer = createViewer(canvas, {
+        const viewer = createViewer(host, {
           src: stage.src,
           pose,
           scene: stage.type === 'model' ? undefined : stage.scene ?? stage.type,
@@ -51,7 +52,7 @@ export default function ModelStage({ stage, pose, onUnavailable, children }) {
       .catch(unavailable)
     return () => {
       cancelled = true
-      canvas.removeEventListener('webglcontextlost', unavailable)
+      host.removeEventListener('webglcontextlost', unavailable, true)
       viewerRef.current?.dispose()
       viewerRef.current = null
     }
@@ -65,8 +66,9 @@ export default function ModelStage({ stage, pose, onUnavailable, children }) {
 
   return (
     <div className="room-stage room-stage--model" data-model={stage.type}>
-      <canvas
-        ref={canvasRef}
+      {/* The viewer puts its canvas in here: it outlives the card, so it isn't React's. */}
+      <div
+        ref={hostRef}
         className="room-stage-canvas"
         role="img"
         aria-label={`${stage.label}. Drag to turn it around.`}
