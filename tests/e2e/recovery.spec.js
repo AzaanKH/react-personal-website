@@ -60,6 +60,68 @@ test('never reloads a contact form someone is writing in', async ({ page }) => {
   await expect(page.getByLabel('Name')).toHaveValue('Ada')
 })
 
+// The menu also works before React, from the other inline script. Opened there, it must not stop
+// the page from recovering, or come out of it stuck.
+test.describe('with the phone menu opened before the app starts', () => {
+  test.beforeEach(({ isMobile }) => test.skip(!isMobile, 'The menu is a phone’s'))
+
+  const openMenu = async (page, path) => {
+    const app = Promise.withResolvers()
+    let failed = false
+    await page.route(/\/assets\/index-.*\.js$/, async (route) => {
+      const lose = await app.promise
+      if (!lose || failed) return route.continue()
+      failed = true
+      await route.abort()
+    })
+    await page.goto(path, { waitUntil: 'commit' })
+    const menu = page.getByRole('button', { name: 'Menu' })
+    await menu.tap()
+    await expect(menu).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator('#site-links a').first()).toBeFocused()
+    return { menu, start: app.resolve }
+  }
+  const expectWhole = async (page) => {
+    await expect(page.locator('.site-header')).toHaveCount(1)
+    await expect(page.locator('h1')).toHaveCount(1)
+    expect(await page.evaluate(() => {
+      const main = document.querySelector('#main')
+      main.scrollTop = 200
+      return main.scrollTop
+    })).toBeGreaterThan(100)
+  }
+
+  test('a reload closes it, and it works again', async ({ page }) => {
+    const loads = documents(page)
+    const { menu, start } = await openMenu(page, '/about')
+    start(true)
+    await expect.poll(() => loads.length).toBe(2)
+    await expect(page.locator('.theme-switch')).toBeEnabled()
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.locator('#site-links')).toBeHidden()
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+    await expectWhole(page)
+    await menu.tap()
+    await expect(page.locator('#site-links a').first()).toBeFocused()
+    await menu.tap()
+    await expect(page.locator('#site-links')).toBeHidden()
+  })
+
+  test('it stays open while the room recovers in place', async ({ page }) => {
+    const loads = documents(page)
+    await page.route('**/assets/RoundedBoxGeometry-*.js', (route) => route.abort(), { times: 1 })
+    const { menu, start } = await openMenu(page, '/')
+    start(false)
+    await expect(page.locator('.model-view canvas.loaded')).toBeAttached({ timeout: 30_000 })
+    expect(loads).toHaveLength(1)
+    await expect(menu).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator('#site-links a').first()).toBeFocused()
+    await menu.tap()
+    await expect(page.locator('#site-links')).toBeHidden()
+    await expectWhole(page)
+  })
+})
+
 // Safari never asks again for a module whose own import was lost (studio/loadCamera.js), so
 // the lost file here is one the 3D code imports.
 test('the room and its shelf recover in place', async ({ page }, testInfo) => {

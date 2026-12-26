@@ -52,6 +52,32 @@
           bars[0].content = bars[1].content = dark ? '#13110f' : '#fdfbf7';
         }
       })();
+      // The phone menu works before React does. This only ever touches the prerendered header:
+      // React replaces it, and Navigation.jsx starts from the state this left.
+      (function () {
+        function toggle(button) {
+          var links = document.getElementById('site-links');
+          var open = links.classList.toggle('menu-open');
+          button.setAttribute('aria-expanded', open);
+          button.children[0].toggleAttribute('data-hidden', open);
+          button.children[1].toggleAttribute('data-hidden', !open);
+          if (open) links.querySelector('a').focus();
+        }
+        function close(event) {
+          var button = document.querySelector('[data-prerendered] .site-menu[aria-expanded=true]');
+          var escape = event.key === 'Escape';
+          if (!button || (event.type === 'keydown' ? !escape : event.target.closest('.site-header'))) return;
+          toggle(button);
+          if (escape) button.focus();
+        }
+        document.addEventListener('click', function (event) {
+          var button = event.target.closest('[data-prerendered] .site-menu');
+          if (button) toggle(button);
+        });
+        document.addEventListener('pointerdown', close);
+        document.addEventListener('focusin', close);
+        document.addEventListener('keydown', close);
+      })();
     </script>
     <!-- Filled per page from src/lib/routes.js (vite.config.js), in dev and in the build. -->
     <script type="application/ld+json">{}</script>
