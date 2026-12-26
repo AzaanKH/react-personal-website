@@ -54,6 +54,16 @@ let early = null
 // ask Sleeper for usually takes.
 const EARLY_LIMIT_MS = 3000
 
+// 'no-store' because the browser's cache holds back a request while the same one is running: if
+// this one hung, the click's own would wait behind it. The list is kept in localStorage anyway.
+async function fetchEarly() {
+  const response = await fetch('/api/nfl-players', { cache: 'no-store' })
+  if (!response.ok) throw new Error(`Player names unavailable (${response.status})`)
+  const { players = {} } = await response.json()
+  writeCache(players)
+  return players
+}
+
 // Asks for the list ahead of the click on "Show lineups", when the browser is idle. It's 37 KB that
 // many visitors never use, so not where data is scarce. Returns a function that calls it off.
 export function prefetchNflPlayers() {
@@ -61,7 +71,7 @@ export function prefetchNflPlayers() {
     const { saveData, effectiveType } = navigator.connection ?? {}
     if (saveData || /2g/.test(effectiveType) || navigator.onLine === false) return
     if (early || document.visibilityState === 'hidden' || readCache()) return
-    early = { at: Date.now(), players: loadNflPlayers() }
+    early = { at: Date.now(), players: fetchEarly() }
     early.players.catch(() => {}) // the click asks again
   }
   // Safari has no requestIdleCallback.
@@ -81,7 +91,6 @@ export async function openNflPlayers() {
   const late = new Promise((resolve) => { setTimeout(resolve, at + EARLY_LIMIT_MS - Date.now()) })
   const list = await Promise.race([players.catch(() => null), late])
   if (list) return list
-  if (request === players) request = null
   const fresh = loadNflPlayers()
   return Promise.race([fresh, players.catch(() => fresh)])
 }

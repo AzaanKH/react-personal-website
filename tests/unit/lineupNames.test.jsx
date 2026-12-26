@@ -38,7 +38,8 @@ describe('names in the lineups', () => {
     sleeper.settled = true
     rerender(<FantasySection />)
     await pass(1000)
-    expect(fetch).toHaveBeenCalledOnce()
+    // Outside the browser's cache, where it could hold up the click's own request.
+    expect(fetch.mock.calls).toEqual([['/api/nfl-players', { cache: 'no-store' }]])
     click()
     await pass(0)
     expect(screen.getByText('Made Up')).toBeInTheDocument()
