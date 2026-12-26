@@ -13,12 +13,9 @@ const CACHE_TTL = {
 };
 const DEFAULT_TTL = 5 * 60 * 1000;
 
-// How old an answer may be and still show while a new one loads. An old profile would claim
-// "Now playing", so it never outlives its lifetime; "Last two weeks" is wrong after two.
-const MAX_SHOWN_AGE = {
-  profile: CACHE_TTL.profile,
-  recent: 14 * 24 * 60 * 60 * 1000,
-};
+// How long an expired answer is kept, for `showExpired`. An old profile would claim "Now
+// playing", so it never outlives its lifetime.
+const MAX_KEPT = 14 * 24 * 60 * 60 * 1000;
 
 const getCacheKey = (endpoint) => `${CACHE_KEY_PREFIX}${endpoint}`;
 
@@ -41,7 +38,9 @@ const getCachedEntry = (endpoint) => {
 
     const { data, timestamp } = JSON.parse(cached);
     const age = Date.now() - timestamp;
-    if (!isIntact(data?.response) || !Number.isFinite(age) || age > (MAX_SHOWN_AGE[endpoint] ?? Infinity)) {
+    const maxAge = endpoint === 'profile' ? CACHE_TTL.profile : MAX_KEPT;
+    // `age >= 0`: one saved while the device's clock ran ahead would never expire.
+    if (!isIntact(data?.response) || !(age >= 0 && age <= maxAge)) {
       localStorage.removeItem(getCacheKey(endpoint));
       return null;
     }
@@ -67,7 +66,7 @@ const serverTime = (data) => Date.parse(data?._metadata?.timestamp);
 const getNewerSaved = (endpoint, data) => {
   const saved = getCachedEntry(endpoint);
   const age = Date.now() - saved?.timestamp;
-  return serverTime(saved?.data) > serverTime(data) && age >= 0 && age < MAX_KEPT_AGE ? saved.data : null;
+  return serverTime(saved?.data) > serverTime(data) && age < MAX_KEPT_AGE ? saved.data : null;
 };
 
 const clearAllSteamCache = () => {
@@ -122,20 +121,20 @@ async function fetchEndpoint(endpoint, { signal, refreshNonce }) {
   return response.json();
 }
 
-function readInitialState(endpointList) {
+// Two weeks back from a past visit isn't two weeks back from now.
+const withoutRecentHours = (games) => games.map((game) => ({ ...game, playtime_2weeks: undefined }));
+
+function readInitialState(endpointList, showExpired) {
   const steamData = {};
   const fetchedAt = {};
   let complete = true;
 
   for (const endpoint of endpointList) {
     const entry = getCachedEntry(endpoint);
-    if (!entry) {
-      complete = false;
-      continue;
-    }
-    if (!entry.fresh) complete = false;
+    if (!entry?.fresh) complete = false;
+    if (!entry || !(entry.fresh || showExpired)) continue;
     const [key, value] = normalizeSteamResponse(endpoint, entry.data);
-    steamData[key] = value;
+    steamData[key] = entry.fresh || !Array.isArray(value) ? value : withoutRecentHours(value);
     fetchedAt[endpoint] = entry.timestamp;
   }
 
@@ -148,11 +147,12 @@ const oldestTimestamp = (fetchedAt) => {
   return times.length > 0 ? Math.min(...times) : null;
 };
 
-export const useSteamData = (endpoints = ['profile', 'recent']) => {
+// `showExpired` starts with the games saved on an earlier visit, without their two-week hours.
+export const useSteamData = (endpoints = ['profile', 'recent'], { showExpired = false } = {}) => {
   const endpointsKey = endpoints.join(',');
   const endpointList = useMemo(() => endpointsKey.split(',').filter(Boolean), [endpointsKey]);
 
-  const [initial] = useState(() => readInitialState(endpointList));
+  const [initial] = useState(() => readInitialState(endpointList, showExpired));
   const [steamData, setSteamData] = useState(initial.steamData);
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(!initial.complete);

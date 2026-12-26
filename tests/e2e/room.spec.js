@@ -112,6 +112,63 @@ for (const [width, textSize] of [[390, '100%'], [402, '100%'], [390, '130%'], [1
   })
 }
 
+// What a shelf draws can change its height: a lone game has its own layout, a title can take two
+// lines, and with no games there's no shelf.
+const LONG = 'The Lord of the Rings: The Battle for Middle-earth'
+for (const [change, saved, fresh] of [
+  ['one game becomes three', ['Celeste'], ['Hades', LONG, 'Tunic']],
+  ['two games become one', ['Celeste', 'Balatro'], ['Hades']],
+  ['titles get longer', ['Celeste', 'Balatro'], [LONG, 'Tunic']],
+  ['none are left', ['Celeste', 'Balatro'], []],
+]) {
+  test(`the saved PC games shelves stay put when ${change}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Phones and the desktop panel share the layout')
+    const games = (names) => ({ games: names.map((name, index) => ({ appid: 900000 + index, name, playtime_2weeks: 60, playtime_forever: 600 - index })) })
+    await page.addInitScript(([recent, library]) => {
+      AbortSignal.timeout = () => new AbortController().signal
+      const save = (endpoint, response) => localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response }, timestamp: Date.now() - 26 * 60 * 60 * 1000 }))
+      save('recent', recent)
+      save('games', library)
+    }, [games(saved), games(['Celeste'])])
+    let answer
+    const held = new Promise((resolve) => { answer = resolve })
+    await page.route('**/api/steam?*', async (route) => {
+      await held
+      const endpoint = new URL(route.request().url()).searchParams.get('endpoint')
+      const response = { profile: { players: [{}] }, recent: games(fresh), games: games(['Portal', 'Tunic']) }[endpoint]
+      return route.fulfill({ json: { response, _metadata: { timestamp: new Date().toISOString() } } })
+    })
+
+    await gotoPage(page, '/room#gaming')
+    const section = page.locator('#gaming')
+    const tops = () => section.evaluate((element) => [...element.querySelectorAll('.mobile-posters')]
+      .map((shelf) => [shelf.querySelector('h4').textContent, shelf.getBoundingClientRect().top - element.getBoundingClientRect().top]))
+    await expect(section.getByRole('link', { name: 'Celeste' }).first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const before = await tops()
+    expect(before).toHaveLength(3)
+
+    answer()
+    await expect(section.getByRole('link', { name: 'Portal' })).toBeVisible()
+    expect(await tops()).toEqual(before)
+  })
+}
+
+test('the PC games header fits a small phone at twice the text size', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'A phone width')
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.route('**/api/steam?*', (route) => route.fulfill({ status: 504, json: { error: 'Steam API timed out' } }))
+  await page.addInitScript(() => {
+    for (const endpoint of ['recent', 'games']) localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response: { games: [{ appid: 900000, name: 'Celeste', playtime_forever: 60 }] } }, timestamp: Date.now() - 26 * 60 * 60 * 1000 }))
+    document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' })
+  })
+  await gotoPage(page, '/room#gaming')
+  const section = page.locator('#gaming')
+  await expect(section.getByRole('status')).toContainText('could not be loaded')
+  const [right, edge] = await section.evaluate((element) => [element.querySelector('[role=status] + button').getBoundingClientRect().right, element.getBoundingClientRect().right])
+  expect(right).toBeLessThanOrEqual(edge)
+})
+
 // The next two follow words and links, the same in every browser, and phones draw the least.
 test('the Shelf and book card show the same progress only on the current read', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone-chromium', 'The same in every browser')

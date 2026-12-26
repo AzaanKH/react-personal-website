@@ -86,4 +86,12 @@ describe('desktop room collections', () => {
     fireEvent.click(game)
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ title }))
   })
+
+  it('leaves an old visit’s game off the Setup card, which has no date', () => {
+    const data = { response: { games: [{ name: 'Last month', appid: 123, playtime_2weeks: 60 }] } }
+    localStorage.setItem('steam_cache_recent', JSON.stringify({ data, timestamp: Date.now() - 24 * 60 * 60 * 1000 }))
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    render(<SteamStatus onOpen={() => {}} />)
+    expect(screen.queryByRole('button', { name: /Last month/ })).toBeNull()
+  })
 })

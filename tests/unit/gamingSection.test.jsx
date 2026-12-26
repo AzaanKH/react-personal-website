@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import GamingSection from '../../src/components/interests/GamingSection'
 
@@ -21,7 +21,7 @@ const save = (endpoint, games) =>
   localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response: { games } }, timestamp: Date.now() - 26 * 3600_000 }))
 
 const shelf = (title) => screen.getByRole('heading', { level: 4, name: title }).closest('.mobile-posters')
-const show = () => render(<GamingSection compact pcOnly onOpen={() => {}} />)
+const show = (onOpen = () => {}) => render(<GamingSection compact pcOnly onOpen={onOpen} />)
 const YESTERDAY = /^Updated [A-Z][a-z]+ \d+/
 
 describe('PC games shelves', () => {
@@ -61,6 +61,62 @@ describe('PC games shelves', () => {
     expect(screen.getByRole('status')).toHaveTextContent(YESTERDAY)
     expect(within(shelf('Recently played')).getByRole('link', { name: 'Hades' })).toBeInTheDocument()
     expect(within(shelf('Most played')).getByRole('link', { name: 'Celeste' })).toBeInTheDocument()
+  })
+
+  it('never calls saved hours the last two weeks', async () => {
+    save('recent', [HADES])
+    save('games', [HADES])
+    const answer = heldSteam()
+    const onOpen = vi.fn()
+    show(onOpen)
+    const facts = () => {
+      for (const title of ['Recently played', 'Most played']) fireEvent.click(within(shelf(title)).getByRole('link', { name: 'Hades' }))
+      return onOpen.mock.calls.splice(0).map(([object]) => object.facts.map(({ k }) => k))
+    }
+    const saved = () => {
+      expect(screen.getByText('Last two weeks')).toHaveClass('invisible')
+      expect(within(shelf('Recently played')).queryByText('1h')).toBeNull()
+      expect(facts().flat()).not.toContain('Last two weeks')
+    }
+    saved()
+    answer({})
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('could not be loaded'))
+    saved()
+
+    const again = heldSteam()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    again({ profile: { players: [{}] }, recent: { games: [HADES] }, games: { games: [HADES] } })
+    expect(await within(shelf('Recently played')).findByText('1h')).toBeInTheDocument()
+    expect(screen.getByText('Last two weeks')).not.toHaveClass('invisible')
+    for (const labels of facts()) expect(labels).toContain('Last two weeks')
+  })
+
+  it('keeps a shelf the visitor is using, so focus has somewhere to be, until Refresh', async () => {
+    save('recent', [HADES])
+    save('games', [HADES, CELESTE])
+    const answer = heldSteam()
+    show()
+    const link = within(shelf('Recently played')).getByRole('link', { name: 'Hades' })
+    link.focus()
+    answer({ profile: { players: [{}] }, recent: { games: [CELESTE] }, games: { games: [CELESTE] } })
+    await waitFor(() => expect(within(shelf('Most played')).queryByRole('link', { name: 'Hades' })).toBeNull())
+    expect(link).toHaveFocus()
+    expect(screen.getByRole('status')).toHaveTextContent(YESTERDAY)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(within(shelf('Recently played')).getByRole('link', { name: 'Celeste' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['no recent game', [], [HADES]],
+    ['nothing to show as most played', [HADES], [game(431960, 'Wallpaper Engine'), { ...CELESTE, playtime_forever: 0 }]],
+  ])('waits when the saved answers have %s', (_, recent, games) => {
+    save('recent', recent)
+    save('games', games)
+    heldSteam()
+    show()
+    expect(screen.getByLabelText('Loading Steam data')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /played/ })).toBeNull()
   })
 
   it('waits for the answers when only one shelf is saved', async () => {

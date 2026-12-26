@@ -192,7 +192,7 @@ describe('useSteamData', () => {
       const fetchMock = vi.fn(hang)
       vi.stubGlobal('fetch', fetchMock)
 
-      const { result } = renderHook(() => useSteamData(ALL))
+      const { result } = renderHook(() => useSteamData(ALL, { showExpired: true }))
       expect(result.current.steamData.recentGames).toHaveLength(1)
       expect(result.current.steamData.gameLibrary).toHaveLength(2)
       expect(result.current.steamData.profile).toBeUndefined()
@@ -205,7 +205,7 @@ describe('useSteamData', () => {
       save('games', { games: [{ appid: 2 }] }, DAY)
       vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
 
-      const { result } = renderHook(() => useSteamData(ALL))
+      const { result } = renderHook(() => useSteamData(ALL, { showExpired: true }))
       await waitFor(() => expect(Object.keys(result.current.errors)).toEqual(ALL))
       expect(result.current.steamData.recentGames).toEqual([{ appid: 1 }])
       expect(result.current.steamData.gameLibrary).toEqual([{ appid: 2 }])
@@ -214,14 +214,19 @@ describe('useSteamData', () => {
       expect(result.current.lastUpdated).toBeLessThan(Date.now() - DAY + 1000)
     })
 
-    it('leaves out "the last two weeks" once they are over', () => {
-      save('recent', { games: [{ appid: 1 }] }, 15 * DAY)
-      save('games', { games: [{ appid: 1 }] }, 15 * DAY)
-      vi.stubGlobal('fetch', vi.fn(hang))
+    it.each([
+      ['more than two weeks old', 15 * DAY],
+      ['saved while the clock ran ahead', -DAY],
+    ])('asks again and shows nothing %s', (_, age) => {
+      save('profile', { players: [{ gameextrainfo: 'Hades' }] }, age)
+      save('recent', { games: [{ appid: 1 }] }, age)
+      save('games', { games: [{ appid: 1 }] }, age)
+      const fetchMock = vi.fn(hang)
+      vi.stubGlobal('fetch', fetchMock)
 
-      const { result } = renderHook(() => useSteamData(ALL))
-      expect(result.current.steamData.recentGames).toBeUndefined()
-      expect(result.current.steamData.gameLibrary).toHaveLength(1)
+      const { result } = renderHook(() => useSteamData(ALL, { showExpired: true }))
+      expect(result.current.steamData).toEqual({})
+      expect(fetchMock).toHaveBeenCalledTimes(3)
     })
 
     it.each([

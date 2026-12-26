@@ -32,9 +32,10 @@ paths:
 - `endpoints` must be a stable reference (module constant or `useMemo`).
 - `refetch()` adds a unique `refresh=<nonce>`: `cache: 'reload'` skips the browser cache but not Netlify's CDN.
 - `lastUpdated` and the cache lifetimes count from the server's `_metadata.timestamp`, not when the browser got it. The lifetimes mirror the proxy's.
-- **Saved answers outlive their lifetime**: a returning visitor sees them at once while new ones load. `recent` stops at 14 days (its heading says "Last two weeks"). `profile` is never shown past its 60 seconds, or it would claim "Now playing".
+- **Saved games outlive their lifetime, in the PC games section only** (`showExpired`): a returning visitor sees them at once while new ones load, for up to 14 days. They come without `playtime_2weeks`, and the section leaves out "Last two weeks" while it's missing. `profile` is never shown past its 60 seconds, or it would claim "Now playing". A saved time in the future counts as expired.
 - New answers apply together once all have settled. One older than the saved answer is dropped (the CDN or browser can still hold a copy from before a Refresh), going by the server's timestamps and for a day at most. Failed endpoints keep their old data and are listed in `errors`.
-- With both shelves saved, the section shows them, with their date, instead of the skeleton. With one, it waits: the other's height isn't known.
+- The section shows saved shelves, with their date, instead of the skeleton only if both would draw a game. Otherwise it waits: a shelf that appears later pushes the rest down.
+- Shelves that started from saved games keep their height for the visit (`heldCount` on `PosterShelf`): a lone game stays one, with "Show all" for the rest; a row stays a row, with room for two-line titles. If the new answer has no games, the saved ones stay. So does a shelf the visitor clicked or focused before the answer, or its focus would be lost; Refresh lets go of it.
 - The header keeps one height whatever its status says (`ReservedStatus`, and `steady` on `Section`). The date, the time and the failure notice each wrapped it at different widths, which moved the shelves.
 - Newer games keep store art in hashed folders, so the fixed paths 404. `steamArt` in `lib/posters.js` uses the proxy's `art` first, then the fixed paths.
 - Their capsule comes at two sizes: `art.capsule` (600px) for the card and `art.capsuleSmall` (300px) for a tile. The fixed path's `library_600x900.jpg` really holds 300x450, so it has no small one.
