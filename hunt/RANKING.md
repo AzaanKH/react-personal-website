@@ -7,5 +7,7 @@
 | 3 | #61 football-prefetch (stacked on #62) | High if the visitor pauses on the TV, none on an instant click | Low to medium | 706 -> 14 ms at 300 ms RTT; up to 6 extra Sleeper requests per TV visit |
 | 4 | #63 cdn-stale-while-revalidate | Low to medium: about 1.5x normally, more with a slow upstream or after days without visits | Medium | Deploy preview, Steam profile: miss 330 ms, expired but served old 223 ms, 5 of 5 from the cache |
 
-In progress: recover-dropped-connection, menu-before-react, compile-shaders-async (gate first).
-Waiting: idle-look-frames, right-sized-images, shared-card-renderer.
+In progress: recover-dropped-connection (built, one "before" run being repeated), menu-before-react, idle-look-frames.
+Waiting: right-sized-images, shared-card-renderer.
+
+Parked, no PR: compile-shaders-async. On this machine shader link waits are 7-16 ms of a 260-830 ms build task and 0 after the room appears (N=5), so nothing can be proven here. SwiftShader has no KHR_parallel_shader_compile. The Mac's 594 -> 56 ms needs a real GPU to confirm. The prototype also linked 8 programs instead of 6.
