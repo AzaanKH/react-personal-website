@@ -216,7 +216,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     idleFrame = rate && looks.scenic ? requestAnimationFrame(idle) : 0
     if (!idleFrame || flying || peekFrame || screenFrame || now - idleLast < 1000 / rate - 4) return
     idleLast = now
-    draw()
+    // Everything that changes the room draws it, so at rest it's as last drawn.
+    if (!looks.breathe()) draw()
   }
   function wake() {
     cancelAnimationFrame(idleFrame)
