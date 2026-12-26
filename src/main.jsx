@@ -18,12 +18,14 @@ const container = document.getElementById('root')
 // faster first paint. React replaces it on its first commit rather than hydrating it:
 // what the app shows depends on the visitor (theme, cached Steam and Sleeper data, the
 // clock), so the two would never match exactly.
-const start = () =>
+const start = () => {
+  window.appStarted = true // The script in index.html stops watching.
   ReactDOM.createRoot(container).render(
     <React.StrictMode>
       <App />
     </React.StrictMode>,
   )
+}
 
 const { page, slug } = parseLocation(window.location.pathname)
 // Start fetching the renderer alongside React's first render. Stage handles
@@ -35,7 +37,7 @@ if ((page === 'home' || page === 'room') && window.WebGL2RenderingContext) {
 // A built page's HTML has only the styles its own elements use, and the stylesheet at the end of
 // <body> has the rest (vite/criticalCss.js). Chromium runs scripts after it; Safari doesn't wait,
 // and drew the app's first elements unstyled. For one that failed, the inline script in index.html
-// reloads the page, and the time limit is for when it can't.
+// reloads the page once, and the time limit is for when it can't.
 const stylesheet = document.querySelector('body > link[rel="stylesheet"]')
 const hasStyles = () => {
   try {
@@ -56,16 +58,3 @@ const styled = stylesheet && !hasStyles()
 const post = page === 'blog' && slug && container.hasChildNodes() ? getPost(slug) : null
 if (styled || post) Promise.allSettled([styled, post?.ready()]).then(start)
 else start()
-
-// Everything arrived: the script in index.html stops watching, and a later visit gets its own
-// three reloads.
-function loaded() {
-  window.appLoaded = true
-  try {
-    sessionStorage.removeItem('reloads')
-  } catch {
-    // Storage blocked.
-  }
-}
-if (import.meta.env.DEV || hasStyles()) loaded()
-else stylesheet?.addEventListener('load', loaded)

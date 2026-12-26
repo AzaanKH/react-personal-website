@@ -9,51 +9,56 @@ const LOST = [
   ['the stylesheet', '**/assets/index-*.css', 1],
 ]
 
+const documents = (page) => {
+  const seen = []
+  page.on('request', (request) => { if (request.isNavigationRequest()) seen.push(request.url()) })
+  return seen
+}
+
 for (const [name, file, times] of LOST) {
-  test(`the page recovers after losing ${name}`, async ({ page }) => {
+  test(`the page reloads once after losing ${name}`, async ({ page }) => {
+    const loads = documents(page)
     await page.route(file, (route) => route.abort(), { times })
     await page.goto('/about', { waitUntil: 'commit' })
+    await expect.poll(() => loads.length).toBe(2)
     // Disabled until React runs.
     await expect(page.locator('.theme-switch')).toBeEnabled()
-    // Set once the stylesheet is here too. The count is cleared, so the next drop can reload again.
-    await expect.poll(() => page.evaluate(() => window.appLoaded && sessionStorage.getItem('reloads'))).toBeNull()
   })
 }
 
-test('text typed before the app starts survives the reload, and a slow start', async ({ page }) => {
-  let requests = 0
-  const app = Promise.withResolvers()
+const GONE = { status: 404, contentType: 'text/html', body: 'Not found' }
+const LOGIN = { status: 200, contentType: 'text/html', body: '<h1>Sign in to the Wi-Fi</h1>' }
+for (const [name, file, answer, most] of [
+  ['a deploy lost a script the app imports', '**/assets/vendor-*.js', GONE, 2],
+  ['a deploy lost the app’s script', '**/assets/index-*.js', GONE, 2],
+  ['a Wi-Fi login page answers for everything but the page', /assets|favicon/, LOGIN, 1],
+]) {
+  test(`no reload loop when ${name}`, async ({ page }) => {
+    const loads = documents(page)
+    await page.route(file, (route) => route.fulfill(answer))
+    await page.goto('/about', { waitUntil: 'commit' })
+    await expect.poll(() => loads.length).toBe(most)
+    await page.waitForTimeout(4000)
+    expect(loads).toHaveLength(most)
+    await expect(page.locator('h1')).toBeVisible()
+  })
+}
+
+test('never reloads a contact form someone is writing in', async ({ page }) => {
+  const loads = documents(page)
+  const lost = Promise.withResolvers()
   await page.route('**/assets/index-*.js', async (route) => {
-    if (requests++ === 0) await route.abort()
-    else {
-      await app.promise
-      await route.continue()
-    }
+    await lost.promise
+    await route.abort()
   })
   await page.goto('/contact', { waitUntil: 'commit' })
   await page.getByLabel('Name').fill('Ada')
-  await expect.poll(() => requests).toBe(2)
-  await page.getByLabel('Message').fill('Hello')
-  app.resolve()
-  await expect(page.locator('.theme-switch')).toBeEnabled()
+  lost.resolve()
+  await page.waitForResponse((response) => response.request().method() === 'HEAD')
+  await page.waitForTimeout(1000)
+  expect(loads).toHaveLength(1)
   await expect(page.getByLabel('Name')).toHaveValue('Ada')
-  await expect(page.getByLabel('Message')).toHaveValue('Hello')
 })
-
-for (const [storage, most] of [['working', 4], ['blocked', 2]]) {
-  test(`a file that is gone for good loads the page ${most} times with storage ${storage}`, async ({ page }) => {
-    if (storage === 'blocked') {
-      await page.addInitScript(() => Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('Blocked', 'SecurityError') } }))
-    }
-    let loads = 0
-    page.on('request', (request) => { if (request.isNavigationRequest()) loads++ })
-    await page.route('**/assets/index-*.js', (route) => route.fulfill({ status: 404, body: '' }))
-    await page.goto('/about', { waitUntil: 'commit' })
-    await expect.poll(() => loads).toBe(most)
-    await page.waitForTimeout(4000)
-    expect(loads).toBe(most)
-  })
-}
 
 // Safari never asks again for a module whose own import was lost (studio/loadCamera.js), so
 // the lost file here is one the 3D code imports.

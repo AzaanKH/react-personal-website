@@ -56,57 +56,41 @@
     <!-- Filled per page from src/lib/routes.js (vite.config.js), in dev and in the build. -->
     <script type="application/ld+json">{}</script>
     <script>
-      // Reload once the connection is back, if it dropped before the app and its stylesheet arrived:
-      // the browser never asks for them again. Once React runs, src/lib/again.js does this instead.
+      // The connection dropped before the app started: reload once it's back, as the browser won't ask
+      // again for what was lost. A page that was itself reloaded is left alone, so this can't loop.
       (function () {
-        var lost = false, asking = false, tries = 0, timer = setTimeout(ask, 5000);
-        // Asks whether the site answers. Safari can leave a file that was part way through waiting
-        // forever, without an error, so a page that is slow to start asks too.
+        var lost = false, tries = 0, timer = setTimeout(ask, 5000);
         function ask() {
-          clearTimeout(timer);
-          if (window.appLoaded || document.hidden || asking) return;
-          asking = true;
-          fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(function (r) { return r.ok; }, function () {}).then(function (ok) {
-            asking = false;
-            if (ok && lost) return reload();
-            lost = lost || !ok;
-            timer = setTimeout(ask, ok ? 5000 : Math.min(1000 * Math.pow(2, tries++), 30000));
+          // Set by main.jsx as React starts.
+          if (window.appStarted || tries++ > 9) return;
+          fetch('/favicon.svg', { method: 'HEAD', cache: 'no-store' }).then(function (response) {
+            // Not an error page, or a Wi-Fi login page. (Not the app's own file: WebKit can leave that waiting.)
+            var ours = response.ok && /svg/.test(response.headers.get('content-type'));
+            if (ours && lost) reload();
+            else wait(5000);
+          }, function () {
+            lost = true;
+            wait(Math.min(500 * Math.pow(2, tries), 30000));
           });
+        }
+        function wait(ms) {
+          clearTimeout(timer);
+          timer = setTimeout(ask, ms);
         }
         function reload() {
-          if (window.appLoaded || !keepDraft('contact-draft')) return;
-          try {
-            // main.jsx clears this once everything is here. Without a limit, a file missing from the site would reload forever.
-            var count = +sessionStorage.getItem('reloads') || 0;
-            if (count > 2) return;
-            sessionStorage.setItem('reloads', count + 1);
-          } catch (e) {
-            // No storage to count in: once.
-            if (performance.getEntriesByType('navigation')[0].type === 'reload') return;
-          }
-          location.reload();
-        }
-        // React replaces the form with the saved draft (src/lib/contactForm.js). False if there's text it can't save.
-        function keepDraft(key) {
-          var typed = false, draft = {};
-          try { draft = JSON.parse(sessionStorage.getItem(key)) || {}; } catch (e) {}
-          ['name', 'email', 'message'].forEach(function (id) {
-            var field = document.getElementById(id);
-            if (field && field.value) { draft[id] = field.value; typed = true; }
+          // Only the contact form has anything to lose. An open menu just closes.
+          var typing = Array.from(document.querySelectorAll('input, textarea')).some(function (field) {
+            return field.value || field === document.activeElement;
           });
-          try { if (typed) sessionStorage.setItem(key, JSON.stringify(draft)); } catch (e) { return false; }
-          return true;
+          var again = performance.getEntriesByType('navigation')[0].type === 'reload';
+          if (!window.appStarted && !typing && !again) location.reload();
         }
         addEventListener('error', function (event) {
           var file = event.target;
-          if (file.tagName === 'SCRIPT' || file.rel === 'stylesheet') {
-            lost = true;
-            clearTimeout(timer);
-            timer = setTimeout(ask, 1000);
-          } else if (file.tagName === 'LINK') ask();
+          if (window.appStarted || !/^(SCRIPT|LINK)$/.test(file.tagName)) return;
+          if (file.src || file.rel === 'stylesheet') lost = true;
+          wait(1000);
         }, true);
-        ['offline', 'online'].forEach(function (type) { addEventListener(type, ask); });
-        document.addEventListener('visibilitychange', ask);
       })();
     </script>
     <link rel="preload" href="/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />

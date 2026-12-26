@@ -1,89 +1,48 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { again, siteAnswers } from '../../src/lib/again'
+import { again } from '../../src/lib/again'
 
-let online
-const setHidden = (hidden) => Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+let answer
+const site = () => new Response('', { headers: { 'Content-Type': 'image/svg+xml' } })
+const offline = () => { throw new TypeError('Failed to fetch') }
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.spyOn(window, 'stop').mockImplementation(() => {})
-  online = false
-  vi.stubGlobal('fetch', vi.fn(async () => {
-    if (!online) throw new TypeError('Failed to fetch')
-    return new Response()
-  }))
+  answer = offline
+  vi.stubGlobal('fetch', vi.fn(async () => answer()))
 })
-afterEach(async () => {
-  delete document.hidden
-  // Lets a wait still open finish, so it isn't shared with the next test.
-  online = true
-  await vi.advanceTimersByTimeAsync(60_000)
-  vi.useRealTimers()
-})
+afterEach(() => vi.useRealTimers())
 
 it('asks the site once for everything that failed, then loads each again', async () => {
   const files = [1, 2, 3].map(() => vi.fn(async () => {
-    if (!online) throw new Error('lost')
+    if (answer !== site) throw new Error('lost')
     return 'here'
   }))
   const results = Promise.all(files.map((load) => again(load)))
   await vi.advanceTimersByTimeAsync(3000)
   expect(fetch).toHaveBeenCalledTimes(2)
-  online = true
+  answer = site
   await vi.advanceTimersByTimeAsync(4000)
   expect(await results).toEqual(['here', 'here', 'here'])
   expect(fetch).toHaveBeenCalledTimes(3)
   for (const load of files) expect(load).toHaveBeenCalledTimes(2)
 })
 
-it('asks at most twice a minute in a long outage, never while hidden, and at once when online', async () => {
-  siteAnswers()
-  await vi.advanceTimersByTimeAsync(120_000)
-  fetch.mockClear()
+it.each([
+  ['the site is down for good', offline, 10, 1],
+  ['a Wi-Fi login page answers for it', () => new Response('<html>', { headers: { 'Content-Type': 'text/html' } }), 10, 1],
+  ['only this file is gone', site, 3, 4],
+])('gives up when %s', async (_, reply, asked, loads) => {
+  answer = reply
+  const load = vi.fn(async () => { throw new Error('lost') })
+  const result = expect(again(load)).rejects.toThrow('lost')
   await vi.advanceTimersByTimeAsync(600_000)
-  expect(fetch).toHaveBeenCalledTimes(20)
-
-  setHidden(true)
-  fetch.mockClear()
-  await vi.advanceTimersByTimeAsync(600_000)
-  window.dispatchEvent(new Event('online'))
-  await vi.advanceTimersByTimeAsync(0)
-  expect(fetch).not.toHaveBeenCalled()
-
-  setHidden(false)
-  document.dispatchEvent(new Event('visibilitychange'))
-  await vi.advanceTimersByTimeAsync(0)
-  expect(fetch).toHaveBeenCalledTimes(1)
-  window.dispatchEvent(new Event('online'))
-  await vi.advanceTimersByTimeAsync(0)
-  expect(fetch).toHaveBeenCalledTimes(2)
-})
-
-it('stops downloads that hang when the connection has gone, and only then', async () => {
-  const { stop } = window
-  let fail
-  const load = vi.fn(async () => 'here').mockImplementationOnce(() => new Promise((_, reject) => { fail = reject }))
-  online = true
-  const result = again(load)
-  await vi.advanceTimersByTimeAsync(10_000)
-  expect(fetch).toHaveBeenCalledTimes(2)
-  expect(stop).not.toHaveBeenCalled()
-  online = false
-  stop.mockImplementation(() => fail(new Error('stopped')))
-  await vi.advanceTimersByTimeAsync(5000)
-  expect(stop).not.toHaveBeenCalled()
-  await vi.advanceTimersByTimeAsync(1000)
-  expect(stop).toHaveBeenCalled()
-  online = true
-  await vi.advanceTimersByTimeAsync(1000)
-  expect(await result).toBe('here')
-})
-
-it('gives up on a file that is gone while the site is up', async () => {
-  online = true
-  const load = vi.fn(async () => { throw new Error('404') })
-  const result = expect(again(load)).rejects.toThrow('404')
-  await vi.advanceTimersByTimeAsync(60_000)
   await result
-  expect(load).toHaveBeenCalledTimes(4)
+  expect(fetch).toHaveBeenCalledTimes(asked)
+  expect(load).toHaveBeenCalledTimes(loads)
+})
+
+it('asks nothing when the file loads', async () => {
+  expect(await again(async () => 'here')).toBe('here')
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(fetch).not.toHaveBeenCalled()
 })

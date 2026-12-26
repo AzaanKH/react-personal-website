@@ -11,22 +11,12 @@ export const EMPTY_FORM = { name: '', email: '', message: '' }
 // Drafts are also mirrored to sessionStorage so they survive a reload, while
 // nothing lingers after the tab closes.
 function loadDraft() {
-  let saved = null
   try {
-    saved = JSON.parse(sessionStorage.getItem(DRAFT_STORAGE_KEY))
+    const saved = JSON.parse(sessionStorage.getItem(DRAFT_STORAGE_KEY))
+    return saved && typeof saved === 'object' ? { ...EMPTY_FORM, ...saved } : EMPTY_FORM
   } catch {
-    // Storage unavailable, or not a draft.
+    return EMPTY_FORM
   }
-  return { ...EMPTY_FORM, ...(typeof saved === 'object' ? saved : null), ...typedEarly() }
-}
-
-// Text typed into the prerendered form while the app was still loading. The first render reads
-// it, just before React replaces that form.
-function typedEarly() {
-  if (typeof document === 'undefined') return null
-  return Object.fromEntries(Object.keys(EMPTY_FORM)
-    .map((name) => [name, document.getElementById(name)?.value])
-    .filter(([, value]) => value))
 }
 
 function saveDraft(draft) {

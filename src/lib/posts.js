@@ -12,7 +12,7 @@ import { again } from './again'
 // main.jsx uses it on a direct visit so prerendered text isn't replaced by "Loading…".
 export const posts = entries
   .map(({ meta, preview, load: fetchBody }) => {
-    const load = import.meta.env.SSR ? fetchBody : () => again(fetchBody)
+    const load = () => again(fetchBody)
     const post = { ...meta, preview, load, Content: lazy(load) }
     post.ready = () => load().then((module) => { post.Content = module.default })
     return post

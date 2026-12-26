@@ -101,12 +101,9 @@ test('the styles in each page’s HTML draw it as the whole stylesheet does', as
   test.skip(!testInfo.project.name.includes('chromium'), 'The same rules in every browser')
   test.slow()
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: isMobile ? 'dark' : 'light' })
-  await page.addInitScript(() => {
-    localStorage.removeItem('v8-theme')
-    // Files are left out on purpose here, so the page mustn't reload for them (index.html).
-    sessionStorage.setItem('reloads', 3)
-  })
-  await page.route('**/*.js', (route) => route.abort())
+  await page.addInitScript(() => localStorage.removeItem('v8-theme'))
+  // The favicon too, or the page would take the site to be back and reload (index.html).
+  await page.route(/\.js$|favicon/, (route) => route.abort())
   const read = async (path) => {
     await page.goto(path, { waitUntil: 'load' })
     await page.evaluate(() => document.fonts.ready)

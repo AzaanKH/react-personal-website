@@ -89,7 +89,7 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "DENY"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-CU+bIMzeE1bndfQjCS8mvJRwrDqV907fIVOd94shV4E=' 'sha256-WZ2ISkrSM8JfPj2DUYacGlhFAWzxRbgICym62k2f3OQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' blob: https://api.sleeper.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-CU+bIMzeE1bndfQjCS8mvJRwrDqV907fIVOd94shV4E=' 'sha256-1I3iPSxX5VJ5WUIG8UPtCrNLXhjTOYwmZwPrvAcNq2U='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' blob: https://api.sleeper.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 [[headers]]
   for = "/assets/*"
