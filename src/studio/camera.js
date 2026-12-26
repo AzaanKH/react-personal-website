@@ -105,9 +105,14 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   // moving draws in that frame anyway.
   let soonFrame = 0
   function soon() {
-    if (attached) soonFrame ||= requestAnimationFrame(() => {
+    if (attached) soonFrame ||= requestAnimationFrame(now => {
       soonFrame = 0
-      if (!flying && !peekFrame && !screenFrame) draw()
+      if (flying || peekFrame || screenFrame) return
+      // The scenery's next frame can wait its turn from here, and the last one can't be
+      // timed: this draws the whole room, which takes longer.
+      idleLast = now
+      stamina.forget()
+      draw()
     })
   }
   // At once, for a canvas that was just resized (which clears it), a new theme (its view

@@ -1,15 +1,20 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 // The scene without a GPU: counts how often it's drawn, and keeps it to look at.
-const drawings = vi.hoisted(() => ({ count: 0, scene: null }))
+const drawings = vi.hoisted(() => ({ count: 0, scene: null, drawn() {} }))
 vi.mock('three', async original => ({
   ...await original(),
   WebGLRenderer: class {
     shadowMap = {}
+    extensions = { has: () => true }
+    getContext() { return { getInternalformatParameter: () => [4] } }
     setSize() {}
+    setRenderTarget() {}
+    getDrawingBufferSize(size) { return size.set(800, 600) }
     dispose() {}
     render(scene) {
       drawings.count += 1
+      drawings.drawn()
       drawings.scene = scene
     }
   },
@@ -109,6 +114,66 @@ it('finishes putting a shelf item back when the view is chosen again', async () 
   room.lift(null)
   room.focus('home')
   await vi.waitFor(() => expect(book.position.length()).toBe(0))
+})
+
+it('draws a change in full over moving scenery, without taking the machine for a slow one', async () => {
+  // Frames and time by hand: each picture drawn takes `cost` milliseconds.
+  let time = 1000
+  let cost = 0
+  let last = 0
+  const waiting = new Map()
+  vi.spyOn(performance, 'now').mockImplementation(() => time)
+  vi.stubGlobal('requestAnimationFrame', callback => {
+    waiting.set(last += 1, callback)
+    return last
+  })
+  vi.stubGlobal('cancelAnimationFrame', id => waiting.delete(id))
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(report) { this.report = report }
+    observe() { this.report([{ isIntersecting: true }]) }
+    disconnect() {}
+  })
+  const frame = () => {
+    time += 16
+    const now = time
+    for (const id of [...waiting.keys()]) {
+      const callback = waiting.get(id)
+      waiting.delete(id)
+      callback?.(now)
+    }
+  }
+  const nextDrawing = async () => {
+    for (let i = 0; i < 20; i += 1) {
+      const drawn = await during(frame)
+      if (drawn) return drawn
+    }
+    return 0
+  }
+  drawings.drawn = () => { time += cost }
+  const canvas = document.createElement('canvas')
+  document.querySelector('.model-view').append(canvas)
+  const anime = mountRoom(canvas, 'winter', [false, 'clear', false], 'home', 'anime')
+  const slow = vi.fn()
+  try {
+    anime.animate(true)
+    anime.watch(slow)
+    for (let i = 0; i < 100; i += 1) frame() // until the look has arrived
+    for (let i = 0; i < 5; i += 1) {
+      expect(await nextDrawing(), 'the scenery alone').toBe(1)
+      cost = 40
+      anime.draft(document.createElement('img'))
+      expect(await during(frame), 'the room, its lines, and both combined').toBe(3)
+      cost = 0
+    }
+    expect(slow).not.toHaveBeenCalledWith(true)
+    // A machine that really is slow still stops.
+    cost = 100
+    for (let i = 0; i < 40; i += 1) frame()
+    expect(slow).toHaveBeenLastCalledWith(true)
+  } finally {
+    drawings.drawn = () => {}
+    anime.dispose()
+  }
 })
 
 it('still flies to another view, and leaves the drawing to the flight', async () => {
