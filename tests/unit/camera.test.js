@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-// The scene without a GPU: counts how often it's drawn.
-const drawings = vi.hoisted(() => ({ count: 0 }))
+// The scene without a GPU: counts how often it's drawn, and keeps it to look at.
+const drawings = vi.hoisted(() => ({ count: 0, scene: null }))
 vi.mock('three', async original => ({
   ...await original(),
   WebGLRenderer: class {
     shadowMap = {}
     setSize() {}
     dispose() {}
-    render() { drawings.count += 1 }
+    render(scene) {
+      drawings.count += 1
+      drawings.scene = scene
+    }
   },
 }))
 vi.mock('../../src/studio/art', () => ({ paint: () => document.createElement('canvas') }))
@@ -74,6 +77,38 @@ it('draws nothing for a page that has left, and a new theme at once', async () =
     room.detach()
     await frames(3)
   })).toBe(0)
+})
+
+for (const [when, leave] of [
+  ['going back down', async () => {
+    room.lift(null)
+    await frames(1)
+  }],
+  ['still up', () => {}],
+]) {
+  it(`puts a shelf item back for the next page if it was ${when}`, async () => {
+    const book = drawings.scene.getObjectByName('ddia')
+    room.lift('ddia')
+    await frames(12)
+    await leave()
+    expect(book.position.length(), 'as the page leaves').toBeGreaterThan(.02)
+    room.detach()
+    room.reset('home')
+    room.attach()
+    expect(book.position.length(), 'in the next page’s first frame').toBe(0)
+    room.focus('home')
+    await frames(5)
+    expect(book.position.length()).toBe(0)
+  })
+}
+
+it('finishes putting a shelf item back when the view is chosen again', async () => {
+  const book = drawings.scene.getObjectByName('ddia')
+  room.lift('ddia')
+  await frames(12)
+  room.lift(null)
+  room.focus('home')
+  await vi.waitFor(() => expect(book.position.length()).toBe(0))
 })
 
 it('still flies to another view, and leaves the drawing to the flight', async () => {

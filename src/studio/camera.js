@@ -354,6 +354,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       if (draft || activeProject) showProject()
       draft = activeProject = undefined
       if (tv) tv = showSeason()
+      highlighted = null
+      lift(null, 1)
       pose(view)
     },
     lost: () => renderer.getContext().isContextLost(),
@@ -578,11 +580,17 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       // collection), and the ticks before that paints were never seen: on an iPhone the
       // first visible frame was already most of the way in. Show the start pose now and
       // begin the move on the frame after the paint, counting from there.
-      const away = arriving || flying || Object.keys(current).some(key => Math.abs(target[key] - current[key]) >= .002)
+      // Already there, there's nothing to move: not the camera, nor (at no speed, only
+      // asking) anything on its way out of the shelf or back.
+      const away = arriving || flying || lift(reduce.matches ? null : highlighted, 0)
+        || Object.keys(current).some(key => Math.abs(target[key] - current[key]) >= .002)
       cancelAnimationFrame(frame)
       land()
       soon()
-      if (!away) return
+      if (!away) {
+        Object.assign(current, target)
+        return
+      }
       arriving = true
       frame = requestAnimationFrame(() => { frame = requestAnimationFrame(move) })
     },
