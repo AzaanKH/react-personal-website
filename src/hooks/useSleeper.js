@@ -4,8 +4,10 @@ import { REQUEST_TIMEOUT_MS, fetchSleeperSummary } from '../lib/sleeper'
 // v5: how each finished week's games went. Bump when the summary shape changes.
 const CACHE_KEY = 'sleeper_summary_v5'
 export const SLEEPER_REFRESH_MS = 3 * 60 * 1000
-// After a failure: this, then twice as long each time, up to SLEEPER_REFRESH_MS.
-export const SLEEPER_RETRY_MS = 2000
+// After a failure: this, then twice as long each time, up to a minute. An outage at Sleeper's end
+// tells the browser nothing when it's over, so the last wait is how late the score can be.
+const RETRY_MS = 2000
+const RETRY_MAX_MS = 60 * 1000
 
 const UNAVAILABLE = 'Sleeper is unavailable right now.'
 
@@ -81,7 +83,7 @@ export function useSleeper() {
       fetchSleeperSummary({
         signal,
         // Longer after each failure, so a link too slow for the first limit still gets there.
-        timeoutMs: Math.min(REQUEST_TIMEOUT_MS * 2 ** failures, SLEEPER_REFRESH_MS),
+        timeoutMs: Math.min(REQUEST_TIMEOUT_MS * 2 ** failures, RETRY_MAX_MS),
         known: readCache() ?? undefined,
         // The finished weeks follow, and only the whole of it is saved.
         onScore: (next) => {
@@ -102,7 +104,7 @@ export function useSleeper() {
         .catch((reason) => {
           if (signal.aborted) return
           setError(reason?.message || UNAVAILABLE)
-          const wait = Math.max(SLEEPER_RETRY_MS * 2 ** failures, reason?.waitMs ?? 0)
+          const wait = Math.max(Math.min(RETRY_MS * 2 ** failures, RETRY_MAX_MS), reason?.waitMs ?? 0)
           due = Date.now() + Math.min(wait, SLEEPER_REFRESH_MS)
           if (reason?.waitMs) heldUntil = due
           failures += 1

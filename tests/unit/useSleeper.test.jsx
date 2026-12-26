@@ -121,10 +121,10 @@ describe('useSleeper when Sleeper or the connection fails', () => {
     await pass(5 * SECOND)
     expect(asked).toHaveLength(2)
     await pass(10 * MINUTE)
-    expect(asked.length).toBeLessThanOrEqual(11)
+    expect(asked.length).toBeLessThanOrEqual(16)
     expect(result.current).toMatchObject({ loading: false, error: expect.stringContaining('503') })
     fault = () => undefined
-    await pass(3 * MINUTE + SECOND)
+    await pass(MINUTE + SECOND)
     expect(result.current).toMatchObject({ error: null, summary: { matchup: { myPoints: 100 } } })
   })
 
