@@ -520,8 +520,8 @@ describe('room page', () => {
     const user = userEvent.setup()
     window.history.replaceState(null, '', '/room#gaming')
     renderRoom()
-    // The heading is there while the shelf loads, so wait for the game.
-    await user.click(await screen.findByRole('link', { name: 'ELDEN RING' }))
+    const recent = (await screen.findByRole('heading', { level: 4, name: 'Recently played' })).parentElement.parentElement
+    await user.click(within(recent).getByRole('link', { name: 'ELDEN RING' }))
     // It's on the shelf too, so it opens the shelf's card, with Steam's hours added.
     const game = card('Elden Ring')
     expect(within(game).getByText('5h')).toBeInTheDocument()

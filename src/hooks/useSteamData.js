@@ -69,8 +69,6 @@ const clearAllSteamCache = () => {
   }
 };
 
-const gamesIn = (response) => (Array.isArray(response?.games) ? response.games : []);
-
 // Maps a raw proxy response to the key/value it contributes to `steamData`.
 export function normalizeSteamResponse(endpoint, data) {
   const response = data?.response;
@@ -78,9 +76,9 @@ export function normalizeSteamResponse(endpoint, data) {
     case 'profile':
       return ['profile', response?.players?.[0] ?? null];
     case 'recent':
-      return ['recentGames', gamesIn(response)];
+      return ['recentGames', response?.games ?? []];
     case 'games':
-      return ['gameLibrary', gamesIn(response)];
+      return ['gameLibrary', response?.games ?? []];
     case 'level':
       return ['level', response?.player_level ?? null];
     default:
@@ -146,6 +144,7 @@ export const useSteamData = (endpoints = ['profile', 'recent']) => {
   const [initial] = useState(() => readInitialState(endpointList));
   const [steamData, setSteamData] = useState(initial.steamData);
   const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(!initial.complete);
   const [refreshing, setRefreshing] = useState(false);
   const [usingCache, setUsingCache] = useState(initial.complete);
   const [fetchedAt, setFetchedAt] = useState(initial.fetchedAt);
@@ -159,27 +158,35 @@ export const useSteamData = (endpoints = ['profile', 'recent']) => {
 
     const controller = new AbortController();
 
-    // Each answer shows as it lands, so one slow call never holds back the others.
-    const load = async (endpoint) => {
-      try {
-        const data = await fetchEndpoint(endpoint, { signal: controller.signal, refreshNonce });
-        if (controller.signal.aborted) return;
-        setCachedData(endpoint, data);
-        const [key, value] = normalizeSteamResponse(endpoint, data);
-        setSteamData((prev) => ({ ...prev, [key]: value }));
-        setFetchedAt((prev) => ({ ...prev, [endpoint]: getServerTimestamp(data) }));
-        setErrors(({ [endpoint]: _recovered, ...others }) => others);
-        setUsingCache(false);
-      } catch (reason) {
-        if (controller.signal.aborted) return;
-        // Failed endpoints keep whatever was shown before rather than blanking out.
-        const message = reason?.name === 'TimeoutError' ? 'Request timed out' : reason?.message || 'Request failed';
-        setErrors((prev) => ({ ...prev, [endpoint]: message }));
-      }
-    };
+    Promise.allSettled(
+      endpointList.map((endpoint) => fetchEndpoint(endpoint, { signal: controller.signal, refreshNonce })),
+    ).then((results) => {
+      if (controller.signal.aborted) return;
 
-    Promise.all(endpointList.map(load)).then(() => {
-      if (!controller.signal.aborted) setRefreshing(false);
+      const updates = {};
+      const updatedAt = {};
+      const nextErrors = {};
+      results.forEach((result, index) => {
+        const endpoint = endpointList[index];
+        if (result.status === 'fulfilled') {
+          setCachedData(endpoint, result.value);
+          const [key, value] = normalizeSteamResponse(endpoint, result.value);
+          updates[key] = value;
+          updatedAt[endpoint] = getServerTimestamp(result.value);
+        } else {
+          nextErrors[endpoint] = result.reason?.name === 'TimeoutError'
+            ? 'Request timed out'
+            : result.reason?.message || 'Request failed';
+        }
+      });
+
+      // Failed endpoints keep whatever was shown before rather than blanking out.
+      setSteamData((prev) => ({ ...prev, ...updates }));
+      setFetchedAt((prev) => ({ ...prev, ...updatedAt }));
+      setErrors(nextErrors);
+      if (Object.keys(updates).length > 0) setUsingCache(false);
+      setLoading(false);
+      setRefreshing(false);
     });
 
     return () => controller.abort();
@@ -191,8 +198,6 @@ export const useSteamData = (endpoints = ['profile', 'recent']) => {
     setRefreshNonce((previous) => Math.max(Date.now(), previous + 1));
   }, []);
 
-  // Something has neither an answer (even an old one) nor an error yet.
-  const loading = endpointList.some((endpoint) => !(endpoint in fetchedAt) && !(endpoint in errors));
   const failedEndpoints = Object.keys(errors);
   const hasAnyData = Object.values(steamData).some((value) =>
     Array.isArray(value) ? value.length > 0 : value != null,

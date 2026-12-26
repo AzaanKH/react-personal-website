@@ -12,12 +12,12 @@ export default function Section({ id, title, children, aside }) {
   )
 }
 
-export function UpdatedAt({ timestamp, prefix = 'Updated' }) {
+// `dated`: a time from another day shows as its date, because a bare time reads as today's.
+export function UpdatedAt({ timestamp, prefix = 'Updated', dated = false }) {
   if (!timestamp) return null
   const at = new Date(timestamp)
-  // Saved data can be days old, and a bare time would read as today's.
-  const today = at.toDateString() === new Date().toDateString()
-  return `${prefix} ${today
-    ? at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-    : at.toLocaleDateString([], { month: 'short', day: 'numeric' })}`
+  if (dated && at.toDateString() !== new Date().toDateString()) {
+    return `${prefix} ${at.toLocaleDateString([], { month: 'short', day: 'numeric' })}`
+  }
+  return `${prefix} ${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
 }

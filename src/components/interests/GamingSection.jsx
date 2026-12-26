@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { useSteamData } from '../../hooks/useSteamData'
 import { PLATFORM_LABELS, formatHours, gamePoster, steamArt, steamHeader, steamStoreUrl } from '../../lib/posters'
@@ -9,7 +8,6 @@ import Section, { UpdatedAt } from './Section'
 
 const ENDPOINTS = ['profile', 'recent', 'games']
 const SHELF_SIZE = 6
-const RECENT_NOTE = 'Last two weeks'
 
 function SteamPoster({ game, meta, onOpen }) {
   const open = () =>
@@ -29,14 +27,13 @@ function SteamPoster({ game, meta, onOpen }) {
   )
 }
 
-// Holds a shelf's space until its games land, or for good if they can't be loaded, so
-// nothing below it moves. The section's status line says it's loading.
-function EmptyShelf({ failed, compact, title, description, note }) {
+// Keeps the place of a shelf with nothing saved, beside one that has, while Steam answers.
+function LoadingShelf({ compact, title, description }) {
   return (
-    <PosterShelf compact={compact} title={title} description={note ?? (failed ? 'Could not be loaded' : description)} level={4}>
+    <PosterShelf compact={compact} title={title} description={description} level={4}>
       {Array.from({ length: compact ? 3 : SHELF_SIZE }, (_, i) => (
         <li key={i} aria-hidden="true">
-          <div className={failed ? '' : 'animate-pulse'} style={{ aspectRatio: '2 / 3', borderRadius: 10, backgroundColor: 'var(--color-border-subtle)' }} />
+          <div className="animate-pulse rounded-[10px]" style={{ aspectRatio: '2 / 3', backgroundColor: 'var(--color-border-subtle)' }} />
           <p className="poster-title mt-2.5 text-sm">&nbsp;</p>
         </li>
       ))}
@@ -71,22 +68,9 @@ function NowPlaying({ player }) {
   )
 }
 
-// Takes exactly the room of the words it replaces, so even a long name can't wrap the heading.
-function LiveNote({ game }) {
-  return (
-    <span className="grid text-right" style={{ color: 'var(--color-accent)' }}>
-      <span className="invisible [grid-area:1/1]" aria-hidden="true">{RECENT_NOTE}</span>
-      <span className="w-0 min-w-full self-center [grid-area:1/1]" title={game}>
-        <span className="block truncate">Now playing</span>{' '}
-        <span className="block truncate">{game}</span>
-      </span>
-    </span>
-  )
-}
-
 export default function GamingSection({ onOpen, compact, pcOnly = false }) {
   const favorites = pcOnly ? interests.games.filter(game => ['pc', 'steam'].includes(game.platform)) : interests.games
-  const { steamData, errors, error, refreshing, partialFailure, lastUpdated, refetch } = useSteamData(ENDPOINTS)
+  const { steamData, loading, error, refreshing, partialFailure, lastUpdated, refetch } = useSteamData(ENDPOINTS)
   const player = steamData.profile
   const recentGames = (steamData.recentGames ?? []).slice(0, SHELF_SIZE)
   const library = steamData.gameLibrary ?? []
@@ -97,16 +81,8 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
     .filter((game) => game.playtime_forever > 0 && !hidden.has(game.appid))
     .sort((a, b) => b.playtime_forever - a.playtime_forever)
     .slice(0, SHELF_SIZE)
-  // The profile lands after the saved shelves are on screen, where a banner above them would
-  // move the cards under the pointer. Then the first shelf's heading says it instead.
-  const [bannerOnTop] = useState(!!player?.gameextrainfo)
-  const showBanner = player?.gameextrainfo && (bannerOnTop || steamData.recentGames?.length === 0)
-  const liveNote = player?.gameextrainfo && !showBanner
-    ? <LiveNote game={player.gameextrainfo} />
-    : null
-  // One game alone has a shorter layout. A shelf first drawn as a row of posters stays one.
-  const [recentIsRow] = useState(steamData.recentGames?.length !== 1)
-  const waiting = (!steamData.recentGames && !errors.recent) || (!steamData.gameLibrary && !errors.games)
+  // Shelves saved on an earlier visit show while the new answers load.
+  const waiting = loading && !steamData.recentGames && !steamData.gameLibrary
   const libraryMinutes = new Map(library.map((game) => [game.appid, game.playtime_forever]))
 
   return (
@@ -114,47 +90,61 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
       id="gaming"
       title="Video games"
       aside={
-        // The text wraps beside the button, inside its height, so a longer message moves nothing.
-        <div className="flex min-w-52 flex-1 items-center justify-end gap-3 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-          <p role="status" aria-live="polite" className="text-right leading-[1.2]">
-            {refreshing ? 'Refreshing Steam data…'
-              : error ?? (waiting || !lastUpdated ? 'Loading Steam data…' : <UpdatedAt timestamp={lastUpdated} />)}
-            {partialFailure && !refreshing && ' · Some data didn’t load.'}
-          </p>
-          <button
-            type="button"
-            onClick={refetch}
-            disabled={refreshing}
-            className="hover-text inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 uppercase tracking-[0.12em] disabled:cursor-default disabled:opacity-60"
-            style={{ border: '1px solid var(--color-border)' }}
-          >
-            <RefreshCw size={12} strokeWidth={1.6} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
-            Refresh
-          </button>
-        </div>
+        !waiting && (
+          <div className="flex items-center gap-3 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+            <p role="status" aria-live="polite">
+              {refreshing ? 'Refreshing Steam data…' : <UpdatedAt timestamp={lastUpdated} dated />}
+              {partialFailure && !refreshing && ' · Some Steam data could not be loaded.'}
+            </p>
+            <button
+              type="button"
+              onClick={refetch}
+              disabled={refreshing}
+              className="hover-text inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 uppercase tracking-[0.12em] disabled:cursor-default disabled:opacity-60"
+              style={{ border: '1px solid var(--color-border)' }}
+            >
+              <RefreshCw size={12} strokeWidth={1.6} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
+              Refresh
+            </button>
+          </div>
+        )
       }
     >
-      {showBanner && <NowPlaying player={player} />}
+      {player?.gameextrainfo && <NowPlaying player={player} />}
 
-      {!steamData.recentGames && (
-        <EmptyShelf failed={!!errors.recent} compact={compact} title="Recently played" description={RECENT_NOTE} note={liveNote} />
-      )}
-      {recentGames.length > 0 && (
-        <PosterShelf compact={compact} title="Recently played" description={liveNote ?? RECENT_NOTE} level={4}>
-          {recentGames.map((game) => (
-            <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_2weeks)} onOpen={onOpen} />
-          )).concat(recentIsRow && recentGames.length === 1 ? <li key="space" aria-hidden="true" /> : [])}
-        </PosterShelf>
-      )}
-      {!steamData.gameLibrary && (
-        <EmptyShelf failed={!!errors.games} compact={compact} title="Most played" description="All time on Steam" />
-      )}
-      {mostPlayed.length > 0 && (
-        <PosterShelf compact={compact} title="Most played" description="All time on Steam" level={4}>
-          {mostPlayed.map((game) => (
-            <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_forever)} onOpen={onOpen} />
+      {waiting ? (
+        <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6" aria-busy="true" aria-label="Loading Steam data">
+          {Array.from({ length: SHELF_SIZE }, (_, i) => (
+            <div key={i} className="animate-pulse rounded-[10px]" style={{ aspectRatio: '2 / 3', backgroundColor: 'var(--color-border-subtle)' }} />
           ))}
-        </PosterShelf>
+        </div>
+      ) : error ? (
+        <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+          Steam data is unavailable right now.
+        </p>
+      ) : (
+        <>
+          {loading && !steamData.recentGames && (
+            <LoadingShelf compact={compact} title="Recently played" description="Last two weeks" />
+          )}
+          {recentGames.length > 0 && (
+            <PosterShelf compact={compact} title="Recently played" description="Last two weeks" level={4}>
+              {recentGames.map((game) => (
+                <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_2weeks)} onOpen={onOpen} />
+              ))}
+            </PosterShelf>
+          )}
+          {loading && !steamData.gameLibrary && (
+            <LoadingShelf compact={compact} title="Most played" description="All time on Steam" />
+          )}
+          {mostPlayed.length > 0 && (
+            <PosterShelf compact={compact} title="Most played" description="All time on Steam" level={4}>
+              {mostPlayed.map((game) => (
+                <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_forever)} onOpen={onOpen} />
+              ))}
+            </PosterShelf>
+          )}
+        </>
       )}
 
       {favorites.length > 0 && (

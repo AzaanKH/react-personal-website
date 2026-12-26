@@ -33,8 +33,8 @@ paths:
 - `refetch()` adds a unique `refresh=<nonce>`: `cache: 'reload'` skips the browser cache but not Netlify's CDN.
 - `lastUpdated` and the cache lifetimes count from the server's `_metadata.timestamp`, not when the browser got it. The lifetimes mirror the proxy's.
 - **Saved answers outlive their lifetime**: a returning visitor sees them at once while new ones load. `recent` stops at 14 days (its heading says "Last two weeks"). `profile` is never shown past its 60 seconds, or it would claim "Now playing".
-- Each answer is shown and saved as it lands; none waits for the slowest. Failed endpoints keep their old data and are listed in `errors`.
-- Nothing in the PC games section may move when an answer lands. A shelf with no answer keeps its place (`EmptyShelf`), even after a failure. The "Now playing" banner shows only if the profile was fresh on mount or there are no recent games; otherwise the first shelf's heading says it, in the room of the words it replaces (a longer note wrapped the heading in a narrow panel). One recent game alone has a shorter layout, but not if its shelf began as a row.
+- New answers apply together once all have settled. Failed endpoints keep their old data and are listed in `errors`.
+- With a shelf saved, the section shows it, with its date, instead of the skeleton. A shelf with nothing saved keeps its place until the answers land (`LoadingShelf`). With neither saved, it's the skeleton.
 - Newer games keep store art in hashed folders, so the fixed paths 404. `steamArt` in `lib/posters.js` uses the proxy's `art` first, then the fixed paths.
 
 ## Poster carousel (`PosterCarousel.jsx`, maths in `lib/carousel.js`)

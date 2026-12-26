@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { useSteamData } from '../../src/hooks/useSteamData'
 
@@ -150,7 +150,6 @@ describe('useSteamData', () => {
 
     expect(signal.aborted).toBe(true)
   })
-
   describe('with an expired cache', () => {
     const DAY = 24 * 60 * 60 * 1000
     const save = (endpoint, response, age) =>
@@ -208,40 +207,5 @@ describe('useSteamData', () => {
       expect(result.current.steamData.recentGames).toBeUndefined()
       await waitFor(() => expect(result.current.steamData.recentGames).toHaveLength(1))
     })
-  })
-
-  it('shows each answer as it lands instead of waiting for the slowest', async () => {
-    vi.stubGlobal('fetch', routeFetch({ recent, games: () => new Promise(() => {}) }))
-
-    const { result } = renderHook(() => useSteamData(['recent', 'games']))
-    await waitFor(() => expect(result.current.steamData.recentGames).toHaveLength(1))
-    expect(result.current.loading).toBe(true)
-    expect(result.current.steamData.gameLibrary).toBeUndefined()
-    // And it's saved by then, so leaving before the slow one lands doesn't lose it.
-    expect(localStorage.getItem('steam_cache_recent')).toContain('Hades')
-  })
-
-  it('ignores an answer that a refresh has replaced', async () => {
-    const answers = []
-    vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => answers.push(resolve))))
-    const { result } = renderHook(() => useSteamData(['profile']))
-    act(() => result.current.refetch())
-    await waitFor(() => expect(answers).toHaveLength(2))
-
-    await act(async () => answers[1](profile('new')))
-    await act(async () => answers[0](profile('old')))
-    expect(result.current.steamData.profile.personaname).toBe('new')
-    expect(result.current.refreshing).toBe(false)
-  })
-
-  it('still shows the games when nothing can be saved', async () => {
-    onTestFinished(() => { vi.restoreAllMocks() })
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new DOMException('denied', 'SecurityError') })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError') })
-    vi.stubGlobal('fetch', routeFetch({ profile: () => profile('azaan'), recent }))
-
-    const { result } = renderHook(() => useSteamData(ENDPOINTS))
-    await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(result.current.steamData.recentGames).toHaveLength(1)
   })
 })

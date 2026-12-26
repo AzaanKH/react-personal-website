@@ -19,8 +19,8 @@ All notable changes and improvements to this project are documented in this file
 - `npm audit`: 0 findings (was 6, all dev-only: Vite, jsdom's undici, zod, cross-spawn, source-map-js, postcss-selector-parser).
 
 ### Fixed
-- PC games in the Room: a returning visitor sees the shelves saved last time at once, with their date, while new data loads. Each shelf fills in as its own answer arrives, so one slow or failed Steam call no longer holds back or hides the others, and nothing moves when they do.
 - Layout shift (measured on Slow 4G with the cache off, at phone and desktop widths): page titles no longer drop 4px when the italic font arrives (it's preloaded, and both fonts have metric-matched fallbacks); contact errors no longer push the form and Send button down; the Send button and Show/Hide toggles keep one width as their labels change; fantasy lineup rows no longer grow when player names load; Home's weather line no longer moves when the temperature arrives; the NotchRouter demo's caption bar no longer wraps on phones.
+- PC games in the Room: a returning visitor sees the shelves saved last time at once, with their date, while new data loads.
 - Contact's Send button keeps its press scale on mouse devices (in Tailwind 4 the hover scale utility would have overridden `.press`).
 - Room cards are centred again (Tailwind 4's preflight had zeroed the dialog's auto margin).
 - Worst-case data (dev-only switch, `?data=worst`): a long Hardcover title or author list no longer pushes the reading corner under the nav (title two lines, authors one); the two corners no longer overlap at 640px; translators are no longer listed as authors; a failed weather request no longer leaves a gap in the weather line; the progress bar keeps a usable width under a short title; room object cards in a row share one height; spine labels are kept to 30 characters by a test.
