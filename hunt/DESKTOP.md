@@ -26,3 +26,5 @@ SHARED=/home/buddy/10wh-local (not in git)
 **No further agents.** Stop at a sensible size: finish and prove the fix, don't polish past it.
 
 **Final report** (under 600 words): branch and SHA; the desktop before/after table (conditions, N, median, range); bad conditions tested, with results; tests added and how you saw them fail on old code; the CI run URL and result; manual checks not done; visible changes the owner must approve; risk (high/medium/low, why); what a reviewer should doubt. Say plainly if the win is under 10x.
+
+**Line endings.** This clone has core.autocrlf=true, so checkouts may be CRLF. Before committing, check `git diff --stat origin/main...HEAD` shows only the lines you meant to change, and that shell scripts you run are LF.
