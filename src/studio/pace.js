@@ -37,8 +37,9 @@ export function createPace(most) {
 // the scenery stays still. One slow frame is a stall, or a tab coming back.
 //
 // Drawing ends some time after the call that asks for it, so each is timed to the second
-// frame after it. That's 67 ms on a phone saving power, which draws 30 a second.
-const SLOW = 100
+// frame after it. That's 67 ms on a phone saving power, which draws 30 a second. At 100 ms
+// the anime look already kept the page busy 90% of the time.
+const SLOW = 75
 
 // `tell(true)` when it tires, and `tell(false)` once a frame is quick enough again.
 export function createStamina(tell) {

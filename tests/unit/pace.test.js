@@ -50,7 +50,7 @@ test('a stall, or a tab coming back, does not stop the scenery', () => {
 test('a machine too slow for the scenery stops it, and tries one frame after each rest', () => {
   const told = []
   const stamina = createStamina(resting => told.push(resting))
-  expect(last(stamina, Array(9).fill(400))).toBe(3)
+  expect(last(stamina, Array(9).fill(84))).toBe(3)
   expect(last(stamina, Array(9).fill(400))).toBe(1)
   expect(told).toEqual([true])
   expect(last(stamina, [33, 400, 400, 33])).toBeUndefined()
