@@ -566,6 +566,8 @@ test('at rest the anime room redraws only its backdrop, and nothing where that i
   await page.addInitScript(() => {
     window.drawn = []
     window.hold = 0
+    // The rest of what a frame costs without a GPU: filling and copying whole pictures.
+    for (const name of ['clear', 'blitFramebuffer', 'generateMipmap']) WebGL2RenderingContext.prototype[name] = () => {}
     let frame
     for (const name of ['drawArrays', 'drawElements']) {
       WebGL2RenderingContext.prototype[name] = () => {
