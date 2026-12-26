@@ -49,13 +49,13 @@ export default function Navigation({ activePage, roomReturn, onNavigate, theme, 
       }}>
       <nav className="site-bar" aria-label="Main navigation">
         <RouteLink className="site-brand" to="home" aria-label="AK Home" onClick={close} onNavigate={onNavigate}>
-          <RoomMark size={34} />AK
+          <RoomMark size={34} />
         </RouteLink>
         <div className="site-actions">
           <DarkModeToggle theme={theme} setTheme={setTheme} />
           <RouteLink to="contact" onNavigate={onNavigate} onClick={close}
             aria-current={activePage === 'contact' ? 'page' : undefined}>
-            Contact <ArrowUpRight size={16} />
+            Contact <ArrowUpRight size={16} aria-hidden="true" />
           </RouteLink>
           <button ref={menu} className="site-menu" type="button" onClick={toggleMenu}
             aria-expanded={open} aria-label="Menu" aria-controls="site-links">

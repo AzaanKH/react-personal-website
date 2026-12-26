@@ -141,7 +141,7 @@ test('Back and Forward return to where each page was scrolled', async ({ page })
 test('Trace fills the current step’s bar on a page opened directly', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'The same in every browser')
   await gotoPage(page, '/projects/draft-assistant')
-  await page.getByRole('button', { name: 'Trace the flow' }).click()
+  await page.getByRole('button', { name: 'Play steps' }).click()
   const filled = await page.locator('.arch-step-fill').first().evaluate((bar) => (
     bar.getBoundingClientRect().width / bar.parentElement.getBoundingClientRect().width
   ))

@@ -1,4 +1,4 @@
-import { ArrowUpRight, Rss } from 'lucide-react'
+import { ChevronRight, Rss } from 'lucide-react'
 import HoverPreview from '../components/HoverPreview'
 import RouteLink from '../components/RouteLink'
 import { formatPostDate, posts } from '../lib/posts'
@@ -13,22 +13,18 @@ const renderPreview = (slug) => {
 export default function BlogPage({ onNavigate }) {
   return (
     <div className="page-shell blog-page pt-4 md:pt-8 pb-12">
-      <div className="mb-10 flex flex-col gap-4 border-b pb-8 md:mb-12 md:flex-row md:items-end md:justify-between" style={{ borderColor: 'var(--color-border)' }}>
+      <div className="mb-6 flex items-center justify-between gap-4 md:mb-10">
         <h1 className="display-heading page-title" style={{ color: 'var(--color-text)' }}>
           Blog
         </h1>
         {/* Written by the build (vite.config.js); a plain link, since it isn't an app route. */}
-        <a href="/rss.xml" className="feed-link eyebrow hover-accent inline-flex items-center gap-1.5" style={{ color: 'var(--color-text-secondary)' }}>
+        <a href="/rss.xml" className="feed-link text-sm hover-accent inline-flex items-center gap-1.5" style={{ color: 'var(--color-text-secondary)' }}>
           <Rss size={12} aria-hidden="true" /> RSS feed
         </a>
       </div>
 
-      {posts.length === 0 ? (
-        <p className="text-base" style={{ color: 'var(--color-text-secondary)' }}>
-          No posts yet. Check back soon.
-        </p>
-      ) : (
-        <HoverPreview as="ol" className="divide-y" style={{ borderColor: 'var(--color-border)' }} preload={previewImages} render={renderPreview}>
+      {posts.length > 0 && (
+        <HoverPreview as="ol" preload={previewImages} render={renderPreview}>
           {posts.map((post) => (
             <li key={post.slug} style={{ borderColor: 'var(--color-border)' }}>
               <RouteLink
@@ -39,25 +35,22 @@ export default function BlogPage({ onNavigate }) {
                 onPointerEnter={post.load}
                 onFocus={post.load}
                 data-preview={post.preview ? post.slug : undefined}
-                className="post-row group grid gap-2 py-7 md:grid-cols-[10rem_1fr_auto] md:items-baseline md:gap-8"
+                className="post-row group grid grid-cols-[1fr_auto] items-center gap-3 py-6 md:grid-cols-[10rem_1fr_auto] md:gap-8"
               >
-                <time dateTime={post.date} className="eyebrow" style={{ color: 'var(--color-text-secondary)' }}>
+                <time dateTime={post.date} className="text-sm col-start-1 row-start-2 md:row-start-1" style={{ color: 'var(--color-text-secondary)' }}>
                   {formatPostDate(post.date)}
                 </time>
                 <span>
                   <span className="display-heading block text-(length:--text-card-title) transition-colors group-hover:text-(--color-accent)" style={{ lineHeight: 1.05 }}>
                     {post.title}
                     {post.draft && (
-                      <span className="eyebrow ml-3 align-middle" style={{ color: 'var(--color-accent)' }}>Draft</span>
+                      <span className="text-sm ml-3 align-middle" style={{ color: 'var(--color-accent)' }}>Draft</span>
                     )}
                   </span>
-                  <span className="post-summary mt-3 block max-w-[65ch] text-(length:--text-body) leading-7" style={{ color: 'var(--color-text-secondary)' }}>
-                    {post.description}
-                  </span>
                 </span>
-                <span className="eyebrow flex items-center gap-1.5" style={{ color: 'var(--color-text-secondary)' }}>
-                  {post.readingMinutes} min read
-                  <ArrowUpRight size={14} aria-hidden="true" className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                <span className="row-span-2 flex items-center gap-3 text-sm text-(--color-text-secondary) md:row-span-1">
+                  <span className="hidden md:inline">{post.readingMinutes} min read</span>
+                  <ChevronRight size={18} aria-hidden="true" />
                 </span>
               </RouteLink>
             </li>

@@ -4,15 +4,13 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  GitBranch,
-  Layers,
+  ChevronRight,
   Pause,
   Play,
 } from 'lucide-react'
 import { GithubIcon } from '../components/BrandIcons'
 import HoverPreview from '../components/HoverPreview'
 import RouteLink from '../components/RouteLink'
-import ProjectIcon from '../components/projects/ProjectIcon'
 import ArchitectureFlow from '../components/projects/ArchitectureFlow'
 import { Zoomable } from '../components/blog/Figure'
 import { ProjectPreview, ProjectThumb, ProofVisual } from '../components/projects/ProjectVisual'
@@ -49,7 +47,7 @@ function ProjectIndex({ onNavigate }) {
       }}
     >
       <ol>
-        {projects.map((project, i) => (
+        {projects.map((project) => (
           <li key={project.slug}>
             <RouteLink
               to="projects"
@@ -57,23 +55,14 @@ function ProjectIndex({ onNavigate }) {
               onNavigate={onNavigate}
               data-preview={project.slug}
               data-page-focus={project.slug === returnSlug || undefined}
-              className="preview-row group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-4 mouse-list:grid-cols-[2.5rem_auto_minmax(0,1fr)_auto] mouse-list:items-baseline mouse-list:px-4 mouse-list:py-5"
+              className="preview-row group grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-5 mouse-list:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] mouse-list:gap-6 mouse-list:py-6"
             >
-              <span className="hidden font-mono text-[0.68rem] tabular-nums mouse-list:block" style={{ color: 'var(--color-text-secondary)' }}>
-                {String(i + 1).padStart(2, '0')}
-              </span>
               <span className="flex min-w-0 flex-col gap-1 mouse-list:contents">
-                <span className="font-semibold transition-colors group-hover:text-(--color-accent) mouse-list:text-xl" style={{ color: 'var(--color-text)' }}>
-                  {project.name}
-                </span>
-                <span className="text-sm leading-5 mouse-list:truncate mouse-list:text-lg mouse-list:leading-normal" style={{ color: 'var(--color-text-secondary)' }}>
-                  {project.short}
-                </span>
-                <span className="mt-1 font-mono text-[0.62rem] uppercase tracking-[0.12em] mouse-list:mt-0 mouse-list:text-[0.66rem]" style={{ color: 'var(--color-text-secondary)' }}>
-                  {project.eyebrow}
-                </span>
+                <span className="font-semibold group-hover:text-(--color-accent) mouse-list:text-xl">{project.name}</span>
+                <span className="text-sm text-(--color-text-secondary) mouse-list:text-base">{project.short}</span>
               </span>
               <ProjectThumb project={project} className="mouse-list:hidden" />
+              <ChevronRight size={18} aria-hidden="true" />
             </RouteLink>
           </li>
         ))}
@@ -90,45 +79,17 @@ function CaseStudy({ steps }) {
       {steps.map((step, index) => (
         <m.li
           key={step.label}
-          className="relative grid gap-1 pb-5 pl-6 last:pb-0 md:grid-cols-[112px_minmax(0,1fr)] md:gap-6 md:pl-0"
+          className="grid gap-1 pb-5 last:pb-0 md:grid-cols-[112px_minmax(0,1fr)] md:gap-6"
           initial={{ opacity: 0, x: -8 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.05 + index * 0.07, duration: 0.3, ease: EASE_OUT }}
         >
-          {index < steps.length - 1 && (
-            <span
-              className="absolute bottom-0 left-[3px] top-4 w-px md:left-[128px]"
-              style={{ backgroundColor: 'var(--color-border)' }}
-              aria-hidden="true"
-            />
-          )}
-          <span
-            className="absolute left-0 top-[0.4rem] h-[7px] w-[7px] rounded-full md:left-[125px]"
-            style={{ backgroundColor: 'var(--color-accent)' }}
-            aria-hidden="true"
-          />
-          <p
-            className="pt-px font-mono text-[0.64rem] uppercase tracking-[0.16em] md:text-right"
-            style={{ color: 'var(--color-accent)' }}
-          >
-            {step.label}
-          </p>
-          <div className="md:pl-6">
-            <p className="max-w-[68ch] text-sm leading-6" style={{ color: 'var(--color-text)' }}>
-              {step.text}
-            </p>
+          <h3 className="font-semibold">{step.label}</h3>
+          <div>
+            <p className="text-sm leading-6">{step.text}</p>
             {step.points && (
-              <ul className="mt-2 max-w-[68ch] space-y-1.5">
-                {step.points.map((point) => (
-                  <li
-                    key={point}
-                    className="flex items-start gap-2.5 text-sm leading-6"
-                    style={{ color: 'var(--color-text-secondary)' }}
-                  >
-                    <span aria-hidden="true" style={{ color: 'var(--color-accent)' }}>—</span>
-                    <span>{point}</span>
-                  </li>
-                ))}
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-(--color-text-secondary)">
+                {step.points.map((point) => <li key={point}>{point}</li>)}
               </ul>
             )}
           </div>
@@ -138,21 +99,6 @@ function CaseStudy({ steps }) {
   )
 }
 
-function SectionHeading({ icon: Icon, children }) {
-  return (
-    <div className="mb-4 flex items-start gap-2">
-      <Icon size={16} strokeWidth={1.5} style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
-      <h3 className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
-        {children}
-      </h3>
-    </div>
-  )
-}
-
-// Links sit outside the card's toggle button (a link can't be nested in a button).
-// The live demo, when there is one, is the filled primary action; source is secondary.
-// The primary button stays opaque and darkens on hover: fading it would drop its text
-// below 4.5:1 in light mode. Its transparent border lets the hover colour fill the edge.
 function ProjectLink({ href, label, primary, children }) {
   return (
     <a
@@ -160,35 +106,19 @@ function ProjectLink({ href, label, primary, children }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`${label} (opens in a new tab)`}
-      className={`inline-flex min-h-11 items-center gap-2 px-3.5 font-mono text-[0.68rem] font-medium uppercase tracking-[0.08em] hover:-translate-y-0.5 ${primary ? 'hover-accent-bg' : 'hover:opacity-85'}`}
-      style={{
-        color: primary ? 'var(--color-bg)' : 'var(--color-text)',
-        backgroundColor: primary ? 'var(--color-accent)' : 'var(--color-surface-elevated)',
-        border: `1px solid ${primary ? 'transparent' : 'var(--color-border)'}`,
-        borderRadius: 9999,
-        transition: 'translate 0.15s var(--ease-out), opacity 0.2s ease, background-color 0.2s ease',
-      }}
+      className={primary ? 'page-action is-primary' : 'page-action'}
     >
       {children}
     </a>
   )
 }
 
-// An auto-cycling visual needs a pause control (WCAG 2.2.2). It sits here rather than on
-// the visual because the visual is inside the card's toggle button.
 function AnimationToggle({ paused, onToggle }) {
   return (
     <button
       type="button"
       onClick={onToggle}
-      className="inline-flex min-h-11 items-center gap-2 px-3.5 font-mono text-[0.68rem] font-medium uppercase tracking-[0.08em] hover:opacity-85"
-      style={{
-        color: 'var(--color-text-secondary)',
-        backgroundColor: 'transparent',
-        border: '1px solid var(--color-border)',
-        borderRadius: 9999,
-        transition: 'opacity 0.2s ease',
-      }}
+      className="page-action sm:min-w-46"
     >
       {paused ? <Play size={13} strokeWidth={1.75} aria-hidden="true" /> : <Pause size={13} strokeWidth={1.75} aria-hidden="true" />}
       {paused ? 'Play animation' : 'Pause animation'}
@@ -201,22 +131,22 @@ function ProjectLinks({ project, animationPaused, onToggleAnimation }) {
   if (!project.demo && !project.repo && !project.reference && !animated) return null
 
   return (
-    <div className="project-actions flex flex-wrap items-center gap-2">
+    <div className="project-actions grid max-w-full grid-flow-col auto-cols-fr gap-2">
       {project.demo && (
-        <ProjectLink href={project.demo} label={`${project.name} live demo`} primary>
-          Live demo
+        <ProjectLink href={project.demo} label={`Open demo for ${project.name}`} primary>
+          Open demo
           <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
         </ProjectLink>
       )}
       {project.repo && (
-        <ProjectLink href={project.repo} label={`${project.name} source on GitHub`}>
+        <ProjectLink href={project.repo} primary={!project.demo} label={`View code for ${project.name} on GitHub`}>
           <GithubIcon size={14} strokeWidth={1.5} aria-hidden="true" />
-          Source
+          View code
         </ProjectLink>
       )}
       {/* For work whose source can't be linked (coursework): the public spec it was built to. */}
       {project.reference && (
-        <ProjectLink href={project.reference.href} label={`${project.name}: ${project.reference.label}`}>
+        <ProjectLink href={project.reference.href} primary={!project.demo && !project.repo} label={`${project.name}: ${project.reference.label}`}>
           {project.reference.label}
           <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
         </ProjectLink>
@@ -263,10 +193,9 @@ function ProjectPager({ index, onNavigate }) {
       to="projects"
       slug={project.slug}
       onNavigate={onNavigate}
-      className={`preview-row group flex flex-col gap-1.5 p-4 ${align === 'end' ? 'items-end text-right sm:col-start-2' : 'items-start'}`}
-      style={{ border: '1px solid var(--color-border)' }}
+      className={`preview-row group flex flex-col gap-1.5 py-3 ${align === 'end' ? 'items-end text-right sm:col-start-2' : 'items-start'}`}
     >
-      <span className="eyebrow inline-flex items-center gap-2" style={{ color: 'var(--color-text-secondary)' }}>
+      <span className="text-sm inline-flex items-center gap-2" style={{ color: 'var(--color-text-secondary)' }}>
         {align === 'end' ? <>{label} <ArrowRight size={14} aria-hidden="true" /></> : <><ArrowLeft size={14} aria-hidden="true" /> {label}</>}
       </span>
       <span className="font-semibold transition-colors group-hover:text-(--color-accent)" style={{ color: 'var(--color-text)' }}>
@@ -297,7 +226,7 @@ function ProjectDetail({ project, onNavigate }) {
         to="projects"
         back
         onNavigate={onNavigate}
-        className="eyebrow hover-accent inline-flex items-center gap-2"
+        className="text-sm hover-accent inline-flex items-center gap-2"
         style={{ color: 'var(--color-text-secondary)' }}
       >
         <ArrowLeft size={14} aria-hidden="true" /> All projects
@@ -305,15 +234,14 @@ function ProjectDetail({ project, onNavigate }) {
 
       <header className="project-hero mt-8 grid grid-cols-1 gap-6 border-b pb-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]" style={{ borderColor: 'var(--color-border)' }}>
         <div className="project-summary">
-          <div className="project-kind">
-            <ProjectIcon slug={project.slug} />
-            {project.eyebrow}
-          </div>
           <h1 className="font-display">{project.name}</h1>
           <p>{project.description}</p>
           <div className="project-highlight">
             {project.highlight}
-            {project.method && <small>{project.method}</small>}
+            {project.method && <details className="mt-2 text-sm">
+              <summary className="cursor-pointer underline underline-offset-4">How I measured accuracy</summary>
+              <p>{project.method}</p>
+            </details>}
           </div>
           <ProjectLinks
             project={project}
@@ -328,43 +256,13 @@ function ProjectDetail({ project, onNavigate }) {
         {project.gallery && <ProjectGallery gallery={project.gallery} />}
 
         <section>
-          <SectionHeading icon={Layers}>Case study</SectionHeading>
+          <h2 className="display-heading mb-5 text-3xl">Case study</h2>
           <CaseStudy steps={project.caseStudy} />
         </section>
 
-        <section
-          className="mt-6 rounded-lg p-4 sm:p-5"
-          style={{
-            backgroundColor: 'var(--color-surface-elevated)',
-            border: '1px solid var(--color-border)',
-          }}
-        >
-          <SectionHeading icon={GitBranch}>
-            Architecture
-            <span className="ml-2 font-normal" style={{ color: 'var(--color-text-secondary)' }}>
-              Select a step or play the sequence
-            </span>
-          </SectionHeading>
-          <ArchitectureFlow flow={project.architecture} name={project.name} />
-
-          <div className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4" style={{ borderColor: 'var(--color-border)' }}>
-            <h4 className="mr-1 font-mono text-[0.6rem] uppercase tracking-[0.14em]" style={{ color: 'var(--color-text-secondary)' }}>
-              Stack
-            </h4>
-            {project.tech.map((t) => (
-              <span
-                key={t}
-                className="rounded-full px-3 py-1.5 text-[0.72rem] font-medium"
-                style={{
-                  backgroundColor: 'var(--color-border-subtle)',
-                  color: 'var(--color-text-secondary)',
-                  border: '1px solid var(--color-border)',
-                }}
-              >
-                {t}
-              </span>
-            ))}
-          </div>
+        <section className="mt-10">
+          <h2 className="display-heading mb-5 text-3xl">How it works</h2>
+          <ArchitectureFlow flow={project.architecture} />
         </section>
       </div>
 
@@ -381,20 +279,7 @@ export default function ProjectsPage({ slug, onNavigate }) {
 
   return (
     <div className="page-shell projects-page pt-4 md:pt-8 pb-12">
-      <div className="mb-6 flex flex-col gap-4 border-b pb-8 md:mb-12 md:flex-row md:items-end md:justify-between" style={{ borderColor: 'var(--color-border)' }}>
-        <div>
-          <h1 className="display-heading page-title" style={{ color: 'var(--color-text)' }}>
-            Projects
-          </h1>
-        </div>
-        <p
-          className="page-summary page-description max-w-[420px] text-base leading-6 md:text-right"
-          style={{ color: 'var(--color-text-secondary)' }}
-        >
-          I build tools for my development workflow and my fantasy football league. At UW, I also built a distributed key-value store.
-        </p>
-      </div>
-
+      <h1 className="display-heading page-title mb-6 md:mb-10">Projects</h1>
       <ProjectIndex onNavigate={onNavigate} />
     </div>
   )

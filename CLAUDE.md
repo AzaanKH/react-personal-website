@@ -50,7 +50,7 @@ Claude Code loads these when you open a matching file. Other agents: read the on
 
 ## Page conventions
 
-- Page titles use `display-heading page-title`. Home, Room and About titles have no eyebrow label; elsewhere use `components/Kicker.jsx` only when it adds information.
+- Page titles use `display-heading page-title`. Keep headings in sentence case without eyebrow labels, except for the original Contact and Room designs.
 - The page shell follows the header's `--page-width`. Posts use a 42rem column.
 
 ## Tests

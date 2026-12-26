@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ArrowLeft, ArrowRight, Box, FileText } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { GithubIcon, LinkedinIcon } from '../components/BrandIcons'
 import OpenProject from '../components/home/OpenProject'
 import RouteLink from '../components/RouteLink'
@@ -84,21 +84,21 @@ export default function HomePage({ onNavigate }) {
       </div>
 
       <section className="home-words" inert={Boolean(project)}>
-        <h1 aria-label="Azaan Khalfe">Azaan <em>Khalfe<span>.</span></em></h1>
-        <p className="home-intro">Software engineer building developer tools and fantasy football models. Previously an intern at Microsoft.</p>
-        <p className="home-status">Open to software engineering roles now.</p>
+        <h1 aria-label="Azaan Khalfe">Azaan <em>Khalfe</em></h1>
+        <p className="home-intro">I build developer tools and fantasy football apps.</p>
+        <p className="home-status">Open to software engineering roles.</p>
         <div className="home-keys">
           <RouteLink to="projects" onNavigate={onNavigate} className="clay-key home-key is-main">
-            All {projects.length} projects <ArrowRight size={17} aria-hidden="true" />
+            View projects
           </RouteLink>
           <RouteLink to="room" onNavigate={onNavigate} className="clay-key home-key">
-            <Box size={17} aria-hidden="true" /> Explore room
+            Explore room
           </RouteLink>
         </div>
         <div className="home-socials">
           <a href="https://github.com/AzaanKH" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><GithubIcon size={19} /></a>
           <a href="https://www.linkedin.com/in/azaan-khalfe-43b90b221/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><LinkedinIcon size={19} /></a>
-          <a href="/Azaan_Resume.pdf" target="_blank" rel="noopener noreferrer"><FileText size={16} aria-hidden="true" /> Résumé</a>
+          <a href="/Azaan_Resume.pdf" target="_blank" rel="noopener noreferrer">View résumé</a>
         </div>
       </section>
 

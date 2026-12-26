@@ -26,20 +26,19 @@ describe('post share image', () => {
     expect(lines.at(-1)).toMatch(/…$/)
   })
 
-  it('escapes the title and shows the date, reading time, and site', () => {
+  it('escapes the title and shows the date and site', () => {
     const svg = postImageSvg({ title: 'Tags <b> & more', readingMinutes: 7 }, options)
     expect(svg).toContain('Tags &lt;b&gt; &amp; more')
-    expect(svg).toContain('October 9, 2026  ·  7 min read')
+    expect(svg).toContain('October 9, 2026')
     expect(svg).toContain('example.com')
   })
 })
 
 describe('project share image', () => {
-  it('shows the project name, its one-line summary, and its kind', () => {
-    const svg = projectImageSvg({ name: 'My Tool', short: 'Ports & processes', eyebrow: 'Developer tools · Python' }, options)
+  it('shows the project name, its one-line summary, and its author', () => {
+    const svg = projectImageSvg({ name: 'My Tool', short: 'Ports & processes' }, options)
     expect(titleLines(svg)).toEqual(['My Tool'])
     expect(svg).toContain('Ports &amp; processes')
-    expect(svg).toContain('Developer tools · Python')
-    expect(svg).toContain('PROJECT')
+    expect(svg).toContain('Azaan Khalfe')
   })
 })

@@ -13,7 +13,7 @@ function BackLink({ onNavigate }) {
       to="blog"
       back
       onNavigate={onNavigate}
-      className="eyebrow hover-accent inline-flex items-center gap-2"
+      className="text-sm hover-accent inline-flex items-center gap-2"
       style={{ color: 'var(--color-text-secondary)' }}
     >
       <ArrowLeft size={14} aria-hidden="true" /> All posts
@@ -32,17 +32,16 @@ function PostContents({ headings: all }) {
   if (headings.length < 3) return null
   return (
     <nav aria-labelledby="post-contents" className="post-contents mx-auto mt-8 max-w-2xl">
-      <p id="post-contents" className="eyebrow mb-4" style={{ color: 'var(--color-text-secondary)' }}>
+      <p id="post-contents" className="text-sm mb-4" style={{ color: 'var(--color-text-secondary)' }}>
         In this post
       </p>
       <ol className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
-        {headings.map(({ id, text }, index) => (
+        {headings.map(({ id, text }) => (
           <li key={id} className="flex items-baseline gap-3 text-sm leading-6">
-            <span className="kicker-number text-[0.65rem]" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
             <a
               href={`#${id}`}
               onClick={(event) => scrollToHeading(event, id)}
-              className="hover-accent"
+              className="hover-accent w-full underline underline-offset-4"
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {text}
@@ -67,9 +66,6 @@ export default function BlogPostPage({ slug, onNavigate }) {
         <h1 className="display-heading post-title mt-8" style={{ color: 'var(--color-text)' }}>
           Post not found
         </h1>
-        <p className="mt-6 text-base" style={{ color: 'var(--color-text-secondary)' }}>
-          There&apos;s no post at this address. It may have moved or been unpublished.
-        </p>
       </div>
     )
   }
@@ -80,9 +76,7 @@ export default function BlogPostPage({ slug, onNavigate }) {
     <div className="post-layout page-shell">
       <ReadingLine progress={progress} />
       <PostRail
-        title={post.title}
         headings={post.headings}
-        readingMinutes={post.readingMinutes}
         progress={progress}
         active={active}
       />
@@ -90,18 +84,12 @@ export default function BlogPostPage({ slug, onNavigate }) {
         <BackLink onNavigate={onNavigate} />
         {/* The header renders outside Suspense, so the h1 exists immediately for
             PageTransition to focus while the post body's chunk loads. */}
-        <header className="mx-auto mt-8 max-w-2xl border-b pb-8" style={{ borderColor: 'var(--color-border)' }}>
-          <p className="eyebrow flex flex-wrap gap-x-3 gap-y-1" style={{ color: 'var(--color-text-secondary)' }}>
+        <header className="mt-8">
+          <h1 className="display-heading post-title">{post.title}</h1>
+          <p className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-(--color-text-secondary)">
             <time dateTime={post.date}>{formatPostDate(post.date)}</time>
-            <span aria-hidden="true">·</span>
             <span>{post.readingMinutes} min read</span>
-            {post.draft && <span style={{ color: 'var(--color-accent)' }}>Draft</span>}
-          </p>
-          <h1 className="display-heading post-title mt-5" style={{ color: 'var(--color-text)' }}>
-            {post.title}
-          </h1>
-          <p className="mt-5 text-lg leading-8" style={{ color: 'var(--color-text-secondary)' }}>
-            {post.description}
+            {post.draft && <span className="text-(--color-accent)">Draft</span>}
           </p>
         </header>
 
@@ -109,7 +97,7 @@ export default function BlogPostPage({ slug, onNavigate }) {
 
         {/* Outside Suspense, so usePostProgress has it from the first commit. */}
         <div ref={body}>
-          <Suspense fallback={<p className="post-prose mx-auto mt-10 eyebrow" style={{ color: 'var(--color-text-secondary)' }}>Loading…</p>}>
+          <Suspense fallback={<p className="post-prose mx-auto mt-10 text-sm" style={{ color: 'var(--color-text-secondary)' }}>Loading…</p>}>
             <div className="post-prose mx-auto mt-10">
               <Content components={mdxComponents} />
             </div>

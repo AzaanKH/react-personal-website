@@ -31,7 +31,7 @@ export function ProofVisual({ screenshot, name, paused, still }) {
           />
         </div>
         <figcaption
-          className="border-t px-4 py-2.5 font-mono text-[0.62rem] uppercase tracking-[0.12em]"
+          className="border-t px-4 py-2.5 text-xs"
           style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
         >
           {screenshot.caption ?? 'Screenshot'}
@@ -112,24 +112,18 @@ function PanelFrame({ title, status, label, children }) {
       aria-label={label}
     >
       <div className="flex items-center gap-3 border-b px-4 py-3" style={{ borderColor: 'var(--color-border)' }}>
-        <div className="flex gap-1.5" aria-hidden="true">
-          {[0, 1, 2].map((dot) => (
-            <span key={dot} className="h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--color-border)' }} />
-          ))}
-        </div>
-        <figcaption className="text-[0.64rem] uppercase tracking-[0.16em]" style={{ color: 'var(--color-text-secondary)' }}>
+        <figcaption className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
           {title}
         </figcaption>
       </div>
       <div className="flex flex-1 flex-col p-4">{children}</div>
       {status && (
         <div
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2.5 font-mono text-[0.62rem] uppercase tracking-[0.12em]"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-4 py-2.5 text-xs"
           style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
         >
-          {status.map((item, index) => (
+          {status.map((item) => (
             <span key={item} className="flex items-center gap-3">
-              {index > 0 && <span aria-hidden="true" style={{ color: 'var(--color-border)' }}>│</span>}
               {item}
             </span>
           ))}
@@ -193,7 +187,7 @@ function QuorumDiagram({ nodes, quorum, phases }) {
             {Array.from({ length: quorum }, (_, i) => <QuorumNode key={i} active />)}
           </div>
           <p className="mt-3 text-[0.72rem] font-medium" style={{ color: 'var(--color-text)' }}>
-            Majority · {quorum} of {nodes}
+            Majority of {quorum}
           </p>
           <p className="text-[0.68rem]" style={{ color: 'var(--color-text-secondary)' }}>
             Forms a quorum and commits
@@ -202,7 +196,7 @@ function QuorumDiagram({ nodes, quorum, phases }) {
 
         <div className="flex h-full min-h-[120px] flex-col items-center gap-1.5" aria-hidden="true">
           <span className="w-px flex-1" style={{ borderLeft: '1px dashed var(--color-text-secondary)', opacity: 0.6 }} />
-          <span className="text-[0.55rem] uppercase tracking-[0.16em]" style={{ color: 'var(--color-text-secondary)', writingMode: 'vertical-rl' }}>
+          <span className="text-xs" style={{ color: 'var(--color-text-secondary)', writingMode: 'vertical-rl' }}>
             Partition
           </span>
           <span className="w-px flex-1" style={{ borderLeft: '1px dashed var(--color-text-secondary)', opacity: 0.6 }} />
@@ -213,7 +207,7 @@ function QuorumDiagram({ nodes, quorum, phases }) {
             {Array.from({ length: minority }, (_, i) => <QuorumNode key={i} />)}
           </div>
           <p className="mt-3 text-[0.72rem] font-medium" style={{ color: 'var(--color-text)' }}>
-            Minority · {minority} of {nodes}
+            Minority of {minority}
           </p>
           <p className="text-[0.68rem]" style={{ color: 'var(--color-text-secondary)' }}>
             Isolated, can&apos;t reach quorum
@@ -222,14 +216,14 @@ function QuorumDiagram({ nodes, quorum, phases }) {
       </div>
 
       <div>
-      <p className="mb-2 font-mono text-[0.6rem] uppercase tracking-[0.14em]" style={{ color: 'var(--color-text-secondary)' }}>
+      <p className="mb-2 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
         One Paxos round
       </p>
       <ol className="grid grid-cols-4 gap-1.5">
         {phases.map((phase, index) => (
           <li
             key={phase}
-            className="phase-step rounded-md px-1 py-1.5 text-center font-mono text-[0.53rem] uppercase sm:text-[0.6rem] sm:tracking-[0.08em]"
+            className="phase-step rounded-md px-1 py-1.5 text-center text-xs"
             style={{ animationDelay: `${index}s` }}
           >
             {phase}

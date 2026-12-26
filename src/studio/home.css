@@ -24,8 +24,6 @@
 /* The MacBook's screen is 16:10: this wide, it covers the window's height too. */
 .home-page[data-open=laptop] .home-room { width:max(100vw, var(--screen) * 1.56) }
 .home-page[data-open] .model-view canvas { cursor:default }
-.home-page .model-view::before { transition:opacity .3s }
-.home-page[data-open] .model-view::before { opacity:0 }
 /* What shows past the room's edges while it grows: the wall, or the MacBook's night sky. */
 .home-page .model-view canvas { box-shadow:0 0 0 0 transparent; transition:box-shadow 0s .2s }
 .home-page[data-open] .model-view canvas { box-shadow:0 0 0 100vmax var(--wall); transition:none }
@@ -34,17 +32,16 @@
 .home-room .room-loading { scale:calc(1 / var(--fit)) }
 
 /* Names and text */
-.home-words { position:absolute; left:var(--side); top:calc(50% - 52px); translate:0 -50%; width:min(38%,520px); display:grid; gap:14px; justify-items:start }
+.home-words { position:absolute; left:var(--side); top:calc(50% - 52px); translate:0 -50%; width:min(29%,520px); display:grid; gap:14px; justify-items:start }
 .home-words h1 {
   font:700 clamp(52px,min(7.6vw,14.5dvh),150px)/.86 'Space Grotesk','Space Grotesk Capitals Fallback','Space Grotesk Capitals Fallback Android',sans-serif; letter-spacing:-.044em;
-  text-transform:uppercase; margin:0 0 8px -.043em;
+  margin:0 0 8px -.043em;
 }
 .home-words h1 em { display:block; font-style:normal }
-.home-words h1 span { color:var(--color-accent) }
-.home-intro { font-size:clamp(16px,min(1.25vw,2.3dvh),21px); line-height:1.5; color:var(--muted); max-width:27em }
+.home-intro { font-size:clamp(16px,min(1.25vw,2.3dvh),21px); line-height:1.5; color:var(--muted) }
 .home-status { font-weight:600; font-size:clamp(15px,min(1.08vw,2dvh),18px) }
 .home-keys { display:flex; flex-wrap:wrap; gap:12px }
-.home-words .home-keys { margin-top:10px }
+.home-words .home-keys { margin-top:10px; display:grid; grid-template-columns:1fr 1fr }
 .home-key {
   display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:48px; padding:0 20px;
   border-radius:var(--button-radius); font-weight:600; font-size:15px; white-space:nowrap;
@@ -146,7 +143,7 @@
 .home-notch h2 { font-size:clamp(24px,2.3vw,34px); font-weight:700; letter-spacing:-.03em; line-height:1.1 }
 .home-notch p { font-size:16.5px; line-height:1.45; color:#d6d3d1 }
 .home-notch .home-notch-app { display:flex; align-items:center; gap:9px; font-size:16px; font-weight:600; color:inherit }
-.home-notch-app i { width:22px; height:22px; border-radius:50%; background:radial-gradient(circle,#ff9f0a 0 28%,#ff9f0a38 30%) }
+.home-notch-app i { width:22px; height:22px; border-radius:50%; background:#ff9f0a }
 .home-notch .home-keys { margin-top:10px }
 .home-notch .home-key,.home-notch .home-key:active { background:#2a2a2d; color:#f5f5f4; box-shadow:none }
 .home-notch .home-key.is-main { background:#e07a5f; color:#13110f; box-shadow:0 3px 0 #9c4a33 }
@@ -154,11 +151,9 @@
 .home-notch :focus-visible { outline-color:#e07a5f }
 
 /* The canvas is as wide as the window, so in a wide one it needs less of its height */
-@media (min-aspect-ratio:17/10) { .home-page { --fit:.57; --shift:23% } .home-intro { max-width:23em } }
+@media (min-aspect-ratio:17/10) { .home-page { --fit:.57; --shift:23% } }
 @media (min-aspect-ratio:19/10) { .home-page { --fit:.51; --shift:20% } }
 @media (min-aspect-ratio:22/10) { .home-page { --fit:.43; --shift:17% } }
-/* A taller one draws the room larger, so the intro keeps clear of it (1440x900) */
-@media (min-width:1381px) { .home-intro { max-width:23em } }
 /* Narrower and shorter windows, still side by side */
 @media (max-width:1380px) {
   .home-page { --fit:.6; --shift:29% }
@@ -262,8 +257,7 @@
   .home-intro,.home-status { font-size:14.5px }
 }
 /* The browser has already animated this move (lib/history.js) */
-.home-page[data-swiped] :is(.home-room,.home-words,.home-cards,.model-view canvas),
-.home-page[data-swiped] .model-view::before { transition:none }
+.home-page[data-swiped] :is(.home-room,.home-words,.home-cards,.model-view canvas) { transition:none }
 @media (prefers-reduced-motion:reduce) {
   .home-room,.home-words,.home-cards,.home-page[data-open] :is(.home-room,.home-words,.home-cards),
   .home-key,.home-card,.home-mini i,.home-mini s,.home-ping,.home-ping .scene-label,.home-ping::after { transition:none }

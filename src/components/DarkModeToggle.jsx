@@ -73,7 +73,7 @@ export default function DarkModeToggle({ theme, setTheme }) {
         wipeTo(() => setTheme(next), shown(next) !== shown(theme))
       }}
       aria-label={label}
-      title={`Theme · ${theme}`}
+      title={`Theme set to ${theme}`}
       className="press theme-switch"
     >
       {/* The outgoing and incoming icons share one grid cell and crossfade, so a click

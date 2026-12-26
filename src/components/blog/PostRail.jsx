@@ -1,5 +1,5 @@
 // The reading rail beside a post on wide screens (from 75rem; index.css): the post's
-// title, its sections as a tree with the one being read highlighted, and how far through
+// sections as a tree with the one being read highlighted, and how far through
 // the post the reader is. Narrower screens get ReadingLine under the header instead.
 // Progress comes from hooks/usePostProgress.js; the server render shows 0%.
 import { useEffect, useRef } from 'react'
@@ -31,14 +31,14 @@ function TreeLink({ heading, current }) {
   )
 }
 
-export function PostRail({ title, headings, readingMinutes, progress, active }) {
+export function PostRail({ headings, progress, active }) {
   const sections = sectionTree(headings)
   const openSection = sections.find(
     (section) => section.id === active || section.children.some((child) => child.id === active),
   )
   const tree = useRef(null)
 
-  // On a short screen the tree scrolls on its own (the title and meter stay put); keep the
+  // On a short screen the tree scrolls on its own (the meter stays put); keep the
   // section being read in view there. Only the tree moves (not scrollIntoView, which would
   // also scroll the page).
   useEffect(() => {
@@ -53,17 +53,12 @@ export function PostRail({ title, headings, readingMinutes, progress, active }) 
   }, [active])
 
   const percent = Math.round(progress * 100)
-  const minutesLeft = Math.ceil(readingMinutes * (1 - progress))
-  const remaining = progress === 0 ? '' : progress === 1 ? ' · Finished' : ` · ${minutesLeft} left`
-
   return (
     <div className="post-rail">
       <div className="post-rail-inner">
-        <p className="post-rail-title">{title}</p>
-
         {sections.length > 0 && (
           <nav aria-labelledby="post-rail-contents" className="post-rail-nav">
-            <p id="post-rail-contents" className="eyebrow post-rail-label">Contents</p>
+            <p id="post-rail-contents" className="text-sm post-rail-label">Contents</p>
             <ol ref={tree} className="post-tree">
               {sections.map((section) => (
                 <li key={section.id} data-open={section === openSection || undefined}>
@@ -97,9 +92,6 @@ export function PostRail({ title, headings, readingMinutes, progress, active }) 
             </div>
             <span className="post-meter-value">{percent}%</span>
           </div>
-          <p className="eyebrow post-rail-label mt-4">
-            {readingMinutes} min read{remaining}
-          </p>
         </div>
       </div>
     </div>

@@ -25,8 +25,12 @@ describe('the featured projects on Home', () => {
     expect(featured.map(({ slug }) => slug)).toEqual(['draft-assistant', 'notchrouter'])
     const links = within(cards()).getAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual(featured.map(({ slug }) => `/projects/${slug}`))
-    featured.forEach((project, i) => expect(links[i]).toHaveTextContent(project.featured.stat))
-    expect(screen.getByRole('link', { name: `All ${projects.length} projects` })).toHaveAttribute('href', '/projects')
+    featured.forEach(({ featured }, i) => {
+      expect(links[i]).toHaveTextContent(featured.name)
+      expect(links[i]).toHaveTextContent(featured.stat)
+      expect(links[i]).toHaveTextContent(featured.short)
+    })
+    expect(screen.getByRole('link', { name: 'View projects' })).toHaveAttribute('href', '/projects')
   })
 
   it('quotes numbers that are in the case study', () => {
