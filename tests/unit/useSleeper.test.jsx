@@ -188,19 +188,6 @@ describe('useSleeper when Sleeper or the connection fails', () => {
     expect(result.current).toMatchObject({ error: null, summary: { matchup: { myPoints: 100 } } })
   })
 
-  it('remembers what it couldn’t save, and doesn’t ask for the finished weeks again', async () => {
-    save(60 * MINUTE)
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Full', 'QuotaExceededError') })
-    const first = renderHook(() => useSleeper())
-    await pass(SECOND)
-    first.unmount()
-    const { result } = renderHook(() => useSleeper())
-    expect(result.current).toMatchObject({ settled: true, summary: { matchup: { myPoints: 100 } } })
-    await pass(3 * MINUTE + SECOND)
-    expect(count('matchups 4')).toBe(2)
-    expect(count('matchups 1')).toBe(1)
-  })
-
   it('goes on checking when the clock is set back', async () => {
     const { result } = renderHook(() => useSleeper())
     await pass(SECOND)

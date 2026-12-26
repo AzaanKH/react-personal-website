@@ -11,14 +11,11 @@ const RETRY_MAX_MS = 60 * 1000
 
 const UNAVAILABLE = 'Sleeper is unavailable right now.'
 
-// The last summary, when it couldn't be saved: storage then still holds an older one.
-let unsaved = null
 // Until when Sleeper asked to be left alone (429). Kept here so that closing football and opening
 // it again doesn't ask sooner.
 let heldUntil = 0
 
 function readCache() {
-  if (unsaved) return unsaved
   try {
     return JSON.parse(localStorage.getItem(CACHE_KEY)) ?? null
   } catch {
@@ -27,29 +24,18 @@ function readCache() {
 }
 
 function writeCache(summary) {
-  unsaved = null
   try {
     if (summary) localStorage.setItem(CACHE_KEY, JSON.stringify(summary))
     else localStorage.removeItem(CACHE_KEY)
   } catch {
-    // Storage full or unavailable: it's kept for this visit only.
-    unsaved = summary
+    // Storage full or unavailable: the card still renders, it just won't survive a reload.
   }
 }
 
-// Every wait is at most SLEEPER_REFRESH_MS. A longer one, or a summary from the future, means the
-// clock was changed.
-const isStale = () => {
-  const age = Date.now() - (readCache()?.fetchedAt ?? 0)
-  return !(age >= 0 && age < SLEEPER_REFRESH_MS)
-}
-const isHeld = () => {
-  const left = heldUntil - Date.now()
-  return left > 0 && left <= SLEEPER_REFRESH_MS
-}
+const isStale = () => Date.now() - (readCache()?.fetchedAt ?? 0) >= SLEEPER_REFRESH_MS
+const isHeld = () => Date.now() < heldUntil
 
 export function resetSleeper() {
-  unsaved = null
   heldUntil = 0
 }
 
