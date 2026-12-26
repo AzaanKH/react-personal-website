@@ -2,7 +2,7 @@
 
 | # | PR | Win | Risk | Desktop evidence |
 |---|---|---|---|---|
-| 1 | #64 steam-shelves-cached, final 95011e6 | High for returning visitors, none on a first visit | Low; the "Now playing" banner still pushes the shelves 133 px | Click to shelves: phone 748 -> 14 ms (53x), desktop 1778 -> 14; library hang 8.4 s -> 15 ms |
+| 1 | #64 steam-shelves-cached, being fixed after review of 95011e6 | High for returning visitors, none on a first visit | Medium until the review fixes land; the "Now playing" banner still pushes the shelves 133 px | Click to shelves: phone 748 -> 14 ms (53x), desktop 1778 -> 14; library hang 8.4 s -> 15 ms |
 | 2 | #65 recover-dropped-connection, one last attempt after 7da2101 | High | High as it stands (independent review): early contact text can be lost, a slow load restarted | 6 s drop while loading: page and room 4 of 24 -> 24 of 24 (6x), every file 0 -> 24 of 24. One reload at most |
 | 3 | #62 football-recovers, being fixed after 45d31f0 | High | Medium until the review fixes are in | Back online 192 -> 0.3 s; hung request 180 -> 14.2 s (12.7x); hung schedule 4.6 -> 1.0 s (4.5x) |
 | 4 | #61 football-prefetch (stacked on #62), d7f5273, on hold | High if the visitor pauses about 3 s at the TV, none on a quick click | Medium: the reviewer advises leaving it (12.7 s against 6.1 s when opened during a slow early request; a final result hidden for almost 3 min) | 705 -> 14 ms at 300 ms RTT; 6 extra Sleeper requests once, only for a visitor with no saved score who stays at the TV |
