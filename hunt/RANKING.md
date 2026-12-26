@@ -3,11 +3,12 @@
 | # | PR | Win | Risk | Desktop evidence |
 |---|---|---|---|---|
 | 1 | #64 steam-shelves-cached | High for returning visitors, none for Most played on a first visit | Low to medium (visible changes) | Click to Recently played: phone 748 -> 15 ms (50x), desktop 1561 -> 15; library hang 8.3 s -> 15 ms |
-| 2 | #62 football-recovers | High | Medium | Back online 191.8 -> 0.8 s; hung request 180 -> 14-17 s (10.8-12.6x); hung schedule 4.6 -> 0.7 s (6.5x) |
-| 3 | #61 football-prefetch (stacked on #62) | High if the visitor pauses on the TV, none on an instant click | Low to medium | 706 -> 14 ms at 300 ms RTT; up to 6 extra Sleeper requests per TV visit |
-| 4 | #63 cdn-stale-while-revalidate | Low to medium: about 1.5x normally, more with a slow upstream or after days without visits | Medium | Deploy preview, Steam profile: miss 330 ms, expired but served old 223 ms, 5 of 5 from the cache |
+| 2 | #65 recover-dropped-connection | High | Medium | 6 s drop while loading: page and room 4 of 24 -> 24 of 24 (6x), every file 0 -> 23 of 24 |
+| 3 | #62 football-recovers | High | Medium | Back online 191.8 -> 0.8 s; hung request 180 -> 14-17 s (10.8-12.6x); hung schedule 4.6 -> 0.7 s (6.5x) |
+| 4 | #61 football-prefetch (stacked on #62) | High if the visitor pauses on the TV, none on an instant click | Low to medium | 706 -> 14 ms at 300 ms RTT; up to 6 extra Sleeper requests per TV visit |
+| 5 | #63 cdn-stale-while-revalidate | Low to medium: about 1.5x normally, more with a slow upstream or after days without visits | Medium | Deploy preview, Steam profile: miss 330 ms, expired but served old 223 ms, 5 of 5 from the cache |
 
-In progress: recover-dropped-connection (built, one "before" run being repeated), menu-before-react, idle-look-frames.
-Waiting: right-sized-images, shared-card-renderer.
+In progress: menu-before-react, idle-look-frames, right-sized-images.
+Waiting: shared-card-renderer.
 
 Parked, no PR: compile-shaders-async. On this machine shader link waits are 7-16 ms of a 260-830 ms build task and 0 after the room appears (N=5), so nothing can be proven here. SwiftShader has no KHR_parallel_shader_compile. The Mac's 594 -> 56 ms needs a real GPU to confirm. The prototype also linked 8 programs instead of 6.
