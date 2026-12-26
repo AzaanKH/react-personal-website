@@ -30,7 +30,7 @@ const matches = (query) => typeof window !== 'undefined' && window.matchMedia(qu
 
 // A picture that follows the cursor over a list (after Josh Puckett's site). Rows mark
 // themselves with `data-preview="<key>"`; `render(key)` returns what the card shows,
-// or null for a row without a picture.
+// or null for a row without a picture. `preload()` lists the pictures to load ahead.
 //
 // The card rides just above the row under the cursor (below it when there's no room
 // above) and follows the cursor sideways, tilting with its speed. So it covers rows
@@ -112,7 +112,7 @@ export default function HoverPreview({ as: Tag = 'div', render, preload, media =
       onPointerEnter={(event) => {
         if (event.pointerType !== 'mouse' || preloaded.current || !preload || !matches(media)) return
         preloaded.current = true
-        for (const src of preload) new Image().src = src
+        for (const { src, srcSet = '', sizes = '' } of preload()) Object.assign(new Image(), { sizes, srcset: srcSet, src })
       }}
       onPointerMove={(event) => {
         if (event.pointerType !== 'mouse' || !matches(media)) return

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, Menu, X } from 'lucide-react'
 import { goBack } from '../lib/history'
 import { pageIds, routes } from '../lib/routes'
@@ -6,12 +6,36 @@ import DarkModeToggle from './DarkModeToggle'
 import RouteLink from './RouteLink'
 import RoomMark from './RoomMark'
 
+const CONTROLS = 'a, button'
+
+// The script in index.html runs the menu until React replaces the prerendered header. Read while
+// that header is still there: whether its menu is open, and which of its controls has focus.
+function readPrerendered() {
+  const header = typeof document === 'undefined' ? null : document.querySelector('.site-header[data-prerendered]')
+  return {
+    open: Boolean(header?.querySelector('.menu-open')),
+    focused: header ? [...header.querySelectorAll(CONTROLS)].indexOf(document.activeElement) : -1,
+  }
+}
+
 export default function Navigation({ activePage, roomReturn, onNavigate, theme, setTheme }) {
-  const [open, setOpen] = useState(false)
+  const [prerendered] = useState(readPrerendered)
+  const [open, setOpen] = useState(prerendered.open)
+  const toggled = useRef(false)
   const header = useRef(null)
   const menu = useRef(null)
   const links = useRef(null)
   const close = () => setOpen(false)
+
+  // Carry on from the prerendered header: an open menu doesn't play its entrance again, and focus
+  // returns to the same control. That waits for the page's layout effects, because the Room
+  // focuses its heading in one, and focus leaving the header would close the menu.
+  useLayoutEffect(() => {
+    if (prerendered.open) links.current.getAnimations?.().forEach(animation => animation.finish())
+  }, [prerendered])
+  useEffect(() => {
+    header.current.querySelectorAll(CONTROLS)[prerendered.focused]?.focus()
+  }, [prerendered])
 
   // Close on a press outside the header. This can't be left to blur: Safari (iOS and macOS)
   // doesn't focus a link or button on click, so tapping a menu link blurred the focused one with
@@ -25,16 +49,20 @@ export default function Navigation({ activePage, roomReturn, onNavigate, theme, 
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [open])
   // Focus the first link a frame after opening. Cancelled if the menu closes first, or a quick
-  // Escape had its focus on the Menu button taken back by the late frame.
+  // Escape had its focus on the Menu button taken back by the late frame. A menu opened before
+  // React keeps the focus it has.
   useEffect(() => {
-    if (!open) return
+    if (!open || !toggled.current) return
     const frame = requestAnimationFrame(() => links.current?.querySelector('a')?.focus())
     return () => cancelAnimationFrame(frame)
   }, [open])
-  const toggleMenu = () => setOpen(!open)
+  const toggleMenu = () => {
+    toggled.current = true
+    setOpen(!open)
+  }
 
   return (
-    <header ref={header} className="site-header"
+    <header ref={header} className="site-header" data-prerendered={typeof window === 'undefined' || undefined}
       onKeyDown={event => {
         if (open && event.key === 'Escape') {
           event.preventDefault() // Home closes its open project on Escape too.
