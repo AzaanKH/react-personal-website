@@ -2,10 +2,10 @@
 
 | # | PR | Win | Risk | Desktop evidence |
 |---|---|---|---|---|
-| 1 | #64 steam-shelves-cached | High for returning visitors, none for Most played on a first visit | Low to medium (visible changes) | Click to Recently played: phone 748 -> 15 ms (50x), desktop 1561 -> 15; library hang 8.3 s -> 15 ms |
+| 1 | #64 steam-shelves-cached, final 7cfd7b1 | High for returning visitors, none on a first visit | Low | Click to shelves: phone 748 -> 14 ms (53x), desktop 1778 -> 14; library hang 8.4 s -> 15 ms |
 | 2 | #65 recover-dropped-connection | High | Medium | 6 s drop while loading: page and room 4 of 24 -> 24 of 24 (6x), every file 0 -> 23 of 24 |
-| 3 | #62 football-recovers | High | Medium | Back online 191.8 -> 0.8 s; hung request 180 -> 14-17 s (10.8-12.6x); hung schedule 4.6 -> 0.7 s (6.5x) |
-| 4 | #61 football-prefetch (stacked on #62) | High if the visitor pauses on the TV, none on an instant click | Low to medium | 706 -> 14 ms at 300 ms RTT; up to 6 extra Sleeper requests per TV visit |
+| 3 | #62 football-recovers, final 45d31f0 | High | Low to medium | Back online 192 -> 0.3 s; hung request 180 -> 14.2 s (12.7x); hung schedule 4.6 -> 1.0 s (4.5x) |
+| 4 | #61 football-prefetch (stacked on #62), final d7f5273 | High if the visitor pauses about 3 s at the TV, none on a quick click | Low | 705 -> 14 ms at 300 ms RTT; 6 extra Sleeper requests once, only for a visitor with no saved score who stays at the TV |
 | 5 | **Merged** (8f0d483) #66 menu-before-react | Medium (4-5x) | Low to medium | Navigation to menu open: 4G 2282 -> 577 ms, 3G 7855 -> 1464 ms. |
 | 6 | #68 idle-look-frames | Medium: about 100x, but only without a GPU and in Anime or Pixel | Low to medium | Click to paint, software 3D: Anime 1876 -> 16 ms, Pixel 1464 -> 16 ms. Conflicts with #64 (a test file) |
 | 7 | #63 cdn-stale-while-revalidate | Low to medium: about 1.5x normally, more with a slow upstream or after days without visits | Medium | Deploy preview, Steam profile: miss 330 ms, expired but served old 223 ms, 5 of 5 from the cache |
@@ -14,6 +14,6 @@
 
 Merged 2026-12-26 at the user's request: #67, #66, #69. Measure new work against main bccf4cc. #61, #62, #64, #65 and #68 merge main in before they are final; only #65 conflicts (routing.md, netlify.toml). #63 stays as it is.
 
-Round 2, no PR yet: returning to Home draws the room 5 times (phone 4.4 -> 1.3 s in software 3D, 1.5x without GPU drawing), one redraw for posters arriving together (longest task 1727 -> 856 ms).
+Round 2, being built: reuse the room across the phone breakpoint (draw issued 278 -> 28 ms, pixels only 1.2x sooner in software 3D), player names before the lineup click (1823 -> 18 ms with an empty CDN cache), and the redundant redraws below. Round 2 findings: returning to Home draws the room 5 times (phone 4.4 -> 1.3 s in software 3D, 1.5x without GPU drawing), one redraw for posters arriving together (longest task 1727 -> 856 ms).
 
 Parked, no PR: compile-shaders-async. On this machine shader link waits are 7-16 ms of a 260-830 ms build task and 0 after the room appears (N=5), so nothing can be proven here. SwiftShader has no KHR_parallel_shader_compile. The Mac's 594 -> 56 ms needs a real GPU to confirm. The prototype also linked 8 programs instead of 6.
