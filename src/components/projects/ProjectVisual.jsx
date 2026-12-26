@@ -1,5 +1,6 @@
 import { m } from 'motion/react'
 import { EASE_OUT } from '../../lib/motion'
+import { previewSource, PREVIEW_WIDTH, smallShot } from '../../lib/screenshots'
 import NotchDemo from './NotchDemo'
 
 // The picture beside a project's summary: a screenshot, or a drawn panel or demo.
@@ -50,7 +51,6 @@ export function ProofVisual({ screenshot, name, paused, still }) {
 // A project's picture at a fixed width: the screenshot at its own shape (portrait ones
 // narrower), or the drawn panel laid out at 480px and scaled down. The hover card on
 // /projects uses it from md up.
-const PREVIEW_WIDTH = 280
 const PANEL = { width: 480, height: 300 }
 
 export function ProjectPreview({ project }) {
@@ -59,7 +59,7 @@ export function ProjectPreview({ project }) {
     const width = shot.height > shot.width ? 190 : PREVIEW_WIDTH
     return (
       <img
-        src={shot.src}
+        {...previewSource(shot)}
         alt=""
         width={width}
         height={Math.round((width * shot.height) / shot.width)}
@@ -85,7 +85,7 @@ export function ProjectThumb({ project, className = '' }) {
   return (
     <span className={`project-thumb ${className}`} aria-hidden="true">
       {shot.type === 'image' ? (
-        <img src={shot.src} alt="" width={PANEL.width} height={PANEL.height}
+        <img src={shot.src} {...smallShot(shot, '(min-width: 768px) 168px, 104px')} alt="" width={PANEL.width} height={PANEL.height}
           loading="lazy" decoding="async" className="h-full w-full object-cover"
           style={{ objectPosition: shot.position ?? 'top', backgroundColor: shot.background ?? 'var(--color-surface)' }} />
       ) : (

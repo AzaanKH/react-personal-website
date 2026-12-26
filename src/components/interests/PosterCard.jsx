@@ -2,19 +2,24 @@ import { use, useState } from 'react'
 import { Star } from 'lucide-react'
 import PosterCarousel from './PosterCarousel'
 import { CarouselCopyContext } from './carouselCopy'
+import { tileSources } from '../../lib/posters'
+
+// The tiles are 85 to 170px wide. Claiming 100px gives a 3x phone the 300px file, which
+// is all most Steam games have.
+const TILE_SIZES = '100px'
 
 // One card for every shelf: movies, shows, anime, and games. Posters sit in a 2:3
 // frame; IGDB's ~3:4 covers are cropped slightly at the sides by object-cover.
-// Image stages: 0 = src, 1 = fallbackSrc (a landscape image, letterboxed), 2 = text tile.
+// The image falls back to fallbackSrc (a landscape one, letterboxed), then to a text tile.
 // With `onOpen`, a plain click opens the poster's card in the room; `href` (TMDB, Steam,
 // IGDB) still works for a modifier or middle click, like RouteLink.
 const isPlainClick = (event) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
-export default function PosterCard({ title, subtitle, src, fallbackSrc, href, onOpen, badge, meta, rating, note }) {
-  const [stage, setStage] = useState(src ? 0 : fallbackSrc ? 1 : 2)
+export default function PosterCard({ title, subtitle, src, fallbackSrc, small, href, onOpen, badge, meta, rating, note }) {
+  const [failures, setFailures] = useState(0)
   // In a carousel's duplicate copy: still clickable, but not a Tab stop.
   const isCopy = use(CarouselCopyContext)
-  const imageSrc = stage === 0 ? src : stage === 1 ? fallbackSrc : null
+  const { isFallback, ...source } = tileSources({ src, small, fallbackSrc }, TILE_SIZES)[failures] ?? {}
 
   const poster = (
     <div
@@ -26,15 +31,15 @@ export default function PosterCard({ title, subtitle, src, fallbackSrc, href, on
         border: '1px solid var(--color-border)',
       }}
     >
-      {imageSrc ? (
+      {source.src ? (
         <img
-          src={imageSrc}
+          {...source}
           alt=""
           loading="lazy"
           decoding="async"
           draggable={false}
-          onError={() => setStage((previous) => (previous === 0 && fallbackSrc ? 1 : 2))}
-          className={`h-full w-full transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03] ${stage === 1 ? 'object-contain' : 'object-cover'}`}
+          onError={() => setFailures((count) => count + 1)}
+          className={`h-full w-full transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03] ${isFallback ? 'object-contain' : 'object-cover'}`}
         />
       ) : (
         <div className="flex h-full items-end p-3">

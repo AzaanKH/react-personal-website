@@ -12,7 +12,7 @@
 // The newer shelf posters, and Coding Interview Patterns, have no `line` yet (Azaan's words to come).
 // Console and object art in the room is drawn as generic shapes, never brand replicas.
 
-import { formatHours, igdbCover, PLATFORM_LABELS, steamArt, steamHeader, steamPoster, steamStoreUrl, tmdbPoster } from '../lib/posters'
+import { formatHours, igdbCover, igdbSmallCover, PLATFORM_LABELS, steamArt, steamHeader, steamPoster, steamStoreUrl, tmdbPoster } from '../lib/posters'
 import interests from './interests.json'
 import status from './status.json'
 import { teamName } from '../lib/gameDay'
@@ -434,7 +434,7 @@ export function gameObject(game) {
     facts: mergeFacts(platform ? [{ k: 'Played on', v: PLATFORM_LABELS[platform] ?? platform }] : [], hours, ratingFacts({ rating })),
     stage: appid
       ? { type: 'poster', ...steamArt(appid, art), credit: minutes2w || game.minutesTotal ? 'steam' : 'steam-art' }
-      : { type: 'poster', src: igdbCover(cover), credit: 'igdb' },
+      : { type: 'poster', src: igdbCover(cover), small: igdbSmallCover(cover), credit: 'igdb' },
     href,
   }
 }

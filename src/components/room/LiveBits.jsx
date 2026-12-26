@@ -4,7 +4,7 @@ import { m, useReducedMotion } from 'motion/react'
 import useWeather from '../../hooks/useWeather'
 import { useSteamData } from '../../hooks/useSteamData'
 import { findSecret } from '../../lib/roomSecrets'
-import { formatHours, steamHeader } from '../../lib/posters'
+import { formatHours, steamHeader, tileSources } from '../../lib/posters'
 import { gameObject } from '../../data/room'
 import { useSeattleClock } from '../../lib/seattleTime'
 import { sunLabel, sunPhase } from '../../lib/sun'
@@ -60,20 +60,27 @@ export function SeattleWindow({ className = '', compact = false, phone = false }
   )
 }
 
+// Covers are 88 to 112px wide. On most 3x phones that's within a few pixels of IGDB's 264px
+// file, so 88 is claimed there to get it. On wider ones it looked soft: 130 gets a 3x screen
+// the 528px file, in Chrome too, which rounds down, and leaves a 2x one with the small file.
+const COVER_SIZES = '(min-width: 410px) 130px, 88px'
+
 // A cover with a fallback (Steam's portrait art is missing for some games).
-export function Cover({ src, fallbackSrc, className = '' }) {
-  const [failed, setFailed] = useState(false)
-  const url = failed ? fallbackSrc : src
-  if (!url) return <span className={`room-cover-blank ${className}`} aria-hidden="true" />
+export function Cover({ src, fallbackSrc, small, className = '' }) {
+  const [failures, setFailures] = useState(0)
+  const sources = tileSources({ src, small, fallbackSrc }, COVER_SIZES)
+  // The last one stays if it fails too.
+  const { isFallback, ...source } = sources[Math.min(failures, sources.length - 1)] ?? {}
+  if (!source.src) return <span className={`room-cover-blank ${className}`} aria-hidden="true" />
   return (
     <img
-      src={url}
+      {...source}
       alt=""
       loading="lazy"
       referrerPolicy="no-referrer"
       draggable="false"
-      className={`${className} ${failed ? 'is-fallback' : ''}`}
-      onError={() => !failed && fallbackSrc && setFailed(true)}
+      className={`${className} ${isFallback ? 'is-fallback' : ''}`}
+      onError={() => setFailures((count) => count + 1)}
     />
   )
 }
@@ -92,7 +99,7 @@ export function GameShelf({ games, onOpen, label }) {
         >
           <button type="button" className="room-game" data-game={game.id} onClick={() => onOpen(game)}>
             <Cover key={`${game.stage.src}|${game.stage.fallbackSrc}`} src={game.stage.src}
-              fallbackSrc={game.stage.fallbackSrc} className={game.stage.credit === 'igdb' ? 'is-igdb' : ''} />
+              fallbackSrc={game.stage.fallbackSrc} small={game.stage.small} className={game.stage.credit === 'igdb' ? 'is-igdb' : ''} />
             <span className="room-game-title">{game.title}</span>
             {game.meta && <span className="room-game-meta">{game.meta}</span>}
           </button>

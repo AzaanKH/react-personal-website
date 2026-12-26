@@ -16,8 +16,9 @@ import { Zoomable } from '../components/blog/Figure'
 import { ProjectPreview, ProjectThumb, ProofVisual } from '../components/projects/ProjectVisual'
 import { projects } from '../data/projects'
 import { EASE_OUT } from '../lib/motion'
+import { previewSource } from '../lib/screenshots'
 
-const previewImages = projects.flatMap(({ screenshot }) => (screenshot.type === 'image' ? [screenshot.src] : []))
+const previewImages = () => projects.flatMap(({ screenshot }) => (screenshot.type === 'image' ? [previewSource(screenshot)] : []))
 
 // The list of projects, each row a link to that project's page. With a mouse and the width
 // for it (`mouse-list`, index.css) a row's picture follows the cursor (HoverPreview); on

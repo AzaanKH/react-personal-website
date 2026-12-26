@@ -4,7 +4,7 @@ import RouteLink from '../components/RouteLink'
 import { formatPostDate, posts } from '../lib/posts'
 
 // A post with a `preview` image in its frontmatter shows it under the cursor (HoverPreview).
-const previewImages = posts.flatMap((post) => (post.preview ? [post.preview] : []))
+const previewImages = () => posts.flatMap((post) => (post.preview ? [{ src: post.preview }] : []))
 const renderPreview = (slug) => {
   const src = posts.find((post) => post.slug === slug)?.preview
   return src ? <img src={src} alt="" width={280} height={175} className="object-cover object-top" /> : null

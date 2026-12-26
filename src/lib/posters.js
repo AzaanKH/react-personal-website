@@ -14,12 +14,30 @@ export const steamHeader = (appid) => `${STEAM_ASSETS}/${appid}/header.jpg`
 export const steamArt = (appid, art) => ({
   src: art?.capsule ?? steamPoster(appid),
   fallbackSrc: art?.header ?? steamHeader(appid),
+  // The fixed paths have no second size: library_600x900 is really 300x450.
+  small: art?.capsuleSmall && { src: art.capsuleSmall, width: 300 },
 })
 export const steamStoreUrl = (appid) => `https://store.steampowered.com/app/${appid}`
 
 // IGDB cover image_id, e.g. "co2crj". t_cover_big_2x is 528x748 (roughly 3:4).
 export const igdbCover = (imageId) =>
   imageId ? `https://images.igdb.com/igdb/image/upload/t_cover_big_2x/${imageId}.jpg` : null
+// The same cover at half the size (264x374), for a tile.
+export const igdbSmallCover = (imageId) =>
+  imageId ? { src: `https://images.igdb.com/igdb/image/upload/t_cover_big/${imageId}.jpg`, width: 264 } : null
+
+// For an <img> that shows a picture in a small slot. `small` is the picture at a lower
+// resolution: { src, width }, and `width` is the full one's, twice that unless given.
+export const smallerSource = ({ src, small, width = small?.width * 2 }, sizes) =>
+  (small ? { srcSet: `${small.src} ${small.width}w, ${src} ${width}w`, sizes } : {})
+
+// What a tile's <img> tries, in order: the small picture (or the full one, on a screen that
+// needs it), the full one alone, then the fallback.
+export const tileSources = ({ src, small, fallbackSrc }, sizes) => [
+  src && small && { src, ...smallerSource({ src, small }, sizes) },
+  src && { src },
+  fallbackSrc && { src: fallbackSrc, isFallback: true },
+].filter(Boolean)
 
 export const PLATFORM_LABELS = {
   steam: 'Steam',
