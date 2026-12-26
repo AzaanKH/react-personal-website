@@ -3,7 +3,7 @@ import { AnimatePresence, m, useInView, useReducedMotion } from 'motion/react'
 import { ChevronDown, Trophy } from 'lucide-react'
 import { useSleeper } from '../../hooks/useSleeper'
 import { canDrive } from '../../lib/fantasySeason'
-import { loadNflPlayers } from '../../lib/nflPlayers'
+import { openNflPlayers, prefetchNflPlayers } from '../../lib/nflPlayers'
 import { matchupResult, playerGameState } from '../../lib/sleeper'
 import Section, { UpdatedAt } from './Section'
 import SeasonWeeks, { SeasonWeeksPlaceholder } from './SeasonWeeks'
@@ -176,10 +176,10 @@ function Lineups({ matchup, teamName }) {
   const toggle = () => {
     const next = !open
     setOpen(next)
-    // Player names are only fetched the first time a lineup is opened.
+    // Usually fetched already (see FantasySection), or on their way.
     if (next && !players) {
       setPlayersError(null)
-      loadNflPlayers()
+      openNflPlayers()
         .then(setPlayers)
         .catch(() => setPlayersError('Player names are unavailable right now.'))
     }
@@ -375,6 +375,9 @@ export default function FantasySection({ onSeason, onReplay }) {
     onSeason?.(season)
   }, [season, onSeason])
   useEffect(() => () => onSeason?.(undefined), [onSeason])
+  // The lineups' names, once Sleeper's answers are in, so they never compete with the score.
+  const hasLineups = settled && summary?.matchup?.myLineup?.length > 0
+  useEffect(() => (hasLineups ? prefetchNflPlayers() : undefined), [hasLineups])
 
   return (
     <Section

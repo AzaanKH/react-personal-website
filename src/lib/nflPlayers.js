@@ -48,6 +48,45 @@ export function loadNflPlayers() {
   return request
 }
 
+// The list asked for before anyone opened a lineup: { at, players }, a promise. Once per page load.
+let early = null
+// How old it may get before a click stops counting on it. Longer than an answer the CDN has to
+// ask Sleeper for usually takes.
+const EARLY_LIMIT_MS = 3000
+
+// Asks for the list ahead of the click on "Show lineups", when the browser is idle. It's 37 KB that
+// many visitors never use, so not where data is scarce. Returns a function that calls it off.
+export function prefetchNflPlayers() {
+  const start = () => {
+    const { saveData, effectiveType } = navigator.connection ?? {}
+    if (saveData || /2g/.test(effectiveType) || navigator.onLine === false) return
+    if (early || document.visibilityState === 'hidden' || readCache()) return
+    early = { at: Date.now(), players: loadNflPlayers() }
+    early.players.catch(() => {}) // the click asks again
+  }
+  // Safari has no requestIdleCallback.
+  if (typeof window.requestIdleCallback !== 'function') {
+    const timer = setTimeout(start, 200)
+    return () => clearTimeout(timer)
+  }
+  const idle = window.requestIdleCallback(start)
+  return () => window.cancelIdleCallback(idle)
+}
+
+// For the click: the early list, even half way or where it couldn't be saved. If that failed or
+// hangs, a new request decides, as if there had been no early one.
+export async function openNflPlayers() {
+  if (!early || Date.now() - early.at >= PLAYERS_TTL_MS) return loadNflPlayers()
+  const { at, players } = early
+  const late = new Promise((resolve) => { setTimeout(resolve, at + EARLY_LIMIT_MS - Date.now()) })
+  const list = await Promise.race([players.catch(() => null), late])
+  if (list) return list
+  if (request === players) request = null
+  const fresh = loadNflPlayers()
+  return Promise.race([fresh, players.catch(() => fresh)])
+}
+
 export function resetNflPlayersCache() {
   request = null
+  early = null
 }

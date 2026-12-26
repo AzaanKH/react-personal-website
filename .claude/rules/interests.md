@@ -25,6 +25,7 @@ paths:
 - Never turn an absent score into 0: it made up a win. Ties are counted apart from wins. Bump `CACHE_KEY` in `useSleeper.js` when the summary's shape changes.
 - In a playoff week with no game (a bye), Sleeper has no matchup, so the card says where the season stands instead (`PlayoffNote`).
 - The weekly chart (`SeasonWeeks.jsx`) is one `slider`: each column is narrower than a finger, so the whole chart is the target and the arrow keys read out each week.
+- **Lineup names** (`lib/nflPlayers.js`) are fetched once the score and the weeks are in and the browser is idle, not on the click: 37 KB, at most once a day and never when saving data. A click shares that request, or asks again if it failed or is over 3s old.
 - The win confetti (`VictoryBurst.jsx`) plays once per week per page load, tracked outside the component so a schedule fetch that fails and recovers doesn't replay it.
 
 ## Steam (`hooks/useSteamData.js`)
