@@ -13,7 +13,7 @@
 | 7 | #63 cdn-stale-while-revalidate | Low to medium: about 1.5x normally, more with a slow upstream or after days without visits | Medium | Deploy preview, Steam profile: miss 330 ms, expired but served old 223 ms, 5 of 5 from the cache |
 | 8 | **Merged** (f7e1e53) #67 right-sized-images | Low to medium (3x fewer bytes at best) | Low | PS4 card 616 -> 201 KB, 19.0 -> 7.4 s on 3G; Steam shelves 1302 -> 850 KB; /projects direct 144 -> 41 KB |
 | 9 | **Merged** (bccf4cc) #69 shared-card-renderer | Low: 2-5x in software 3D, probably about 50 ms a card on a real GPU | Low to medium | Later cards, tap to ready: WebKit 719 -> 344 ms, Chromium 1705 -> 342 ms. The suspected lost Room never reproduced (0 of 27) |
-| 10 | #71 room-redraws, being fixed after 4d516ee | Medium: about 2x, not 10x | Medium until fixed: a shelf item can stay raised (independent review) | Link back to Home, phone, software 3D 3704 -> 1829 ms (1.2x with GPU drawing skipped); full redraws 8 -> 3, and 15 -> 8 on phone /room |
+| 10 | #71 room-redraws, final dd507ba | Medium: about 2x in software 3D, perhaps nothing on a fast GPU | Low to medium | Link back to Home, phone, software 3D 4335 -> 2105 ms (651 -> 591 with GPU drawing skipped, ranges overlap); full redraws 8 -> 3 |
 | 11 | #70 room-reuse, 34b5c34 | Low to medium: few visitors cross the breakpoint | Low (independent review: merge) | Draw issued 234 -> 27.5 ms (8.5x), pixels 1473 -> 1253 ms in software 3D; uploads 26.5 -> 4.1 MB |
 
 Merged 2026-12-26 at the user's request: #67, #66, #69. Measure new work against main bccf4cc. #61, #62, #64, #65 and #68 merge main in before they are final; only #65 conflicts (routing.md, netlify.toml). #63 stays as it is.
