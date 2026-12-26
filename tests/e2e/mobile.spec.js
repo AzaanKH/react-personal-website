@@ -27,6 +27,60 @@ test('tapping a menu link navigates and closes the menu', async ({ page }) => {
   await expect(menu).toHaveAttribute('aria-expanded', 'false')
 })
 
+// The prerendered header has only the inline script in index.html and the styles in the HTML.
+test('the menu works before the app starts, and the app takes over an open one', async ({ page }) => {
+  const app = Promise.withResolvers()
+  await page.route(/\/assets\/index-.*\.(js|css)$/, async route => {
+    await app.promise
+    await route.continue()
+  })
+  // How see-through the app's own menu is in each frame: its entrance must not play again.
+  await page.addInitScript(() => {
+    window.menuOpacity = []
+    const sample = () => {
+      const links = document.querySelector('.site-header:not([data-prerendered]) #site-links')
+      if (links) window.menuOpacity.push(getComputedStyle(links).opacity)
+      if (window.menuOpacity.length < 10) requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
+  const menu = page.getByRole('button', { name: 'Menu' })
+  const links = page.locator('#site-links')
+  const projects = links.getByRole('link', { name: 'Projects' })
+  try {
+    await page.goto('/about', { waitUntil: 'commit' })
+    await menu.tap()
+    await expect(menu).toHaveAttribute('aria-expanded', 'true')
+    await expect(projects).toBeVisible()
+    await expect(links.getByRole('link').first()).toBeFocused()
+
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await expect(links).toBeHidden()
+    await expect(menu).toBeFocused()
+
+    await menu.tap()
+    await expect(projects).toBeVisible()
+    await page.touchscreen.tap(200, page.viewportSize().height - 40)
+    await expect(links).toBeHidden()
+
+    await menu.tap()
+    await projects.focus()
+    await expect(page.locator('[data-prerendered]')).toHaveCount(1)
+  } finally {
+    app.resolve()
+  }
+  await expect(page.locator('[data-prerendered]')).toHaveCount(0)
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  await expect.poll(() => page.evaluate(() => window.menuOpacity.length)).toBe(10)
+  expect(new Set(await page.evaluate(() => window.menuOpacity))).toEqual(new Set(['1']))
+  await expect(projects).toBeFocused()
+
+  await menu.tap()
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await expect(links).toBeHidden()
+})
+
 test('Escape closes the menu and returns focus to the Menu button', async ({ page }) => {
   await gotoPage(page, '/projects')
   const menu = page.getByRole('button', { name: 'Menu' })
