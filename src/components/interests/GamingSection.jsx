@@ -27,8 +27,18 @@ function SteamPoster({ game, meta, onOpen }) {
   )
 }
 
-const NOTICE = ' · Some Steam data could not be loaded.'
-const REFRESH_CLASSES = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 uppercase tracking-[0.12em]'
+const REFRESH_CLASSES = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 uppercase tracking-[0.12em]'
+
+// On one line with the title (@sm), a narrow section has no room for the time beside the notice.
+function UpdateStatus({ timestamp, failed }) {
+  if (!failed) return <UpdatedAt timestamp={timestamp} dated />
+  return (
+    <>
+      <span className="@sm:hidden @md:inline"><UpdatedAt timestamp={timestamp} dated /> · </span>
+      Some Steam data could not be loaded.
+    </>
+  )
+}
 
 // Unseen copies of the longest status, beside a button's width. They share the real one's
 // grid cell, so the header is as tall as the longest needs whatever it says, at any text
@@ -36,7 +46,7 @@ const REFRESH_CLASSES = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1
 function ReservedStatus() {
   return [new Date().setHours(0, 0), new Date(2000, 8, 30)].map((timestamp, index) => (
     <div key={index} aria-hidden="true" className="invisible flex items-center gap-3 [grid-area:1/1]">
-      <span className="leading-[1.2] tracking-[0.02em]"><UpdatedAt timestamp={timestamp} dated />{NOTICE}</span>
+      <span className="leading-[1.2] tracking-[0.02em]"><UpdateStatus timestamp={timestamp} failed /></span>
       <span className={REFRESH_CLASSES}><RefreshCw size={12} />Refresh</span>
     </div>
   ))
@@ -94,19 +104,18 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
       steady
       aside={
         !waiting && (
-          <div className="grid w-full items-center text-xs @md:w-auto" style={{ color: 'var(--color-text-secondary)' }}>
+          <div className="grid w-full items-center text-xs @sm:w-auto" style={{ color: 'var(--color-text-secondary)' }}>
             <ReservedStatus />
-            <div className="flex items-center gap-3 justify-self-start [grid-area:1/1] @md:justify-self-end">
+            <div className="flex items-center gap-3 justify-self-start [grid-area:1/1] @sm:justify-self-end">
               <p role="status" aria-live="polite" className="leading-[1.2]">
-                {refreshing ? 'Refreshing Steam data…' : <UpdatedAt timestamp={lastUpdated} dated />}
-                {partialFailure && !refreshing && NOTICE}
+                {refreshing ? 'Refreshing Steam data…' : <UpdateStatus timestamp={lastUpdated} failed={partialFailure} />}
               </p>
               <button
                 type="button"
                 onClick={refetch}
                 disabled={refreshing}
                 className={`hover-text cursor-pointer disabled:cursor-default disabled:opacity-60 ${REFRESH_CLASSES}`}
-                style={{ border: '1px solid var(--color-border)' }}
+                style={{ borderColor: 'var(--color-border)' }}
               >
                 <RefreshCw size={12} strokeWidth={1.6} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
                 Refresh
