@@ -150,6 +150,34 @@ describe('useSteamData', () => {
 
     expect(signal.aborted).toBe(true)
   })
+  describe('when a cached copy older than the saved answer comes back', () => {
+    const MINUTE = 60 * 1000
+    const at = (age) => new Date(Date.now() - age).toISOString()
+    const answer = (name, stamp) => ({ response: { games: [{ appid: 1, name }] }, _metadata: { timestamp: stamp } })
+    const load = async (saved, savedAge, copy) => {
+      localStorage.setItem('steam_cache_recent', JSON.stringify({ data: saved, timestamp: Date.now() - savedAge }))
+      vi.stubGlobal('fetch', routeFetch({ profile: () => Response.json({ response: { players: [{}] } }), recent: () => Response.json(copy) }))
+      const { result } = renderHook(() => useSteamData(['profile', 'recent']))
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      return result
+    }
+
+    it('keeps the saved one, but a Refresh always wins', async () => {
+      const result = await load(answer('Refreshed', at(2 * MINUTE)), 2 * MINUTE, answer('Older copy', at(8 * MINUTE)))
+      expect(result.current.steamData.recentGames[0].name).toBe('Refreshed')
+      expect(localStorage.getItem('steam_cache_recent')).toContain('Refreshed')
+
+      act(() => result.current.refetch())
+      await waitFor(() => expect(result.current.refreshing).toBe(false))
+      expect(result.current.steamData.recentGames[0].name).toBe('Older copy')
+    })
+
+    it('doesn’t keep one with a wrong time for good', async () => {
+      const result = await load(answer('From the future', '2100-01-01T00:00:00Z'), 25 * 60 * MINUTE, answer('Right now', at(0)))
+      expect(result.current.steamData.recentGames[0].name).toBe('Right now')
+    })
+  })
+
   describe('with an expired cache', () => {
     const DAY = 24 * 60 * 60 * 1000
     const save = (endpoint, response, age) =>

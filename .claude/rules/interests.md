@@ -33,7 +33,7 @@ paths:
 - `refetch()` adds a unique `refresh=<nonce>`: `cache: 'reload'` skips the browser cache but not Netlify's CDN.
 - `lastUpdated` and the cache lifetimes count from the server's `_metadata.timestamp`, not when the browser got it. The lifetimes mirror the proxy's.
 - **Saved answers outlive their lifetime**: a returning visitor sees them at once while new ones load. `recent` stops at 14 days (its heading says "Last two weeks"). `profile` is never shown past its 60 seconds, or it would claim "Now playing".
-- New answers apply together once all have settled. Failed endpoints keep their old data and are listed in `errors`.
+- New answers apply together once all have settled. One older than the saved answer is dropped (the CDN or browser can still hold a copy from before a Refresh), going by the server's timestamps and for a day at most. Failed endpoints keep their old data and are listed in `errors`.
 - With a shelf saved, the section shows it, with its date, instead of the skeleton. A shelf with nothing saved keeps its place until the answers land (`LoadingShelf`). With neither saved, it's the skeleton.
 - Newer games keep store art in hashed folders, so the fixed paths 404. `steamArt` in `lib/posters.js` uses the proxy's `art` first, then the fixed paths.
 

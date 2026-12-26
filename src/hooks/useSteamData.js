@@ -59,6 +59,17 @@ const setCachedData = (endpoint, data) => {
   }
 };
 
+// The CDN and the browser can answer with a copy from before the last Refresh, which skips
+// both. Then the saved answer is the newer one, by the server's own clock in each. Only for
+// a day, so a wrong time can't keep an old answer for good.
+const MAX_KEPT_AGE = 24 * 60 * 60 * 1000;
+const serverTime = (data) => Date.parse(data?._metadata?.timestamp);
+const getNewerSaved = (endpoint, data) => {
+  const saved = getCachedEntry(endpoint);
+  const age = Date.now() - saved?.timestamp;
+  return serverTime(saved?.data) > serverTime(data) && age >= 0 && age < MAX_KEPT_AGE ? saved.data : null;
+};
+
 const clearAllSteamCache = () => {
   try {
     Object.keys(localStorage).forEach((key) => {
@@ -169,10 +180,12 @@ export const useSteamData = (endpoints = ['profile', 'recent']) => {
       results.forEach((result, index) => {
         const endpoint = endpointList[index];
         if (result.status === 'fulfilled') {
-          setCachedData(endpoint, result.value);
-          const [key, value] = normalizeSteamResponse(endpoint, result.value);
+          const newerSaved = refreshNonce === 0 ? getNewerSaved(endpoint, result.value) : null;
+          if (!newerSaved) setCachedData(endpoint, result.value);
+          const data = newerSaved ?? result.value;
+          const [key, value] = normalizeSteamResponse(endpoint, data);
           updates[key] = value;
-          updatedAt[endpoint] = getServerTimestamp(result.value);
+          updatedAt[endpoint] = getServerTimestamp(data);
         } else {
           nextErrors[endpoint] = result.reason?.name === 'TimeoutError'
             ? 'Request timed out'
