@@ -42,6 +42,14 @@ describe('PC games shelves', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent(YESTERDAY)
   })
 
+  it('gives saved games the small covers too', () => {
+    save('recent', [{ ...HADES, art: { capsule: 'https://art.test/2x.jpg', header: 'https://art.test/header.jpg', capsuleSmall: 'https://art.test/1x.jpg' } }])
+    heldSteam()
+    show()
+    const cover = within(shelf('Recently played')).getByRole('link', { name: 'Hades' }).querySelector('img')
+    expect(cover).toHaveAttribute('srcset', 'https://art.test/1x.jpg 300w, https://art.test/2x.jpg 600w')
+  })
+
   it('keeps the saved shelves when every call fails, and says so', async () => {
     save('recent', [HADES])
     save('games', [CELESTE])
