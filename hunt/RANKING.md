@@ -7,7 +7,7 @@
 | 3 | #62 football-recovers, final 45d31f0 | High | Low to medium | Back online 192 -> 0.3 s; hung request 180 -> 14.2 s (12.7x); hung schedule 4.6 -> 1.0 s (4.5x) |
 | 4 | #61 football-prefetch (stacked on #62), final d7f5273 | High if the visitor pauses about 3 s at the TV, none on a quick click | Low | 705 -> 14 ms at 300 ms RTT; 6 extra Sleeper requests once, only for a visitor with no saved score who stays at the TV |
 | 5 | **Merged** (8f0d483) #66 menu-before-react | Medium (4-5x) | Low to medium | Navigation to menu open: 4G 2282 -> 577 ms, 3G 7855 -> 1464 ms. |
-| 6 | #68 idle-look-frames | Medium: about 100x, but only without a GPU and in Anime or Pixel | Low to medium | Click to paint, software 3D: Anime 1876 -> 16 ms, Pixel 1464 -> 16 ms. Conflicts with #64 (a test file) |
+| 6 | #68 idle-look-frames, final e5c4e80 | Medium: about 100x, but only without a GPU and in Anime or Pixel | Low to medium | Click to paint, software 3D: Anime 2196 -> 16 ms, Pixel 1564 -> 16 ms. |
 | 7 | #63 cdn-stale-while-revalidate | Low to medium: about 1.5x normally, more with a slow upstream or after days without visits | Medium | Deploy preview, Steam profile: miss 330 ms, expired but served old 223 ms, 5 of 5 from the cache |
 | 8 | **Merged** (f7e1e53) #67 right-sized-images | Low to medium (3x fewer bytes at best) | Low | PS4 card 616 -> 201 KB, 19.0 -> 7.4 s on 3G; Steam shelves 1302 -> 850 KB; /projects direct 144 -> 41 KB |
 | 9 | **Merged** (bccf4cc) #69 shared-card-renderer | Low: 2-5x in software 3D, probably about 50 ms a card on a real GPU | Low to medium | Later cards, tap to ready: WebKit 719 -> 344 ms, Chromium 1705 -> 342 ms. The suspected lost Room never reproduced (0 of 27) |
