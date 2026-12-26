@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { useSteamData } from '../../hooks/useSteamData'
-import { PLATFORM_LABELS, formatHours, gamePoster, steamArt, steamHeader, steamStoreUrl } from '../../lib/posters'
+import { PLATFORM_LABELS, formatHours, gamePoster, steamArt, steamStoreUrl } from '../../lib/posters'
+import { isGame } from '../../lib/steamActivity'
 import { gameObject } from '../../data/room'
 import interests from '../../data/interests.json'
 import PosterCard, { PosterShelf } from './PosterCard'
 import Section, { UpdatedAt } from './Section'
+import SteamActivity from './SteamActivity'
 
 const ENDPOINTS = ['profile', 'recent', 'games']
 const SHELF_SIZE = 6
@@ -58,50 +60,18 @@ function ReservedStatus() {
   ))
 }
 
-function NowPlaying({ player }) {
-  return (
-    <div className="hairline-card mb-10 flex items-center gap-5 p-4 sm:p-5">
-      {player.gameid && (
-        <img
-          src={player.gameart?.header ?? steamHeader(player.gameid)}
-          alt=""
-          className="hidden h-16 w-auto rounded-md object-cover sm:block"
-          onError={(event) => { event.currentTarget.hidden = true }}
-        />
-      )}
-      <div className="min-w-0">
-        <p className="mb-1.5 flex items-center gap-2 text-[0.7rem] uppercase tracking-[0.2em]" style={{ color: 'var(--color-accent)' }}>
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" style={{ backgroundColor: 'var(--color-accent)' }} />
-            <span className="relative inline-flex h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--color-accent)' }} />
-          </span>
-          Now playing
-        </p>
-        <p className="display-heading truncate text-3xl" style={{ color: 'var(--color-text)' }}>
-          {player.gameextrainfo}
-        </p>
-      </div>
-    </div>
-  )
-}
-
-// Steam counts non-game apps (e.g. Wallpaper Engine) as played; interests.json lists
-// the ones to leave out. Titles there are only for whoever edits the file.
-const HIDDEN = new Set((interests.hideFromMostPlayed ?? []).map((app) => app.appid))
-
 // The games each Steam shelf draws.
 const shelvesOf = ({ recentGames = [], gameLibrary = [] }) => ({
   recent: recentGames.slice(0, SHELF_SIZE),
   mostPlayed: gameLibrary
-    .filter((game) => game.playtime_forever > 0 && !HIDDEN.has(game.appid))
+    .filter((game) => game.playtime_forever > 0 && isGame(game))
     .sort((a, b) => b.playtime_forever - a.playtime_forever)
     .slice(0, SHELF_SIZE),
 })
 
 export default function GamingSection({ onOpen, compact, pcOnly = false }) {
   const favorites = pcOnly ? interests.games.filter(game => ['pc', 'steam'].includes(game.platform)) : interests.games
-  const { steamData, loading, error, refreshing, partialFailure, lastUpdated, refetch } = useSteamData(ENDPOINTS, { showExpired: true })
-  const player = steamData.profile
+  const { steamData, loading, error, refreshing, partialFailure, errors, fetchedAt, lastUpdated, refetch } = useSteamData(ENDPOINTS, { showExpired: true })
   const library = steamData.gameLibrary ?? []
   const latest = shelvesOf(steamData)
   // Shelves saved on an earlier visit show while the new answers load, and keep their height
@@ -127,40 +97,34 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
       title="Video games"
       steady
       aside={
-        !waiting && (
-          <div className="grid w-full grid-cols-1 items-center text-xs @sm:w-auto" style={{ color: 'var(--color-text-secondary)' }}>
-            <ReservedStatus />
-            <div className={`justify-self-start @sm:justify-self-end ${ROW_CLASSES}`}>
-              <p role="status" aria-live="polite" className={STATUS_CLASSES}>
-                {refreshing ? 'Refreshing Steam data…' : <UpdateStatus timestamp={updated} failed={partialFailure} />}
-              </p>
-              <button
-                type="button"
-                onClick={() => { setUsed({}); refetch() }}
-                disabled={refreshing}
-                className={`hover-text cursor-pointer disabled:cursor-default disabled:opacity-60 ${REFRESH_CLASSES}`}
-                style={{ borderColor: 'var(--color-border)' }}
-              >
-                <RefreshCw size={12} strokeWidth={1.6} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
-                Refresh
-              </button>
-            </div>
+        <div className="grid w-full grid-cols-1 items-center text-xs @sm:w-auto" style={{ color: 'var(--color-text-secondary)' }}>
+          <ReservedStatus />
+          <div className={`justify-self-start @sm:justify-self-end ${ROW_CLASSES}`}>
+            <p role="status" aria-live="polite" className={STATUS_CLASSES}>
+              {waiting ? 'Loading Steam data…' : refreshing ? 'Refreshing Steam data…' : error ?? <UpdateStatus timestamp={updated} failed={partialFailure} />}
+            </p>
+            <button
+              type="button"
+              onClick={() => { setUsed({}); refetch() }}
+              disabled={waiting || refreshing}
+              className={`hover-text cursor-pointer disabled:cursor-default disabled:opacity-60 ${REFRESH_CLASSES}`}
+              style={{ borderColor: 'var(--color-border)' }}
+            >
+              <RefreshCw size={12} strokeWidth={1.6} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
+              Refresh
+            </button>
           </div>
-        )
+        </div>
       }
     >
-      {player?.gameextrainfo && <NowPlaying player={player} />}
+      <SteamActivity steamData={steamData} fetchedAt={fetchedAt} errors={errors} loading={loading} />
 
       {waiting ? (
-        <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6" aria-busy="true" aria-label="Loading Steam data">
+        <div className="mt-[18px] grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6" aria-busy="true" aria-label="Loading Steam data">
           {Array.from({ length: SHELF_SIZE }, (_, i) => (
             <div key={i} className="animate-pulse rounded-[10px]" style={{ aspectRatio: '2 / 3', backgroundColor: 'var(--color-border-subtle)' }} />
           ))}
         </div>
-      ) : error ? (
-        <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-          Steam data is unavailable right now.
-        </p>
       ) : (
         <>
           {recentGames.length > 0 && (

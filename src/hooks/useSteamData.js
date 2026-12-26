@@ -233,6 +233,7 @@ export const useSteamData = (endpoints = ['profile', 'recent'], { showExpired = 
     errors,
     partialFailure: failedEndpoints.length > 0 && !error,
     usingCache,
+    fetchedAt,
     lastUpdated: oldestTimestamp(fetchedAt),
     refetch,
     formatPlaytime,

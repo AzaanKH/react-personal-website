@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { describe, expect, it, vi } from 'vitest'
 import GamingSection from '../../src/components/interests/GamingSection'
 
-const game = (appid, name) => ({ appid, name, playtime_2weeks: 60, playtime_forever: 600 })
+const game = (appid, name, playedAt) => ({ appid, name, playtime_2weeks: 60, playtime_forever: 600, ...(playedAt && { rtime_last_played: Date.parse(playedAt) / 1000 }) })
 const HADES = game(1145360, 'Hades')
 const CELESTE = game(504230, 'Celeste')
 
@@ -40,6 +40,56 @@ describe('PC games shelves', () => {
     expect(within(shelf('Most played')).queryByRole('link', { name: 'Celeste' })).toBeNull()
     expect(screen.getByText('Now playing')).toBeInTheDocument()
     expect(screen.getByRole('status')).not.toHaveTextContent(YESTERDAY)
+  })
+
+  describe('the card on top', () => {
+    const card = () => document.querySelector('[data-activity] [aria-live]')
+    const text = () => [...card().querySelectorAll(':scope > p, :scope > div > p:not([aria-hidden])')].map((line) => line.textContent).join(' | ')
+    const playing = { players: [{ gameid: '504230', gameextrainfo: 'Celeste' }] }
+    const idle = { players: [{}] }
+    const library = { games: [game(620, 'Portal 2', '2025-03-04T12:00'), game(1145360, 'Hades', '2025-05-06T12:00')] }
+    const refreshWith = (answers) => {
+      heldSteam()(answers)
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    }
+
+    it.each([
+      ['the game played last, not the first recent one', { profile: idle, recent: { games: [game(620, 'Portal 2')] }, games: library }, 'Last playedMay 6, 2025 | Hades'],
+      ['the live game', { profile: playing, recent: {}, games: library }, 'Now playing | Celeste'],
+      ['the live game without a library', { profile: playing }, 'Now playing | Celeste'],
+      ['only the past when the profile fails', { recent: {}, games: library }, 'Last playedMay 6, 2025 | Hades'],
+      ['no Wallpaper Engine', { profile: { players: [{ gameid: '431960', gameextrainfo: 'Wallpaper Engine' }] }, recent: {}, games: library }, 'Last playedMay 6, 2025 | Hades'],
+      ['a private library', { profile: idle, recent: {}, games: {} }, 'Last played | No recent games to show'],
+      ['no answer at all', {}, 'Last played | Not available right now', 'Steam data is unavailable right now.'],
+    ])('shows %s', async (_, answers, expected, status) => {
+      const answer = heldSteam()
+      show()
+      expect(text()).toBe('\u00a0')
+      answer(answers)
+      await waitFor(() => expect(text()).toBe(expected))
+      if (status) expect(screen.getByRole('status')).toHaveTextContent(status)
+    })
+
+    it('remembers a game it saw being played, on the next tab too', async () => {
+      const answer = heldSteam()
+      const { unmount } = show()
+      answer({ profile: playing, recent: {}, games: library })
+      await waitFor(() => expect(text()).toBe('Now playing | Celeste'))
+      refreshWith({ profile: idle, recent: {}, games: library })
+      await waitFor(() => expect(text()).toMatch(/^Last played.+ \| Celeste$/))
+      unmount()
+      show()
+      expect(text()).toMatch(/^Last played.+ \| Celeste$/)
+    })
+
+    it('stops saying "Now playing" when a Refresh can’t tell', async () => {
+      const answer = heldSteam()
+      show()
+      answer({ profile: playing, recent: {}, games: library })
+      await waitFor(() => expect(text()).toBe('Now playing | Celeste'))
+      refreshWith({ recent: {}, games: library })
+      await waitFor(() => expect(text()).toMatch(/^Last played.+ \| Celeste$/))
+    })
   })
 
   it('gives saved games the small covers too', () => {
