@@ -11,10 +11,29 @@ const SLEEPER_API = 'https://api.sleeper.app/v1'
 export const SLEEPER_USER_ID = '734368165714345984'
 export const SLEEPER_LEAGUE_NAME = 'Ummati Official'
 
-const getJson = async (path, signal, base = SLEEPER_API) => {
-  const response = await fetch(`${base}${path}`, { signal })
-  if (!response.ok) throw new Error(`Sleeper request failed (${response.status})`)
-  return response.json()
+// How long one request may take. A slow link needs about 8 s for its first, with a round trip of
+// 2 s, so this can't be much shorter. The caller allows more after a failure.
+export const REQUEST_TIMEOUT_MS = 12000
+// How long to leave Sleeper alone when it says it's asked too often. It doesn't let a browser
+// read its Retry-After (Access-Control-Expose-Headers), but might one day.
+const RATE_LIMIT_WAIT_MS = 60000
+
+const withTimeout = (signal, timeoutMs) => {
+  const timeout = AbortSignal.timeout(timeoutMs)
+  return signal ? AbortSignal.any([signal, timeout]) : timeout
+}
+
+// `live` is for what moves during games. Sleeper's headers let a browser show its old copy while
+// it fetches the new one, so each check would show the score of the check before. 'no-cache' asks
+// first, and an unchanged answer comes back empty (304).
+const getJson = async (path, signal, { live = false, base = SLEEPER_API } = {}) => {
+  const response = await fetch(`${base}${path}`, { signal, cache: live ? 'no-cache' : 'default' })
+  if (response.ok) return response.json()
+  const error = new Error(`Sleeper request failed (${response.status})`)
+  if (response.status === 429) {
+    error.waitMs = Math.max(RATE_LIMIT_WAIT_MS, (Number(response.headers.get('retry-after')) || 0) * 1000)
+  }
+  throw error
 }
 
 // Undocumented (it's what Sleeper's own app uses), so it's optional: if it fails, the
@@ -123,14 +142,9 @@ export function summarizeLeague({ state, league, rosters, users, matchups, sched
   }
 }
 
-const withTimeout = (signal, timeoutMs) => {
-  const timeout = AbortSignal.timeout(timeoutMs)
-  return signal ? AbortSignal.any([signal, timeout]) : timeout
-}
-
 // Resolves to null on any failure or after `timeoutMs`, never rejects.
 function fetchSchedule(seasonType, season, signal, timeoutMs) {
-  return getJson(`/${seasonType}/${season}`, withTimeout(signal, timeoutMs), SLEEPER_SCHEDULE).catch(() => null)
+  return getJson(`/${seasonType}/${season}`, withTimeout(signal, timeoutMs), { live: true, base: SLEEPER_SCHEDULE }).catch(() => null)
 }
 
 // Tells whether saved weeks belong to this league and its scoring. A fingerprint, because the
@@ -173,43 +187,70 @@ async function fetchSeason({ state, league, rosterId, known, signal, timeoutMs }
 }
 
 // `onScore` gets the summary as soon as the score is known, with the finished weeks still as
-// they were in `known`, the last summary: null if they weren't.
+// they were in `known`, the last summary: null if they weren't. It's called again if the
+// schedule comes after the score but before the weeks. Rejects once a request the score needs
+// fails or takes longer than `timeoutMs`, and drops the others, so a retry never overlaps them.
 export async function fetchSleeperSummary({
   signal,
   userId = SLEEPER_USER_ID,
   leagueName = SLEEPER_LEAGUE_NAME,
+  timeoutMs = REQUEST_TIMEOUT_MS,
   scheduleTimeoutMs = SCHEDULE_TIMEOUT_MS,
   known,
   onScore,
 } = {}) {
-  const state = await getJson('/state/nfl', signal)
-  const season = state.league_season ?? state.season
-  const leagues = await getJson(`/user/${userId}/leagues/nfl/${season}`, signal)
-  const league = leagues.find((entry) => entry.name === leagueName) ?? leagues[0]
-  if (!league) return null
+  const attempt = new AbortController()
+  const either = signal ? AbortSignal.any([signal, attempt.signal]) : attempt.signal
+  const get = (path, options) => getJson(path, withTimeout(either, timeoutMs), options)
 
-  const week = state.display_week || state.week
-  const seasonType = state.season_type === 'post' ? 'post' : 'regular'
-  const asked = getJson(`/league/${league.league_id}/rosters`, signal)
-  // Beside the rest, so it doesn't wait for the schedule.
-  const history = asked.then((rosters) => {
-    const rosterId = rosters.find((roster) => roster.owner_id === userId)?.roster_id
+  try {
+    const state = await get('/state/nfl')
+    const season = state.league_season ?? state.season
+    const leagues = await get(`/user/${userId}/leagues/nfl/${season}`)
+    const league = leagues.find((entry) => entry.name === leagueName) ?? leagues[0]
+    if (!league) return null
+
+    const week = state.display_week || state.week
+    const seasonType = state.season_type === 'post' ? 'post' : 'regular'
+    // Undefined until it's in, then null if it failed.
+    let schedule
+    const scheduled = (week ? fetchSchedule(seasonType, season, either, scheduleTimeoutMs) : Promise.resolve(null))
+      .then((answer) => { schedule = answer })
+    const [rosters, users, matchups] = await Promise.all([
+      get(`/league/${league.league_id}/rosters`, { live: true }),
+      get(`/league/${league.league_id}/users`),
+      week ? get(`/league/${league.league_id}/matchups/${week}`, { live: true }) : [],
+    ])
+
+    const summary = summarizeLeague({ state, league, rosters, users, matchups, userId })
+    if (!summary) return null
+    const rosterId = rosters.find((roster) => roster.owner_id === userId).roster_id
     const source = fingerprint(league, rosterId)
     const saved = known?.season === league.season && known.source === source ? known : null
-    const fetched = rosterId == null ? null : fetchSeason({ state, league, rosterId, known: saved, signal, timeoutMs: scheduleTimeoutMs })
-    return { source, saved, fetched }
-  })
-  const [rosters, users, matchups, schedule, { source, saved, fetched }] = await Promise.all([
-    asked,
-    getJson(`/league/${league.league_id}/users`, signal),
-    week ? getJson(`/league/${league.league_id}/matchups/${week}`, signal) : Promise.resolve([]),
-    week ? fetchSchedule(seasonType, season, signal, scheduleTimeoutMs) : Promise.resolve(null),
-    history,
-  ])
-
-  const summary = summarizeLeague({ state, league, rosters, users, matchups, schedule, userId })
-  if (!summary) return null
-  const score = { ...summary, source, fetchedAt: Date.now() }
-  onScore?.({ ...score, weeks: saved?.weeks ?? null, missing: saved?.missing ?? [], playoffs: saved?.playoffs ?? null })
-  return { ...score, ...await fetched }
+    const fetchedAt = Date.now()
+    // Until the schedule is in, the games stand as they were: without them a won week would lose
+    // its badge at every check.
+    const score = () => {
+      const { matchup } = summary
+      const gameStatus = schedule !== undefined ? schedule && weekGameStatus(schedule, week)
+        : saved?.matchup?.week === week ? saved.matchup.gameStatus : null
+      return { ...summary, matchup: matchup && { ...matchup, gameStatus }, source, fetchedAt }
+    }
+    const giveScore = () => onScore?.({
+      ...score(), weeks: saved?.weeks ?? null, missing: saved?.missing ?? [], playoffs: saved?.playoffs ?? null,
+    })
+    giveScore()
+    // Only now, so that an attempt which fails costs six requests and not the whole season's.
+    let whole = false
+    const weeks = fetchSeason({ state, league, rosterId, known: saved, signal: either, timeoutMs: scheduleTimeoutMs })
+      .finally(() => { whole = true })
+    if (schedule === undefined) {
+      await scheduled
+      if (!whole && !either.aborted) giveScore()
+    }
+    const finished = await weeks
+    return { ...score(), ...finished }
+  } finally {
+    attempt.abort()
+  }
 }

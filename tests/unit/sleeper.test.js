@@ -165,6 +165,39 @@ describe('fetchSleeperSummary', () => {
     expect(summary).toMatchObject({ weeks: [], missing: [1, 2, 3] })
   })
 
+  it('gives the score before a slow schedule, with the games as they last were, then as they are', async () => {
+    const games = (status) => [{ week: 4, home: 'CAR', away: 'DET', status }]
+    const responses = {
+      '/state/nfl': fixture.state,
+      [`/user/${ME}/leagues/nfl/2026`]: [fixture.league],
+      '/league/L1/rosters': fixture.rosters,
+      '/league/L1/users': fixture.users,
+    }
+    let schedule = games('in_game')
+    let release = () => {}
+    const fetchMock = vi.fn(async (url) => {
+      if (url.includes('/schedule/')) return Response.json(await schedule)
+      const path = url.replace('https://api.sleeper.app/v1', '')
+      if (path.endsWith('/matchups/3') && schedule instanceof Promise) await schedule.then(() => new Promise((resolve) => { release = resolve }))
+      return Response.json(responses[path] ?? fixture.matchups)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const known = await fetchSleeperSummary({ userId: ME, leagueName: 'Test League' })
+    // What moves during games isn't taken from the browser's cache, which would show an old score.
+    expect(fetchMock.mock.calls.filter(([, options]) => options.cache === 'no-cache').map(([url]) => url.match(/rosters|users|schedule|matchups.*/)?.[0]).sort())
+      .toEqual(['matchups/4', 'rosters', 'schedule'])
+
+    let arrive
+    schedule = new Promise((resolve) => { arrive = resolve })
+    const scores = []
+    const whole = fetchSleeperSummary({ userId: ME, leagueName: 'Test League', known, onScore: (next) => scores.push(next.matchup.gameStatus) })
+    await vi.waitFor(() => expect(scores).toEqual([{ CAR: 'in_game', DET: 'in_game' }]))
+    arrive(games('complete'))
+    await vi.waitFor(() => expect(scores[1]).toEqual({ CAR: 'complete', DET: 'complete' }))
+    release()
+    expect((await whole).matchup.gameStatus).toEqual({ CAR: 'complete', DET: 'complete' })
+  })
+
   // `answer(week)` is what Sleeper says about a finished week: undefined fails.
   function stubSeason(answer, league = fixture.league) {
     const responses = {
