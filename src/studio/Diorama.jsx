@@ -7,6 +7,7 @@ import LookMenu from './LookMenu'
 import RoomLoading from './RoomLoading'
 import SceneLabel from './SceneLabel'
 import SeasonalStudio from './SeasonalStudio'
+import { prefetchSleeper } from '../hooks/useSleeper'
 import ClayCollection from './ClayCollection'
 import { collections, collectionHash, collectionLocation } from './collections'
 import { OBJECTS, SHELF_GROUPS, WALLS, objectById } from '../data/room'
@@ -132,6 +133,13 @@ function Stage({
   }, [ready, assistant, compare])
 
   useDriveOnTv(engine, { ready, showing: football, play, drive })
+  // For a visitor who stays at the TV, the score is asked for before they open football. By then
+  // the camera has landed too.
+  useEffect(() => {
+    if (loading || view !== 'screen' || football) return
+    const timer = setTimeout(prefetchSleeper, 1500)
+    return () => clearTimeout(timer)
+  }, [loading, view, football])
 
   useEffect(() => {
     if (ready) engine.current?.lift?.(highlight)
