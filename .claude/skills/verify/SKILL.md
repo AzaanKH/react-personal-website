@@ -34,6 +34,10 @@ For a change to the Room's styles, sky or light, `npm run looks -- "room anime"`
 
 Emulation runs our code at phone sizes with touch events; it is not iOS Safari. When the change touches layout, CSS, motion, focus, the header, dialogs or the Room, check it on the iOS Simulator on the linked Mac (T3 Code device tools), or on a real phone with `npm run phone` (it prints the URL, and the WSL steps when needed). Debug a real device with Safari's Develop menu on a Mac (iOS) or `chrome://inspect` (Android).
 
+**The iOS Safari workflow first:** `gh workflow run ios.yml --ref <branch>`. It opens the build in iPhone Safari in the Simulator (`npm run ios`, `scripts/ios.js`) and checks the menu, Safari's bars, the Room, Reduce Motion and every page's fit. Look at the screenshots in the run's `ios-safari` artifact: they show Safari's own bars. It takes about 25 minutes, longer when GitHub is short of Macs, and isn't a required check. It has iOS 26: Apple's driver can't open iOS 27 simulators yet, so `npm run ios` on a Mac needs an older one, and iOS 27 needs the T3 Code device tools.
+
+It can't rotate the phone, swipe from the edge, tell whether a tapped field zooms the page, or judge how motion feels. Check those by hand when the change touches them.
+
 What to look at on iOS Safari, each from a bug this site has shipped:
 
 - **Taps**: a tapped link or button doesn't take focus in Safari. Menus and popovers must not close on blur alone (the menu closed and the tap landed on the page underneath), and nothing should show a focus ring after a tap.

@@ -1,0 +1,69 @@
+# Checks the built site in real iPhone Safari, in the iOS Simulator (scripts/ios.js). Started by
+# hand, and nothing waits for it: GitHub's free Macs can take a while to get, and the simulator is
+# slow on them.
+#   gh workflow run ios.yml --ref <branch>
+name: iOS Safari
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Checks to run, such as menu,theme (all when empty)
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: iPhone Safari
+    # Intel: in December 2026 the ARM Macs were often not to be had
+    # (https://github.com/actions/runner-images/issues/15291). It also has iOS 26, which Safari's
+    # driver can open; it can't open iOS 27 (scripts/lib/iosSafari.js).
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Before the simulator starts: next to one, installing took 8 minutes instead of one.
+      - run: npm ci
+      - run: npm run build
+
+      # The load passes 800 in a simulator's first minutes, and Safari's driver doesn't answer.
+      - name: Start an iPhone and let it settle
+        timeout-minutes: 20
+        run: |
+          sudo safaridriver --enable
+          node -e "
+            import('./scripts/lib/iosSafari.js').then(({ pickPhone, simctl }) => {
+              const { udid, name, ios } = pickPhone()
+              console.log(name, ios)
+              simctl('boot', udid)
+              simctl('bootstatus', udid)
+            })"
+          for _ in $(seq 60); do
+            load=$(sysctl -n vm.loadavg | awk '{ print int($2) }')
+            echo "load $load"
+            [ "$load" -lt 150 ] && break
+            sleep 10
+          done
+
+      - run: npm run ios -- ${ONLY:+--only "$ONLY"}
+        env:
+          ONLY: ${{ inputs.only }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-safari
+          path: test-results/ios
+          retention-days: 14

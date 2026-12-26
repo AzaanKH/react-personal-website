@@ -114,7 +114,7 @@ my-portfolio/
 ├── tests/
 │   ├── unit/                      # Vitest suites (npm test)
 │   └── e2e/                       # Playwright suite and screenshot galleries
-├── scripts/                       # verify, health, shots, phone, add
+├── scripts/                       # verify, health, shots, phone, ios, add
 ├── public/                        # Icons, OG image, résumé, robots.txt, 404.html, project screenshots
 └── netlify.toml                   # Build, Node 24, explicit SPA routes, security headers, asset caching
 ```
