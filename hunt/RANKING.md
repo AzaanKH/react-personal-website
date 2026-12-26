@@ -4,8 +4,8 @@
 |---|---|---|---|---|
 | 1 | #64 steam-shelves-cached, being fixed after 7cfd7b1 (shelves jump up to 133 px in the Simulator) | High for returning visitors, none on a first visit | Low once the jumps are fixed | Click to shelves: phone 748 -> 14 ms (53x), desktop 1778 -> 14; library hang 8.4 s -> 15 ms |
 | 2 | #65 recover-dropped-connection, final 7da2101 | High | Low to medium | 6 s drop while loading: page and room 4 of 24 -> 24 of 24 (6x), every file 0 -> 24 of 24. One reload at most |
-| 3 | #62 football-recovers, final 45d31f0 | High | Low to medium | Back online 192 -> 0.3 s; hung request 180 -> 14.2 s (12.7x); hung schedule 4.6 -> 1.0 s (4.5x) |
-| 4 | #61 football-prefetch (stacked on #62), final d7f5273 | High if the visitor pauses about 3 s at the TV, none on a quick click | Low | 705 -> 14 ms at 300 ms RTT; 6 extra Sleeper requests once, only for a visitor with no saved score who stays at the TV |
+| 3 | #62 football-recovers, being fixed after 45d31f0 | High | Medium until the review fixes are in | Back online 192 -> 0.3 s; hung request 180 -> 14.2 s (12.7x); hung schedule 4.6 -> 1.0 s (4.5x) |
+| 4 | #61 football-prefetch (stacked on #62), d7f5273, on hold | High if the visitor pauses about 3 s at the TV, none on a quick click | Medium: the reviewer advises leaving it (12.7 s against 6.1 s when opened during a slow early request; a final result hidden for almost 3 min) | 705 -> 14 ms at 300 ms RTT; 6 extra Sleeper requests once, only for a visitor with no saved score who stays at the TV |
 | 5 | **Merged** (8f0d483) #66 menu-before-react | Medium (4-5x) | Low to medium | Navigation to menu open: 4G 2282 -> 577 ms, 3G 7855 -> 1464 ms. |
 | 6 | #68 idle-look-frames, final e5c4e80 | Medium: about 100x, but only without a GPU and in Anime or Pixel | Low to medium | Click to paint, software 3D: Anime 2196 -> 16 ms, Pixel 1564 -> 16 ms. |
 | 7 | #63 cdn-stale-while-revalidate | Low to medium: about 1.5x normally, more with a slow upstream or after days without visits | Medium | Deploy preview, Steam profile: miss 330 ms, expired but served old 223 ms, 5 of 5 from the cache |
