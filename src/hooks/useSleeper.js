@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { REQUEST_TIMEOUT_MS, fetchSleeperSummary } from '../lib/sleeper'
+import { REQUEST_TIMEOUT_MS, fetchSleeperScore, fetchSleeperSummary } from '../lib/sleeper'
 
 // v5: how each finished week's games went. Bump when the summary shape changes.
 const CACHE_KEY = 'sleeper_summary_v5'
@@ -14,6 +14,11 @@ const UNAVAILABLE = 'Sleeper is unavailable right now.'
 // Until when Sleeper asked to be left alone (429). Kept here so that closing football and opening
 // it again doesn't ask sooner.
 let heldUntil = 0
+// The score asked for before football was opened, on its way or in: { at, score }. `score` is
+// null once it's used or has failed.
+let ahead = null
+// Football opened meanwhile waits for it, so it gives up sooner.
+const AHEAD_TIMEOUT_MS = 5000
 
 function readCache() {
   try {
@@ -37,6 +42,24 @@ const isHeld = () => Date.now() < heldUntil
 
 export function resetSleeper() {
   heldUntil = 0
+  ahead = null
+}
+
+// Asks for the score before football is opened, so it's there at once. useSleeper() takes it over,
+// even half way. It's six requests most visitors never use, so: once per page load, never again
+// after a failure, and only where there would be a wait, not where a saved score shows meanwhile.
+export function prefetchSleeper() {
+  const { saveData, effectiveType } = navigator.connection ?? {}
+  if (ahead || readCache() || isHeld() || document.visibilityState === 'hidden') return
+  if (saveData || /2g/.test(effectiveType) || navigator.onLine === false) return
+  const mine = { at: Date.now(), score: fetchSleeperScore({ timeoutMs: AHEAD_TIMEOUT_MS }) }
+  ahead = mine
+  mine.score.then((found) => {
+    if (found) mine.at = found.fetchedAt
+  }, (reason) => {
+    mine.score = null
+    if (reason?.waitMs) heldUntil = Date.now() + reason.waitMs
+  })
 }
 
 // Checks Sleeper every few minutes while the tab is visible (scores move during games), and
@@ -71,6 +94,7 @@ export function useSleeper() {
         // Longer after each failure, so a link too slow for the first limit still gets there.
         timeoutMs: Math.min(REQUEST_TIMEOUT_MS * 2 ** failures, RETRY_MAX_MS),
         known: readCache() ?? undefined,
+        ahead: (ahead && Date.now() - ahead.at < SLEEPER_REFRESH_MS && ahead.score) || undefined,
         // The finished weeks follow, and only the whole of it is saved.
         onScore: (next) => {
           if (signal.aborted) return
@@ -84,6 +108,7 @@ export function useSleeper() {
           setSummary(next)
           setError(null)
           writeCache(next)
+          if (ahead) ahead.score = null
           failures = 0
           due = (next?.fetchedAt ?? Date.now()) + SLEEPER_REFRESH_MS
         })

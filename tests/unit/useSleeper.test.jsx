@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { resetSleeper, useSleeper } from '../../src/hooks/useSleeper'
+import { prefetchSleeper, resetSleeper, useSleeper } from '../../src/hooks/useSleeper'
 import { SLEEPER_LEAGUE_NAME, SLEEPER_USER_ID } from '../../src/lib/sleeper'
 
 const KEY = 'sleeper_summary_v5'
@@ -186,6 +186,69 @@ describe('useSleeper when Sleeper or the connection fails', () => {
     fault = () => undefined
     await pass(6 * SECOND)
     expect(result.current).toMatchObject({ error: null, summary: { matchup: { myPoints: 100 } } })
+  })
+
+  it.each([['still on its way', 60], ['already in', SECOND]])('takes over a score fetched ahead that is %s', async (_, wait) => {
+    prefetchSleeper()
+    await pass(wait)
+    const early = asked.length
+    const { result } = renderHook(() => useSleeper())
+    await pass(SECOND)
+    expect(result.current).toMatchObject({ settled: true, summary: { matchup: { myPoints: 100 } } })
+    // Six for the score, the first of them ahead, and three finished weeks. Each once.
+    expect(early).toBeGreaterThan(0)
+    expect(asked).toHaveLength(9)
+    expect(new Set(asked).size).toBe(9)
+    // The next check is a new one.
+    await pass(3 * MINUTE)
+    expect(count('matchups 4')).toBe(2)
+  })
+
+  it('fetches ahead once per page load, and doesn’t use it when it’s old', async () => {
+    prefetchSleeper()
+    await pass(4 * MINUTE)
+    prefetchSleeper()
+    await pass(SECOND)
+    expect(asked).toHaveLength(6)
+    renderHook(() => useSleeper())
+    await pass(SECOND)
+    expect(count('matchups 4')).toBe(2)
+  })
+
+  it.each([
+    ['a score is saved', () => save(60 * MINUTE)],
+    ['the visitor saves data', () => vi.stubGlobal('navigator', { connection: { saveData: true } })],
+    ['the link is very slow', () => vi.stubGlobal('navigator', { connection: { effectiveType: 'slow-2g' } })],
+    ['the browser is offline', () => vi.stubGlobal('navigator', { onLine: false })],
+    ['the tab is hidden', () => { visibility = 'hidden' }],
+  ])('fetches nothing ahead when %s', async (_, setUp) => {
+    setUp()
+    prefetchSleeper()
+    await pass(SECOND)
+    expect(asked).toEqual([])
+  })
+
+  it.each([
+    [500, 'opened later', SECOND, 1], ['hang', 'opened later', 6 * SECOND, 1], ['hang', 'opened meanwhile', SECOND, 7],
+  ])('gets over a fetch ahead that failed (%s, %s)', async (kind, _, wait, seconds) => {
+    fault = (name) => name === 'rosters' ? kind : undefined
+    prefetchSleeper()
+    await pass(wait)
+    fault = () => undefined
+    const { result } = renderHook(() => useSleeper())
+    await pass(seconds * SECOND)
+    expect(result.current).toMatchObject({ error: null, summary: { matchup: { myPoints: 100 } } })
+    expect(count('rosters')).toBe(2)
+  })
+
+  it('leaves Sleeper alone after a 429 to a fetch ahead too', async () => {
+    fault = () => 429
+    prefetchSleeper()
+    await pass(SECOND)
+    prefetchSleeper()
+    renderHook(() => useSleeper())
+    await pass(50 * SECOND)
+    expect(asked).toEqual(['state'])
   })
 
   it('goes on checking when the clock is set back', async () => {

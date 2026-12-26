@@ -1,8 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RoomPage from '../../src/pages/RoomPage'
 import { CURRENT_READ, objectsOnWall } from '../../src/data/room'
+import { resetSleeper } from '../../src/hooks/useSleeper'
 import interests from '../../src/data/interests.json'
+
+afterEach(resetSleeper)
 
 const focus = vi.fn()
 vi.mock('../../src/studio/camera', () => ({
@@ -89,6 +92,25 @@ describe('the room on a phone', () => {
     await screen.findByRole('navigation', { name: 'Room areas' })
     expect(window.location.hash).toBe('')
     expect(window.location.search).toBe('?ref=test')
+  })
+
+  it('asks for the fantasy score of a visitor who stays at the TV, not one passing by', async () => {
+    vi.useFakeTimers()
+    try {
+      renderPhone()
+      const leagues = () => fetch.mock.calls.filter(([url]) => String(url).includes('/leagues/nfl/'))
+      const stay = (hash, ms) => {
+        changeHash(hash)
+        return act(() => vi.advanceTimersByTimeAsync(ms))
+      }
+      await stay('#view-screen', 1000)
+      await stay('#view-desk', 5000)
+      expect(leagues()).toHaveLength(0)
+      await stay('#view-screen', 2000)
+      expect(leagues()).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('keeps both scores, player names and game status available in the expanded matchup', async () => {
