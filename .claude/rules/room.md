@@ -66,11 +66,11 @@ The Interests page and the Room are one page: the interests are what's on the ro
 
 ## The scene is built once per page load
 
-- When Home or the Room unmounts, `useStudioRoom` parks the engine and canvas in `studio/keptRoom.js`, and the next page that shows the room re-attaches them. **Anything new a page changes in the room must be undone in `reset`** (`studio/camera.js`).
+- `useStudioRoom` puts the engine and canvas in `studio/keptRoom.js` as soon as they're built, and whatever shows the room next re-attaches them: the next page, or the Room's other layout when the window crosses the phone breakpoint. **Anything new a page changes in the room must be undone in `reset`** (`studio/camera.js`).
 - The canvas isn't React's: it is appended to an empty `.model-canvas` host, whose handlers catch its bubbling events.
 - **A swipe back jumps** (`browserMoved` in `lib/history.js`): Safari has already drawn the page, so Home and the phone Room pass `still` to `focus`, which also takes the canvas's new size at once. Flying showed the close-up again over the map.
-- The next page renders before the leaving one unmounts (`AnimatePresence mode="wait"`), so the leaving page offers its room as soon as `useIsPresent()` turns false. Without that, the next page builds a second one.
-- When the WebGL context is lost, the page shows the still picture, and the next page to show the room builds a new one. Crossing the phone breakpoint on `/room` also rebuilds.
+- What shows the room next renders before the old one unmounts, so the room stays in `keptRoom.js` while it's on screen. Without that, the next one can't know a room is coming, and shows the lamp or builds a second one.
+- When the WebGL context is lost, the page shows the still picture, and the next page or layout to show the room builds a new one. So does a change of season.
 - The room never waits for weather: it starts from Seattle's calendar and clock, and a late forecast updates the sky and lights in place.
 - The first build waits for `usePageEntered()`. A desk lamp covers waits over 300 ms; its timer sits on `#root` so it survives React replacing the prerendered page.
 - The shadow map is redrawn only when something that casts a shadow has moved, come or gone (`castShadows` in `studio/camera.js`). Moving a light, or changing a mesh's shape in place, needs `shadowMap.needsUpdate`.
