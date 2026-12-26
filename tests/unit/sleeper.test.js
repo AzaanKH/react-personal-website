@@ -165,6 +165,44 @@ describe('fetchSleeperSummary', () => {
     expect(summary).toMatchObject({ weeks: [], missing: [1, 2, 3] })
   })
 
+  // What a visitor sees with a schedule that comes `after` this many ms: the first score's games,
+  // the last one's, and how long the first took.
+  async function watch(after, known) {
+    const responses = {
+      '/state/nfl': fixture.state,
+      [`/user/${ME}/leagues/nfl/2026`]: [fixture.league],
+      '/league/L1/rosters': fixture.rosters,
+      '/league/L1/users': fixture.users,
+    }
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url.includes('/schedule/')) {
+        await new Promise((resolve) => { setTimeout(resolve, after) })
+        return Response.json([{ week: 4, home: 'CAR', away: 'DET', status: 'complete' }])
+      }
+      return Response.json(responses[url.replace('https://api.sleeper.app/v1', '')] ?? fixture.matchups)
+    }))
+    const start = Date.now()
+    const onScore = vi.fn(({ matchup }) => ({ took: Date.now() - start, games: matchup.gameStatus }))
+    const whole = await fetchSleeperSummary({ userId: ME, leagueName: 'Test League', known, onScore })
+    expect(onScore).toHaveBeenCalledOnce()
+    return { whole, last: whole.matchup.gameStatus, ...onScore.mock.results[0].value }
+  }
+  const FINAL = { CAR: 'complete', DET: 'complete' }
+
+  it('gives a first score with its games, but doesn’t wait long for them', async () => {
+    const healthy = await watch(60)
+    expect(healthy.games).toEqual(FINAL)
+    // What moves during games isn't taken from the browser's cache, which would show an old score.
+    expect(fetch.mock.calls.filter(([, options]) => options.cache === 'no-cache').map(([url]) => url.match(/rosters|users|schedule|matchups.*/)?.[0]).sort())
+      .toEqual(['matchups/4', 'rosters', 'schedule'])
+    expect(await watch(1500)).toMatchObject({ games: null, last: FINAL, took: expect.toSatisfy((ms) => ms < 1000) })
+  })
+
+  it('never takes away the games on screen while newer ones are on their way', async () => {
+    const { whole } = await watch(0)
+    expect(await watch(600, whole)).toMatchObject({ games: FINAL, last: FINAL })
+  })
+
   // `answer(week)` is what Sleeper says about a finished week: undefined fails.
   function stubSeason(answer, league = fixture.league) {
     const responses = {
