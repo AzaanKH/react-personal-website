@@ -62,10 +62,10 @@ test('a returning visitor sees the saved Steam shelves first, and new ones move 
 
 // Positions, not layout shifts: those leave out what moves just after a tap or a scroll. The
 // date, the time, "Refreshing" and the notice each wrapped the header at their own widths.
-for (const [width, textSize] of [[390, '100%'], [402, '100%'], [390, '130%']]) {
+for (const [width, textSize] of [[390, '100%'], [402, '100%'], [390, '130%'], [1280, '100%']]) {
   test(`the PC games shelves stay put whatever the header says, at ${width}px and ${textSize} text`, async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'The header is on one line in the desktop panel')
-    const now = new Date('2026-12-26T11:30:00-08:00')
+    test.skip(isMobile !== width < 700, 'Phone widths on phones, the side panel on desktop')
+    const now = new Date('2026-07-02T11:30:00-07:00')
     const games = (...names) => ({ games: names.map((name, index) => ({ appid: 900000 + index, name, playtime_2weeks: 60, playtime_forever: 600 - index })) })
     await page.setViewportSize({ width, height: 800 })
     await page.clock.setFixedTime(now)
@@ -92,7 +92,7 @@ for (const [width, textSize] of [[390, '100%'], [402, '100%'], [390, '130%']]) {
       const from = element.getBoundingClientRect().top
       return [...element.querySelectorAll('.mobile-posters')].map((shelf) => shelf.getBoundingClientRect().top - from)
     })
-    await expect(status).toHaveText('Updated Dec 25')
+    await expect(status).toHaveText('Updated Jul 1')
     await page.evaluate(() => document.fonts.ready)
     const before = await tops()
     expect(before).toHaveLength(3)

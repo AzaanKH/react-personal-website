@@ -27,6 +27,9 @@ function SteamPoster({ game, meta, onOpen }) {
   )
 }
 
+// Plain wrapping: paragraphs here are `pretty`, which can take a line more than the same words
+// need, so the reserved copy couldn't promise enough of them.
+const STATUS_CLASSES = 'text-wrap leading-[1.2]'
 const REFRESH_CLASSES = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 uppercase tracking-[0.12em]'
 
 // On one line with the title (@sm), a narrow section has no room for the time beside the notice.
@@ -42,11 +45,11 @@ function UpdateStatus({ timestamp, failed }) {
 
 // Unseen copies of the longest status, beside a button's width. They share the real one's
 // grid cell, so the header is as tall as the longest needs whatever it says, at any text
-// size. The spacing is a margin for wider digits.
+// size. 12:48 and 28 are wide digits, and the spacing is a margin on top.
 function ReservedStatus() {
-  return [new Date().setHours(0, 0), new Date(2000, 8, 30)].map((timestamp, index) => (
+  return [new Date().setHours(0, 48), new Date(2000, 8, 28)].map((timestamp, index) => (
     <div key={index} aria-hidden="true" className="invisible flex items-center gap-3 [grid-area:1/1]">
-      <span className="leading-[1.2] tracking-[0.02em]"><UpdateStatus timestamp={timestamp} failed /></span>
+      <span className={`${STATUS_CLASSES} tracking-[0.02em]`}><UpdateStatus timestamp={timestamp} failed /></span>
       <span className={REFRESH_CLASSES}><RefreshCw size={12} />Refresh</span>
     </div>
   ))
@@ -104,10 +107,10 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
       steady
       aside={
         !waiting && (
-          <div className="grid w-full items-center text-xs @sm:w-auto" style={{ color: 'var(--color-text-secondary)' }}>
+          <div className="grid w-full grid-cols-1 items-center text-xs @sm:w-auto" style={{ color: 'var(--color-text-secondary)' }}>
             <ReservedStatus />
             <div className="flex items-center gap-3 justify-self-start [grid-area:1/1] @sm:justify-self-end">
-              <p role="status" aria-live="polite" className="leading-[1.2]">
+              <p role="status" aria-live="polite" className={STATUS_CLASSES}>
                 {refreshing ? 'Refreshing Steam data…' : <UpdateStatus timestamp={lastUpdated} failed={partialFailure} />}
               </p>
               <button
