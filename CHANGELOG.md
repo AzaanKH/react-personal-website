@@ -14,6 +14,7 @@ All notable changes and improvements to this project are documented in this file
 
 ### Changed
 - Faster first load: each page's own styles are in its HTML, both fonts come from this site instead of Google, the shelf uses small copies of the cap and helmet, Home's second screenshot waits, and pictures, models and fonts are cached.
+- Steam, player names, the current book and the weather come from Netlify's cache even after they expire, and refresh in the background, so visitors rarely wait on those services. An old answer isn't kept in the browser as if it were new, and a Hardcover or weather error no longer replaces the last good answer.
 - Tailwind CSS 3.4 → 4.3 via `@tailwindcss/vite`. `tailwind.config.js` and `postcss.config.js` are gone; the theme and the v3 behaviours the site relies on (class-based dark mode, hover only on fine pointers, gray-200 borders, pointer cursor on buttons) are at the top of `src/index.css`. Renamed utilities updated (`flex-shrink-0` → `shrink-0`, `rounded` → `rounded-sm`, `outline-none` → `outline-hidden`, `backdrop-blur-sm` → `backdrop-blur-xs`, …).
 - Motion 12 → 14 (no API changes needed: the removed APIs were internal, and `@emotion/is-prop-valid` was never used).
 - `npm audit`: 0 findings (was 6, all dev-only: Vite, jsdom's undici, zod, cross-spawn, source-map-js, postcss-selector-parser).

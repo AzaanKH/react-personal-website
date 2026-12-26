@@ -2,18 +2,27 @@ const STEAM_API = 'https://api.steampowered.com'
 const UPSTREAM_TIMEOUT_MS = 8000
 const MAX_RECENT_COUNT = 20
 
+const DAY = 24 * 60 * 60
+
 // Each endpoint maps to one Steam Web API call. `maxAge` is the CDN/browser cache
-// lifetime: profile carries online/"now playing" state, so it stays short.
+// lifetime. For `staleFor` seconds after it, the CDN answers at once with the old copy and
+// asks Steam in the background, so an answer can be `maxAge + staleFor` old:
+//   profile  says "Now playing", so two minutes at most.
+//   recent   says "in the last two weeks", with no date beside it: a day off, not a week.
+//   games    all-time hours barely move, and "Updated" shows their age: a quiet week.
+//   level    the same.
 export const STEAM_ENDPOINTS = {
   profile: {
     path: '/ISteamUser/GetPlayerSummaries/v0002/',
     params: (steamId) => ({ steamids: steamId }),
     maxAge: 60,
+    staleFor: 60,
   },
   recent: {
     path: '/IPlayerService/GetRecentlyPlayedGames/v0001/',
     params: (steamId, count) => ({ steamid: steamId, count }),
     maxAge: 600,
+    staleFor: DAY,
   },
   games: {
     path: '/IPlayerService/GetOwnedGames/v0001/',
@@ -24,11 +33,13 @@ export const STEAM_ENDPOINTS = {
       include_played_free_games: 'true',
     }),
     maxAge: 3600,
+    staleFor: 7 * DAY,
   },
   level: {
     path: '/IPlayerService/GetSteamLevel/v1/',
     params: (steamId) => ({ steamid: steamId }),
-    maxAge: 86400,
+    maxAge: DAY,
+    staleFor: 7 * DAY,
   },
 }
 
@@ -187,11 +198,15 @@ export async function handleSteamRequest(req, { apiKey, steamId, fetchImpl = fet
 
   data = await withArt(endpoint, data, fetchImpl, startedAt)
 
-  const { maxAge } = STEAM_ENDPOINTS[endpoint]
+  const { maxAge, staleFor } = STEAM_ENDPOINTS[endpoint]
   const cacheHeaders = forceRefresh
     ? { 'Cache-Control': 'no-store' }
     : {
+        // Browsers get no stale window. Netlify sends `Age`, so a browser handed an old
+        // copy already counts it as expired and asks again next time.
         'Cache-Control': `public, max-age=${maxAge}`,
+        // durable: one copy for every edge node, instead of a trip to Steam from each.
+        'Netlify-CDN-Cache-Control': `public, durable, max-age=${maxAge}, stale-while-revalidate=${staleFor}`,
         // Only these params select a cached object; `refresh` is listed so a
         // refresh request can never be answered from cache.
         'Netlify-Vary': 'query=endpoint|count|refresh',

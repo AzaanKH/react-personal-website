@@ -2,7 +2,7 @@
 //
 // It starts as the book named in src/data/status.json (CURRENT_READ, which is also what
 // the prerender writes), then switches to Hardcover's answer from /api/reading
-// (netlify/lib/reading.js). That answer is kept in localStorage for an hour. If the
+// (netlify/lib/reading.js). That answer is kept in localStorage until it is an hour old. If the
 // request fails, or the function isn't configured (netlify dev without the env vars),
 // status.json stays: it's the fallback, so keep it roughly current.
 //
@@ -63,9 +63,12 @@ function readCache() {
   return null
 }
 
-function writeCache(reading) {
+// Aged from when Hardcover was asked: the CDN can hand over an answer that is days old,
+// and that one is asked for again at the next visit.
+function writeCache({ reading, timestamp }) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), reading }))
+    const savedAt = Math.min(Date.parse(timestamp) || Date.now(), Date.now())
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt, reading }))
   } catch {
     // Storage full or blocked: it's refetched next visit (the CDN answers, not Hardcover).
   }
@@ -83,7 +86,7 @@ async function load() {
     const body = await response.json()
     // Only a real answer replaces status.json; anything else keeps it.
     if (!body || typeof body !== 'object' || !('reading' in body)) return
-    writeCache(body.reading)
+    writeCache(body)
     emit(resolveReading(body.reading))
   } catch {
     // Offline, timed out, or no functions (plain `npm run dev`): status.json stays.

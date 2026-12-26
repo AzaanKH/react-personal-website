@@ -7,8 +7,8 @@ export default async (req) =>
   })
 
 // No platform rate limit: the free plan's two rules are used by contact and steam-proxy.
-// Responses are CDN-cached (an hour, five minutes for errors) and the cache key ignores
-// the query string, so visits are served by the CDN without invoking this function.
+// Good answers are CDN-cached and the cache key ignores the query string, so visits are
+// served by the CDN. Errors aren't: browsers keep those for five minutes instead.
 export const config = {
   path: '/api/reading',
 }

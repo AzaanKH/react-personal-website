@@ -29,6 +29,9 @@ const WMO_CODES = {
   99: { condition: 'Thunderstorm', icon: 'thunderstorm', text: 'Thunderstorm with Hail' },
 }
 
+// Open-Meteo normally answers in well under a second, and the browser gives up at 10s.
+const UPSTREAM_TIMEOUT_MS = 5000
+
 const FALLBACK = { condition: 'Clear', icon: 'sun', text: 'Unknown' }
 
 // Unix seconds → epoch ms; anything else is dropped.
@@ -38,6 +41,8 @@ const headers = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  // No query param changes the answer, so `?anything` can't bypass the cache.
+  'Netlify-Vary': 'query=none',
 }
 
 export const handler = async (event) => {
@@ -59,7 +64,7 @@ export const handler = async (event) => {
     const url =
       'https://api.open-meteo.com/v1/forecast?latitude=47.61&longitude=-122.20&current=temperature_2m,weather_code&daily=sunrise,sunset&forecast_days=2&timeformat=unixtime&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FLos_Angeles'
 
-    const res = await fetch(url)
+    const res = await fetch(url, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) })
     if (!res.ok) throw new Error(`Open-Meteo returned ${res.status}`)
 
     const data = await res.json()
@@ -72,6 +77,9 @@ export const handler = async (event) => {
       headers: {
         ...headers,
         'Cache-Control': 'public, max-age=900',
+        // Fresh for 15 minutes, then served old for 45 more while it refreshes. It is shown
+        // as the weather now, so never older than the hour useWeather.js keeps it.
+        'Netlify-CDN-Cache-Control': 'public, durable, max-age=900, stale-while-revalidate=2700',
       },
       body: JSON.stringify({
         temp: Math.round(temperature_2m),
@@ -90,6 +98,9 @@ export const handler = async (event) => {
       headers: {
         ...headers,
         'Cache-Control': 'public, max-age=300',
+        // Kept by the browser only: a failed background refresh must not replace the CDN's
+        // last good answer.
+        'Netlify-CDN-Cache-Control': 'no-store',
       },
       body: JSON.stringify({
         temp: null,
