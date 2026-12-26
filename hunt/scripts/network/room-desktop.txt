@@ -1,0 +1,304 @@
+
+# desktop map: 38 req 1244KB
+
+# desktop view-screen: 14 req 1KB
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.0KB High 200 /favicon.svg 
+
+# desktop movies: 8 req 0KB
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 disk /room/movies/batman-begins.jpg 342 513 416 624
+  0.0KB Low 200 disk /room/movies/dark-knight.jpg 342 513 290 434
+  0.0KB Low 200 disk /room/movies/dark-knight-rises.jpg 342 513 290 434
+  0.0KB Low 200 disk /room/movies/batman-begins.jpg 342 513 416 624
+  0.0KB Low 200 disk /room/movies/dark-knight.jpg 342 513 290 434
+  0.0KB Low 200 disk /room/movies/dark-knight-rises.jpg 342 513 290 434
+
+# desktop shows: 8 req 60KB
+  30.7KB Low 200 https://image.tmdb.org/t/p/w342/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg 342 513 288 434
+  17.8KB Low 200 https://image.tmdb.org/t/p/w342/d01V9s1hjYYJwAeocLNmrhY0ToU.jpg 342 522 288 434
+  11.2KB Low 200 https://image.tmdb.org/t/p/w342/lBomQFW1vlm1yUYMNSbFZ45R4Ox.jpg 342 513 288 434
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 disk https://image.tmdb.org/t/p/w342/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg 342 513 288 434
+  0.0KB Low 200 disk https://image.tmdb.org/t/p/w342/lBomQFW1vlm1yUYMNSbFZ45R4Ox.jpg 342 513 288 434
+  0.0KB Low 200 disk https://image.tmdb.org/t/p/w342/d01V9s1hjYYJwAeocLNmrhY0ToU.jpg 342 522 288 434
+
+# desktop anime: 8 req 113KB
+  42.6KB Low 200 https://image.tmdb.org/t/p/w342/i2EEr2uBvRlAwJ8d8zTG2Y19mIa.jpg 342 513 288 434
+  39.3KB Low 200 https://image.tmdb.org/t/p/w342/dqZENchTd7lp5zht7BdlqM7RBhD.jpg 342 513 288 434
+  30.7KB Low 200 https://image.tmdb.org/t/p/w342/xDiXDfZwC6XYC6fxHI1jl3A3Ill.jpg 342 513 288 434
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 disk https://image.tmdb.org/t/p/w342/xDiXDfZwC6XYC6fxHI1jl3A3Ill.jpg 342 513 288 434
+  0.0KB Low 200 disk https://image.tmdb.org/t/p/w342/i2EEr2uBvRlAwJ8d8zTG2Y19mIa.jpg 342 513 288 434
+  0.0KB Low 200 disk https://image.tmdb.org/t/p/w342/dqZENchTd7lp5zht7BdlqM7RBhD.jpg 342 513 288 434
+
+# desktop football: 24 req 51KB
+  16.2KB VeryHigh 200 /fonts/space-mono-latin-400-normal.woff2 
+  2.2KB High 200 https://api.sleeper.app/v1/league/REDACTED/rosters 
+  2.0KB High 200 https://api.sleeper.app/v1/league/REDACTED/matchups/5 
+  2.0KB High 200 https://api.sleeper.app/v1/league/REDACTED/matchups/2 
+  1.9KB High 200 https://api.sleeper.app/v1/user/REDACTED/leagues/nfl/2026 
+  1.9KB High 200 https://api.sleeper.app/v1/league/REDACTED/matchups/10 
+  1.9KB High 200 https://api.sleeper.app/v1/league/REDACTED/matchups/4 
+  1.9KB High 200 https://api.sleeper.app/v1/league/REDACTED/matchups/6 
+
+# desktop view-shelf: 6 req 0KB
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 disk /room/books/ddia-2.webp 600 787 718 940
+  0.0KB Low 200 disk /room/books/system-design-interview-1.webp 333 500 416 624
+  0.0KB Low 200 disk /room/books/system-design-interview-2.webp 350 500 210 276
+  0.0KB Low 200 disk /room/books/coding-interview-patterns.webp 210 300 210 276
+  0.0KB Low 200 disk /room/books/kubernetes-book-2025.webp 600 770 210 276
+
+# desktop shelf-games: 6 req 0KB
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 disk https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co21tl.jpg 528 704 468 624
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1687950/library_600x900.jpg 300 450 290 434
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1086940/library_600x900.jpg 300 450 290 434
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/library_600x900.jpg 300 450 416 624
+  0.0KB Low 200 disk https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cocsmb.jpg 528 704 290 434
+
+# desktop shelf-movies: 4 req 0KB
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 disk /room/movies/batman-begins.jpg 342 513 416 624
+  0.0KB Low 200 disk /room/movies/dark-knight.jpg 342 513 290 434
+  0.0KB Low 200 disk /room/movies/dark-knight-rises.jpg 342 513 290 434
+
+# desktop shelf-keepsakes: 5 req 230KB
+  82.6KB Low 200 /room/cap/cap-front-640.webp 640 800 448 448
+  66.5KB Low 200 /room/minion-duo.webp 1160 820 448 448
+  47.6KB Low 200 /room/minions.png 870 510 448 448
+  32.9KB Low 200 /room/helmet/helmet-front-640.webp 640 800 448 448
+  0.0KB High 200 /favicon.svg 
+
+# desktop view-desk: 6 req 301KB
+  145.3KB Low 200 /projects/fantasy-draft-assistant/assistant-compare.webp 
+  110.2KB Low 200 /projects/fantasy-draft-assistant/assistant.webp 
+  44.3KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3681010/a21264e9fd476dcb2901c2432 460 215 270 126
+  0.5KB High 200 /api/steam?endpoint=profile 
+  0.4KB High 200 /api/steam?endpoint=recent 
+  0.0KB High 200 /favicon.svg 
+
+# desktop gaming: 19 req 761KB
+  219.7KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3681010/a6c07532fbcfa8c7aeecddc25 600 900 164 248
+  208.3KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1145350/2ba105370a00877459144db0d 600 900 288 434
+  83.7KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/782330/library_600x900.jpg 300 450 288 434
+  71.2KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1687950/library_600x900.jpg?t=179 300 450 288 434
+  69.3KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2379780/library_600x900.jpg 300 450 288 434
+  51.0KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/library_600x900.jpg?t=179 300 450 288 434
+  50.0KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1325200/library_600x900.jpg 300 450 288 434
+  7.7KB High 200 /api/steam?endpoint=games 
+
+# desktop desk-projects: 1 req 0KB
+  0.1KB High 200 /favicon.svg 
+
+# desktop view-window: 4 req 152KB
+  152.1KB Low 200 /room/kerry-park-holiday-1800.avif 633 422 882 576
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 /room/kerry-park-holiday-1800.avif 633 422 882 576
+
+# desktop movies+all: 20 req 708KB
+  52.1KB Low 200 https://image.tmdb.org/t/p/w342/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg 342 513 288 434
+  49.5KB Low 200 https://image.tmdb.org/t/p/w342/xlaY2zyzMfkhk0HSC5VUwzoZPU1.jpg 342 513 288 434
+  49.5KB Low 200 https://image.tmdb.org/t/p/w342/or6XJBVpcEbIkma0V9zshnbEtx4.jpg 342 513 288 434
+  47.8KB Low 200 https://image.tmdb.org/t/p/w342/uGBVj3bEbCoZbDjjl9wTxcygko1.jpg 342 513 288 434
+  46.3KB Low 200 https://image.tmdb.org/t/p/w342/7WsyChQLEftFiDOVTGkv3hFpyyt.jpg 342 513 288 434
+  44.9KB Low 200 https://image.tmdb.org/t/p/w342/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg 342 513 288 434
+  44.1KB Low 200 https://image.tmdb.org/t/p/w342/rCzpDGLbOoPwLjy3OAm5NUPOTrC.jpg 342 513 288 434
+  41.2KB Low 200 https://image.tmdb.org/t/p/w342/aGuvNAaaZuWXYQQ6N2v7DeuP6mB.jpg 342 513 288 434
+
+# desktop shows+all: 4 req 154KB
+  48.3KB Low 200 https://image.tmdb.org/t/p/w342/yb4F1Oocq8GfQt6iIuAgYEBokhG.jpg 342 513 288 434
+  47.6KB Low 200 https://image.tmdb.org/t/p/w342/oQ5CnVj3TRifXl2bIOri6H6rfNe.jpg 342 456 288 434
+  45.8KB Low 200 https://image.tmdb.org/t/p/w342/vRRvCUREeqqnp3hHdqep83eQjdP.jpg 342 503 288 434
+  12.2KB Low 200 https://image.tmdb.org/t/p/w342/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg 342 513 288 434
+
+# desktop anime+all: 9 req 397KB
+  69.6KB Low 200 https://image.tmdb.org/t/p/w342/v3JuB15WybKmxDeT1hWdK3j6eSJ.jpg 342 513 288 434
+  62.4KB Low 200 https://image.tmdb.org/t/p/w342/6AQmGhkYwAqW2OevjXbsh7tZnNO.jpg 342 513 288 434
+  53.5KB Low 200 https://image.tmdb.org/t/p/w342/qEUrbXJ2qt4Rg84Btlx4STOhgte.jpg 342 513 288 434
+  47.7KB Low 200 https://image.tmdb.org/t/p/w342/78m1Tv3suHmUryTI9VNPwKLKjHZ.jpg 342 513 288 434
+  44.7KB Low 200 https://image.tmdb.org/t/p/w342/oHqYrPAsIiTD5m4DuxumV4er8BU.jpg 342 513 288 434
+  37.7KB Low 200 https://image.tmdb.org/t/p/w342/Af4tZ3eKjKWXG4vfiQ8R1NJomAP.jpg 342 513 288 434
+  30.4KB Low 200 https://image.tmdb.org/t/p/w342/lYpHeSm7BcUxAbBx1ucuEH7oGAe.jpg 342 513 288 434
+  28.9KB Low 200 https://image.tmdb.org/t/p/w342/2EewmxXe72ogD0EaWM8gqa0ccIw.jpg 342 513 288 434
+
+# desktop gaming+all: 9 req 664KB
+  242.1KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2622380/d1ee7bc631966b1a99e232a9f 600 900 288 434
+  221.7KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1911610/9d5a5a8315adfc5a2fb4d3e40 600 900 288 434
+  75.5KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2680010/library_600x900.jpg 300 450 288 434
+  65.6KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1086940/library_600x900.jpg?t=179 300 450 288 434
+  59.2KB Low 200 https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1145350/library_600x900.jpg 300 450 288 434
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/library_600x900.jpg 300 450 416 624
+  0.0KB Low 200 disk https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cocsmb.jpg 528 704 290 434
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1687950/library_600x900.jpg 300 450 290 434
+
+# desktop pc: 14 req 5KB
+  3.9KB High 200 /assets/viewer-B8O5ELw5.js 
+  1.3KB High 200 /assets/ModelStage-B2T2Pl3o.js 
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3681010/a21264e9fd476dcb2901c2432 460 215 270 126
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2379780/library_600x900.jpg 300 450 288 434
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/782330/library_600x900.jpg 300 450 288 434
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1325200/library_600x900.jpg 300 450 288 434
+
+# desktop keyboard: 3 req 102KB
+  102.0KB High 200 /room/models/huntsman.glb 
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+
+# desktop controller: 3 req 137KB
+  136.8KB High 200 /room/models/dualsense.glb 
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+
+# desktop headset: 2 req 0KB
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+
+# desktop minion-duo: 6 req 1KB
+  0.5KB Low 200 /room/minion-duo.webp 1160 820 448 448
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 /room/minions.png 870 510 448 448
+  0.0KB High 200 /favicon.svg 
+  0.0KB Low 200 disk /room/helmet/helmet-front-640.webp 640 800 448 448
+  0.0KB Low 200 disk /room/cap/cap-front-640.webp 640 800 448 448
+
+# desktop minions: 2 req 0KB
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+
+# desktop helmet: 3 req 202KB
+  201.9KB High 200 /room/models/halo-helmet.glb 
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+
+# desktop cap: 3 req 414KB
+  413.5KB High 200 /room/models/seattle-cap.glb 
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+
+# desktop smg2: 7 req 0KB
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 disk https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co21tl.jpg 528 704 468 624
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1687950/library_600x900.jpg 300 450 290 434
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1086940/library_600x900.jpg 300 450 290 434
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/library_600x900.jpg 300 450 416 624
+  0.0KB Low 200 disk https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cocsmb.jpg 528 704 290 434
+
+# desktop sdi-1: 7 req 0KB
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 disk /room/books/ddia-2.webp 600 787 718 940
+  0.0KB Low 200 disk /room/books/system-design-interview-1.webp 333 500 416 624
+  0.0KB Low 200 disk /room/books/system-design-interview-2.webp 350 500 210 276
+  0.0KB Low 200 disk /room/books/coding-interview-patterns.webp 210 300 210 276
+  0.0KB Low 200 disk /room/books/kubernetes-book-2025.webp 600 770 210 276
+
+# desktop ddia: 2 req 0KB
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+
+# desktop batman-begins: 5 req 0KB
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 disk /room/movies/batman-begins.jpg 342 513 416 624
+  0.0KB Low 200 disk /room/movies/dark-knight.jpg 342 513 290 434
+  0.0KB Low 200 disk /room/movies/dark-knight-rises.jpg 342 513 290 434
+
+# desktop xbox360: 6 req 264KB
+  74.5KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1x77.jpg 528 704 188 250
+  72.7KB High 200 /room/models/xbox360.glb 
+  70.2KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co2r2r.jpg 528 704 188 250
+  46.1KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1xhc.jpg 528 704 188 250
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+
+# desktop ps4: 12 req 670KB
+  89.2KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co2lbd.jpg 528 704 188 250
+  79.6KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/coagib.jpg 528 704 188 250
+  74.9KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1pka.jpg 528 704 188 250
+  68.7KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co20xg.jpg 528 704 188 250
+  68.2KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/coaarl.jpg 528 704 188 250
+  66.3KB High 200 /room/models/ps4.glb 
+  65.6KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cob1t0.jpg 528 704 188 250
+  55.3KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/coar0x.jpg 528 704 188 250
+
+# desktop ps5: 4 req 164KB
+  92.2KB High 200 /room/models/ps5.glb 
+  72.0KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co2crj.jpg 528 704 188 250
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+
+# desktop switch: 10 req 677KB
+  102.3KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co2255.jpg 528 704 188 250
+  101.2KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cob9yl.jpg 528 705 188 250
+  96.7KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cob9yk.jpg 528 704 188 250
+  95.3KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1n8t.jpg 528 704 188 250
+  92.8KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1mxf.jpg 528 704 188 250
+  86.1KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cobb2d.jpg 528 704 188 250
+  71.7KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co3p2d.jpg 528 704 188 250
+  31.3KB High 200 /room/models/switch.glb 
+
+# desktop wii: 11 req 582KB
+  98.2KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/coba44.jpg 528 704 188 250
+  91.7KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co4wdr.jpg 528 704 188 250
+  90.7KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co221w.jpg 528 704 188 250
+  90.0KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co2235.jpg 528 704 188 250
+  60.2KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co21tj.jpg 528 704 188 250
+  56.1KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co3vge.jpg 528 704 188 250
+  52.9KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co214e.jpg 528 704 188 250
+  41.9KB High 200 /room/models/wii.glb 
+
+# desktop wiiu: 8 req 487KB
+  90.4KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cob8ra.jpg 528 704 188 250
+  85.4KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/coavor.jpg 528 704 188 250
+  81.6KB High 200 /room/models/wiiu-gamepad.glb 
+  79.9KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co213q.jpg 528 704 188 250
+  79.6KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1tzk.jpg 528 704 188 250
+  69.9KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1vol.jpg 528 704 188 250
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+
+# desktop ds: 8 req 355KB
+  90.4KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1yzu.jpg 528 704 188 250
+  68.6KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co845t.jpg 528 704 188 250
+  66.9KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1zht.jpg 528 704 188 250
+  52.6KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co98cm.jpg 528 704 188 250
+  46.5KB Low 200 https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co21vr.jpg 528 704 188 250
+  29.5KB High 200 /room/models/ds-lite.glb 
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+
+# desktop elden-ring: 7 req 0KB
+  0.1KB High 200 /favicon.svg 
+  0.1KB High 200 /favicon.svg 
+  0.0KB Low 200 disk https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co21tl.jpg 528 704 468 624
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1687950/library_600x900.jpg 300 450 290 434
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1086940/library_600x900.jpg 300 450 290 434
+  0.0KB Low 200 disk https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/library_600x900.jpg 300 450 416 624
+  0.0KB Low 200 disk https://images.igdb.com/igdb/image/upload/t_cover_big_2x/cocsmb.jpg 528 704 290 434
+
+DOWNLOADED TWICE+
+2 67KB /room/minion-duo.webp shelf-keepsakes,minion-duo cc=public,max-age=0,must-revalidate acao=,
+TOTAL 8895 KB 316
+{
+  'localhost:7401': [ 155, 2823 ],
+  'api.sleeper.app': [ 24, 22 ],
+  'images.igdb.com': [ 48, 2904 ],
+  'shared.akamai.steamstatic.com': [ 44, 1642 ],
+  'image.tmdb.org': [ 45, 1412 ]
+}
+errors [ [ 200, 'https://api.sleeper.app/schedule/nfl/regular/2026' ] ]

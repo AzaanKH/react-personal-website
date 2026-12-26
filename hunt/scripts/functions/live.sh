@@ -1,0 +1,2 @@
+B=https://azaankhalfe.netlify.app
+for p in "api/steam?endpoint=profile" "api/steam?endpoint=recent&count=10" "api/steam?endpoint=games" "api/steam?endpoint=level" api/finishers; do for i in 1 2 3; do echo "== $p $i"; n=live/$(echo $p|tr '/?=&' _).json; curl -s --compressed -D - -o $n -w 'code %{http_code} ttfb %{time_starttransfer} total %{time_total} tls %{time_appconnect} wire %{size_download}\n' "$B/$p" | grep -iE '^(age|cache|netlify-vary)|^code'; wc -c < $n; done; done

@@ -1,0 +1,71 @@
+ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+clay / rest                        raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+clay / drag                        raf/s 27.2 drawn/s 27.2 | per drawn frame: draws 66 tris 8920 uni 173 clears 1.0 | total draws 3737 layouts/s 27.2 styles/s 28.6 gbcr 0 timers 0 p50 0.4 p95 0.7 max 0.7
+clay /room rest                    raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+clay /room drag                    raf/s 28.3 drawn/s 28.3 | per drawn frame: draws 66 tris 8920 uni 171 clears 1.0 | total draws 3737 layouts/s 28.3 styles/s 33.7 gbcr 0 timers 0 p50 0.5 p95 1.2 max 1.2
+clay /room fly view-shelf          raf/s 17.5 drawn/s 16.5 | per drawn frame: draws 57 tris 22703 uni 216 clears 1.1 | total draws 1894 layouts/s 19.5 styles/s 22.5 gbcr 0 timers 0 p50 0.7 p95 1 max 549.3
+clay /room rest view-shelf         raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+clay /room fly view-desk           raf/s 16.4 drawn/s 15.4 | per drawn frame: draws 22 tris 12 uni 55 clears 1.2 | total draws 694 layouts/s 18.9 styles/s 20.4 gbcr 0 timers 0 p50 0.5 p95 0.9 max 0.9
+clay /room rest view-desk          raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+clay /room fly view-screen         raf/s 17 drawn/s 16 | per drawn frame: draws 21 tris 3 uni 25 clears 1.1 | total draws 661 layouts/s 16.5 styles/s 17 gbcr 0 timers 0 p50 0.3 p95 0.4 max 0.4
+clay /room rest view-screen        raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+clay /room fly football            raf/s 0.5 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0.5 styles/s 1 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+clay /room rest football           raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+clay /room fly ddia                raf/s 18 drawn/s 17 | per drawn frame: draws 58 tris 23017 uni 217 clears 1.1 | total draws 1972 layouts/s 18 styles/s 20 gbcr 0 timers 1 p50 0.6 p95 1 max 1.2
+clay /room rest ddia               raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+anime / rest                       raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+anime / drag                       raf/s 29.1 drawn/s 29.1 | per drawn frame: draws 136 tris 17528 uni 243 clears 3.0 | total draws 7873 layouts/s 29.1 styles/s 30.6 gbcr 0 timers 0 p50 0.9 p95 1.8 max 1.8
+anime /room rest                   raf/s 60.3 drawn/s 12 | per drawn frame: draws 208 tris 48358 uni 428 clears 3.0 | total draws 7488 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 1.3 p95 2.6 max 2.7
+anime /room drag                   raf/s 87.3 drawn/s 39.8 | per drawn frame: draws 134 tris 17865 uni 228 clears 2.9 | total draws 11269 layouts/s 28.1 styles/s 36.4 gbcr 0 timers 0 p50 0.8 p95 1.3 max 1.7
+anime /room fly view-shelf         raf/s 31.9 drawn/s 16.9 | per drawn frame: draws 119 tris 44068 uni 283 clears 3.2 | total draws 4055 layouts/s 19.4 styles/s 22.9 gbcr 0 timers 0 p50 0.8 p95 0.9 max 10.9
+anime /room rest view-shelf        raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+anime /room fly view-desk          raf/s 16.4 drawn/s 15.4 | per drawn frame: draws 50 tris 26 uni 80 clears 3.4 | total draws 1542 layouts/s 18.9 styles/s 20.4 gbcr 0 timers 0 p50 0.6 p95 0.9 max 0.9
+anime /room rest view-desk         raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+anime /room fly view-screen        raf/s 17 drawn/s 16 | per drawn frame: draws 49 tris 10 uni 54 clears 3.3 | total draws 1582 layouts/s 16.5 styles/s 17 gbcr 0 timers 0 p50 0.6 p95 1.2 max 1.2
+anime /room rest view-screen       raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+anime /room fly football           raf/s 0.5 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0.5 styles/s 1 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+anime /room rest football          raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+anime /room fly ddia               raf/s 18 drawn/s 17 | per drawn frame: draws 120 tris 45321 uni 289 clears 3.1 | total draws 4076 layouts/s 18 styles/s 20 gbcr 0 timers 1 p50 0.7 p95 1 max 1.2
+anime /room rest ddia              raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+watercolour / rest                 raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+watercolour / drag                 raf/s 27.6 drawn/s 27.6 | per drawn frame: draws 136 tris 17534 uni 265 clears 3.0 | total draws 7915 layouts/s 27.6 styles/s 29 gbcr 0 timers 0 p50 0.6 p95 0.9 max 1.9
+watercolour /room rest             raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+watercolour /room drag             raf/s 28.4 drawn/s 28.4 | per drawn frame: draws 139 tris 17841 uni 267 clears 3.1 | total draws 7915 layouts/s 28.4 styles/s 33.8 gbcr 0 timers 0 p50 0.7 p95 1 max 1.2
+watercolour /room fly view-shelf   raf/s 17.4 drawn/s 16.9 | per drawn frame: draws 119 tris 44074 uni 309 clears 3.1 | total draws 4047 layouts/s 19.4 styles/s 22.4 gbcr 0 timers 0 p50 0.8 p95 11 max 16.1
+watercolour /room rest view-shelf  raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+watercolour /room fly view-desk    raf/s 16.4 drawn/s 15.4 | per drawn frame: draws 53 tris 32 uni 93 clears 3.4 | total draws 1638 layouts/s 19.4 styles/s 20.4 gbcr 0 timers 0 p50 0.6 p95 0.7 max 0.9
+watercolour /room rest view-desk   raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+watercolour /room fly view-screen  raf/s 17 drawn/s 16 | per drawn frame: draws 51 tris 16 uni 57 clears 3.3 | total draws 1632 layouts/s 16.5 styles/s 17 gbcr 0 timers 0 p50 0.5 p95 0.6 max 0.6
+watercolour /room rest view-screen raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+watercolour /room fly football     raf/s 0.5 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 1 styles/s 2.5 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+watercolour /room rest football    raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+watercolour /room fly ddia         raf/s 18 drawn/s 17 | per drawn frame: draws 122 tris 45329 uni 318 clears 3.1 | total draws 4159 layouts/s 18 styles/s 20 gbcr 0 timers 1 p50 0.8 p95 0.9 max 0.9
+watercolour /room rest ddia        raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+pixel / rest                       raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+pixel / drag                       raf/s 29.3 drawn/s 29.3 | per drawn frame: draws 139 tris 17236 uni 265 clears 3.9 | total draws 8173 layouts/s 29.3 styles/s 30.9 gbcr 0 timers 0 p50 1 p95 1.5 max 1.5
+pixel /room rest                   raf/s 60 drawn/s 4 | per drawn frame: draws 285 tris 72498 uni 511 clears 5.0 | total draws 3420 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 1.2 p95 2.2 max 2.2
+pixel /room drag                   raf/s 88.3 drawn/s 32.4 | per drawn frame: draws 150 tris 20480 uni 275 clears 4.2 | total draws 9769 layouts/s 28.5 styles/s 34.3 gbcr 0 timers 0 p50 0.7 p95 1.1 max 1.2
+pixel /room fly view-shelf         raf/s 31.4 drawn/s 17.5 | per drawn frame: draws 120 tris 44194 uni 304 clears 4.1 | total draws 4205 layouts/s 19.5 styles/s 22.5 gbcr 0 timers 0 p50 0.9 p95 10 max 14.3
+pixel /room rest view-shelf        raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+pixel /room fly view-desk          raf/s 16.5 drawn/s 15.5 | per drawn frame: draws 55 tris 32 uni 96 clears 4.5 | total draws 1698 layouts/s 19 styles/s 20.5 gbcr 0 timers 0 p50 0.6 p95 0.7 max 0.8
+pixel /room rest view-desk         raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+pixel /room fly view-screen        raf/s 17 drawn/s 16 | per drawn frame: draws 53 tris 16 uni 60 clears 4.4 | total draws 1692 layouts/s 16.5 styles/s 17 gbcr 0 timers 0 p50 0.5 p95 0.6 max 0.6
+pixel /room rest view-screen       raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+pixel /room fly football           raf/s 0.5 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 1 styles/s 2.5 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+pixel /room rest football          raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+pixel /room fly ddia               raf/s 18 drawn/s 17 | per drawn frame: draws 128 tris 48168 uni 322 clears 4.3 | total draws 4366 layouts/s 18 styles/s 20 gbcr 0 timers 1 p50 0.7 p95 0.9 max 1
+pixel /room rest ddia              raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+blueprint / rest                   raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+blueprint / drag                   raf/s 29.4 drawn/s 29.4 | per drawn frame: draws 133 tris 17243 uni 285 clears 3.0 | total draws 7829 layouts/s 29.4 styles/s 30.9 gbcr 0 timers 0 p50 0.5 p95 0.8 max 0.9
+blueprint /room rest               raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+blueprint /room drag               raf/s 28.4 drawn/s 28.4 | per drawn frame: draws 137 tris 17848 uni 292 clears 3.1 | total draws 7829 layouts/s 28.4 styles/s 33.8 gbcr 0 timers 0 p50 0.7 p95 1.1 max 1.2
+blueprint /room fly view-shelf     raf/s 17.5 drawn/s 17 | per drawn frame: draws 139 tris 61098 uni 320 clears 3.8 | total draws 4718 layouts/s 20 styles/s 22.5 gbcr 0 timers 0 p50 0.9 p95 8.6 max 10.3
+blueprint /room rest view-shelf    raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+blueprint /room fly view-desk      raf/s 16.5 drawn/s 15.5 | per drawn frame: draws 44 tris 21 uni 76 clears 3.4 | total draws 1365 layouts/s 19 styles/s 20 gbcr 0 timers 0 p50 0.5 p95 0.6 max 0.6
+blueprint /room rest view-desk     raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+blueprint /room fly view-screen    raf/s 17 drawn/s 16 | per drawn frame: draws 42 tris 6 uni 41 clears 3.3 | total draws 1331 layouts/s 16.5 styles/s 17 gbcr 0 timers 0 p50 0.5 p95 0.6 max 0.6
+blueprint /room rest view-screen   raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+blueprint /room fly football       raf/s 0.5 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 1 styles/s 2.5 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+blueprint /room rest football      raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined
+blueprint /room fly ddia           raf/s 18 drawn/s 17 | per drawn frame: draws 112 tris 45317 uni 302 clears 3.1 | total draws 3811 layouts/s 19 styles/s 20 gbcr 0 timers 1 p50 0.8 p95 0.8 max 0.9
+blueprint /room rest ddia          raf/s 0 drawn/s 0 | per drawn frame: draws 0 tris 0 uni 0 clears 0.0 | total draws 0 layouts/s 0 styles/s 0 gbcr 0 timers 0 p50 undefined p95 undefined max undefined

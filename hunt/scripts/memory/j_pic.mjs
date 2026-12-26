@@ -1,0 +1,5 @@
+import { chromium } from '@playwright/test'; import fs from 'node:fs'; import os from 'node:os'
+const b = await chromium.launch({ executablePath: os.homedir() + '/Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' }); const p = await b.newPage()
+for (const [f, w] of [['fantasy-draft-assistant/assistant.webp', 480], ['fantasy-draft-assistant/assistant.webp', 640], ['fantasy-draft-assistant/board.webp', 960], ['fantasy-draft-assistant/assistant-compare.webp', 960]]) { const buf = fs.readFileSync('../repo/public/projects/' + f)
+ const r = await p.evaluate(async ([d, w]) => { const i = new Image(); i.src = 'data:image/webp;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * i.height / i.width); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/webp', .8).length * .75 }, [buf.toString('base64'), w]); console.log(f, buf.length, '->', w, Math.round(r)) }
+await b.close()

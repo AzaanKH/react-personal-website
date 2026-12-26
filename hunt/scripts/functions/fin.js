@@ -1,0 +1,6 @@
+import {handleFinishersRequest} from './lib/finishers.js'
+const D=+process.argv[2]||60;const wait=()=>new Promise(r=>setTimeout(r,D*(.7+Math.random()*.6)))
+function mk(){const m=new Map();let v=0,ops=0;return{ops:()=>ops,m,async getWithMetadata(k){ops++;await wait();const e=m.get(k);return e?{data:JSON.parse(e.d),etag:e.e}:null},async set(k,d,o={}){ops++;await wait();const e=m.get(k);if(o.onlyIfNew&&e||o.onlyIfMatch&&e?.e!==o.onlyIfMatch)return{modified:false};m.set(k,{d,e:'v'+ ++v});return{modified:true}},setJSON(k,d,o){return this.set(k,JSON.stringify(d),o)},async delete(k){ops++;await wait();m.delete(k)}}}
+const post=(s,ip)=>handleFinishersRequest(new Request('http://x/api/finishers',{method:'POST',headers:{'content-type':'application/json'},body:'{"finished":true}'}),{store:s,ip,salt:'s'})
+for(const c of [1,2,5,10,50]){let ok=0,fail=0,ms=[],ops=0;for(let k=0;k<20;k++){const s=mk();await Promise.all(Array.from({length:c},async(_,i)=>{const t=performance.now();const r=await post(s,'ip'+i);ms.push(performance.now()-t);r.status===200?ok++:fail++}));ops+=s.ops()}
+ms.sort((a,b)=>a-b);console.log(`concurrent ${c}: ok ${ok} lost ${fail} median ${ms[ms.length>>1].toFixed(0)}ms max ${ms.at(-1).toFixed(0)} ops/finish ${(ops/(ok+fail)).toFixed(1)}`)}

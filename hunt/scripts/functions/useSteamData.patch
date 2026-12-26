@@ -1,0 +1,61 @@
+--- src/hooks/useSteamData.js	2026-12-25 22:11:53
++++ /private/tmp/claude-501/-Users-azaankhalfe--t3-worktrees-react-personal-website-t3-0dd353c2-571c1b759b1cd1ef/408d418d-7077-4d04-bcdd-bc064376432f/scratchpad/hunt/functions/repo/src/hooks/useSteamData.js	2026-12-25 22:18:49
+@@ -28,11 +28,10 @@
+     if (!cached) return null;
+ 
+     const { data, timestamp } = JSON.parse(cached);
+-    if (Date.now() - timestamp > (CACHE_TTL[endpoint] ?? DEFAULT_TTL)) {
+-      localStorage.removeItem(getCacheKey(endpoint));
+-      return null;
+-    }
+-    return { data, timestamp };
++    const age = Date.now() - timestamp;
++    // An old profile must not claim "Now playing"; an old library is still worth showing.
++    if (endpoint === 'profile' && age > CACHE_TTL.profile) return null;
++    return { data, timestamp, stale: age > (CACHE_TTL[endpoint] ?? DEFAULT_TTL) };
+   } catch {
+     return null;
+   }
+@@ -98,6 +97,8 @@
+   return response.json();
+ }
+ 
++const hasShelves = (d) => !!(d.recentGames || d.gameLibrary);
++
+ function readInitialState(endpointList) {
+   const steamData = {};
+   const fetchedAt = {};
+@@ -109,6 +110,7 @@
+       complete = false;
+       continue;
+     }
++    if (entry.stale) complete = false;
+     const [key, value] = normalizeSteamResponse(endpoint, entry.data);
+     steamData[key] = value;
+     fetchedAt[endpoint] = entry.timestamp;
+@@ -130,7 +132,7 @@
+   const [initial] = useState(() => readInitialState(endpointList));
+   const [steamData, setSteamData] = useState(initial.steamData);
+   const [errors, setErrors] = useState({});
+-  const [loading, setLoading] = useState(!initial.complete);
++  const [loading, setLoading] = useState(!initial.complete && !hasShelves(initial.steamData));
+   const [refreshing, setRefreshing] = useState(false);
+   const [usingCache, setUsingCache] = useState(initial.complete);
+   const [fetchedAt, setFetchedAt] = useState(initial.fetchedAt);
+@@ -145,7 +147,15 @@
+     const controller = new AbortController();
+ 
+     Promise.allSettled(
+-      endpointList.map((endpoint) => fetchEndpoint(endpoint, { signal: controller.signal, refreshNonce })),
++      endpointList.map((endpoint) => fetchEndpoint(endpoint, { signal: controller.signal, refreshNonce }).then((data) => {
++        // Show each answer as it lands: a slow library must not hold back the others.
++        if (!controller.signal.aborted) {
++          const [key, value] = normalizeSteamResponse(endpoint, data);
++          setSteamData((prev) => ({ ...prev, [key]: value }));
++          if (key !== 'profile' && key !== 'level') setLoading(false);
++        }
++        return data;
++      })),
+     ).then((results) => {
+       if (controller.signal.aborted) return;
+ 

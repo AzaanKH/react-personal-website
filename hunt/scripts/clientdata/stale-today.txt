@@ -1,0 +1,7 @@
+t=3s new score on screen is 0s old, label "Updated 10:16 PM"
+t=364s just before: score age 360s
+t=364s new score on screen is 180s old, label "Updated 10:22 PM"
+t=543s just before: score age 360s
+t=543s new score on screen is 180s old, label "Updated 10:25 PM"
+t=724s just before: score age 360s
+t=724s new score on screen is 180s old, label "Updated 10:28 PM"

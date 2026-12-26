@@ -1,0 +1,29 @@
+== menu today
+4g /about
+  fcp 664 [656-680] lcp 664 [656-680] react 2248 [2233-2252] tbt 22 [22-23] maxTask 72 [72-73] menuSeen 526 [524-534] menuOpens 2255 [2251-2315] (ok 5/5) jsKB 177 [177-177] allKB 301 [301-301] cls 0.000 el P.mt-5 text-base leading-7 text-(--color-text-secondary) 
+3g /about
+  fcp 1536 [1532-1552] lcp 1536 [1532-1552] react 7798 [7788-7810] tbt 72 [66-80] maxTask 114 [108-119] menuSeen 1394 [1386-1409] menuOpens 7840 [7820-7874] (ok 5/5) jsKB 177 [177-177] allKB 301 [301-301] cls 0.000 el P.mt-5 text-base leading-7 text-(--color-text-secondary) 
+== menu variant
+4g /about
+  fcp 656 [656-680] lcp 656 [656-680] react 2226 [2221-2236] tbt 21 [21-25] maxTask 71 [71-75] menuSeen 529 [522-533] menuOpens 531 [524-534] (ok 5/5) jsKB 177 [177-177] allKB 301 [301-301] cls 0.000 el P.mt-5 text-base leading-7 text-(--color-text-secondary) 
+3g /about
+  fcp 1532 [1528-1540] lcp 1532 [1528-1540] react 7806 [7805-7823] tbt 64 [60-72] maxTask 109 [104-114] menuSeen 1390 [1384-1394] menuOpens 1392 [1386-1395] (ok 5/5) jsKB 177 [177-177] allKB 301 [301-301] cls 0.000 el P.mt-5 text-base leading-7 text-(--color-text-secondary) 
+== vendor stall today
+4g /about
+  fcp 664 [656-664] lcp 664 [656-664] react - tbt 0 [0-0] maxTask 0 [0-0] menuSeen 533 [523-533] menuOpens - (ok 0/2) jsKB 75 [75-75] allKB 198 [198-198] cls 0.000 el P.mt-5 text-base leading-7 text-(--color-text-secondary) 
+== vendor stall variant
+4g /about
+  fcp 672 [652-672] lcp 672 [652-672] react - tbt 0 [0-0] maxTask 0 [0-0] menuSeen 538 [527-538] menuOpens 539 [528-539] (ok 2/2) jsKB 75 [75-75] allKB 198 [198-198] cls 0.000 el P.mt-5 text-base leading-7 text-(--color-text-secondary) 
+== css stall today
+4g /about
+  fcp 672 [652-672] lcp 672 [652-672] react - tbt 0 [0-0] maxTask 0 [0-0] menuSeen - menuOpens - (ok 0/2) jsKB 177 [177-177] allKB 271 [271-271] cls 0.000 el P.mt-5 text-base leading-7 text-(--color-text-secondary) 
+== css stall variant2
+4g /about
+  fcp 656 [652-668] lcp 656 [652-668] react 12078 [12065-12085] tbt 13 [11-17] maxTask 63 [61-67] menuSeen - menuOpens - (ok 0/5) jsKB 177 [177-177] allKB 271 [271-271] cls 0.000 el P.mt-5 text-base leading-7 text-(--color-text-secondary) 
+== normal variant2
+4g /about
+  fcp 664 [660-676] lcp 664 [660-676] react 2180 [2169-2187] tbt 15 [13-19] maxTask 65 [63-69] menuSeen - menuOpens - (ok 0/5) jsKB 177 [177-177] allKB 301 [301-301] cls 0.000 el P.mt-5 text-base leading-7 text-(--color-text-secondary) 
+== fonts fail LCP
+4g /
+  fcp 656 [652-684] lcp 656 [652-684] react 1815 [1809-1828] tbt 28 [26-32] maxTask 78 [76-82] menuSeen - menuOpens - (ok 0/5) jsKB 216 [216-216] allKB 258 [258-258] cls 0.000 el H1. 
+DONE

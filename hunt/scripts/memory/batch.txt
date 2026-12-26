@@ -1,0 +1,53 @@
+../repo phone 4 first 794 blocked 45 | later ready 447 (445-479, n=10) longest block 23 (18-37, n=10)
+../shared phone 4 first 794 blocked 46 | later ready 380 (362-396, n=10) longest block 0 (0-0, n=10)
+../shared desktop 1 first 713 blocked 3 | later ready 346 (345-363, n=10) longest block 0 (0-0, n=10)
+## phone 4x
+ERR shelf locator.tap: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.shelf-covers [data-inspect]').nth(4)
+
+## phone 4x
+book card open               INP 48 (48-80, n=4)      LoAF 0 (0-0, n=4)         commits 2 rendered 141 | style 12 layout 2 script 10ms 
+book card close              INP 40 (40-40, n=4)      LoAF 0 (0-0, n=4)         commits 2 rendered 128 | style 11 layout 0 script 7ms 
+## phone 4x
+menu open                    INP 32 (32-48, n=5)      LoAF 0 (0-0, n=5)         commits 1 rendered 23 | style 7 layout 2 script 3ms 
+menu close                   INP 32 (32-32, n=5)      LoAF 0 (0-0, n=5)         commits 1 rendered 23 | style 2 layout 1 script 4ms 
+theme toggle (about)         INP 40 (32-48, n=5)      LoAF 0 (0-0, n=5)         commits 2 rendered 56 | style 18 layout 1 script 10ms 
+theme toggle (home 3D)       INP 32 (32-40, n=5)      LoAF 0 (0-0, n=5)         commits 2 rendered 60 | style 25 layout 1 script 15ms 
+home open project            INP 56 (48-72, n=5)      LoAF 0 (0-75, n=5)        commits 2 rendered 33 | style 53 layout 11 script 170ms 
+home close project           INP 64 (40-80, n=5)      LoAF 0 (0-0, n=5)         commits 3 rendered 78 | style 45 layout 9 script 337ms 
+contact 20 keys              INP 16 (16-40, n=5)      LoAF 0 (0-0, n=5)         commits 20 rendered 240 | style 19 layout 9 script 36ms 
+## phone 4x
+scroll how-my-portf          INP 0 (0-0, n=3)         LoAF 0 (0-0, n=3)         commits 119 rendered 35568 | style 6 layout 0 script 345ms p95 gap 17
+scroll making-a-cod          INP 0 (0-0, n=3)         LoAF 0 (0-0, n=3)         commits 115 rendered 11413 | style 6 layout 0 script 171ms p95 gap 17
+ERR looks page.goto: net::ERR_UNSAFE_PORT at http://127.0.0.1:6665/room
+Call log:
+  - navigating to "http://127.0.0.1:6665/room", waiting until "domcontentloaded"
+
+## phone 4x
+## nav phone 4x
+about>projects (no 3D built)     half-visible 213 (213-281, n=5)       full 480 (480-547, n=5)       blocking 0 (0-11, n=5)
+projects>blog (no 3D built)      half-visible 212 (212-231, n=5)       full 479 (478-498, n=5)       blocking 0 (0-0, n=5)
+blog>about (no 3D built)         half-visible 213 (212-214, n=5)       full 480 (479-480, n=5)       blocking 0 (0-0, n=5)
+home>about (3D leaves)           half-visible 227 (226-238, n=5)       full 493 (476-505, n=5)       blocking 0 (0-0, n=5)
+about>projects (3D parked)       half-visible 214 (213-246, n=5)       full 480 (480-512, n=5)       blocking 0 (0-0, n=5)
+projects>room (3D reused)        half-visible 263 (246-279, n=5)       full 529 (512-545, n=5)       blocking 0 (0-13, n=5)
+room>home (3D handed on)         half-visible 244 (228-245, n=5)       full 495 (494-512, n=5)       blocking 0 (0-0, n=5)
+## desktop 1x
+theme toggle (home 3D)       INP 32 (16-48, n=3)      LoAF 0 (0-0, n=3)         commits 3 rendered 60 | style 15 layout 1 script 73ms 
+home open project            INP 32 (24-48, n=3)      LoAF 0 (0-0, n=3)         commits 2 rendered 34 | style 17 layout 7 script 76ms 
+home close project           INP 24 (24-32, n=3)      LoAF 0 (0-0, n=3)         commits 3 rendered 78 | style 18 layout 4 script 121ms 
+filter Movies                INP 16 (16-32, n=3)      LoAF 0 (0-0, n=3)         commits 1 rendered 142 | style 2 layout 1 script 4ms 
+Show all movies              INP 16 (16-24, n=3)      LoAF 0 (0-0, n=3)         commits 1 rendered 21 | style 16 layout 3 script 4ms 
+Collapse movies              INP 16 (16-16, n=3)      LoAF 0 (0-0, n=3)         commits 1 rendered 1 | style 2 layout 0 script 1ms 
+movie card open              INP 24 (24-32, n=3)      LoAF 0 (0-0, n=3)         commits 2 rendered 170 | style 10 layout 1 script 7ms 
+movie card close             INP 16 (16-16, n=3)      LoAF 0 (0-0, n=3)         commits 2 rendered 153 | style 7 layout 0 script 5ms 
+filter TV shows              INP 16 (16-16, n=3)      LoAF 0 (0-0, n=3)         commits 1 rendered 142 | style 3 layout 1 script 4ms 
+filter Anime                 INP 16 (16-16, n=3)      LoAF 0 (0-0, n=3)         commits 1 rendered 142 | style 3 layout 1 script 4ms 
+filter Fantasy football      INP 16 (16-24, n=3)      LoAF 0 (0-0, n=3)         commits 4 rendered 315 | style 5 layout 1 script 7ms 
+filter Consoles              INP 16 (16-16, n=3)      LoAF 0 (0-0, n=3)         commits 2 rendered 330 | style 2 layout 1 script 6ms 
+book card open               INP 40 (32-48, n=3)      LoAF 0 (0-0, n=3)         commits 6 rendered 608 | style 20 layout 2 script 26ms 
+book card close              INP 24 (24-32, n=3)      LoAF 0 (0-0, n=3)         commits 2 rendered 157 | style 20 layout 1 script 33ms 
+3D card open                 INP 32 (32-272, n=3)     LoAF 238 (235-241, n=3)   commits 7 rendered 600 | style 21 layout 3 script 259ms 
+3D card close                INP 32 (32-32, n=3)      LoAF 0 (0-0, n=3)         commits 2 rendered 152 | style 18 layout 1 script 34ms 
+scroll how-my-portf          INP 0 (0-0, n=3)         LoAF 0 (0-0, n=3)         commits 120 rendered 35872 | style 32 layout 24 script 210ms p95 gap 17

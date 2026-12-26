@@ -1,0 +1,18 @@
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+{"url":"/","gpu":"metal","cpu":"4","phone":true,"n":"5"}
+fcp 152 (136-188) | ctx start 318 (308-354) | ready 933 (891-997) | build 625 (580-643) | build longtask 625 (580-643) | LT after ready sum 57 (54-104) n 1 (1-2) max 55 (54-58) | clears 311 (308-312) last 4336 (4321-4343)
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+{"url":"/","gpu":"metal","cpu":"6","phone":true,"n":"5"}
+fcp 212 (192-224) | ctx start 487 (389-508) | ready 1398 (1271-1428) | build 904 (883-920) | build longtask 905 (883-921) | LT after ready sum 137 (135-189) n 2 (2-3) max 84 (81-92) | clears 304 (295-305) last 4338 (4310-4366)
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+{"url":"/room","gpu":"metal","cpu":"4","phone":true,"n":"5"}
+fcp 152 (152-176) | ctx start 354 (350-374) | ready 957 (937-996) | build 598 (587-621) | build longtask 599 (587-622) | LT after ready sum 0 (0-0) n 0 (0-0) max 0 (0-0) | clears 123 (123-123) last 2375 (2362-2379)
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+{"url":"/room","gpu":"metal","cpu":"1","phone":false,"n":"5"}
+fcp 48 (40-92) | ctx start 83 (81-90) | ready 251 (249-285) | build 169 (167-195) | build longtask 168 (167-195) | LT after ready sum 0 (0-0) n 0 (0-0) max 0 (0-0) | clears 128 (128-128) last 2319 (2318-2326)
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+{"url":"/","gpu":"metal","cpu":"4","phone":true,"n":"5","look":"anime"}
+fcp 140 (128-224) | ctx start 294 (285-315) | ready 857 (840-879) | build 561 (552-573) | build longtask 561 (552-573) | LT after ready sum 53 (51-54) n 1 (1-1) max 53 (51-54) | clears 312 (311-313) last 4341 (4322-4347)
+renderer ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)
+{"url":"/","gpu":"soft","cpu":"1","phone":false,"n":"5"}
+fcp 52 (48-76) | ctx start 73 (69-76) | ready 267 (258-276) | build 193 (190-200) | build longtask 193 (189-200) | LT after ready sum 7053 (6317-7542) n 13 (12-14) max 1359 (1333-1721) | clears 37 (34-39) last 8280 (8265-8755)

@@ -1,0 +1,7 @@
+import { start, BASE } from './lib.js'
+for (const phone of [false, true]) for (const p of ['/', '/projects', '/projects/draft-assistant', '/about', '/blog/how-my-portfolio-became-a-room', '/blog/making-a-codebase-agent-friendly', '/room#view-shelf', '/room#all-movies', '/room#view-window']) {
+  const s = await start({ phone, instrument: false }); const { page } = s; await page.goto(BASE + p); await page.waitForTimeout(1500)
+  await page.evaluate(async () => { const m = document.getElementById('main'); for (let y = 0; y < m.scrollHeight; y += 500) { m.scrollTop = y; await new Promise(r => setTimeout(r, 60)) } m.scrollTop = 0 }); await page.waitForTimeout(500)
+  const r = await page.evaluate(() => [...document.images].filter(i => i.naturalWidth && !i.src.endsWith('.svg')).map(i => { const b = i.getBoundingClientRect(); const d = devicePixelRatio; return { s: i.currentSrc.split('/').at(-1), n: [i.naturalWidth, i.naturalHeight], shown: [Math.round(b.width * d), Math.round(b.height * d)], mb: i.naturalWidth * i.naturalHeight * 4 / 1e6, over: i.naturalWidth * i.naturalHeight / Math.max(1, b.width * b.height * d * d), ext: !i.currentSrc.startsWith(location.origin) } }))
+  const own = r.filter(x => !x.ext); console.log(phone ? 'phone' : 'desk', p, `images ${r.length} own ${own.length} decodedMB ${own.reduce((a, x) => a + x.mb, 0).toFixed(1)}`, own.filter(x => x.over > 3).sort((a, b) => b.mb - a.mb).slice(0, 4).map(x => `${x.s} ${x.n} shown ${x.shown} ${x.over.toFixed(1)}x`).join(' | '))
+  await s.stop() }

@@ -1,0 +1,48 @@
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+{"url":"/","gpu":"metal","cpu":"1","phone":false,"n":"1"}
+fcp 128 (128-128) | ctx start 126 (126-126) | ready 1074 (1074-1074) | build 948 (948-948) | build longtask 948 (948-948) | LT after ready sum 699 (699-699) n 2 (2-2) max 532 (532-532) | clears 305 (305-305) last 8010 (8010-8010)
+LT [[126,948],[1124,167],[1307,532]] ready 1074
+clears after ready 1 7 19 27 28 30 32 38 52 53 219 223 226 227 228 233 233 775 793 809 826 843 858 876 892 909 926 943 960 976 993 1010 1026 1043 1059 1076 1092 1110 1126 1143 1159 1176 1193 1210 1226 1243 1259 1276 1294 1310 1327 1343 1361 1377 1393 1410 1426 1443 1459 1476
+getProgramInfoLog n=10 1437ms (before ready 749)
+texSubImage2D n=159 43ms (before ready 8)
+bindVertexArray n=28034 25ms (before ready 0)
+uniformMatrix4fv n=45880 23ms (before ready 0)
+getParameter n=17 22ms (before ready 22)
+getShaderInfoLog n=20 12ms (before ready 11)
+drawElements n=13140 6ms (before ready 0)
+drawArrays n=14894 6ms (before ready 0)
+uniform3f n=9736 5ms (before ready 0)
+uniformMatrix3fv n=10915 5ms (before ready 0)
+clear n=305 4ms (before ready 1)
+getExtension n=9 3ms (before ready 3)
+uniform1f n=8758 3ms (before ready 0)
+bindTexture n=6069 3ms (before ready 0)
+[["getProgramInfoLog",266,80],["getProgramInfoLog",353,184],["getProgramInfoLog",541,81],["getProgramInfoLog",627,175],["getProgramInfoLog",805,137],["getParameter",944,21],["getProgramInfoLog",974,93],["texSubImage2D",1081,11],["getProgramInfoLog",1128,162],["getProgramInfoLog",1309,204],["getProgramInfoLog",1516,201],["getProgramInfoLog",1717,121]]
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+{"url":"/","gpu":"metal","cpu":"1","phone":false,"n":"1"}
+fcp 80 (80-80) | ctx start 118 (118-118) | ready 661 (661-661) | build 542 (542-542) | build longtask 170 (170-170) | LT after ready sum 127 (127-127) n 1 (1-1) max 127 (127-127) | clears 318 (318-318) last 8016 (8016-8016)
+LT [[118,97],[490,170],[898,127]] ready 661
+clears after ready 1 3 18 19 21 23 105 122 124 137 146 229 230 238 239 519 534 552 568 585 601 618 635 652 669 685 702 719 735 752 769 785 802 819 835 852 869 886 902 919 935 952 969 986 1002 1018 1034 1052 1069 1085 1101 1118 1135 1152 1169 1184 1202 1218 1235 1252
+getProgramInfoLog n=10 253ms (before ready 122)
+texSubImage2D n=157 38ms (before ready 0)
+uniformMatrix4fv n=48121 25ms (before ready 0)
+bindVertexArray n=29303 21ms (before ready 0)
+getParameter n=17 13ms (before ready 13)
+drawArrays n=15560 9ms (before ready 0)
+drawElements n=13743 8ms (before ready 0)
+uniformMatrix3fv n=11481 5ms (before ready 0)
+clear n=318 5ms (before ready 0)
+getShaderInfoLog n=20 5ms (before ready 5)
+uniform3f n=9591 5ms (before ready 0)
+uniform1f n=9182 4ms (before ready 0)
+shaderSource n=24 3ms (before ready 2)
+bindTexture n=6407 3ms (before ready 0)
+[["getProgramInfoLog",512,23],["getProgramInfoLog",537,43],["getProgramInfoLog",583,10],["getProgramInfoLog",593,41],["getParameter",637,13],["texSubImage2D",664,11],["getProgramInfoLog",891,7],["getProgramInfoLog",900,45],["getProgramInfoLog",945,44],["getProgramInfoLog",990,35]]
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+{"url":"/","gpu":"metal","cpu":"4","phone":true,"n":"1"}
+fcp 148 (148-148) | ctx start 282 (282-282) | ready 1302 (1302-1302) | build 1020 (1020-1020) | build longtask 449 (449-449) | LT after ready sum 186 (186-186) n 2 (2-2) max 133 (133-133) | clears 212 (212-212) last 3041 (3041-3041)
+LT [[134,53],[193,55],[281,449],[1028,273],[1350,53],[1717,133]] ready 1302
+clears after ready 5 19 29 40 51 107 113 121 132 139 144 402 406 417 419 615 620 638 654 671 688 706 721 738 755 772 788 805 822 837 855 871 887 905 922 937 954 972 988 1005 1022 1037 1054 1072 1087 1104 1120 1137 1154 1171 1187 1205 1221 1238 1255 1271 1287 1304 1321 1339
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+{"url":"/room","gpu":"metal","cpu":"4","phone":true,"n":"5"}
+fcp 136 (128-216) | ctx start 345 (310-444) | ready 1643 (1528-1779) | build 1275 (1211-1336) | build longtask 1275 (1212-1336) | LT after ready sum 715 (712-734) n 2 (2-2) max 530 (525-549) | clears 128 (127-128) last 2717 (2694-2727)

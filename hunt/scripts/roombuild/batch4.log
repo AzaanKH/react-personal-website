@@ -1,0 +1,23 @@
+fcp 200 (200-200) | ctx start 300 (300-300) | ready 1313 (1313-1313) | build 1013 (1013-1013) | build longtask 232 (232-232) | LT after ready sum 0 (0-0) n 0 (0-0) max 0 (0-0) | clears 213 (213-213) last 3011 (3011-3011)
+447 LINK 0 SHADER_NAME ,STANDARD ,USE_COLOR,USE_SHADOWMAP,OPAQUE,STANDARD directionalLights[ 1 ],pointLights[ 4 ],pointLights[ 0 ],pointLights[ 1 ],pointLights[ 2 ],pointLights[ 3 ],directionalLights[ 0 ] 
+449 LINK 1 SHADER_NAME ,USE_MAP,USE_SHADOWMAP,OPAQUE  
+450 LINK 2 SHADER_NAME ,USE_MAP,USE_SHADOWMAP  
+450 LINK 3 SHADER_NAME ,USE_COLOR,USE_SHADOWMAP,OPAQUE  
+453 LINK 4 SHADER_NAME ,STANDARD ,USE_SHADOWMAP,OPAQUE,STANDARD directionalLights[ 1 ],pointLights[ 4 ],pointLights[ 0 ],pointLights[ 1 ],pointLights[ 2 ],pointLights[ 3 ],directionalLights[ 0 ] 
+456 LINK 5 SHADER_NAME ,STANDARD ,FLIP_SIDED,USE_SHADOWMAP,OPAQUE,STANDARD directionalLights[ 1 ],pointLights[ 4 ],pointLights[ 0 ],pointLights[ 1 ],pointLights[ 2 ],pointLights[ 3 ],directionalLights[ 0 ] 
+1080 USE 0 2ms
+1084 USE 1 0ms
+1084 USE 2 0ms
+1084 USE 3 0ms
+1084 USE 4 0ms
+1084 USE 5 0ms
+1112 LINK 6 SHADER_NAME ,FLIP_SIDED,USE_SHADOWMAP,OPAQUE,DEPTH_PACKING 3200  
+1112 USE 6 47ms
+1382 LINK 7 SHADER_NAME Black gasket,STANDARD ,DOUBLE_SIDED,USE_SHADOWMAP,OPAQUE,STANDARD directionalLights[ 1 ],pointLights[ 4 ],pointLights[ 0 ],pointLights[ 1 ],pointLights[ 2 ],pointLights[ 3 ],directionalLights[ 0 ] 
+1391 LINK 8 SHADER_NAME Graphite twill,STANDARD ,USE_MAP,DOUBLE_SIDED,USE_SHADOWMAP,OPAQUE,STANDARD directionalLights[ 1 ],pointLights[ 4 ],pointLights[ 0 ],pointLights[ 1 ],pointLights[ 2 ],pointLights[ 3 ],directionalLights[ 0 ] 
+1393 LINK 9 SHADER_NAME Checkerboard,STANDARD ,USE_MAP,USE_SHADOWMAP,OPAQUE,STANDARD directionalLights[ 1 ],pointLights[ 4 ],pointLights[ 0 ],pointLights[ 1 ],pointLights[ 2 ],pointLights[ 3 ],directionalLights[ 0 ] 
+1393 LINK 10 SHADER_NAME Seattle • original embroidery,USE_MAP,USE_SHADOWMAP,OPAQUE  
+1643 USE 7 0ms
+1644 USE 8 0ms
+1644 USE 9 0ms
+1644 USE 10 0ms

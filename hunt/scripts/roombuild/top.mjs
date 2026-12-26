@@ -1,0 +1,3 @@
+import fs from 'node:fs';const p=JSON.parse(fs.readFileSync(process.argv[2]));const N=new Map(p.nodes.map(n=>[n.id,n]));const par=new Map();for(const n of p.nodes)for(const c of n.children||[])par.set(c,n.id)
+const self={},tot={};p.samples.forEach((s,i)=>{const d=p.timeDeltas[i]/1000;let n=N.get(s);const nm=n=>n.callFrame.functionName+'@'+n.callFrame.url.split('/').pop().slice(0,12)+':'+n.callFrame.lineNumber;self[nm(n)]=(self[nm(n)]||0)+d;const seen=new Set();let id=s;while(id){const k=nm(N.get(id));if(!seen.has(k)){seen.add(k);tot[k]=(tot[k]||0)+d}id=par.get(id)}})
+for(const [t,o] of [['SELF',self],['TOTAL',tot]]){console.log(t);console.log(Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,t=='SELF'?16:45).map(([k,v])=>v.toFixed(0)+' '+k).join('\n'))}

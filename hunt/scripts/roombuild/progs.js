@@ -1,0 +1,5 @@
+{const P=WebGL2RenderingContext.prototype,ids=new Map(),src=new Map();window.__log=[];const w=(k,g)=>{const f=P[k];P[k]=function(...a){const t=performance.now();const r=f.apply(this,a);g(a,performance.now()-t,t,r);return r}}
+w('shaderSource',([s,x])=>src.set(s,x));const at=new Map();w('attachShader',([p,s])=>{(at.get(p)||at.set(p,[]).get(p)).push(src.get(s))})
+w('linkProgram',([p],d,t)=>{const s=at.get(p);ids.set(p,ids.size);const def=(s[1]||'').split('\n').filter(l=>/^#define (SHADER_NAME|USE_|NUM_|DOUBLE|FLIP|STANDARD|OPAQUE|DEPTH)/.test(l)).map(l=>l.replace('#define ','')).join(',');const lights=(s[1].match(/NUM_\w+ = \d+|pointLights\[ \d+ \]|directionalLights\[ \d+ \]/g)||[]).join();const out=(s[1].match(/vec4 linearToOutputTexel[^}]*/)||[''])[0].slice(40,110);window.__log.push(`${t|0} LINK ${ids.get(p)} ${def} ${lights} ${out}`)})
+w('getProgramParameter',([p,q],d,t,r)=>{if(q===0x91B1&&r)window.__log.push(`${t|0} COMPLETE ${ids.get(p)}`)})
+w('getProgramInfoLog',([p],d,t)=>window.__log.push(`${t|0} USE ${ids.get(p)} ${d|0}ms`))}
