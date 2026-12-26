@@ -3,11 +3,11 @@
 | # | PR | Win | Risk | Desktop evidence |
 |---|---|---|---|---|
 | 1 | #64 steam-shelves-cached, being fixed after 7cfd7b1 (shelves jump up to 133 px in the Simulator) | High for returning visitors, none on a first visit | Low once the jumps are fixed | Click to shelves: phone 748 -> 14 ms (53x), desktop 1778 -> 14; library hang 8.4 s -> 15 ms |
-| 2 | #65 recover-dropped-connection, final 7da2101 | High | Low to medium | 6 s drop while loading: page and room 4 of 24 -> 24 of 24 (6x), every file 0 -> 24 of 24. One reload at most |
+| 2 | #65 recover-dropped-connection, one last attempt after 7da2101 | High | High as it stands (independent review): early contact text can be lost, a slow load restarted | 6 s drop while loading: page and room 4 of 24 -> 24 of 24 (6x), every file 0 -> 24 of 24. One reload at most |
 | 3 | #62 football-recovers, being fixed after 45d31f0 | High | Medium until the review fixes are in | Back online 192 -> 0.3 s; hung request 180 -> 14.2 s (12.7x); hung schedule 4.6 -> 1.0 s (4.5x) |
 | 4 | #61 football-prefetch (stacked on #62), d7f5273, on hold | High if the visitor pauses about 3 s at the TV, none on a quick click | Medium: the reviewer advises leaving it (12.7 s against 6.1 s when opened during a slow early request; a final result hidden for almost 3 min) | 705 -> 14 ms at 300 ms RTT; 6 extra Sleeper requests once, only for a visitor with no saved score who stays at the TV |
 | 5 | **Merged** (8f0d483) #66 menu-before-react | Medium (4-5x) | Low to medium | Navigation to menu open: 4G 2282 -> 577 ms, 3G 7855 -> 1464 ms. |
-| 6 | #68 idle-look-frames, final e5c4e80 | Medium: about 100x, but only without a GPU and in Anime or Pixel | Low to medium | Click to paint, software 3D: Anime 2196 -> 16 ms, Pixel 1564 -> 16 ms. |
+| 6 | #68 idle-look-frames, final e5c4e80 | Medium: about 100x, but only without a GPU and in Anime or Pixel | Low (independent review: merge) | Click to paint, software 3D: Anime 2196 -> 16 ms, Pixel 1564 -> 16 ms. |
 | 7 | #63 cdn-stale-while-revalidate | Low to medium: about 1.5x normally, more with a slow upstream or after days without visits | Medium | Deploy preview, Steam profile: miss 330 ms, expired but served old 223 ms, 5 of 5 from the cache |
 | 8 | **Merged** (f7e1e53) #67 right-sized-images | Low to medium (3x fewer bytes at best) | Low | PS4 card 616 -> 201 KB, 19.0 -> 7.4 s on 3G; Steam shelves 1302 -> 850 KB; /projects direct 144 -> 41 KB |
 | 9 | **Merged** (bccf4cc) #69 shared-card-renderer | Low: 2-5x in software 3D, probably about 50 ms a card on a real GPU | Low to medium | Later cards, tap to ready: WebKit 719 -> 344 ms, Chromium 1705 -> 342 ms. The suspected lost Room never reproduced (0 of 27) |
@@ -15,5 +15,7 @@
 Merged 2026-12-26 at the user's request: #67, #66, #69. Measure new work against main bccf4cc. #61, #62, #64, #65 and #68 merge main in before they are final; only #65 conflicts (routing.md, netlify.toml). #63 stays as it is.
 
 Round 2, being built: reuse the room across the phone breakpoint (draw issued 278 -> 28 ms, pixels only 1.2x sooner in software 3D), player names before the lineup click (1823 -> 18 ms with an empty CDN cache), and the redundant redraws below. Round 2 findings: returning to Home draws the room 5 times (phone 4.4 -> 1.3 s in software 3D, 1.5x without GPU drawing), one redraw for posters arriving together (longest task 1727 -> 856 ms).
+
+Known leftovers in #68, none blocking: a full redraw during an idle loop doesn't always clear the slow-frame count; a hidden-tab gap can count as the third slow frame; turning reduced motion off while the scene is idle doesn't wake it (main too).
 
 Parked, no PR: compile-shaders-async. On this machine shader link waits are 7-16 ms of a 260-830 ms build task and 0 after the room appears (N=5), so nothing can be proven here. SwiftShader has no KHR_parallel_shader_compile. The Mac's 594 -> 56 ms needs a real GPU to confirm. The prototype also linked 8 programs instead of 6.
