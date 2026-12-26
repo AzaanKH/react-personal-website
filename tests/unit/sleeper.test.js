@@ -192,8 +192,11 @@ describe('fetchSleeperSummary', () => {
     const healthy = await watch(60)
     expect(healthy).toMatchObject({ games: FINAL, scores: 1 })
     // What moves during games isn't taken from the browser's cache, which would show an old score.
-    expect(fetch.mock.calls.filter(([, options]) => options.cache === 'no-cache').map(([url]) => url.match(/rosters|users|schedule|matchups.*/)?.[0]).sort())
-      .toEqual(['matchups/4', 'rosters', 'schedule'])
+    const live = () => fetch.mock.calls.filter(([, options]) => options.cache === 'no-cache').map(([url]) => url.match(/rosters|users|schedule|matchups.*/)?.[0]).sort()
+    // A first visit's schedule may be: the Room is already asking for it.
+    expect(live()).toEqual(['matchups/4', 'rosters'])
+    await watch(0, healthy.whole)
+    expect(live()).toEqual(['matchups/4', 'rosters', 'schedule'])
     expect(await watch(1500)).toMatchObject({ games: null, last: FINAL, scores: 2, took: expect.toSatisfy((ms) => ms < 1000) })
   })
 

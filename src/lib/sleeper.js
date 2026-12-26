@@ -156,8 +156,8 @@ export function summarizeLeague({ state, league, rosters, users, matchups, sched
 
 // Resolves to null on any failure, an answer that isn't a list of games, or after `timeoutMs`.
 // Never rejects.
-function fetchSchedule(seasonType, season, signal, timeoutMs) {
-  return getJson(`/${seasonType}/${season}`, withTimeout(signal, timeoutMs), { live: true, base: SLEEPER_SCHEDULE })
+function fetchSchedule(seasonType, season, signal, timeoutMs, live) {
+  return getJson(`/${seasonType}/${season}`, withTimeout(signal, timeoutMs), { live, base: SLEEPER_SCHEDULE })
     .then((games) => (Array.isArray(games) && games.every(Boolean) ? games : null)).catch(() => null)
 }
 
@@ -227,7 +227,9 @@ export async function fetchSleeperSummary({
     const week = state.display_week || state.week
     const seasonType = state.season_type === 'post' ? 'post' : 'regular'
     let schedule = null
-    const games = (week ? fetchSchedule(seasonType, season, either, scheduleTimeoutMs) : Promise.resolve(null))
+    // The Room's game day asks for the same schedule just before. A first visit shares that request;
+    // asking the server again would only start once it's answered, and double a slow one.
+    const games = (week ? fetchSchedule(seasonType, season, either, scheduleTimeoutMs, Boolean(known)) : Promise.resolve(null))
       .then((answer) => { schedule = answer })
     const [rosters, users, matchups] = await Promise.all([
       get(`/league/${league.league_id}/rosters`, { live: true }),
