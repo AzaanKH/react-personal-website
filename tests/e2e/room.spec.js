@@ -195,7 +195,7 @@ test('the map’s labels: named after the swing, opened by their row, and dragge
   await expect(shelf).toHaveCSS('visibility', 'hidden')
 })
 
-test('Home and the Room hand one 3D room between them, without the lamp', async ({ page }, testInfo) => {
+test('Home and both layouts of the Room hand one 3D room between them, without the lamp', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'WebGL startup once in Chromium')
   await gotoPage(page, '/')
   const canvas = page.locator('.model-view canvas.loaded')
@@ -211,6 +211,14 @@ test('Home and the Room hand one 3D room between them, without the lamp', async 
   await nav.getByRole('link', { name: 'Room', exact: true }).click()
   await expect(page.locator('.room-page .model-view canvas.loaded')).toBeVisible()
   expect(await first.evaluate(el => Boolean(el.closest('.room-page')))).toBe(true)
+  // Across the phone breakpoint, as turning a small tablet does.
+  const { width, height } = page.viewportSize()
+  await page.setViewportSize({ width: 700, height })
+  await expect(page.locator('.mobile-room canvas.loaded')).toBeVisible()
+  expect(await first.evaluate(el => Boolean(el.closest('.mobile-room')))).toBe(true)
+  await page.setViewportSize({ width, height })
+  await expect(page.locator('.mobile-room')).toHaveCount(0)
+  await expect(canvas).toBeVisible()
   await page.getByRole('link', { name: 'AK Home' }).click()
   await expect(page.locator('.home-page .model-view canvas.loaded')).toBeVisible()
   expect(await first.evaluate(el => Boolean(el.closest('.home-page')))).toBe(true)

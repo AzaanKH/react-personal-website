@@ -1,6 +1,6 @@
 import { useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useIsPresent, useReducedMotion } from 'motion/react'
+import { useReducedMotion } from 'motion/react'
 import { usePageEntered } from '../lib/pageEntered'
 import { StudioContext } from './context'
 import { canReuseRoom, dropRoom, keepRoom, takeRoom, withdrawRoom } from './keptRoom'
@@ -19,13 +19,12 @@ export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festi
   const host = useRef()
   const canvas = useRef()
   const engine = useRef()
-  // A room kept from an earlier page, or offered by the page now leaving, is ready
-  // on the first frame.
+  // A room kept from an earlier page, or still shown by what this replaces (the page now
+  // leaving, or the Room's other layout), is ready on the first frame.
   const [reused] = useState(() => webgl && canReuseRoom(season))
   const [status, setStatus] = useState(reused ? 'ready' : webgl ? 'loading' : 'static')
   const ready = status === 'ready'
   const entered = usePageEntered()
-  const present = useIsPresent()
   // This page's room: { engine, canvas, season }, once built or taken.
   const room = useRef(null)
   const keptHere = useEffectEvent(() => reused ? takeRoom(season) : null)
@@ -74,6 +73,7 @@ export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festi
         if (cancelled) return
         if (!element.getContext('webgl2', { antialias: true, alpha: true })) return offline()
         mine = room.current = startRoom(mountRoom, element)
+        keepRoom(mine)
         engine.current = mine.engine
         // WebGL setup can run past the lamp delay. Reveal the drawn canvas
         // before WebKit paints an extra frame of the loading state.
@@ -91,19 +91,11 @@ export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festi
       canvas.current = null
       if (room.current) {
         room.current.engine.detach?.()
-        keepRoom(room.current)
       } else mine?.engine.dispose()
       room.current = null
       element.remove()
     }
   }, [entered, reused, webgl])
-  // The next page renders as this one's exit ends, before this unmounts. Offer the
-  // room while it fades out, so that page knows it can show it from its first frame.
-  useLayoutEffect(() => {
-    if (!room.current) return
-    if (present) withdrawRoom(room.current.engine) // the exit was called off
-    else keepRoom(room.current)
-  }, [present])
   useLayoutEffect(() => {
     const element = canvas.current
     element.className = ready ? 'loaded' : ''

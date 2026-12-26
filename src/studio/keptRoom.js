@@ -3,9 +3,13 @@
 // the Room unmounts, its engine and canvas are parked here and the next page to show
 // the room takes them back instead of building another. One room is kept at most;
 // it holds a WebGL context while parked. No three.js here: camera.js stays lazy.
+//
+// It's here from the moment it's built, on screen too. What replaces it, the next page or
+// the Room's other layout, renders before the old one unmounts, and has to know then that a
+// room is coming.
 let kept = null
 
-// The season the kept room was built with, so the next page shows the same decor.
+// The season the room was built with, so the next page shows the same decor.
 export function keptSeason() {
   return kept?.season ?? null
 }
@@ -18,18 +22,14 @@ export function canReuseRoom(season) {
   return Boolean(kept) && fits(kept, season)
 }
 
-// Hands over the kept room if it matches, and disposes it otherwise.
+// Hands over the room if it matches, and disposes it otherwise: it would only hold on to
+// a WebGL context.
 export function takeRoom(season) {
-  const room = kept
-  kept = null
-  if (!room) return null
-  if (fits(room, season)) return room
-  room.engine.dispose()
+  if (canReuseRoom(season)) return kept
+  dropRoom()
   return null
 }
 
-// Also called by a page while it fades out, with the room still on screen: the next
-// page renders before the leaving one unmounts, and needs to know a room is coming.
 export function keepRoom(room) {
   if (kept && kept.engine !== room.engine) kept.engine.dispose()
   kept = room
