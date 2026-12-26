@@ -74,6 +74,7 @@ The Interests page and the Room are one page: the interests are what's on the ro
 - The room never waits for weather: it starts from Seattle's calendar and clock, and a late forecast updates the sky and lights in place.
 - The first build waits for `usePageEntered()`. A desk lamp covers waits over 300 ms; its timer sits on `#root` so it survives React replacing the prerendered page.
 - The shadow map is redrawn only when something that casts a shadow has moved, come or gone (`castShadows` in `studio/camera.js`). Moving a light, or changing a mesh's shape in place, needs `shadowMap.needsUpdate`.
+- Whatever changes the room calls `soon()` (`studio/camera.js`), which draws once before the next paint, however many changes ask for it. `draw()` is for what can't wait: a canvas just resized, a new theme, and code already running in a frame.
 - `studio/shelfLayout.js` holds the shelf positions shared by the geometry and the hit targets.
 
 ## Looks
