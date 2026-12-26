@@ -1,0 +1,48 @@
+import { start } from '../startup/server.mjs'; import { createRequire } from 'node:module'
+const pw = createRequire(import.meta.dirname + '/../startup/repo/package.json')('@playwright/test')
+const name = process.argv[2], only = process.argv[3], chromium = name === 'chromium'
+const b = await pw[name].launch(chromium ? { args: ['--use-angle=metal', '--enable-gpu'] } : {})
+const dist = v => `${import.meta.dirname}/${v}/dist`
+const APP = /\/assets\/index-.*\.js$/, VENDOR = /\/assets\/vendor-.*\.js$/, CSS = /\/assets\/index-.*\.css$/
+async function open(path, { v = 'after', fault, ctx = {}, state } = {}) {
+  const s = await start({ dist: dist(v), rtt: 20, fault })
+  const c = await b.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ...ctx })
+  const p = await c.newPage(); p.setDefaultTimeout(20000); const errs = []
+  p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/Failed to load|interactive-widget/.test(m.text()) && errs.push(m.text()))
+  await p.addInitScript(st => {
+    if (st) history.replaceState(st, '')
+    const w = window.__w = { cls: 0, clicks: 0, op: [], ops: 0 }
+    try { new PerformanceObserver(l => l.getEntries().forEach(e => w.cls += e.value)).observe({ type: 'layout-shift', buffered: true }) } catch {}
+    addEventListener('click', e => { if (e.target.closest?.('.site-menu')) w.clicks++ ; else w.miss = (w.miss ?? 0) + 1 }, true)
+    const f = () => { const l = document.querySelector('.site-header:not([data-prerendered]) #site-links'); if (l && w.op.length < 15) w.op.push(+getComputedStyle(l).opacity); requestAnimationFrame(f) }; f()
+  }, state)
+  await p.goto(s.url + path, { waitUntil: 'commit' }); await p.waitForSelector('.site-header', { state: 'attached' })
+  return { p, errs, st: () => p.evaluate(() => { const m = document.querySelector('.site-menu'), l = document.querySelector('#site-links'), a = document.activeElement
+    return { react: !document.querySelector('.theme-switch').disabled, exp: m.getAttribute('aria-expanded'), shown: getComputedStyle(l).display, focus: a.className || a.textContent.slice(0, 12), ring: a.matches(':focus-visible'), cls: +__w.cls.toFixed(4), minOp: Math.min(...__w.op), icons: [...m.children].map(x => getComputedStyle(x).opacity).join() } }),
+    react: () => p.waitForSelector('.theme-switch:not([disabled])', { timeout: 15000 }), close: async () => { await c.close(); s.close() } }
+}
+const slow = (re, ms) => p => re.test(p) ? ms : 0
+const T = {
+  async pages() { for (const path of process.env.P?.split(',') ?? ['/', '/about', '/projects', '/projects/paxos', '/projects/nope', '/blog', '/blog/how-my-portfolio-became-a-room', '/blog/nope', '/room', '/contact']) {
+    const o = await open(path, { fault: slow(APP, 2500) }); await o.p.tap('.site-menu'); await o.p.waitForTimeout(250); const a = await o.st(); await o.react(); await o.p.waitForTimeout(500); const z = await o.st(); await o.p.tap('.site-menu'); await o.p.waitForTimeout(100)
+    console.log(path, JSON.stringify(a), JSON.stringify(z), 'then', (await o.st()).exp, o.errs); await o.close() } },
+  async nopage() { const s = await start({ dist: dist('after') }); const c = await b.newContext({ ignoreHTTPSErrors: true }); const p = await c.newPage(); const r = await p.goto(s.url + '/nope'); console.log('404', r.status(), await p.title(), await p.locator('.site-menu').count()); await c.close(); s.close() },
+  async bad() { for (const [n, opt] of Object.entries({ 'vendor stalled': { fault: p => VENDOR.test(p) ? 'stall' : 0 }, 'vendor failing': { fault: p => VENDOR.test(p) ? 'fail' : 0 }, 'css stalled': { fault: p => CSS.test(p) ? 'stall' : 0 }, 'reduced motion': { fault: slow(APP, 2500), ctx: { reducedMotion: 'reduce' } } })) for (const v of ['before', 'after']) {
+    const o = await open('/about', { v, ...opt }); await o.p.tap('.site-menu', { noWaitAfter: true }); await o.p.waitForTimeout(400); const a = await o.st(); await o.p.waitForTimeout(n === 'css stalled' ? 11500 : 1500); console.log(n, v, JSON.stringify(a), JSON.stringify(await o.st()), o.errs); await o.close() } },
+  async nojs() { for (const v of ['before', 'after']) { const s = await start({ dist: dist(v) }); const c = await b.newContext({ ignoreHTTPSErrors: true, javaScriptEnabled: false, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); const p = await c.newPage(); await p.goto(s.url + '/about'); await p.tap('.site-menu'); console.log('JS off', v, 'links visible', await p.locator('#site-links').isVisible(), 'button', await p.locator('.site-menu').isVisible(), 'contact', await p.locator('.site-actions a').isVisible()); await c.close(); s.close() } },
+  async keys() { for (const key of ['Enter', 'Space']) { const o = await open('/about', { fault: slow(APP, 1500) }); await o.p.focus('.site-menu'); await o.p.keyboard.press(key); const a = await o.st(); await o.react(); await o.p.waitForTimeout(150); console.log(key, JSON.stringify(a), JSON.stringify(await o.st()), await o.p.evaluate(() => location.pathname)); await o.close() }
+    { const o = await open('/about', { fault: slow(APP, 1500) }); await o.p.focus('.site-menu'); await o.p.keyboard.press('Enter'); await o.p.locator('#site-links a').last().focus(); await o.p.keyboard.press(chromium ? 'Tab' : 'Alt+Tab'); console.log('tab out', JSON.stringify(await o.st())); await o.p.focus('.site-menu'); await o.react(); await o.p.waitForTimeout(150); console.log('closed, button focused, takeover', JSON.stringify(await o.st())); await o.close() }
+    { const o = await open('/about', { fault: slow(APP, 1500) }); await o.p.focus('.site-menu'); await o.p.keyboard.press('Enter'); await o.p.focus('.site-menu'); await o.react(); await o.p.waitForTimeout(150); console.log('open, button focused, takeover', JSON.stringify(await o.st())); await o.p.keyboard.press('Escape'); console.log('  then Escape', JSON.stringify(await o.st())); await o.close() } },
+  async link() { const o = await open('/about', { fault: slow(APP, 6000) }); await o.p.tap('.site-menu'); await o.p.locator('#site-links a', { hasText: 'Blog' }).tap(); await o.p.waitForURL('**/blog', { waitUntil: 'commit' }); console.log('link', o.p.url(), JSON.stringify(await o.st())); await o.close() },
+  async roomReturn() { const o = await open('/about', { fault: slow(APP, 2500), state: { page: 'about', slug: null, roomReturn: { hash: '', steps: 1 } } }); await o.p.tap('.site-menu'); await o.p.focus('#site-links a[href="/room"]'); await o.react(); await o.p.waitForTimeout(300); console.log('room return', JSON.stringify(await o.st()), o.errs); await o.close() },
+  async during() { let bad = 0, n = 0, clicks = 0, miss = 0; for (let i = 0; i < 12; i++) { const o = await open('/about', { fault: slow(APP, 250 + i * 7) }); const box = await o.p.locator('.site-menu').boundingBox(); const x = box.x + 20, y = box.y + 20
+      const end = Date.now() + 700; while (Date.now() < end) await o.p.touchscreen.tap(x, y)
+      await o.p.waitForTimeout(80); const s = await o.st(), w = await o.p.evaluate(() => __w); n++; clicks += w.clicks; miss += w.miss ?? 0; if (!s.react || (s.exp === 'true') !== (w.clicks % 2 === 1)) { bad++; console.log(JSON.stringify([s, w.clicks])) } await o.close() }
+    console.log('taps through takeover: runs', n, 'taps', clicks, 'missed', miss, 'wrong final state', bad)
+    { const o = await open('/about', { fault: slow(APP, 800), ctx: { isMobile: false, hasTouch: false } }); const q = await o.p.locator('.site-menu').boundingBox(); await o.p.mouse.move(q.x + 20, q.y + 20); await o.p.mouse.down(); await o.react(); await o.p.mouse.up(); await o.p.waitForTimeout(100); console.log('mouse held across takeover', JSON.stringify(await o.st())); await o.close() }
+    if (chromium) { const o = await open('/about', { fault: slow(APP, 800) }); const q = await o.p.locator('.site-menu').boundingBox(); const cdp = await o.p.context().newCDPSession(o.p); const pt = [{ x: q.x + 20, y: q.y + 20 }]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt }); const t = Date.now(); await o.react(); const held = Date.now() - t; await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await o.p.waitForTimeout(100); console.log('finger held across takeover', held, 'ms', JSON.stringify(await o.st())); await o.close() } },
+  async ring() { for (const v of ['before', 'after']) { const o = await open('/about', { v, fault: slow(APP, 2000) }); if (v === 'before') await o.react(); await o.p.tap('.site-menu'); await o.p.waitForTimeout(80); const a = await o.st(); await o.react(); await o.p.waitForTimeout(150); console.log('ring after a tap', v, JSON.stringify(a), JSON.stringify(await o.st())); await o.close() } },
+  async desktop() { const r = {}; for (const v of ['before', 'after']) { const o = await open('/about', { v, ctx: { viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, reducedMotion: 'reduce' }, fault: slow(APP, 700) }); const h = () => o.p.evaluate(() => [...document.querySelectorAll('.site-header *')].map(e => { const q = e.getBoundingClientRect(); return [q.x, q.y, q.width, q.height, getComputedStyle(e).color].join() }).join('|')); await o.p.evaluate(() => document.fonts.ready); const a = await h(); await o.react(); await o.p.waitForTimeout(300); r[v] = [a, await h()].join('#'); await o.close() } console.log('desktop header same before/after change', r.before === r.after) },
+}
+for (const t of (only ? only.split(',') : Object.keys(T))) { try { await T[t]() } catch (e) { console.log('CHECK FAILED', t, e.message.split('\n').slice(0, 3).join(' ')) } }
+await b.close(); process.exit()

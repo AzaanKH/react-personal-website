@@ -54,18 +54,29 @@ Correct the claims when building: football and Steam numbers are the data path a
 Real phones and iOS Safari, weak real GPUs, hidden tab, season drive, look-switch latency, CDN stampedes, deploys clearing durable cache, how often visitors drop out mid-load.
 
 ## Room build hunter
-See `hunt/handoff/room-build.md`.
+See `hunt/handoff/room-build.md`: compiling shaders without blocking cut the longest task after the room appears 594 -> 56 ms on a throttled phone, first visit. No branch yet.
+
+## What the builders corrected
+- shared-card-renderer: the loss reproduced in only 1 of 14 runs on main (hunter: 8 of 9). It depends on when garbage collection runs. Get a clean "before" first; if it doesn't reproduce, stop.
+- recover-dropped-connection: retrying import() alone does NOT recover in WebKit when a dependency was lost; load every file with fresh modulepreload links first. Contact fields typed before React starts would be lost by a reload.
+- menu-before-react: 3.7x on 4G in the real fix (2249 -> 613 ms, N=7), before its last edit.
+- steam-shelves-cached: 743 ms reproduced on the real /room. "After" is the same frame as the section. Two visible design changes need the owner's approval.
+- cdn-stale-while-revalidate: live Steam misses N=5: profile 427, recent 394, games 399 ms. The 1.87/1.16 s figures were not reproduced.
+- idle-look-frames: 776/696 ms clicks not reproduced yet. Slow machines now stop the scenery instead of backing off.
+- right-sized-images: about 3x, file sizes only so far.
+- football: the hunter's patch has bugs (flickering Final badge, overlapping retries, double fetch); don't apply it as is.
 
 ## Planned ranking (provisional until re-measured)
 
-| # | Fix | Win | Risk |
-|---|---|---|---|
-| 1 | recover-dropped-connection | High | Medium (reload loop) |
-| 2 | football-recovers | High | Low |
-| 3 | steam-shelves-cached | High | Low |
-| 4 | menu-before-react | Medium (4-6x) | Medium (takeover, iOS untested) |
-| 5 | football-prefetch | High on first open | Medium (extra Sleeper requests) |
-| 6 | shared-card-renderer | Medium (reliability) | Medium |
-| 7 | cdn-stale-while-revalidate | Medium, unproven until the deploy preview | Medium (staleness) |
-| 8 | idle-look-frames | High ratio, few visitors: Medium | Low to medium |
-| 9 | right-sized-images | Low to medium (3-7x bytes) | Low |
+| # | Fix | Win | Risk | State |
+|---|---|---|---|---|
+| 1 | recover-dropped-connection | High | Medium (reload loop) | designed, no code |
+| 2 | football-recovers | High | Low | designed, no code |
+| 3 | steam-shelves-cached | High | Low to medium (visible changes) | WIP code |
+| 4 | room-build (shader compile) | High on first visits | Medium | prototype, no branch |
+| 5 | football-prefetch | High on first open | Medium (extra Sleeper requests) | not started, stack on football-recovers |
+| 6 | menu-before-react | Medium (about 4x) | Medium (takeover, iOS untested) | WIP code |
+| 7 | cdn-stale-while-revalidate | Medium, unproven until the deploy preview | Medium (staleness) | WIP code |
+| 8 | idle-look-frames | Medium (big ratio, few visitors) | Low to medium | WIP code |
+| 9 | right-sized-images | Low to medium (3x bytes) | Low | WIP code |
+| 10 | shared-card-renderer | Unclear until reproduced | Medium | WIP code |

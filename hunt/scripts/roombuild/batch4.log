@@ -21,3 +21,26 @@ fcp 200 (200-200) | ctx start 300 (300-300) | ready 1313 (1313-1313) | build 101
 1644 USE 8 0ms
 1644 USE 9 0ms
 1644 USE 10 0ms
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+{"url":"/","gpu":"metal","cpu":"4","phone":true,"n":"1"}
+fcp 224 (224-224) | ctx start 478 (478-478) | ready 1865 (1865-1865) | build 1387 (1387-1387) | build longtask 569 (569-569) | LT after ready sum 147 (147-147) n 2 (2-2) max 84 (84-84) | clears 233 (233-233) last 3341 (3341-3341)
+LT [[209,86],[324,83],[477,569],[1508,356],[1920,63],[2297,84]] ready 1865
+clears after ready 11 28 38 49 59 123 130 148 237 248 254 509 512 521 522 631 639 667 673 688 706 723 739 756 772 789 806 822 839 855 872 889 906 922 939 956 973 990 1006 1023 1039 1056 1073 1089 1106 1122 1139 1156 1173 1189 1206 1225 1239 1255 1272 1289 1307 1322 1339 1356
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+{"url":"/","gpu":"metal","cpu":"4","phone":true,"n":"5"}
+fcp 148 (136-160) | ctx start 313 (293-330) | ready 1658 (1583-1714) | build 1331 (1290-1401) | build longtask 1331 (1290-1400) | LT after ready sum 844 (832-858) n 3 (3-3) max 594 (573-596) | clears 184 (183-185) last 3002 (3000-3004)
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)
+{"url":"/","gpu":"metal","cpu":"4","phone":true,"n":"5"}
+fcp 144 (140-248) | ctx start 330 (322-351) | ready 1322 (1298-1406) | build 977 (969-1077) | build longtask 427 (423-438) | LT after ready sum 60 (56-111) n 1 (1-2) max 56 (54-60) | clears 207 (205-210) last 3005 (2997-3018)
+LT [[143,80],[230,55],[323,427],[1006,315],[1380,60]] ready 1322
+clears after ready 6 30 38 48 62 125 132 149 161 167 173 497 501 508 509 648 663 680 697 713 730 746 764 780 796 814 829 848 863 879 897 914 930 947 963 980 997 1013 1029 1046 1063 1080 1097 1113 1130 1147 1164 1180 1196 1213 1230 1247 1263 1280 1296 1313 1331 1347 1364 1380
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.waitForTimeout: Target page, context or browser has been closed
+    at /private/tmp/claude-501/-Users-azaankhalfe--t3-worktrees-react-personal-website-t3-0dd353c2-571c1b759b1cd1ef/408d418d-7077-4d04-bcdd-bc064376432f/scratchpad/hunt/roombuild/run.mjs:27:78 {
+  log: []
+}
+
+Node.js v22.23.3

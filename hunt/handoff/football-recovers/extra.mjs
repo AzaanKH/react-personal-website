@@ -1,0 +1,5 @@
+import {start,browser,cfg,timed,sleep,reqs} from './lib.mjs'
+const s=await start(); cfg.rtt=50; const FB={sel:'.shelf-filters button',text:'fantasy football'}, lu={sel:'.hairline-card button',text:'lineups'}
+{const b=await browser(s.port);await b.page.goto('https://site.test/room#screen');await sleep(2500);cfg.fault=n=>n==='nfl'?'hang':null;await timed(b.page,FB,{score:'.fantasy-score'});await timed(b.page,lu,{n:'text:QB ·'},11000);cfg.fault=()=>null;cfg.log.length=0;await timed(b.page,lu,{n:'text:zz'},600);console.log('names hung 11s, reopened with healthy server:',JSON.stringify(await timed(b.page,lu,{n:'text:QB ·'},30000)),reqs());await b.close()}
+{const b=await browser(s.port);await b.page.goto('https://site.test/room#view-desk');await sleep(2500);await b.ctx.setOffline(true);await timed(b.page,{sel:'a[href="#football"]'},{e:'text:Sleeper is unavailable'},3000);await b.ctx.setOffline(false);const t=Date.now();await b.page.waitForSelector('.fantasy-score',{timeout:400000});console.log('back online -> score ms',Date.now()-t);await b.close()}
+s.stop();process.exit()

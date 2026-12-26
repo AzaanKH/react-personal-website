@@ -1,0 +1,91 @@
+diff -ru --exclude=node_modules --exclude=dist app/src/studio/camera.js appC/src/studio/camera.js
+--- app/src/studio/camera.js	2026-12-25 22:11:53
++++ appC/src/studio/camera.js	2026-12-26 01:40:46
+@@ -35,7 +35,7 @@
+   const perspective = new T.PerspectiveCamera()
+   const eye = new T.Vector3()
+   const direction = new T.Vector3()
+-  const shelfArt = dressShelf(shelf, () => {
++  const shelfArt = dressShelf(shelf, model => compile(model), () => {
+     looks.dress()
+     draw()
+   })
+@@ -281,8 +281,19 @@
+   }
+   looks.set(look)
+   illuminate()
+-  attach()
+-  shelfArt.load()
++  // Link the programs off the main thread, then draw.
++  const compile = async object => {
++    await renderer.compileAsync(object, ortho, room.scene)
++    // Asked for between draws, each program's uniforms would wait for the draws before them.
++    for (const program of renderer.info.programs) {
++      program.getUniforms()
++      program.getAttributes()
++    }
++  }
++  const prepared = compile(room.scene).then(() => {
++    attach()
++    shelfArt.load()
++  })
+   // No render loop at rest. Stop as soon as the camera reaches the requested view.
+   function move() {
+     cancelAnimationFrame(frame)
+@@ -325,6 +336,7 @@
+   return {
+     // Kept between pages (keptRoom.js): detach when a page leaves, then put the camera
+     // back to a page's starting view and attach to the next page's controls.
++    prepared,
+     attach,
+     detach,
+     reset(view = 'home') {
+diff -ru --exclude=node_modules --exclude=dist app/src/studio/shelfArt.js appC/src/studio/shelfArt.js
+--- app/src/studio/shelfArt.js	2026-12-25 22:11:53
++++ appC/src/studio/shelfArt.js	2026-12-25 22:38:25
+@@ -53,7 +53,7 @@
+   return pivot
+ }
+ 
+-export function dressShelf(shelf, draw) {
++export function dressShelf(shelf, compile, draw) {
+   let disposed = false
+   const faces = titles.map(entry => {
+     const { item, x, y, width, height } = entry
+@@ -86,14 +86,16 @@
+       for (const entry of keepsakes) {
+         const src = objectById(entry.id).stage.model?.shelf
+         if (!src) continue
+-        loadKeepsake(src).then(model => {
++        loadKeepsake(src).then(async model => {
++          const fitted = fitKeepsake(model, entry)
++          await compile(fitted)
+           if (disposed) {
+             disposeMeshes(model)
+             return
+           }
+           const holder = shelf.getObjectByName(entry.id)
+           for (const child of holder.children) child.visible = false
+-          holder.add(fitKeepsake(model, entry))
++          holder.add(fitted)
+           draw()
+         }).catch(error => console.warn('Using the built-in shelf miniature', entry.id, error))
+       }
+diff -ru --exclude=node_modules --exclude=dist app/src/studio/useStudioRoom.js appC/src/studio/useStudioRoom.js
+--- app/src/studio/useStudioRoom.js	2026-12-25 22:11:53
++++ appC/src/studio/useStudioRoom.js	2026-12-25 22:38:25
+@@ -70,11 +70,13 @@
+       // Give the browser one paint to start the lamp timer before synchronous
+       // WebGL setup can block it. Fetch the renderer and weather in parallel.
+       const painted = entered ?? new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
+-      Promise.all([import('./camera'), painted]).then(([{ mountRoom }]) => {
++      Promise.all([import('./camera'), painted]).then(async ([{ mountRoom }]) => {
+         if (cancelled) return
+         if (!element.getContext('webgl2', { antialias: true, alpha: true })) return offline()
+         mine = room.current = startRoom(mountRoom, element)
+         engine.current = mine.engine
++        await mine.engine.prepared
++        if (cancelled) return
+         // WebGL setup can run past the lamp delay. Reveal the drawn canvas
+         // before WebKit paints an extra frame of the loading state.
+         flushSync(() => setStatus('ready'))
