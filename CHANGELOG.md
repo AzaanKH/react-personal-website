@@ -19,6 +19,7 @@ All notable changes and improvements to this project are documented in this file
 - Smaller pictures in small places: console-game covers (not on wide phones), newer Steam games' shelf tiles and the stills on /projects download a copy near the size they're shown at, about a third of the bytes. A game's card still loads the large cover on sharp screens.
 - Motion 12 → 14 (no API changes needed: the removed APIs were internal, and `@emotion/is-prop-valid` was never used).
 - `npm audit`: 0 findings (was 6, all dev-only: Vite, jsdom's undici, zod, cross-spawn, source-map-js, postcss-selector-parser).
+- Cards in the Room open and turn more smoothly: the page behind them is blurred once instead of on every frame. The 3D room itself is only dimmed.
 
 ### Fixed
 - Layout shift (measured on Slow 4G with the cache off, at phone and desktop widths): page titles no longer drop 4px when the italic font arrives (it's preloaded, and both fonts have metric-matched fallbacks); contact errors no longer push the form and Send button down; the Send button and Show/Hide toggles keep one width as their labels change; fantasy lineup rows no longer grow when player names load; Home's weather line no longer moves when the temperature arrives; the NotchRouter demo's caption bar no longer wraps on phones.

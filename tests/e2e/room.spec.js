@@ -14,8 +14,23 @@ test('a deep link opens the object card, and closing it or Back drops the hash',
   await expect(card).toBeVisible()
   await expect(card).toContainText('Designing Data-Intensive Applications')
 
+  // The page behind is out of focus, but not the 3D view, and not through a backdrop-filter:
+  // those are blurred again on every frame that something moves.
+  const blurred = () => page.evaluate(() => {
+    const blurs = (selector) => {
+      for (let el = document.querySelector(selector); el; el = el.parentElement) {
+        if (getComputedStyle(el).filter !== 'none') return true
+      }
+      return false
+    }
+    const backdrop = document.querySelector('.room-dialog') && getComputedStyle(document.querySelector('.room-dialog'), '::backdrop').backdropFilter
+    return { page: blurs('.site-bar'), card: blurs('.room-card'), view: blurs('.model-canvas'), backdrop: Boolean(backdrop && backdrop !== 'none') }
+  })
+  expect(await blurred()).toEqual({ page: true, card: false, view: false, backdrop: false })
+
   await page.keyboard.press('Escape')
   await expect(card).toHaveCount(0)
+  expect((await blurred()).page).toBe(false)
   // Closing restores the wall's collection hash (#view-shelf), never the object's.
   await expect(page).toHaveURL(/\/room(#(?!ddia$).*)?$/)
 

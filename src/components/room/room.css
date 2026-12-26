@@ -116,7 +116,12 @@
 /* The card. margin: auto centres it: Tailwind 4's preflight zeroes every margin, including the browser's centring of a modal dialog.
    The safe-area insets keep it off a notch and the home indicator (viewport-fit=cover). */
 .room-dialog { margin: auto; padding: 0; border: 0; background: transparent; max-width: min(980px, calc(100vw - 2rem - 2 * var(--safe-side))); width: 100%; max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow: visible; color: var(--room-text); }
-.room-dialog::backdrop { background: #07080cb3; backdrop-filter: blur(4px); }
+.room-dialog::backdrop { background: #07080cb3; }
+/* Blurs the page behind the card: everything beside the 3D view, but not the view itself.
+   What holds still is blurred once. A backdrop-filter, or one on the view's canvas in WebKit,
+   is worked out again on every frame a card opens or its model turns. So is one on the header,
+   which has a backdrop-filter of its own: its bar is blurred instead. */
+#root:has(.room-dialog[open]) :is(.site-bar, :has(.model-view) > :not(:has(.model-view), .model-view, .site-header, .room-dialog)) { filter: blur(4px); }
 .room-dialog:focus { outline: none; }
 .room-dialog[open] > .room-dialog-inner { animation: room-card-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* The card's box: the same size as the dialog, and positioned so it paints over the bar. */
