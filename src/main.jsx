@@ -9,7 +9,6 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import { getPost } from './lib/posts'
 import { parseLocation } from './lib/routes'
-import loadCamera from './studio/loadCamera'
 import './index.css'
 
 const container = document.getElementById('root')
@@ -18,37 +17,28 @@ const container = document.getElementById('root')
 // faster first paint. React replaces it on its first commit rather than hydrating it:
 // what the app shows depends on the visitor (theme, cached Steam and Sleeper data, the
 // clock), so the two would never match exactly.
-const start = () => {
-  window.appStarted = true // The script in index.html stops watching.
+const start = () =>
   ReactDOM.createRoot(container).render(
     <React.StrictMode>
       <App />
     </React.StrictMode>,
   )
-}
 
 const { page, slug } = parseLocation(window.location.pathname)
 // Start fetching the renderer alongside React's first render. Stage handles
 // failures with the still image and defers WebGL setup until the page enters.
 if ((page === 'home' || page === 'room') && window.WebGL2RenderingContext) {
-  loadCamera().catch(() => {})
+  import('./studio/camera').catch(() => {})
 }
 
 // A built page's HTML has only the styles its own elements use, and the stylesheet at the end of
 // <body> has the rest (vite/criticalCss.js). Chromium runs scripts after it; Safari doesn't wait,
-// and drew the app's first elements unstyled. For one that failed, the inline script in index.html
-// reloads the page once, and the time limit is for when it can't.
+// and drew the app's first elements unstyled. `sheet` is null until it has loaded. The time limit
+// is for a stylesheet that failed before this ran, whose error event has already passed.
 const stylesheet = document.querySelector('body > link[rel="stylesheet"]')
-const hasStyles = () => {
-  try {
-    return stylesheet.sheet.cssRules.length > 0
-  } catch {
-    return false // No sheet yet, or one that failed: reading its rules throws.
-  }
-}
-const styled = stylesheet && !hasStyles()
+const styled = stylesheet && !stylesheet.sheet
   ? new Promise(resolve => {
-    stylesheet.onload = resolve
+    stylesheet.onload = stylesheet.onerror = resolve
     setTimeout(resolve, 10_000)
   })
   : null

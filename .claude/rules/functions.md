@@ -34,6 +34,7 @@ Functions are v2: `export default async (req, context) => Response` plus `export
 
 ## Contact form
 
+- The prerendered form can be written in before React replaces it. `takeOverForm` (`src/lib/contactForm.js`) carries the text, focus and cursor over.
 - State lives in `src/lib/contactForm.js`, **not** in ContactPage, because the page can unmount while a send is in flight. The draft clears on success only if it still equals what was sent.
 - Drafts are mirrored to `sessionStorage`. Tests call `resetContactForm()` in `beforeEach`.
 - **Every local submit sends a real email.** The `onboarding@resend.dev` sender only delivers to the Resend account's own address.

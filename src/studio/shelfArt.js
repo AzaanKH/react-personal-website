@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { objectById } from '../data/room'
-import { again } from '../lib/again'
 import { titles, keepsakes } from './shelfLayout'
 
 // The title treatment doubles as a usable spine or cover if a poster CDN is unavailable.
@@ -54,16 +53,6 @@ export function fitKeepsake(model, { x, angle, size }) {
   return pivot
 }
 
-function loadPoster(src) {
-  return new Promise((resolve, reject) => {
-    const image = new Image()
-    image.crossOrigin = 'anonymous'
-    image.onload = () => resolve(image)
-    image.onerror = reject
-    image.src = src
-  })
-}
-
 export function dressShelf(shelf, draw) {
   let disposed = false
   const faces = titles.map(entry => {
@@ -81,20 +70,23 @@ export function dressShelf(shelf, draw) {
   function load() {
     for (const { map, item } of faces) {
       if (!item.source) continue
-      again(() => loadPoster(item.stage.src)).then(image => {
+      const image = new Image()
+      image.crossOrigin = 'anonymous'
+      image.onload = () => {
         if (disposed) return
         const canvas = map.image
         canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
         map.needsUpdate = true
         draw()
-      }).catch(() => {}) // Its printed title stays.
+      }
+      image.src = item.stage.src
     }
-    again(() => import('./shelfModels')).then(({ loadKeepsake }) => {
+    import('./shelfModels').then(({ loadKeepsake }) => {
       if (disposed) return
       for (const entry of keepsakes) {
         const src = objectById(entry.id).stage.model?.shelf
         if (!src) continue
-        again(() => loadKeepsake(src)).then(model => {
+        loadKeepsake(src).then(model => {
           if (disposed) {
             disposeMeshes(model)
             return

@@ -78,47 +78,33 @@
         document.addEventListener('focusin', close);
         document.addEventListener('keydown', close);
       })();
+      // The app's script or stylesheet failed, and the browser won't ask again: reload once the site
+      // answers. A page that was itself reloaded is left alone, so this can't loop.
+      (function () {
+        var done = performance.getEntriesByType('navigation')[0].type === 'reload';
+        addEventListener('error', function (event) {
+          if (done || !(event.target.tagName === 'SCRIPT' || event.target.rel === 'stylesheet')) return;
+          done = true;
+          ask(1000);
+        }, true);
+        function ask(wait) {
+          setTimeout(function () {
+            fetch('/favicon.svg', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(10000) }).then(function (response) {
+              // An error page or a Wi-Fi login page isn't the site.
+              if (!response.ok || !/svg/.test(response.headers.get('content-type'))) throw response;
+              var writing = Array.from(document.querySelectorAll('form input, textarea')).some(function (field) {
+                return field.value || field === document.activeElement;
+              });
+              if (!writing) location.reload();
+            }).catch(function () {
+              if (wait < 60000) ask(wait * 2);
+            });
+          }, wait);
+        }
+      })();
     </script>
     <!-- Filled per page from src/lib/routes.js (vite.config.js), in dev and in the build. -->
     <script type="application/ld+json">{}</script>
-    <script>
-      // The connection dropped before the app started: reload once it's back, as the browser won't ask
-      // again for what was lost. A page that was itself reloaded is left alone, so this can't loop.
-      (function () {
-        var lost = false, tries = 0, timer = setTimeout(ask, 5000);
-        function ask() {
-          // Set by main.jsx as React starts.
-          if (window.appStarted || tries++ > 9) return;
-          fetch('/favicon.svg', { method: 'HEAD', cache: 'no-store' }).then(function (response) {
-            // Not an error page, or a Wi-Fi login page. (Not the app's own file: WebKit can leave that waiting.)
-            var ours = response.ok && /svg/.test(response.headers.get('content-type'));
-            if (ours && lost) reload();
-            else wait(5000);
-          }, function () {
-            lost = true;
-            wait(Math.min(500 * Math.pow(2, tries), 30000));
-          });
-        }
-        function wait(ms) {
-          clearTimeout(timer);
-          timer = setTimeout(ask, ms);
-        }
-        function reload() {
-          // Only the contact form has anything to lose. An open menu just closes.
-          var typing = Array.from(document.querySelectorAll('input, textarea')).some(function (field) {
-            return field.value || field === document.activeElement;
-          });
-          var again = performance.getEntriesByType('navigation')[0].type === 'reload';
-          if (!window.appStarted && !typing && !again) location.reload();
-        }
-        addEventListener('error', function (event) {
-          var file = event.target;
-          if (window.appStarted || !/^(SCRIPT|LINK)$/.test(file.tagName)) return;
-          if (file.src || file.rel === 'stylesheet') lost = true;
-          wait(1000);
-        }, true);
-      })();
-    </script>
     <link rel="preload" href="/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Every page title ends in an italic word: preload the italic too, or the title's line jumps when it arrives. -->

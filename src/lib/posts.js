@@ -1,6 +1,5 @@
 import { lazy } from 'react'
 import entries from 'virtual:blog-posts'
-import { again } from './again'
 
 // Every post is src/posts/<slug>.mdx. `virtual:blog-posts` (vite/blogPosts.js) lists each
 // one's frontmatter plus a lazy import of its body, a separate chunk loaded when opened.
@@ -11,8 +10,7 @@ import { again } from './again'
 // without a Suspense fallback. The prerender needs that to emit the post's text, and
 // main.jsx uses it on a direct visit so prerendered text isn't replaced by "Loading…".
 export const posts = entries
-  .map(({ meta, preview, load: fetchBody }) => {
-    const load = () => again(fetchBody)
+  .map(({ meta, preview, load }) => {
     const post = { ...meta, preview, load, Content: lazy(load) }
     post.ready = () => load().then((module) => { post.Content = module.default })
     return post

@@ -69,10 +69,10 @@
   status = 200
 
 # Content-Security-Policy, in plain terms:
-#   script-src   our own bundles, plus the two inline scripts in index.html (the theme and the
-#                phone menu, then the reload after a lost connection), allowed by their hashes. If one
-#                changes, the build fails until its hash here is updated (vite.config.js
-#                checks them and prints the new one). JSON-LD is data, not script, so it needs no entry.
+#   script-src   our own bundles, plus the one inline script in index.html (the theme
+#                and the phone menu), allowed by its hash. If that script changes, the build fails
+#                until the hash here is updated (vite.config.js checks it and prints the
+#                new one). JSON-LD is data, not script, so it needs no entry.
 #                'wasm-unsafe-eval' lets the room's 3D viewer compile the Meshopt
 #                decoder (WebAssembly) its .glb models need; it does not allow eval().
 #   style-src    'unsafe-inline' is required: Motion and React set style attributes.
@@ -89,7 +89,7 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "DENY"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-dGC6S7Vm4q9YdE/iQCjGaLVj3qiXNcIwrQUt0gViZYs=' 'sha256-1I3iPSxX5VJ5WUIG8UPtCrNLXhjTOYwmZwPrvAcNq2U='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' blob: https://api.sleeper.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-suCLwq6zprlywB2hNLjMXI6NMZJ9L41MizCW/Irxvx8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' blob: https://api.sleeper.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 [[headers]]
   for = "/assets/*"

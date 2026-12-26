@@ -1,28 +1,76 @@
-// The connection drops while a page loads, then comes back. A file that was lost isn't asked for
-// again by the browser, so the page has to recover by itself (index.html).
+// The connection drops while a page loads, then comes back. The browser doesn't ask again for a
+// script or stylesheet that failed, so the page has to recover by itself (index.html).
+import { createServer } from 'node:http'
+import { createDistServer } from '../../scripts/serve-dist.js'
 import { expect, test } from './support.js'
-
-// A script that's also preloaded has to be lost twice: the import asks again.
-const LOST = [
-  ['the app’s script', '**/assets/index-*.js', 1],
-  ['a script the app imports', '**/assets/vendor-*.js', 2],
-  ['the stylesheet', '**/assets/index-*.css', 1],
-]
 
 const documents = (page) => {
   const seen = []
   page.on('request', (request) => { if (request.isNavigationRequest()) seen.push(request.url()) })
   return seen
 }
+// Disabled until React runs.
+const expectApp = (page) => expect(page.locator('.theme-switch')).toBeEnabled({ timeout: 15_000 })
+const oneProject = (testInfo) => test.skip(testInfo.project.name !== 'desktop-chromium', 'Slow, and the same in every browser')
 
-for (const [name, file, times] of LOST) {
+// A site of its own, whose every connection can be cut.
+const cut = test.extend({
+  site: async ({}, use) => { // eslint-disable-line no-empty-pattern
+    const dist = createDistServer()
+    const sockets = new Set()
+    const site = { up: true, half: null }
+    const server = createServer((req, res) => {
+      if (!site.up) return req.socket.destroy()
+      if (!site.half?.test(req.url)) return dist.emit('request', req, res)
+      // Starts a file that never finishes.
+      res.writeHead(200, { 'Content-Type': 'text/javascript', 'Content-Length': 100_000 })
+      res.write('//'.padEnd(50_000))
+    })
+    server.on('connection', (socket) => {
+      sockets.add(socket)
+      socket.on('close', () => sockets.delete(socket))
+    })
+    site.drop = () => {
+      site.up = false
+      for (const socket of sockets) socket.destroy()
+    }
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    site.url = `http://127.0.0.1:${server.address().port}`
+    await use(site)
+    site.drop()
+    server.close()
+  },
+  baseURL: async ({ site }, use) => use(site.url),
+})
+
+cut('a page works after the whole connection drops part way through', async ({ page, site }) => {
+  const loads = documents(page)
+  site.half = /\/assets\/index-.*\.js$/
+  const started = page.waitForRequest(site.half)
+  await page.goto('/about', { waitUntil: 'commit' })
+  await started
+  await expect(page.locator('h1')).toBeVisible()
+  await page.waitForTimeout(500)
+  site.drop()
+  await page.waitForTimeout(2500)
+  site.half = null
+  site.up = true
+  await expectApp(page)
+  expect(loads).toHaveLength(2)
+})
+
+// A script that's also preloaded has to be lost twice: the import asks again.
+for (const [name, file, times] of [
+  ['the app’s script', '**/assets/index-*.js', 1],
+  ['a script the app imports', '**/assets/vendor-*.js', 2],
+  ['the stylesheet', '**/assets/index-*.css', 1],
+]) {
   test(`the page reloads once after losing ${name}`, async ({ page }) => {
     const loads = documents(page)
     await page.route(file, (route) => route.abort(), { times })
     await page.goto('/about', { waitUntil: 'commit' })
     await expect.poll(() => loads.length).toBe(2)
-    // Disabled until React runs.
-    await expect(page.locator('.theme-switch')).toBeEnabled()
+    await expectApp(page)
   })
 }
 
@@ -46,103 +94,125 @@ for (const [name, file, answer, most] of [
   })
 }
 
+test('a slow load is left alone, even when another request fails', async ({ page }, testInfo) => {
+  oneProject(testInfo)
+  const loads = documents(page)
+  await page.route('**/favicon.svg', (route) => route.abort(), { times: 1 })
+  await page.route('**/assets/index-*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 9000))
+    await route.continue().catch(() => {}) // The page may have gone.
+  })
+  await page.goto('/about', { waitUntil: 'commit' })
+  await expectApp(page)
+  expect(loads).toHaveLength(1)
+})
+
+test('two lost files ask for one reload', async ({ page }, testInfo) => {
+  oneProject(testInfo)
+  const loads = documents(page)
+  let asked = 0
+  await page.route('**/favicon.svg', async (route) => {
+    if (route.request().method() === 'HEAD') asked++
+    await new Promise((resolve) => setTimeout(resolve, 3000))
+    await route.continue().catch(() => {})
+  })
+  await page.route('**/assets/index-*.js', (route) => route.abort(), { times: 1 })
+  await page.route('**/assets/index-*.css', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.abort()
+  }, { times: 1 })
+  await page.goto('/about', { waitUntil: 'commit' })
+  await expect.poll(() => loads.length, { timeout: 10_000 }).toBe(2)
+  expect(asked).toBe(1)
+  await expectApp(page)
+})
+
+// By then React has given up waiting for the stylesheet and started without it (main.jsx).
+test('the styles come back after a request that never answers', async ({ page }, testInfo) => {
+  oneProject(testInfo)
+  const loads = documents(page)
+  await page.route('**/assets/index-*.css', (route) => route.abort(), { times: 1 })
+  let hung = false
+  await page.route('**/favicon.svg', (route) => {
+    if (hung || route.request().method() !== 'HEAD') return route.continue()
+    hung = true
+  })
+  await page.goto('/about', { waitUntil: 'commit' })
+  await expect.poll(() => loads.length, { timeout: 20_000 }).toBe(2)
+  await expectApp(page)
+  expect(await page.evaluate(() => document.querySelector('body > link[rel="stylesheet"]').sheet.cssRules.length)).toBeGreaterThan(0)
+})
+
+// Holds the app's script back until `start`, which can lose it instead.
+const holdApp = async (page) => {
+  const held = Promise.withResolvers()
+  let first = true
+  await page.route('**/assets/index-*.js', async (route) => {
+    const lose = first && await held.promise
+    first = false
+    await (lose ? route.abort() : route.continue())
+  })
+  return { start: () => held.resolve(false), lose: () => held.resolve(true) }
+}
+
 test('never reloads a contact form someone is writing in', async ({ page }) => {
   const loads = documents(page)
-  const lost = Promise.withResolvers()
-  await page.route('**/assets/index-*.js', async (route) => {
-    await lost.promise
-    await route.abort()
-  })
+  const app = await holdApp(page)
   await page.goto('/contact', { waitUntil: 'commit' })
   await page.getByLabel('Name').fill('Ada')
-  lost.resolve()
+  app.lose()
   await page.waitForResponse((response) => response.request().method() === 'HEAD')
   await page.waitForTimeout(1000)
   expect(loads).toHaveLength(1)
   await expect(page.getByLabel('Name')).toHaveValue('Ada')
 })
 
-// The menu also works before React, from the other inline script. Opened there, it must not stop
-// the page from recovering, or come out of it stuck.
-test.describe('with the phone menu opened before the app starts', () => {
-  test.beforeEach(({ isMobile }) => test.skip(!isMobile, 'The menu is a phone’s'))
-
-  const openMenu = async (page, path) => {
-    const app = Promise.withResolvers()
-    let failed = false
-    await page.route(/\/assets\/index-.*\.js$/, async (route) => {
-      const lose = await app.promise
-      if (!lose || failed) return route.continue()
-      failed = true
-      await route.abort()
-    })
-    await page.goto(path, { waitUntil: 'commit' })
-    const menu = page.getByRole('button', { name: 'Menu' })
-    await menu.tap()
-    await expect(menu).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.locator('#site-links a').first()).toBeFocused()
-    return { menu, start: app.resolve }
-  }
-  const expectWhole = async (page) => {
-    await expect(page.locator('.site-header')).toHaveCount(1)
-    await expect(page.locator('h1')).toHaveCount(1)
-    expect(await page.evaluate(() => {
-      const main = document.querySelector('#main')
-      main.scrollTop = 200
-      return getComputedStyle(main).overflowY === 'hidden' ? 0 : main.scrollTop
-    })).toBeGreaterThan(0)
-  }
-
-  test('a reload closes it, and it works again', async ({ page }) => {
+for (const styles of ['', ' when its styles were lost']) {
+  test(`React carries on from a contact form someone is writing in${styles}`, async ({ page }) => {
     const loads = documents(page)
-    const { menu, start } = await openMenu(page, '/about')
-    start(true)
-    await expect.poll(() => loads.length).toBe(2)
-    await expect(page.locator('.theme-switch')).toBeEnabled()
-    await expect(menu).toHaveAttribute('aria-expanded', 'false')
-    await expect(page.locator('#site-links')).toBeHidden()
-    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
-    await expectWhole(page)
-    await menu.tap()
-    await expect(page.locator('#site-links a').first()).toBeFocused()
-    await menu.tap()
-    await expect(page.locator('#site-links')).toBeHidden()
-  })
-
-  test('it stays open while the room recovers in place', async ({ page }) => {
-    const loads = documents(page)
-    await page.route('**/assets/RoundedBoxGeometry-*.js', (route) => route.abort(), { times: 1 })
-    const { menu, start } = await openMenu(page, '/room')
-    start(false)
-    await expect(page.locator('.model-view canvas.loaded')).toBeAttached({ timeout: 30_000 })
+    if (styles) await page.route('**/assets/index-*.css', (route) => route.abort())
+    const app = await holdApp(page)
+    await page.goto('/contact', { waitUntil: 'commit' })
+    await page.getByLabel('Email').fill('ada@example.com')
+    const message = page.getByLabel('Message')
+    await message.fill('Hello there')
+    await message.evaluate((field) => field.setSelectionRange(5, 5))
+    app.start()
+    await expectApp(page)
+    await expect(message).toBeFocused()
+    await page.keyboard.type(', you')
+    await expect(message).toHaveValue('Hello, you there')
+    await expect(page.getByLabel('Email')).toHaveValue('ada@example.com')
     expect(loads).toHaveLength(1)
-    await expect(menu).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.locator('#site-links a').first()).toBeFocused()
-    await menu.tap()
-    await expect(page.locator('#site-links')).toBeHidden()
-    await expectWhole(page)
   })
-})
+}
 
-// Safari never asks again for a module whose own import was lost (studio/loadCamera.js), so
-// the lost file here is one the 3D code imports.
-test('the room and its shelf recover in place', async ({ page }, testInfo) => {
-  test.skip(!['desktop-chromium', 'iphone-webkit'].includes(testInfo.project.name), 'Draws the room once per engine')
-  const lost = ['**/assets/RoundedBoxGeometry-*.js', '**/assets/shelfModels-*.js', '**/seattle-cap-shelf.glb', '**/batman-begins.jpg']
-  for (const file of lost) await page.route(file, (route) => route.abort(), { times: 1 })
-  let loads = 0
-  page.on('request', (request) => { if (request.isNavigationRequest()) loads++ })
-  const arrived = ['seattle-cap-shelf.glb', 'batman-begins.jpg'].map((name) =>
-    page.waitForEvent('requestfinished', { predicate: (request) => request.url().endsWith(name), timeout: 45_000 }))
-  await page.goto('/', { waitUntil: 'commit' })
-  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  await Promise.all(arrived)
-  expect(loads).toBe(1)
-})
-
-test('a post whose text was lost loads it again', async ({ page }) => {
-  await page.route('**/assets/how-my-portfolio-became-a-room-*.js', (route) => route.abort(), { times: 2 })
-  await page.goto('/blog/how-my-portfolio-became-a-room', { waitUntil: 'commit' })
-  await expect(page.locator('.theme-switch')).toBeEnabled()
-  await expect(page.locator('article h2').first()).toBeVisible()
+// The menu also works before React, from the same inline script. Opened there, it must not stop
+// the page from recovering, or come out of it stuck.
+test('a phone menu opened before the app starts closes with the reload', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'The menu is a phone’s')
+  const loads = documents(page)
+  const app = await holdApp(page)
+  await page.goto('/about', { waitUntil: 'commit' })
+  const menu = page.getByRole('button', { name: 'Menu' })
+  await menu.tap()
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  const first = page.locator('#site-links a').first()
+  await expect(first).toBeFocused()
+  app.lose()
+  await expect.poll(() => loads.length).toBe(2)
+  await expectApp(page)
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('#site-links')).toBeHidden()
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+  await expect(page.locator('.site-header')).toHaveCount(1)
+  await expect(page.locator('h1')).toHaveCount(1)
+  expect(await page.locator('#main').evaluate((main) => {
+    main.scrollTop = 200
+    return getComputedStyle(main).overflowY === 'hidden' ? 0 : main.scrollTop
+  })).toBeGreaterThan(0)
+  await menu.tap()
+  await expect(first).toBeFocused()
+  await menu.tap()
+  await expect(page.locator('#site-links')).toBeHidden()
 })

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { m, AnimatePresence } from 'motion/react'
 import { Send, Check, Loader2, ArrowUpRight } from 'lucide-react'
 import Kicker from '../components/Kicker'
@@ -8,6 +8,7 @@ import {
   resetStatus,
   showValidationError,
   submitContact,
+  takeOverForm,
   updateField,
   useContactForm,
 } from '../lib/contactForm'
@@ -57,6 +58,9 @@ export default function ContactPage() {
       : status === 'success'
         ? "Thanks, your message was sent. I'll get back to you soon."
         : errorMessage
+
+  const [focused] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
+  useLayoutEffect(() => takeOverForm(focused), [focused])
 
   // Return the button to its idle state a few seconds after success or failure.
   useEffect(() => {

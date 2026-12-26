@@ -70,6 +70,28 @@ export function showValidationError(message) {
   setState({ status: 'idle', errorMessage: message })
 }
 
+// The prerendered form works before React replaces it, so someone may be writing in it already.
+let early = typeof document === 'undefined' ? null : document.getElementById('message')?.form
+
+// Carries on from it: the text, the field (`focused`) and the cursor. The replaced form still has
+// what was typed while React rendered. Focus waits a frame, or setting the text moves the cursor.
+export function takeOverForm(focused) {
+  if (!early) return
+  for (const { name, value } of early.elements) {
+    if (name in EMPTY_FORM && value) updateField(name, value)
+  }
+  if (early.contains(focused)) {
+    const { id, selectionStart, selectionEnd } = focused
+    requestAnimationFrame(() => {
+      const field = document.getElementById(id)
+      field?.focus({ preventScroll: true })
+      // Null for an email field, whose cursor goes to the end.
+      if (selectionStart != null) field?.setSelectionRange(selectionStart, selectionEnd)
+    })
+  }
+  early = null
+}
+
 // Return the button to idle a few seconds after success or failure.
 export function resetStatus() {
   setState({ status: 'idle' })
