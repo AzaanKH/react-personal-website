@@ -13,14 +13,17 @@ All notable changes and improvements to this project are documented in this file
 - Home's "currently reading" corner and the book cards in /room follow Hardcover: `/api/reading` asks for the book marked Currently Reading (CDN-cached for an hour) and progress comes from the page logged there. A book that isn't on the shelf links to Hardcover. `status.json` remains the fallback.
 
 ### Changed
+- The phone menu works as soon as the page shows, instead of once React has started.
 - Faster first load: each page's own styles are in its HTML, both fonts come from this site instead of Google, the shelf uses small copies of the cap and helmet, Home's second screenshot waits, and pictures, models and fonts are cached.
 - Tailwind CSS 3.4 → 4.3 via `@tailwindcss/vite`. `tailwind.config.js` and `postcss.config.js` are gone; the theme and the v3 behaviours the site relies on (class-based dark mode, hover only on fine pointers, gray-200 borders, pointer cursor on buttons) are at the top of `src/index.css`. Renamed utilities updated (`flex-shrink-0` → `shrink-0`, `rounded` → `rounded-sm`, `outline-none` → `outline-hidden`, `backdrop-blur-sm` → `backdrop-blur-xs`, …).
+- Smaller pictures in small places: console-game covers (not on wide phones), newer Steam games' shelf tiles and the stills on /projects download a copy near the size they're shown at, about a third of the bytes. A game's card still loads the large cover on sharp screens.
 - Motion 12 → 14 (no API changes needed: the removed APIs were internal, and `@emotion/is-prop-valid` was never used).
 - `npm audit`: 0 findings (was 6, all dev-only: Vite, jsdom's undici, zod, cross-spawn, source-map-js, postcss-selector-parser).
 
 ### Fixed
 - Layout shift (measured on Slow 4G with the cache off, at phone and desktop widths): page titles no longer drop 4px when the italic font arrives (it's preloaded, and both fonts have metric-matched fallbacks); contact errors no longer push the form and Send button down; the Send button and Show/Hide toggles keep one width as their labels change; fantasy lineup rows no longer grow when player names load; Home's weather line no longer moves when the temperature arrives; the NotchRouter demo's caption bar no longer wraps on phones.
 - Contact's Send button keeps its press scale on mouse devices (in Tailwind 4 the hover scale utility would have overridden `.press`).
+- After the first, 3D cards in the Room open without a stall: they share one WebGL renderer instead of each setting up its own.
 - Room cards are centred again (Tailwind 4's preflight had zeroed the dialog's auto margin).
 - Worst-case data (dev-only switch, `?data=worst`): a long Hardcover title or author list no longer pushes the reading corner under the nav (title two lines, authors one); the two corners no longer overlap at 640px; translators are no longer listed as authors; a failed weather request no longer leaves a gap in the weather line; the progress bar keeps a usable width under a short title; room object cards in a row share one height; spine labels are kept to 30 characters by a test.
 

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { Camera, ChevronLeft, ChevronRight } from 'lucide-react'
 import { findSecret } from '../../../lib/roomSecrets'
@@ -64,6 +64,9 @@ export function PhotoStage({ stage, index, select }) {
 
 const LIVES_FOR_SECRET = 3
 
+// Whether a tile on the page has already loaded this picture.
+const onPage = (src) => [...document.images].some((image) => image.currentSrc === src && image.naturalWidth > 0)
+
 // A poster or cover. On Super Mario Galaxy 2 (`oneUp`), tapping it farms a life.
 export function PosterStage({ stage, title, oneUp = false }) {
   const [lives, setLives] = useState([])
@@ -71,11 +74,26 @@ export function PosterStage({ stage, title, oneUp = false }) {
   // Steam's portrait art is missing for some games; fall back to the header image.
   const [failed, setFailed] = useState(false)
   const src = failed ? stage.fallbackSrc : stage.src
+  // Opened from a tile that has the small picture, the card shows that one until the large
+  // one has loaded, and keeps it on a 1x screen or if the large one fails.
+  const { small } = stage
+  const [showSmall, setShowSmall] = useState(() => Boolean(small) && onPage(small.src))
+  useEffect(() => {
+    if (!showSmall || window.devicePixelRatio <= 1) return
+    let closed = false
+    const large = new Image()
+    large.referrerPolicy = 'no-referrer'
+    large.src = stage.src
+    large.decode().then(() => !closed && setShowSmall(false), () => {})
+    return () => { closed = true }
+  }, [showSmall, stage.src])
   // Some entries have no art at all (a poster TMDB doesn't have): the title stands in.
   if (!src) return <div className="room-stage room-stage--poster"><p className="room-stage-title">{title}</p></div>
   const image = (
     <img
       src={src}
+      // Laid out at the large picture's size.
+      {...(showSmall && !failed && { srcSet: `${small.src} ${small.width}w`, sizes: `${small.width * 2}px` })}
       alt={`${title} cover`}
       referrerPolicy="no-referrer"
       onError={() => !failed && stage.fallbackSrc && setFailed(true)}

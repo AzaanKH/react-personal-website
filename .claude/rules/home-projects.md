@@ -43,5 +43,6 @@ One screen, no scrolling (only 320px-wide phones need a little): name, one line,
 
 - `/projects/<slug>` pages are keyed in App like posts, so they get the page fade, a scroll reset and focus. Returning to the list focuses the row just read. An unknown slug shows the list.
 - The picture that follows the cursor over a row (`components/HoverPreview.jsx`, rows set `data-preview`) is mouse-only and `aria-hidden`. Phones and tablets get a still in each row instead, and stills must not loop. The blog index uses the same component.
+- Those stills use a 640px copy of the screenshot (`screenshot.small` in `data/projects.js`), unless Home's monitor already loaded the full one (`lib/screenshots.js`). Retaking a screenshot means remaking its `-640.webp`.
 - In `components/projects/ProjectVisual.jsx` a caption sits in a bar under its screenshot, never over it, and the box is always 16:10, so take screenshots at that shape.
 - Gallery screenshots open in the blog's lightbox (`Zoomable` in `components/blog/Figure.jsx`), never as a raw image in a new tab.

@@ -259,7 +259,7 @@ test('the Minion duo opens from Keepsakes alongside the original trio', async ({
     await duo.click()
   }
   const card = page.getByRole('dialog', { name: 'Minion duo' })
-  const ready = card.locator('canvas[data-status=ready]')
+  const ready = card.locator('.room-stage-canvas[data-status=ready]')
   const still = card.locator('.room-stage--still img')
   await expect(ready.or(still)).toBeVisible({ timeout: 30_000 })
   await expect(card.getByRole('img')).toHaveAccessibleName(/red lens/)
@@ -291,13 +291,62 @@ test('the Minion duo opens from Keepsakes alongside the original trio', async ({
   await expect(duo).toBeFocused()
 })
 
+test('3D cards share one WebGL context, and a lost one is replaced for the next card', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'The same in every browser')
+  await page.addInitScript(() => {
+    const seen = new Set()
+    const { getContext } = HTMLCanvasElement.prototype
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      const context = getContext.call(this, type, ...rest)
+      if (type === 'webgl2' && context) seen.add(context)
+      window.__contexts = seen.size
+      return context
+    }
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await gotoPage(page, '/room#shelf-keepsakes')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  const contexts = () => page.evaluate(() => window.__contexts)
+  const room = await contexts()
+  const canvas = page.locator('dialog .room-stage canvas')
+  const open = async name => {
+    await page.getByRole('button', { name }).click()
+    await expect(page.locator('dialog [data-status=ready]')).toBeVisible({ timeout: 30_000 })
+  }
+  const close = async () => {
+    await page.keyboard.press('Escape')
+    await expect(page.locator('dialog')).toHaveCount(0)
+  }
+  for (const name of ['Minion duo', 'Minion trio', 'Minion duo']) {
+    await open(name)
+    await close()
+  }
+  expect(await contexts()).toBe(room + 1)
+
+  await open('Minion trio')
+  // Restored too: the context works again by then, but what was drawn in it is gone.
+  await canvas.evaluate(async canvas => {
+    const lose = canvas.getContext('webgl2').getExtension('WEBGL_lose_context')
+    const lost = new Promise(resolve => canvas.addEventListener('webglcontextlost', resolve, { once: true }))
+    const restored = new Promise(resolve => canvas.addEventListener('webglcontextrestored', resolve, { once: true }))
+    lose.loseContext()
+    await lost
+    setTimeout(() => lose.restoreContext())
+    await restored
+  })
+  await expect(page.locator('dialog .room-stage--still img')).toBeVisible()
+  await close()
+  await open('Minion trio')
+  expect(await contexts()).toBe(room + 2)
+})
+
 for (const reducedMotion of ['no-preference', 'reduce']) {
   test(`the trio respects ${reducedMotion} and can be paused after turning`, async ({ page, browserName, isMobile }) => {
     test.skip(browserName !== 'chromium' || isMobile, 'Check the rendered WebGL frames once on Chromium')
     await page.emulateMedia({ reducedMotion })
     await gotoPage(page, '/room#minions')
     const card = page.getByRole('dialog', { name: 'Minion trio' })
-    const canvas = card.locator('canvas[data-status=ready]')
+    const canvas = card.locator('.room-stage-canvas[data-status=ready]')
     await expect(canvas).toBeVisible({ timeout: 30_000 })
     // Chromium can dither the gradient behind the transparent canvas differently
     // between captures. Give the model a solid backdrop for exact frame comparisons.
