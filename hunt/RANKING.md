@@ -2,9 +2,10 @@
 
 | # | PR | Win | Risk | Desktop evidence |
 |---|---|---|---|---|
-| 1 | #62 football-recovers | High | Medium | Back online 191.8 -> 0.8 s; hung request 180 -> 14-17 s (10.8-12.6x); hung schedule 4.6 -> 0.7 s (6.5x) |
-| 2 | #61 football-prefetch (stacked on #62) | High if the visitor pauses on the TV, none on an instant click | Low to medium | 706 -> 14 ms at 300 ms RTT; up to 6 extra Sleeper requests per TV visit |
-| 3 | #63 cdn-stale-while-revalidate | Low to medium: about 1.5x normally, more with a slow upstream or after days without visits | Medium | Deploy preview, Steam profile: miss 330 ms, expired but served old 223 ms, 5 of 5 from the cache |
+| 1 | #NN steam-shelves-cached | High for returning visitors, none for Most played on a first visit | Low to medium (visible changes) | Click to Recently played: phone 748 -> 15 ms (50x), desktop 1561 -> 15; library hang 8.3 s -> 15 ms |
+| 2 | #62 football-recovers | High | Medium | Back online 191.8 -> 0.8 s; hung request 180 -> 14-17 s (10.8-12.6x); hung schedule 4.6 -> 0.7 s (6.5x) |
+| 3 | #61 football-prefetch (stacked on #62) | High if the visitor pauses on the TV, none on an instant click | Low to medium | 706 -> 14 ms at 300 ms RTT; up to 6 extra Sleeper requests per TV visit |
+| 4 | #63 cdn-stale-while-revalidate | Low to medium: about 1.5x normally, more with a slow upstream or after days without visits | Medium | Deploy preview, Steam profile: miss 330 ms, expired but served old 223 ms, 5 of 5 from the cache |
 
-In progress: recover-dropped-connection, steam-shelves-cached, compile-shaders-async (gate first).
-Waiting: menu-before-react, idle-look-frames, right-sized-images, shared-card-renderer.
+In progress: recover-dropped-connection, menu-before-react, compile-shaders-async (gate first).
+Waiting: idle-look-frames, right-sized-images, shared-card-renderer.
