@@ -107,22 +107,21 @@ test('a slow load is left alone, even when another request fails', async ({ page
   expect(loads).toHaveLength(1)
 })
 
-test('two lost files ask for one reload', async ({ page }, testInfo) => {
+test('a file lost late in a slow load asks for one reload', async ({ page }, testInfo) => {
   oneProject(testInfo)
   const loads = documents(page)
   let asked = 0
   await page.route('**/favicon.svg', async (route) => {
     if (route.request().method() === 'HEAD') asked++
     await new Promise((resolve) => setTimeout(resolve, 3000))
-    await route.continue().catch(() => {})
+    await route.continue().catch(() => {}) // The page may have gone.
   })
-  await page.route('**/assets/index-*.js', (route) => route.abort(), { times: 1 })
-  await page.route('**/assets/index-*.css', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+  await page.route('**/assets/index-*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 5500))
     await route.abort()
   }, { times: 1 })
   await page.goto('/about', { waitUntil: 'commit' })
-  await expect.poll(() => loads.length, { timeout: 10_000 }).toBe(2)
+  await expect.poll(() => loads.length, { timeout: 15_000 }).toBe(2)
   expect(asked).toBe(1)
   await expectApp(page)
 })
