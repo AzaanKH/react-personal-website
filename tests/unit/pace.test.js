@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createPace } from '../../src/studio/pace'
+import { createPace, createStamina } from '../../src/studio/pace'
 
 const play = (pace, times) => times.map(now => pace.next(now))
 
@@ -25,4 +25,50 @@ test('stopping forgets the last frame and that it was slow', () => {
   play(pace, [1000, 1400, 1800, 2200])
   pace.stop()
   expect(play(pace, [9000, 9400])).toEqual([16, 16])
+})
+
+// Draws at rest, with the second frame after each drawing coming that many ms later.
+// Returns how many it drew before it tired.
+const last = (stamina, times) => {
+  let now = 1000
+  for (const [i, ms] of times.entries()) {
+    stamina.drew(now)
+    stamina.timing(now + ms / 2)
+    stamina.timing(now += ms)
+    if (stamina.tired()) return i + 1
+  }
+}
+
+test('scenery keeps moving on a phone that draws 30 frames a second to save power', () => {
+  expect(last(createStamina(), Array(50).fill(67))).toBeUndefined()
+})
+
+test('a stall, or a tab coming back, does not stop the scenery', () => {
+  expect(last(createStamina(), [33, 400, 33, 60_000, 700, 33])).toBeUndefined()
+})
+
+test('a machine too slow for the scenery stops it, and tries one frame after each rest', () => {
+  const told = []
+  const stamina = createStamina(resting => told.push(resting))
+  expect(last(stamina, Array(9).fill(84))).toBe(3)
+  expect(last(stamina, Array(9).fill(400))).toBe(1)
+  expect(told).toEqual([true])
+  expect(last(stamina, [33, 400, 400, 33])).toBeUndefined()
+  expect(told).toEqual([true, false])
+})
+
+test('slow frames with something else drawn between them are not in a row', () => {
+  const stamina = createStamina()
+  expect(last(stamina, [400, 400])).toBeUndefined()
+  stamina.forget()
+  expect(last(stamina, [400, 400])).toBeUndefined()
+})
+
+test('another look or page starts the count again, tired or not', () => {
+  const told = []
+  const stamina = createStamina(resting => told.push(resting))
+  expect(last(stamina, Array(9).fill(400))).toBe(3)
+  stamina.reset()
+  expect(told).toEqual([true, false])
+  expect(last(stamina, Array(9).fill(400))).toBe(3)
 })

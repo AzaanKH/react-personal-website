@@ -7,7 +7,10 @@ import { LOOKS } from './looks'
 
 // The Style button in the Room's toolbar: how the room is drawn (looks.js), and a switch for
 // the styles that keep moving. Its choices are kept for the next visit.
-export default function LookMenu() {
+//
+// `paused`: this machine is too slow for the moving, so it has stopped by itself. The switch
+// keeps to what the visitor chose, and a note beside it says why nothing moves.
+export default function LookMenu({ paused = false }) {
   const { look, moving, setLook } = useContext(StudioContext)
   const [open, setOpen] = useState(false)
   const holder = useDismiss(open, setOpen)
@@ -45,7 +48,10 @@ export default function LookMenu() {
           {moves && !reduced && (
             <label className="look-moving">
               Moving scenery
-              <input type="checkbox" role="switch" checked={moving} onChange={event => setLook({ moving: event.target.checked })} />
+              {/* Always here, so a screen reader announces the note when it comes. */}
+              <span id="look-paused" role="status">{moving && paused && 'Paused: too slow on this device'}</span>
+              <input type="checkbox" role="switch" aria-label="Moving scenery" aria-describedby="look-paused"
+                checked={moving} onChange={event => setLook({ moving: event.target.checked })} />
             </label>
           )}
         </div>

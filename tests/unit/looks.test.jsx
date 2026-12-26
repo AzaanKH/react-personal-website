@@ -8,11 +8,11 @@ import { LOOKS, readLook, readSeason, saveLook, SEASONS } from '../../src/studio
 import { shaders } from '../../src/studio/lookShaders'
 import { sets, TREE } from '../../src/studio/lookSets'
 
-function Menu({ look = 'clay' }) {
+function Menu({ look = 'clay', ...props }) {
   const [style, setStyle] = useState({ look, moving: true })
   return (
     <StudioContext value={{ ...style, setLook: change => setStyle({ ...style, ...change }) }}>
-      <LookMenu />
+      <LookMenu {...props} />
       <p>{style.look} {style.moving ? 'moving' : 'still'}</p>
       <button type="button">Outside</button>
     </StudioContext>
@@ -79,5 +79,17 @@ describe('the room’s looks', () => {
     expect(screen.getByText('anime still')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'Storybook' }))
     expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('keeps the switch on the visitor’s choice where the machine paused the scenery, and says why', async () => {
+    render(<Menu look="anime" paused />)
+    await userEvent.click(screen.getByRole('button', { name: 'Style: Anime' }))
+    const moving = screen.getByRole('switch', { name: 'Moving scenery' })
+    expect(moving).toBeChecked()
+    expect(moving).toHaveAccessibleDescription('Paused: too slow on this device')
+    await userEvent.click(moving)
+    expect(screen.getByText('anime still')).toBeInTheDocument()
+    expect(moving).not.toBeChecked()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 })

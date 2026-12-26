@@ -509,3 +509,67 @@ test('the shelf pins and labels stay separate on small phones', async ({ page, i
     }), { message: `Shelf at ${width} × ${height}` }).toEqual([])
   }
 })
+
+test('at rest the anime room redraws only its backdrop, and nothing where that is slow', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone-chromium', 'The same in every browser')
+  // Counts the draw calls in each drawn frame, without drawing: CI has no GPU, so for real
+  // even the backdrop is too slow there. `hold` is how long each frame then takes.
+  await page.addInitScript(() => {
+    window.drawn = []
+    window.hold = 0
+    let frame
+    for (const name of ['drawArrays', 'drawElements']) {
+      WebGL2RenderingContext.prototype[name] = () => {
+        if (frame !== document.timeline.currentTime) {
+          frame = document.timeline.currentTime
+          window.drawn.push(0)
+          for (const end = performance.now() + window.hold; performance.now() < end;);
+        }
+        window.drawn[window.drawn.length - 1] += 1
+      }
+    }
+  })
+  await gotoPage(page, '/room?look=anime&sky=clear')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(4, { timeout: 30_000 })
+  await expect.poll(() => page.evaluate(() => window.drawn.at(-1)), { message: 'Draw calls in the last frame' }).toBe(1)
+  // Hold each frame up, as a machine without a GPU does.
+  const drawnAtRest = () => page.evaluate(async () => {
+    const before = window.drawn.length
+    await new Promise(resolve => setTimeout(resolve, 1500))
+    return window.drawn.length - before
+  })
+  await page.evaluate(() => { window.hold = 150 })
+  await expect.poll(drawnAtRest, { message: 'Frames drawn in 1.5 s' }).toBe(0)
+  // The switch keeps to the visitor's choice, and says why nothing moves.
+  await page.getByRole('button', { name: 'Style: Anime' }).click()
+  const panel = page.locator('#look-panel')
+  const moving = page.getByRole('switch', { name: 'Moving scenery' })
+  const note = panel.getByRole('status')
+  await expect(moving).toBeChecked()
+  await expect(note).toHaveText('Paused: too slow on this device')
+  // Another style starts afresh, and is still too slow.
+  await panel.getByRole('radio', { name: 'Pixel' }).check({ force: true })
+  await expect(note).toBeEmpty()
+  await expect(note).not.toBeEmpty({ timeout: 15_000 })
+  // Off stays off, though the machine now keeps up and the room is drawn again.
+  const places = () => panel.locator('label, input').evaluateAll(all => all.map(el => JSON.stringify(el.getBoundingClientRect())))
+  const before = await places()
+  await moving.click()
+  await expect(moving).not.toBeChecked()
+  await expect(note).toBeEmpty()
+  expect(await places(), 'Where everything in the panel is').toEqual(before)
+  await page.evaluate(() => { window.hold = 0 })
+  const { width, height } = page.viewportSize()
+  const drawn = await page.evaluate(() => window.drawn.length)
+  await page.setViewportSize({ width: width - 20, height })
+  await expect.poll(() => page.evaluate(() => window.drawn.length)).toBeGreaterThan(drawn)
+  await expect.poll(drawnAtRest, { message: 'Frames drawn in 1.5 s, switched off' }).toBe(0)
+  // On tries again. More than once if a busy test machine stalls the frame it tries.
+  await expect(async () => {
+    await moving.setChecked(false)
+    await moving.setChecked(true)
+    expect(await drawnAtRest(), 'Frames drawn in 1.5 s, switched on').toBeGreaterThan(2)
+  }).toPass()
+  await expect(note).toBeEmpty()
+})
