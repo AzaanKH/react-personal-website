@@ -89,8 +89,8 @@ test.describe('with the phone menu opened before the app starts', () => {
     expect(await page.evaluate(() => {
       const main = document.querySelector('#main')
       main.scrollTop = 200
-      return main.scrollTop
-    })).toBeGreaterThan(100)
+      return getComputedStyle(main).overflowY === 'hidden' ? 0 : main.scrollTop
+    })).toBeGreaterThan(0)
   }
 
   test('a reload closes it, and it works again', async ({ page }) => {
