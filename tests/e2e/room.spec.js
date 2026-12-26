@@ -2,7 +2,7 @@
 // closing it drops the object hash, and old URLs land on the right collection.
 // (jsdom covers the logic in tests/unit/room*.test.jsx; this covers the native <dialog>,
 // focus, and history, which jsdom only imitates.)
-import { expect, gotoPage, test } from './support.js'
+import { expect, gotoPage, test, watchShifts } from './support.js'
 import interests from '../../src/data/interests.json' with { type: 'json' }
 
 // The 3D scene renders in software here, so the page is slow to answer.
@@ -508,4 +508,44 @@ test('the shelf pins and labels stay separate on small phones', async ({ page, i
       return issues
     }), { message: `Shelf at ${width} × ${height}` }).toEqual([])
   }
+})
+
+test('a returning visitor sees the saved Steam shelves first, and the answers move nothing', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Counts layout shifts, which only Chromium reports')
+  // None are in the new answer: a game that changes place in its row counts as a shift too.
+  const old = [{ appid: 2379780, name: 'Balatro', playtime_2weeks: 60, playtime_forever: 600 }, { appid: 504230, name: 'Celeste', playtime_2weeks: 30, playtime_forever: 300 }]
+  await page.addInitScript(watchShifts)
+  await page.addInitScript((games) => {
+    const timestamp = Date.now() - 26 * 60 * 60 * 1000
+    for (const endpoint of ['recent', 'games']) localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response: { games } }, timestamp }))
+  }, old)
+  // Steam answers only once the saved shelves have been seen, the profile last.
+  const answer = {}
+  const held = Object.fromEntries(['profile', 'recent', 'games'].map((name) => [name, new Promise((resolve) => { answer[name] = resolve })]))
+  await page.route('**/api/steam?*', async (route) => {
+    const endpoint = new URL(route.request().url()).searchParams.get('endpoint')
+    await held[endpoint]
+    if (endpoint !== 'profile') return route.continue()
+    return route.fulfill({ json: { response: { players: [{ gameid: '1145360', gameextrainfo: 'The Lord of the Rings: The Battle for Middle-earth II' }] } } })
+  })
+  // The narrowest side panel, where a longer heading would wrap.
+  await page.setViewportSize({ width: 1024, height: 900 })
+
+  await gotoPage(page, '/room#gaming')
+  const games = page.locator('#gaming')
+  // Favorites, the third shelf, isn't Steam's.
+  const shelves = games.locator('.mobile-posters').filter({ hasNotText: 'Favorites' })
+  await expect(shelves.getByRole('link', { name: 'Celeste' })).toHaveCount(2)
+  await page.waitForTimeout(500)
+  await page.evaluate(() => { window.__shifts = [] })
+
+  answer.recent()
+  answer.games()
+  await expect(shelves.getByRole('link', { name: 'ELDEN RING' })).toHaveCount(2)
+  answer.profile()
+  await expect(games).toContainText('Now playing')
+  await page.waitForTimeout(500)
+  // The right-aligned note and status count for a hair as their words change. A shelf that moves, 0.03.
+  const shifts = await page.evaluate(() => window.__shifts)
+  expect(shifts.reduce((sum, shift) => sum + shift.value, 0), JSON.stringify(shifts)).toBeLessThan(0.001)
 })

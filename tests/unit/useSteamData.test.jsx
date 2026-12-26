@@ -197,7 +197,10 @@ describe('useSteamData', () => {
       expect(result.current.steamData.gameLibrary).toHaveLength(1)
     })
 
-    it.each(['not json', 'null', '{}', '{"data":{"response":{}}}'])('asks again for a corrupt entry: %s', async (entry) => {
+    it.each([
+      'not json', 'null', '{}', '{"data":{"response":{}}}',
+      ...['{"a":1}', '[null]'].map((games) => `{"data":{"response":{"games":${games}}},"timestamp":${Date.now()}}`),
+    ])('asks again for a corrupt entry: %s', async (entry) => {
       localStorage.setItem('steam_cache_recent', entry)
       vi.stubGlobal('fetch', vi.fn(async () => recent()))
 

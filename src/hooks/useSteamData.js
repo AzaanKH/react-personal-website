@@ -29,6 +29,11 @@ export const getServerTimestamp = (data) => {
   return Number.isNaN(parsed) ? Date.now() : Math.min(parsed, Date.now());
 };
 
+// A saved answer lasts until a new one replaces it, so a broken one would break every visit.
+// No `games` at all is fine: that's how Steam says there are none.
+const isIntact = (response) => response != null
+  && (response.games === undefined || (Array.isArray(response.games) && response.games.every((game) => game?.appid)));
+
 const getCachedEntry = (endpoint) => {
   try {
     const cached = localStorage.getItem(getCacheKey(endpoint));
@@ -36,7 +41,7 @@ const getCachedEntry = (endpoint) => {
 
     const { data, timestamp } = JSON.parse(cached);
     const age = Date.now() - timestamp;
-    if (!data?.response || !Number.isFinite(age) || age > (MAX_SHOWN_AGE[endpoint] ?? Infinity)) {
+    if (!isIntact(data?.response) || !Number.isFinite(age) || age > (MAX_SHOWN_AGE[endpoint] ?? Infinity)) {
       localStorage.removeItem(getCacheKey(endpoint));
       return null;
     }

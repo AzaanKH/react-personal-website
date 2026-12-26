@@ -9,6 +9,7 @@ import Section, { UpdatedAt } from './Section'
 
 const ENDPOINTS = ['profile', 'recent', 'games']
 const SHELF_SIZE = 6
+const RECENT_NOTE = 'Last two weeks'
 
 function SteamPoster({ game, meta, onOpen }) {
   const open = () =>
@@ -70,6 +71,19 @@ function NowPlaying({ player }) {
   )
 }
 
+// Takes exactly the room of the words it replaces, so even a long name can't wrap the heading.
+function LiveNote({ game }) {
+  return (
+    <span className="grid text-right" style={{ color: 'var(--color-accent)' }}>
+      <span className="invisible [grid-area:1/1]" aria-hidden="true">{RECENT_NOTE}</span>
+      <span className="w-0 min-w-full self-center [grid-area:1/1]" title={game}>
+        <span className="block truncate">Now playing</span>{' '}
+        <span className="block truncate">{game}</span>
+      </span>
+    </span>
+  )
+}
+
 export default function GamingSection({ onOpen, compact, pcOnly = false }) {
   const favorites = pcOnly ? interests.games.filter(game => ['pc', 'steam'].includes(game.platform)) : interests.games
   const { steamData, errors, error, refreshing, partialFailure, lastUpdated, refetch } = useSteamData(ENDPOINTS)
@@ -88,10 +102,11 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
   const [bannerOnTop] = useState(!!player?.gameextrainfo)
   const showBanner = player?.gameextrainfo && (bannerOnTop || steamData.recentGames?.length === 0)
   const liveNote = player?.gameextrainfo && !showBanner
-    ? <span className="block max-w-52 truncate" style={{ color: 'var(--color-accent)' }}>Now playing {player.gameextrainfo}</span>
+    ? <LiveNote game={player.gameextrainfo} />
     : null
   // One game alone has a shorter layout. A shelf first drawn as a row of posters stays one.
   const [recentIsRow] = useState(steamData.recentGames?.length !== 1)
+  const waiting = (!steamData.recentGames && !errors.recent) || (!steamData.gameLibrary && !errors.games)
   const libraryMinutes = new Map(library.map((game) => [game.appid, game.playtime_forever]))
 
   return (
@@ -103,7 +118,7 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
         <div className="flex min-w-52 flex-1 items-center justify-end gap-3 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
           <p role="status" aria-live="polite" className="text-right leading-[1.2]">
             {refreshing ? 'Refreshing Steam data…'
-              : error ?? (lastUpdated ? <UpdatedAt timestamp={lastUpdated} /> : 'Loading Steam data…')}
+              : error ?? (waiting || !lastUpdated ? 'Loading Steam data…' : <UpdatedAt timestamp={lastUpdated} />)}
             {partialFailure && !refreshing && ' · Some data didn’t load.'}
           </p>
           <button
@@ -122,10 +137,10 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
       {showBanner && <NowPlaying player={player} />}
 
       {!steamData.recentGames && (
-        <EmptyShelf failed={!!errors.recent} compact={compact} title="Recently played" description="Last two weeks" note={liveNote} />
+        <EmptyShelf failed={!!errors.recent} compact={compact} title="Recently played" description={RECENT_NOTE} note={liveNote} />
       )}
       {recentGames.length > 0 && (
-        <PosterShelf compact={compact} title="Recently played" description={liveNote ?? 'Last two weeks'} level={4}>
+        <PosterShelf compact={compact} title="Recently played" description={liveNote ?? RECENT_NOTE} level={4}>
           {recentGames.map((game) => (
             <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_2weeks)} onOpen={onOpen} />
           )).concat(recentIsRow && recentGames.length === 1 ? <li key="space" aria-hidden="true" /> : [])}

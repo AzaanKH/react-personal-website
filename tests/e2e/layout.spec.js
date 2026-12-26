@@ -5,25 +5,9 @@
 //     Chromium only: WebKit has no layout-shift API.
 //   - small phones: nothing may scroll sideways at 320, 360 or 375px (the nav, the Home
 //     toolbar and the status corners have each overflowed at one of these before)
-import { PAGES, expect, expectNoSidewaysScroll, gotoPage, isChromium, isPhone, test } from './support.js'
+import { PAGES, expect, expectNoSidewaysScroll, gotoPage, isChromium, isPhone, test, watchShifts } from './support.js'
 
 const MAX_CLS = 0.02
-
-function watchShifts() {
-  window.__shifts = []
-  new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) {
-      if (entry.hadRecentInput) continue
-      window.__shifts.push({
-        value: entry.value,
-        sources: (entry.sources ?? []).map((source) => {
-          const node = source.node
-          return node?.nodeType === 1 ? `${node.tagName.toLowerCase()}.${[...node.classList].join('.')}` : node?.nodeName ?? '?'
-        }),
-      })
-    }
-  }).observe({ type: 'layout-shift', buffered: true })
-}
 
 function smallButtons() {
   return [...document.querySelectorAll('button, [role="button"]')]
