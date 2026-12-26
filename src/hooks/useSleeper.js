@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { REQUEST_TIMEOUT_MS, fetchSleeperSummary } from '../lib/sleeper'
+import {
+  REQUEST_TIMEOUT_MS, fetchSleeperSummary, isSleeperHeld, sleeperHeldUntil,
+} from '../lib/sleeper'
 
 // v5: how each finished week's games went. Bump when the summary shape changes.
 const CACHE_KEY = 'sleeper_summary_v5'
@@ -8,12 +10,12 @@ export const SLEEPER_REFRESH_MS = 3 * 60 * 1000
 // tells the browser nothing when it's over, so the last wait is how late the score can be.
 const RETRY_MS = 2000
 const RETRY_MAX_MS = 60 * 1000
+// When the connection comes back during a check, how long that check has left to finish, and how
+// long before a connection that keeps coming and going can start another.
+const ONLINE_GRACE_MS = 1000
+const ONLINE_GAP_MS = 5000
 
 const UNAVAILABLE = 'Sleeper is unavailable right now.'
-
-// Until when Sleeper asked to be left alone (429). Kept here so that closing football and opening
-// it again doesn't ask sooner.
-let heldUntil = 0
 
 function readCache() {
   try {
@@ -33,11 +35,6 @@ function writeCache(summary) {
 }
 
 const isStale = () => Date.now() - (readCache()?.fetchedAt ?? 0) >= SLEEPER_REFRESH_MS
-const isHeld = () => Date.now() < heldUntil
-
-export function resetSleeper() {
-  heldUntil = 0
-}
 
 // Checks Sleeper every few minutes while the tab is visible (scores move during games), and
 // sooner after a failure. The last good result is kept in localStorage and stays on screen if
@@ -45,24 +42,30 @@ export function resetSleeper() {
 // isn't about to change.
 export function useSleeper() {
   const [summary, setSummary] = useState(readCache)
-  const [error, setError] = useState(() => (isStale() && isHeld() ? UNAVAILABLE : null))
-  const [loading, setLoading] = useState(() => readCache() === null && !isHeld())
-  const [settled, setSettled] = useState(() => !isStale() || isHeld())
+  const [error, setError] = useState(() => (isStale() && isSleeperHeld() ? UNAVAILABLE : null))
+  const [loading, setLoading] = useState(() => readCache() === null && !isSleeperHeld())
+  const [settled, setSettled] = useState(() => !isStale() || isSleeperHeld())
 
   useEffect(() => {
     let controller = null // while a check runs
     let timer = null
     let failures = 0
     let due = 0
+    let scored = false // whether the running check has given its score
+    let restarting = false // whether another is to replace it once it's due
+    let nextRestart = 0
 
     // One check at a time, and none while the tab is hidden.
     const schedule = () => {
       clearTimeout(timer)
-      if (controller || document.visibilityState === 'hidden') return
+      if ((controller && !restarting) || document.visibilityState === 'hidden') return
       timer = setTimeout(load, Math.min(Math.max(0, due - Date.now()), SLEEPER_REFRESH_MS))
     }
 
     const load = () => {
+      controller?.abort()
+      scored = false
+      restarting = false
       controller = new AbortController()
       const { signal } = controller
 
@@ -74,6 +77,9 @@ export function useSleeper() {
         // The finished weeks follow, and only the whole of it is saved.
         onScore: (next) => {
           if (signal.aborted) return
+          scored = true
+          restarting = false
+          schedule()
           setSummary(next)
           setError(null)
           setLoading(false)
@@ -90,35 +96,37 @@ export function useSleeper() {
         .catch((reason) => {
           if (signal.aborted) return
           setError(reason?.message || UNAVAILABLE)
-          const wait = Math.max(Math.min(RETRY_MS * 2 ** failures, RETRY_MAX_MS), reason?.waitMs ?? 0)
-          due = Date.now() + Math.min(wait, SLEEPER_REFRESH_MS)
-          if (reason?.waitMs) heldUntil = due
+          due = Math.max(Date.now() + Math.min(RETRY_MS * 2 ** failures, RETRY_MAX_MS), sleeperHeldUntil())
           failures += 1
         })
         .finally(() => {
           if (signal.aborted) return
           controller = null
+          restarting = false
           setLoading(false)
           setSettled(true)
           schedule()
         })
     }
 
-    // The connection is back, so what failed is worth another try at once.
+    // The connection is back, so what failed is worth another try at once, and a check without a
+    // score yet may be waiting for an answer that was lost.
     const handleOnline = () => {
-      if (!failures) return
-      controller?.abort()
-      controller = null
+      if (restarting || (controller ? scored : !failures)) return
+      const now = Date.now()
       failures = 0
-      due = isHeld() ? heldUntil : 0
+      restarting = Boolean(controller)
+      due = Math.max(restarting ? now + ONLINE_GRACE_MS : now, nextRestart, sleeperHeldUntil())
+      nextRestart = due + ONLINE_GAP_MS
       schedule()
     }
 
-    if (isStale() && !isHeld()) {
+    if (isStale() && !isSleeperHeld() && document.visibilityState !== 'hidden') {
       load()
     } else {
-      // A fresh cached result is already on screen (and `loading` started false).
-      due = isStale() ? heldUntil : readCache().fetchedAt + SLEEPER_REFRESH_MS
+      // A fresh cached result is already on screen (and `loading` started false), or nobody is
+      // looking yet.
+      due = isStale() ? sleeperHeldUntil() : readCache().fetchedAt + SLEEPER_REFRESH_MS
       schedule()
     }
     // Coming back to a tab that was hidden past a check: catch up right away.
