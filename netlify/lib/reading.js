@@ -11,9 +11,10 @@
 const API_URL = 'https://api.hardcover.app/v1/graphql'
 const UPSTREAM_TIMEOUT_MS = 8000
 export const CDN_MAX_AGE = 60 * 60
-// Errors and a missing setup are cached briefly, so a broken token can't turn every
-// visit into a Hardcover request.
-const ERROR_CDN_MAX_AGE = 5 * 60
+// After that the old answer is still served for a week while a new one is fetched. Without
+// it visitors see status.json, which is edited by hand and usually older.
+const CDN_STALE_FOR = 7 * 24 * 60 * 60
+const BROWSER_MAX_AGE = 5 * 60
 
 // status_id 2 is "Currently Reading". The most recently updated one wins, and its latest
 // read-through gives the page you're on.
@@ -64,16 +65,22 @@ export function toReading(userBook) {
   }
 }
 
-function json(body, status, cdnMaxAge) {
-  const headers = { 'Cache-Control': 'no-store' }
-  if (cdnMaxAge) {
-    // Browsers keep it briefly too; src/lib/currentRead.js adds its own hour in localStorage.
-    headers['Cache-Control'] = `public, max-age=${Math.min(cdnMaxAge, 300)}`
-    headers['Netlify-CDN-Cache-Control'] = `public, durable, max-age=${cdnMaxAge}, stale-while-revalidate=${CDN_MAX_AGE * 24}`
-    // No query param selects a different answer, so `?anything` can't bypass the cache.
-    headers['Netlify-Vary'] = 'query=none'
-  }
-  return Response.json(body, { status, headers })
+function json(body, status) {
+  return Response.json(body, {
+    status,
+    headers: {
+      // Browsers keep any answer briefly, so with a broken token each visitor causes one
+      // Hardcover request per five minutes, not one per page. src/lib/currentRead.js also
+      // keeps a good answer in localStorage until it is an hour old.
+      'Cache-Control': `public, max-age=${BROWSER_MAX_AGE}`,
+      // Errors stay off the CDN: a failed background refresh must not replace the old answer.
+      'Netlify-CDN-Cache-Control': status === 200
+        ? `public, durable, max-age=${CDN_MAX_AGE}, stale-while-revalidate=${CDN_STALE_FOR}`
+        : 'no-store',
+      // No query param selects a different answer, so `?anything` can't bypass the cache.
+      'Netlify-Vary': 'query=none',
+    },
+  })
 }
 
 export async function handleReadingRequest(req, { token, userId, fetchImpl = fetch } = {}) {
@@ -84,7 +91,7 @@ export async function handleReadingRequest(req, { token, userId, fetchImpl = fet
   const id = Number.parseInt(userId, 10)
   if (!token || !Number.isSafeInteger(id)) {
     console.error('reading: HARDCOVER_TOKEN or HARDCOVER_USER_ID is not set')
-    return json({ error: 'Reading status is not configured' }, 503, ERROR_CDN_MAX_AGE)
+    return json({ error: 'Reading status is not configured' }, 503)
   }
 
   let body
@@ -104,22 +111,22 @@ export async function handleReadingRequest(req, { token, userId, fetchImpl = fet
     if (!upstream.ok) {
       // 401: expired or wrong token (they expire); 403: a missing scope.
       console.error(`reading: Hardcover returned ${upstream.status}`)
-      return json({ error: 'Hardcover API error', upstreamStatus: upstream.status }, 502, ERROR_CDN_MAX_AGE)
+      return json({ error: 'Hardcover API error', upstreamStatus: upstream.status }, 502)
     }
     body = await upstream.json()
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError'
     console.error(`reading: ${timedOut ? 'timed out' : 'request failed'}`, error?.message)
-    return json({ error: timedOut ? 'Hardcover API timed out' : 'Hardcover API unreachable' }, timedOut ? 504 : 502, ERROR_CDN_MAX_AGE)
+    return json({ error: timedOut ? 'Hardcover API timed out' : 'Hardcover API unreachable' }, timedOut ? 504 : 502)
   }
 
   // GraphQL errors come back as 200 with an `errors` array (a renamed field, a scope).
   const rows = body?.data?.user_books
   if (body?.errors || !Array.isArray(rows)) {
     console.error('reading: Hardcover returned GraphQL errors', JSON.stringify(body?.errors ?? body)?.slice(0, 500))
-    return json({ error: 'Hardcover API returned an invalid response' }, 502, ERROR_CDN_MAX_AGE)
+    return json({ error: 'Hardcover API returned an invalid response' }, 502)
   }
 
   // `reading: null` is a real answer: nothing is marked Currently Reading.
-  return json({ reading: toReading(rows[0]), timestamp: new Date().toISOString() }, 200, CDN_MAX_AGE)
+  return json({ reading: toReading(rows[0]), timestamp: new Date().toISOString() }, 200)
 }

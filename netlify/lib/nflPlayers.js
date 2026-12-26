@@ -5,6 +5,9 @@
 const PLAYERS_URL = 'https://api.sleeper.app/v1/players/nfl'
 const UPSTREAM_TIMEOUT_MS = 20000
 export const CDN_MAX_AGE = 24 * 60 * 60
+// Lineups are opened rarely and a miss takes about two seconds, so after a quiet week the
+// first visitor gets the old list (names and teams change little) while it refreshes.
+const CDN_STALE_FOR = 7 * CDN_MAX_AGE
 
 // Positions a fantasy lineup can hold (DEF covers leagues that start a team defense).
 const FANTASY_POSITIONS = new Set(['QB', 'RB', 'WR', 'TE', 'K', 'DEF'])
@@ -53,7 +56,7 @@ export async function handleNflPlayersRequest(req, { fetchImpl = fetch } = {}) {
   return json({ players: trimPlayers(players), timestamp: new Date().toISOString() }, 200, {
     'Cache-Control': 'public, max-age=3600',
     // Shared across all edge nodes (durable) and refreshed in the background once a day.
-    'Netlify-CDN-Cache-Control': `public, durable, max-age=${CDN_MAX_AGE}, stale-while-revalidate=${CDN_MAX_AGE}`,
+    'Netlify-CDN-Cache-Control': `public, durable, max-age=${CDN_MAX_AGE}, stale-while-revalidate=${CDN_STALE_FOR}`,
     // No query param selects a different object, so `?anything` can't bypass the cache
     // and re-trigger the 15 MB download.
     'Netlify-Vary': 'query=none',

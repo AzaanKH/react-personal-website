@@ -20,9 +20,12 @@ function readCache() {
   return null
 }
 
-function writeCache(players) {
+// Aged from when Sleeper was asked: the CDN can hand over a list that is days old, and
+// that one must be asked for again at the next visit, not kept for another day.
+function writeCache({ players, timestamp }) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), players }))
+    const savedAt = Math.min(Date.parse(timestamp) || Date.now(), Date.now())
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt, players }))
   } catch {
     // ~110 KB; if storage is full the list just isn't kept between visits.
   }
@@ -39,7 +42,7 @@ export function loadNflPlayers() {
     })
     .then((body) => {
       const players = body.players ?? {}
-      writeCache(players)
+      writeCache({ players, timestamp: body.timestamp })
       return players
     })
     .finally(() => {

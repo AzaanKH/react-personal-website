@@ -85,7 +85,7 @@ describe('handleReadingRequest', () => {
     expect(await response.json()).toMatchObject({ reading: null })
   })
 
-  it('reports a missing setup, an upstream error, or GraphQL errors, each cached briefly', async () => {
+  it('reports a missing setup, an upstream error, or GraphQL errors, kept briefly by the browser alone', async () => {
     const unset = await handleReadingRequest(request(), { token: '', userId: '42', fetchImpl: ok([row]) })
     expect(unset.status).toBe(503)
 
@@ -100,7 +100,8 @@ describe('handleReadingRequest', () => {
     })
     expect(graphqlError.status).toBe(502)
     for (const response of [unset, expired, graphqlError]) {
-      expect(response.headers.get('Netlify-CDN-Cache-Control')).toContain('max-age=300')
+      expect(response.headers.get('Netlify-CDN-Cache-Control')).toBe('no-store')
+      expect(response.headers.get('Cache-Control')).toBe('public, max-age=300')
     }
   })
 
