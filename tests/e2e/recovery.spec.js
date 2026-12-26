@@ -31,10 +31,12 @@ const LOGIN = { status: 200, contentType: 'text/html', body: '<h1>Sign in to the
 for (const [name, file, answer, most] of [
   ['a deploy lost a script the app imports', '**/assets/vendor-*.js', GONE, 2],
   ['a deploy lost the app’s script', '**/assets/index-*.js', GONE, 2],
-  ['a Wi-Fi login page answers for everything but the page', /assets|favicon/, LOGIN, 1],
+  ['a Wi-Fi login page answers', '**/favicon.svg', LOGIN, 1],
 ]) {
   test(`no reload loop when ${name}`, async ({ page }) => {
     const loads = documents(page)
+    // Its scripts are lost, as a browser reports an error for a login page in their place.
+    if (answer === LOGIN) await page.route('**/assets/*.js', (route) => route.abort())
     await page.route(file, (route) => route.fulfill(answer))
     await page.goto('/about', { waitUntil: 'commit' })
     await expect.poll(() => loads.length).toBe(most)
@@ -110,7 +112,7 @@ test.describe('with the phone menu opened before the app starts', () => {
   test('it stays open while the room recovers in place', async ({ page }) => {
     const loads = documents(page)
     await page.route('**/assets/RoundedBoxGeometry-*.js', (route) => route.abort(), { times: 1 })
-    const { menu, start } = await openMenu(page, '/')
+    const { menu, start } = await openMenu(page, '/room')
     start(false)
     await expect(page.locator('.model-view canvas.loaded')).toBeAttached({ timeout: 30_000 })
     expect(loads).toHaveLength(1)
