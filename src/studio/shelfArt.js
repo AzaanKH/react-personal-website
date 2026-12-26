@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { objectById } from '../data/room'
+import { again, loadImage } from '../lib/again'
 import { titles, keepsakes } from './shelfLayout'
 
 // The title treatment doubles as a usable spine or cover if a poster CDN is unavailable.
@@ -70,23 +71,20 @@ export function dressShelf(shelf, draw) {
   function load() {
     for (const { map, item } of faces) {
       if (!item.source) continue
-      const image = new Image()
-      image.crossOrigin = 'anonymous'
-      image.onload = () => {
+      again(() => loadImage(item.stage.src, 'anonymous')).then(image => {
         if (disposed) return
         const canvas = map.image
         canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
         map.needsUpdate = true
         draw()
-      }
-      image.src = item.stage.src
+      }).catch(() => {}) // Its printed title stays.
     }
-    import('./shelfModels').then(({ loadKeepsake }) => {
+    again(() => import('./shelfModels')).then(({ loadKeepsake }) => {
       if (disposed) return
       for (const entry of keepsakes) {
         const src = objectById(entry.id).stage.model?.shelf
         if (!src) continue
-        loadKeepsake(src).then(model => {
+        again(() => loadKeepsake(src)).then(model => {
           if (disposed) {
             disposeMeshes(model)
             return

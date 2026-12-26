@@ -126,14 +126,17 @@ function prerenderPages() {
       const chunks = Object.values(bundle).filter(({ type }) => type === 'chunk')
       const renderer = chunks.find(({ facadeModuleId }) => facadeModuleId?.endsWith('/src/studio/camera.js'))
       if (!renderer) this.error('No chunk for src/studio/camera.js to preload on Home and the Room')
-      const preloads = [renderer.fileName, ...renderer.imports]
-        .filter((file) => !template.includes(file))
-        .map((file) => `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${file}">\n    `).join('')
+      const files = new Set([renderer.fileName])
+      for (const file of files) for (const next of bundle[file].imports) files.add(next)
+      const roomFiles = [...files].filter((file) => !template.includes(file)).map((file) => `/${file}`)
+      const preloads = roomFiles.map((file) => `<link rel="modulepreload" crossorigin fetchpriority="low" href="${file}">\n    `).join('')
+      // On every page, for studio/loadCamera.js.
+      const listed = `<meta name="room-files" content="${roomFiles.join(' ')}">\n    `
       for (const target of targets) {
         const body = await render(target.path)
         const page = renderHead(template, target.metadata).replace(EMPTY_ROOT, () => `<div id="root">${body}</div>`)
         const drawn = [routes.home.path, routes.room.path].includes(target.path)
-        const html = inlineCriticalCss(drawn ? page.replace('<link rel="stylesheet"', (link) => preloads + link) : page, readAsset)
+        const html = inlineCriticalCss(page.replace('<link rel="stylesheet"', (link) => listed + (drawn ? preloads : '') + link), readAsset)
         const file = path.join(options.dir, target.path === '/' ? 'index.html' : `${target.path.slice(1)}.html`)
         mkdirSync(path.dirname(file), { recursive: true })
         writeFileSync(file, html)

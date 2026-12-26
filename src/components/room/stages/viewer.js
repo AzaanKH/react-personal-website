@@ -18,16 +18,13 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { loadKeepsake } from '../../../studio/shelfModels'
 import { buildPc } from './pcScene.js'
 
 const FULL_TURN = Math.PI * 2
 const PITCH_LIMIT = 0.6
 const IDLE_SPIN = 0.18 // radians per second while nobody is touching it
-
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 
 // Fits any model into a 2-unit box centred on the origin.
 function normalize(object) {
@@ -129,9 +126,9 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
       pivot.add(normalize(toys))
       return
     }
-    const gltf = await loader.loadAsync(src)
+    const object = await loadKeepsake(src)
     if (disposed) return
-    const model = normalize(gltf.scene)
+    const model = normalize(object)
     if (pose) {
       // Preserve the source colors of unlit photographic details such as the cap patch.
       model.traverse(part => {

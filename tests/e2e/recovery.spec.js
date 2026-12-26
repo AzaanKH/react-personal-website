@@ -54,3 +54,26 @@ for (const [storage, most] of [['working', 4], ['blocked', 2]]) {
     expect(loads).toBe(most)
   })
 }
+
+// Safari never asks again for a module whose own import was lost (studio/loadCamera.js), so
+// the lost file here is one the 3D code imports.
+test('the room and its shelf recover in place', async ({ page }, testInfo) => {
+  test.skip(!['desktop-chromium', 'iphone-webkit'].includes(testInfo.project.name), 'Draws the room once per engine')
+  const lost = ['**/assets/RoundedBoxGeometry-*.js', '**/assets/shelfModels-*.js', '**/seattle-cap-shelf.glb', '**/batman-begins.jpg']
+  for (const file of lost) await page.route(file, (route) => route.abort(), { times: 1 })
+  let loads = 0
+  page.on('request', (request) => { if (request.isNavigationRequest()) loads++ })
+  const arrived = ['seattle-cap-shelf.glb', 'batman-begins.jpg'].map((name) =>
+    page.waitForEvent('requestfinished', { predicate: (request) => request.url().endsWith(name), timeout: 45_000 }))
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await Promise.all(arrived)
+  expect(loads).toBe(1)
+})
+
+test('a post whose text was lost loads it again', async ({ page }) => {
+  await page.route('**/assets/how-my-portfolio-became-a-room-*.js', (route) => route.abort(), { times: 2 })
+  await page.goto('/blog/how-my-portfolio-became-a-room', { waitUntil: 'commit' })
+  await expect(page.locator('.theme-switch')).toBeEnabled()
+  await expect(page.locator('article h2').first()).toBeVisible()
+})

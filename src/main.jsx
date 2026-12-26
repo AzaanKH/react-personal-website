@@ -9,6 +9,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import { getPost } from './lib/posts'
 import { parseLocation } from './lib/routes'
+import loadCamera from './studio/loadCamera'
 import './index.css'
 
 const container = document.getElementById('root')
@@ -28,7 +29,7 @@ const { page, slug } = parseLocation(window.location.pathname)
 // Start fetching the renderer alongside React's first render. Stage handles
 // failures with the still image and defers WebGL setup until the page enters.
 if ((page === 'home' || page === 'room') && window.WebGL2RenderingContext) {
-  import('./studio/camera').catch(() => {})
+  loadCamera().catch(() => {})
 }
 
 // A built page's HTML has only the styles its own elements use, and the stylesheet at the end of
