@@ -13,6 +13,13 @@ const CACHE_TTL = {
 };
 const DEFAULT_TTL = 5 * 60 * 1000;
 
+// How old an answer may be and still show while a new one loads. An old profile would claim
+// "Now playing", so it never outlives its lifetime; "Last two weeks" is wrong after two.
+const MAX_SHOWN_AGE = {
+  profile: CACHE_TTL.profile,
+  recent: 14 * 24 * 60 * 60 * 1000,
+};
+
 const getCacheKey = (endpoint) => `${CACHE_KEY_PREFIX}${endpoint}`;
 
 // When the proxy actually queried Steam. A CDN hit replays the original value, so
@@ -28,11 +35,12 @@ const getCachedEntry = (endpoint) => {
     if (!cached) return null;
 
     const { data, timestamp } = JSON.parse(cached);
-    if (Date.now() - timestamp > (CACHE_TTL[endpoint] ?? DEFAULT_TTL)) {
+    const age = Date.now() - timestamp;
+    if (!data?.response || !Number.isFinite(age) || age > (MAX_SHOWN_AGE[endpoint] ?? Infinity)) {
       localStorage.removeItem(getCacheKey(endpoint));
       return null;
     }
-    return { data, timestamp };
+    return { data, timestamp, fresh: age <= (CACHE_TTL[endpoint] ?? DEFAULT_TTL) };
   } catch {
     return null;
   }
@@ -56,6 +64,8 @@ const clearAllSteamCache = () => {
   }
 };
 
+const gamesIn = (response) => (Array.isArray(response?.games) ? response.games : []);
+
 // Maps a raw proxy response to the key/value it contributes to `steamData`.
 export function normalizeSteamResponse(endpoint, data) {
   const response = data?.response;
@@ -63,9 +73,9 @@ export function normalizeSteamResponse(endpoint, data) {
     case 'profile':
       return ['profile', response?.players?.[0] ?? null];
     case 'recent':
-      return ['recentGames', response?.games ?? []];
+      return ['recentGames', gamesIn(response)];
     case 'games':
-      return ['gameLibrary', response?.games ?? []];
+      return ['gameLibrary', gamesIn(response)];
     case 'level':
       return ['level', response?.player_level ?? null];
     default:
@@ -109,6 +119,7 @@ function readInitialState(endpointList) {
       complete = false;
       continue;
     }
+    if (!entry.fresh) complete = false;
     const [key, value] = normalizeSteamResponse(endpoint, entry.data);
     steamData[key] = value;
     fetchedAt[endpoint] = entry.timestamp;
@@ -130,7 +141,6 @@ export const useSteamData = (endpoints = ['profile', 'recent']) => {
   const [initial] = useState(() => readInitialState(endpointList));
   const [steamData, setSteamData] = useState(initial.steamData);
   const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(!initial.complete);
   const [refreshing, setRefreshing] = useState(false);
   const [usingCache, setUsingCache] = useState(initial.complete);
   const [fetchedAt, setFetchedAt] = useState(initial.fetchedAt);
@@ -144,35 +154,27 @@ export const useSteamData = (endpoints = ['profile', 'recent']) => {
 
     const controller = new AbortController();
 
-    Promise.allSettled(
-      endpointList.map((endpoint) => fetchEndpoint(endpoint, { signal: controller.signal, refreshNonce })),
-    ).then((results) => {
-      if (controller.signal.aborted) return;
+    // Each answer shows as it lands, so one slow call never holds back the others.
+    const load = async (endpoint) => {
+      try {
+        const data = await fetchEndpoint(endpoint, { signal: controller.signal, refreshNonce });
+        if (controller.signal.aborted) return;
+        setCachedData(endpoint, data);
+        const [key, value] = normalizeSteamResponse(endpoint, data);
+        setSteamData((prev) => ({ ...prev, [key]: value }));
+        setFetchedAt((prev) => ({ ...prev, [endpoint]: getServerTimestamp(data) }));
+        setErrors(({ [endpoint]: _recovered, ...others }) => others);
+        setUsingCache(false);
+      } catch (reason) {
+        if (controller.signal.aborted) return;
+        // Failed endpoints keep whatever was shown before rather than blanking out.
+        const message = reason?.name === 'TimeoutError' ? 'Request timed out' : reason?.message || 'Request failed';
+        setErrors((prev) => ({ ...prev, [endpoint]: message }));
+      }
+    };
 
-      const updates = {};
-      const updatedAt = {};
-      const nextErrors = {};
-      results.forEach((result, index) => {
-        const endpoint = endpointList[index];
-        if (result.status === 'fulfilled') {
-          setCachedData(endpoint, result.value);
-          const [key, value] = normalizeSteamResponse(endpoint, result.value);
-          updates[key] = value;
-          updatedAt[endpoint] = getServerTimestamp(result.value);
-        } else {
-          nextErrors[endpoint] = result.reason?.name === 'TimeoutError'
-            ? 'Request timed out'
-            : result.reason?.message || 'Request failed';
-        }
-      });
-
-      // Failed endpoints keep whatever was shown before rather than blanking out.
-      setSteamData((prev) => ({ ...prev, ...updates }));
-      setFetchedAt((prev) => ({ ...prev, ...updatedAt }));
-      setErrors(nextErrors);
-      if (Object.keys(updates).length > 0) setUsingCache(false);
-      setLoading(false);
-      setRefreshing(false);
+    Promise.all(endpointList.map(load)).then(() => {
+      if (!controller.signal.aborted) setRefreshing(false);
     });
 
     return () => controller.abort();
@@ -184,6 +186,8 @@ export const useSteamData = (endpoints = ['profile', 'recent']) => {
     setRefreshNonce((previous) => Math.max(Date.now(), previous + 1));
   }, []);
 
+  // Something has neither an answer (even an old one) nor an error yet.
+  const loading = endpointList.some((endpoint) => !(endpoint in fetchedAt) && !(endpoint in errors));
   const failedEndpoints = Object.keys(errors);
   const hasAnyData = Object.values(steamData).some((value) =>
     Array.isArray(value) ? value.length > 0 : value != null,

@@ -14,5 +14,10 @@ export default function Section({ id, title, children, aside }) {
 
 export function UpdatedAt({ timestamp, prefix = 'Updated' }) {
   if (!timestamp) return null
-  return `${prefix} ${new Date(timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+  const at = new Date(timestamp)
+  // Saved data can be days old, and a bare time would read as today's.
+  const today = at.toDateString() === new Date().toDateString()
+  return `${prefix} ${today
+    ? at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    : at.toLocaleDateString([], { month: 'short', day: 'numeric' })}`
 }
