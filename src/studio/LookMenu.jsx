@@ -48,8 +48,9 @@ export default function LookMenu({ paused = false }) {
           {moves && !reduced && (
             <label className="look-moving">
               Moving scenery
-              {/* Always here, so a screen reader announces the note when it comes. */}
-              <span id="look-paused" role="status">{moving && paused && 'Paused: too slow on this device'}</span>
+              {/* Always here, so a screen reader announces the note when it comes. Not a span:
+                  the toolbar styles and hides those. */}
+              <small id="look-paused" role="status">{moving && paused && 'Paused: too slow on this device'}</small>
               <input type="checkbox" role="switch" aria-label="Moving scenery" aria-describedby="look-paused"
                 checked={moving} onChange={event => setLook({ moving: event.target.checked })} />
             </label>
