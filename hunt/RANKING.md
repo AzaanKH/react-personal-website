@@ -1,5 +1,7 @@
 # Running rank (desktop numbers only)
 
+**The hunt is ending, by the owner's decision.** #62, #64, #65 and #71 are being finished, and #70 is final. No new PRs. Branches kept for later, without a PR: 10wh/idle-animations, 10wh/card-blur, 10wh/lineup-names.
+
 | # | PR | Win | Risk | Desktop evidence |
 |---|---|---|---|---|
 | 1 | #64 steam-shelves-cached, being fixed after review of 95011e6 | High for returning visitors, none on a first visit | Medium until the review fixes land; the "Now playing" banner still pushes the shelves 133 px | Click to shelves: phone 748 -> 14 ms (53x), desktop 1778 -> 14; library hang 8.4 s -> 15 ms |
