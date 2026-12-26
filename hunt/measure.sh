@@ -1,5 +1,5 @@
 #!/bin/sh
-# One timing run at a time on this machine, across agents: measure.sh <command...>
-lock="${TMPDIR:-/tmp}/10wh-measure.lock"
-if command -v flock >/dev/null; then exec flock "$lock" "$@"; fi
-exec lockf -k "$lock" "$@"
+# One heavy command at a time on this machine, across agents, on 4 CPUs: measure.sh <command...>
+# The lock lives in ~/10wh-local because a WSL restart wipes /tmp.
+mkdir -p "$HOME/10wh-local"
+exec flock "$HOME/10wh-local/measure.lock" taskset -c 0-3 nice -n 5 "$@"
