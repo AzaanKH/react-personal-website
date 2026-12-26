@@ -55,6 +55,60 @@
     </script>
     <!-- Filled per page from src/lib/routes.js (vite.config.js), in dev and in the build. -->
     <script type="application/ld+json">{}</script>
+    <script>
+      // Reload once the connection is back, if it dropped before the app and its stylesheet arrived:
+      // the browser never asks for them again. Once React runs, src/lib/again.js does this instead.
+      (function () {
+        var lost = false, asking = false, tries = 0, timer = setTimeout(ask, 5000);
+        // Asks whether the site answers. Safari can leave a file that was part way through waiting
+        // forever, without an error, so a page that is slow to start asks too.
+        function ask() {
+          clearTimeout(timer);
+          if (window.appLoaded || document.hidden || asking) return;
+          asking = true;
+          fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(function (r) { return r.ok; }, function () {}).then(function (ok) {
+            asking = false;
+            if (ok && lost) return reload();
+            lost = lost || !ok;
+            timer = setTimeout(ask, ok ? 5000 : Math.min(1000 * Math.pow(2, tries++), 30000));
+          });
+        }
+        function reload() {
+          if (window.appLoaded || !keepDraft('contact-draft')) return;
+          try {
+            // main.jsx clears this once everything is here. Without a limit, a file missing from the site would reload forever.
+            var count = +sessionStorage.getItem('reloads') || 0;
+            if (count > 2) return;
+            sessionStorage.setItem('reloads', count + 1);
+          } catch (e) {
+            // No storage to count in: once.
+            if (performance.getEntriesByType('navigation')[0].type === 'reload') return;
+          }
+          location.reload();
+        }
+        // React replaces the form with the saved draft (src/lib/contactForm.js). False if there's text it can't save.
+        function keepDraft(key) {
+          var typed = false, draft = {};
+          try { draft = JSON.parse(sessionStorage.getItem(key)) || {}; } catch (e) {}
+          ['name', 'email', 'message'].forEach(function (id) {
+            var field = document.getElementById(id);
+            if (field && field.value) { draft[id] = field.value; typed = true; }
+          });
+          try { if (typed) sessionStorage.setItem(key, JSON.stringify(draft)); } catch (e) { return false; }
+          return true;
+        }
+        addEventListener('error', function (event) {
+          var file = event.target;
+          if (file.tagName === 'SCRIPT' || file.rel === 'stylesheet') {
+            lost = true;
+            clearTimeout(timer);
+            timer = setTimeout(ask, 1000);
+          } else if (file.tagName === 'LINK') ask();
+        }, true);
+        ['offline', 'online'].forEach(function (type) { addEventListener(type, ask); });
+        document.addEventListener('visibilitychange', ask);
+      })();
+    </script>
     <link rel="preload" href="/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Every page title ends in an italic word: preload the italic too, or the title's line jumps when it arrives. -->
