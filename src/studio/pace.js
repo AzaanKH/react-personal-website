@@ -30,3 +30,51 @@ export function createPace(most) {
     },
   }
 }
+
+// Whether this machine can keep the scenery moving at rest. Without a GPU one frame can take
+// a third of a second, and the page answers nothing meanwhile. A frame drawn slowly enough to
+// leave the page free would be a slideshow, so after three slow ones in a row it's tired and
+// the scenery stays still. One slow frame is a stall, or a tab coming back.
+//
+// Drawing ends some time after the call that asks for it, so each is timed to the second
+// frame after it. That's 67 ms on a phone saving power, which draws 30 a second.
+const SLOW = 100
+
+// `tell(true)` when it tires, and `tell(false)` once a frame is quick enough again.
+export function createStamina(tell) {
+  let drawn = 0
+  let frames = 0
+  let slow = 0
+  let resting = false
+  function say(value) {
+    if (value !== resting) tell?.(resting = value)
+  }
+  return {
+    get resting() { return resting },
+    // Called every frame. Whether the last drawing is still being timed.
+    timing(now) {
+      if (!drawn) return false
+      frames += 1
+      if (frames < 2) return true
+      slow = now - drawn > SLOW ? slow + 1 : 0
+      drawn = 0
+      if (!slow) say(false)
+      return false
+    },
+    drew(now) {
+      drawn = now
+      frames = 0
+    },
+    // Something else drew too, so the time says nothing.
+    forget() {
+      drawn = 0
+    },
+    // Said once. After a rest, one more slow frame is enough.
+    tired() {
+      if (slow < 3) return false
+      slow = 2
+      say(true)
+      return true
+    },
+  }
+}

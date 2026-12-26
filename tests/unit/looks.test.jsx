@@ -1,18 +1,18 @@
 import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { StudioContext } from '../../src/studio/context'
 import LookMenu from '../../src/studio/LookMenu'
 import { LOOKS, readLook, readSeason, saveLook, SEASONS } from '../../src/studio/looks'
 import { shaders } from '../../src/studio/lookShaders'
 import { sets, TREE } from '../../src/studio/lookSets'
 
-function Menu({ look = 'clay' }) {
+function Menu({ look = 'clay', ...props }) {
   const [style, setStyle] = useState({ look, moving: true })
   return (
     <StudioContext value={{ ...style, setLook: change => setStyle({ ...style, ...change }) }}>
-      <LookMenu />
+      <LookMenu {...props} />
       <p>{style.look} {style.moving ? 'moving' : 'still'}</p>
       <button type="button">Outside</button>
     </StudioContext>
@@ -79,5 +79,16 @@ describe('the room’s looks', () => {
     expect(screen.getByText('anime still')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: 'Storybook' }))
     expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('says the scenery is off where the machine is too slow for it, until it keeps up', async () => {
+    const onMoving = vi.fn()
+    const { rerender } = render(<Menu look="anime" resting onMoving={onMoving} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Style: Anime' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Moving scenery' }))
+    expect(onMoving).toHaveBeenLastCalledWith(true)
+    expect(screen.getByRole('switch')).not.toBeChecked()
+    rerender(<Menu look="anime" onMoving={onMoving} />)
+    expect(screen.getByRole('switch')).toBeChecked()
   })
 })

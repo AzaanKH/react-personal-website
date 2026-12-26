@@ -3,7 +3,7 @@ import { frame as bounds, objectPositions, overviewZoom, views, insideViews } fr
 import { titles, keepsakes } from './shelfLayout'
 import { dressShelf, disposeMeshes } from './shelfArt'
 import { buildRoom } from './model'
-import { createPace } from './pace'
+import { createPace, createStamina } from './pace'
 import { resist, unresist } from './softStop'
 import { placeLabels } from './labels'
 import { createLooks } from './lookRenderer'
@@ -79,6 +79,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   let shown = false
   let idleFrame = 0
   let idleLast = 0
+  let watcher
+  const stamina = createStamina(resting => watcher?.(resting))
   // Whether move() is drawing.
   let flying = false
   // Whether it's on its way to another view, and what to do once there.
@@ -210,17 +212,22 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   }
   // Some looks move a little at rest (petals, torches). Only while on screen, and never
   // under reduced motion; clay asks for no frames. draw() starts it again when the
-  // surroundings come back into view.
+  // surroundings come back into view, or after a machine too slow for it has stopped.
   function idle(now) {
     const rate = looks.lively
-    idleFrame = rate && looks.scenic ? requestAnimationFrame(idle) : 0
-    if (!idleFrame || flying || peekFrame || screenFrame || now - idleLast < 1000 / rate - 4) return
+    const timing = stamina.timing(now)
+    idleFrame = rate && looks.scenic && !stamina.tired() ? requestAnimationFrame(idle) : 0
+    if (!idleFrame || flying || peekFrame || screenFrame) return stamina.forget()
+    if (timing || now - idleLast < 1000 / rate - 4) return
     idleLast = now
+    // Not while a look arrives (60): its shaders are still being compiled.
+    if (rate < 60) stamina.drew(now)
     // Everything that changes the room draws it, so at rest it's as last drawn.
     if (!looks.breathe()) draw()
   }
   function wake() {
     cancelAnimationFrame(idleFrame)
+    stamina.forget()
     idleFrame = attached && shown ? requestAnimationFrame(idle) : 0
   }
   const onScreen = new IntersectionObserver(([entry]) => {
@@ -451,6 +458,13 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     animate(on) {
       looks.move(on)
       wake()
+    },
+    // Calls back with whether the machine was too slow for that, now and when it changes.
+    // Returns how to stop.
+    watch(callback) {
+      watcher = callback
+      callback(stamina.resting)
+      return () => { if (watcher === callback) watcher = undefined }
     },
     // How the room is drawn (looks.js).
     look(id) {

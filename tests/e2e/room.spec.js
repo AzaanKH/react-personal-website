@@ -509,3 +509,45 @@ test('the shelf pins and labels stay separate on small phones', async ({ page, i
     }), { message: `Shelf at ${width} × ${height}` }).toEqual([])
   }
 })
+
+test('at rest the anime room redraws only its backdrop, and nothing where that is slow', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone-chromium', 'The same in every browser')
+  // Counts the draw calls in each drawn frame, without drawing: CI has no GPU, so for real
+  // even the backdrop is too slow there. `hold` is how long each frame then takes.
+  await page.addInitScript(() => {
+    window.drawn = []
+    window.hold = 0
+    let frame
+    for (const name of ['drawArrays', 'drawElements']) {
+      WebGL2RenderingContext.prototype[name] = () => {
+        if (frame !== document.timeline.currentTime) {
+          frame = document.timeline.currentTime
+          window.drawn.push(0)
+          for (const end = performance.now() + window.hold; performance.now() < end;);
+        }
+        window.drawn[window.drawn.length - 1] += 1
+      }
+    }
+  })
+  await gotoPage(page, '/room?look=anime&sky=clear')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(4, { timeout: 30_000 })
+  await expect.poll(() => page.evaluate(() => window.drawn.at(-1)), { message: 'Draw calls in the last frame' }).toBe(1)
+  // Hold each frame up, as a machine without a GPU does.
+  await page.evaluate(() => { window.hold = 150 })
+  await expect.poll(() => page.evaluate(async () => {
+    const before = window.drawn.length
+    await new Promise(resolve => setTimeout(resolve, 1500))
+    return window.drawn.length - before
+  }), { message: 'Frames drawn in 1.5 s' }).toBe(0)
+  // The switch says so, and turning it on tries again.
+  await page.getByRole('button', { name: 'Style: Anime' }).click()
+  const moving = page.getByRole('switch', { name: 'Moving scenery' })
+  await expect(moving).not.toBeChecked()
+  await page.evaluate(() => { window.hold = 0 })
+  // Again if a busy test machine stalls that one frame.
+  await expect(async () => {
+    if (!await moving.isChecked()) await moving.click()
+    await expect(moving).toBeChecked({ timeout: 1000 })
+  }).toPass()
+})
