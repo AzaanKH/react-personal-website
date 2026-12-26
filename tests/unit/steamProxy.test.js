@@ -144,9 +144,12 @@ describe('steam proxy', () => {
       const art = await fetchSteamArt([3681010, 10], vi.fn(async () => storeItems()))
       expect(art.get(3681010)).toEqual({
         capsule: `${base}/3681010/a6c0/library_capsule_2x.jpg?t=1772090941`,
+        capsuleSmall: `${base}/3681010/a6c0/library_capsule.jpg?t=1772090941`,
         header: `${base}/3681010/a212/header.jpg?t=1772090941`,
       })
       expect(art.get(10).capsule).toBe(`${base}/10/library_600x900.jpg?t=1`)
+      // Its 1x file is already as small as a tile needs, so there's no smaller one.
+      expect(art.get(10)).not.toHaveProperty('capsuleSmall')
     })
 
     it('adds art to recently played games', async () => {

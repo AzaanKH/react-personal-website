@@ -42,6 +42,7 @@ export const projects = [
     screenshot: {
       type: 'image',
       src: '/projects/fantasy-draft-assistant/assistant.webp',
+      small: { src: '/projects/fantasy-draft-assistant/assistant-640.webp', width: 640 },
       width: 1920,
       height: 1200,
       position: 'top left',
@@ -312,6 +313,7 @@ export const projects = [
     screenshot: {
       type: 'image',
       src: '/projects/start-sit-compare.webp',
+      small: { src: '/projects/start-sit-compare-640.webp', width: 640 },
       width: 805,
       height: 650,
       // Shown whole on the site's own green, so the verdict and both point totals are

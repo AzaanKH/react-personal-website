@@ -8,7 +8,7 @@ const engine = vi.hoisted(() => ({ light() {}, dispose() {}, focus: vi.fn(), pro
 vi.mock('../../src/studio/camera', () => ({ mountRoom: () => engine }))
 // jsdom loads no images.
 const loadPicture = vi.hoisted(() => vi.fn())
-vi.mock('../../src/studio/pictures', () => ({ loadPicture }))
+vi.mock('../../src/studio/pictures', () => ({ loadPicture, hasPicture: () => false }))
 
 describe('projects in the room', () => {
   beforeEach(() => {

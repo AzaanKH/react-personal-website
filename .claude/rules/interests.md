@@ -34,6 +34,8 @@ paths:
 - `lastUpdated` and the cache lifetimes count from the server's `_metadata.timestamp`, not when the browser got it. The lifetimes mirror the proxy's.
 - Failed endpoints keep their old data and are listed in `errors`.
 - Newer games keep store art in hashed folders, so the fixed paths 404. `steamArt` in `lib/posters.js` uses the proxy's `art` first, then the fixed paths.
+- Their capsule comes at two sizes: `art.capsule` (600px) for the card and `art.capsuleSmall` (300px) for a tile. The fixed path's `library_600x900.jpg` really holds 300x450, so it has no small one.
+- A tile tries its small picture, the full one, the header, then its title (`tileSources`). Its `sizes` is deliberately under its real width, so a 3x phone takes the small file; the real width would send it the full one. Console covers (`Cover` in `LiveBits.jsx`) do the same, except from 410px wide, where the small file looked soft at 3x.
 
 ## Poster carousel (`PosterCarousel.jsx`, maths in `lib/carousel.js`)
 

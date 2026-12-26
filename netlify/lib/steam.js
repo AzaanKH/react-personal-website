@@ -54,14 +54,16 @@ function artFromAssets(assets) {
   if (typeof format !== 'string') return null
   const url = (file) => (file ? STEAM_ASSET_BASE + format.replace('${FILENAME}', file) : null)
   // The portrait capsule: legacy apps' 1x file is already 600x900 (their 2x is
-  // 1200x1800); hashed ones are 300x450 at 1x, so take their 2x.
+  // 1200x1800) but holds 300x450; hashed ones are 300x450 at 1x, so take their 2x, and
+  // the 1x as well for the shelves' small tiles.
   const legacy = assets.library_capsule?.startsWith('library_600x900')
   const capsule = url(legacy ? assets.library_capsule : assets.library_capsule_2x ?? assets.library_capsule)
   const header = url(assets.header)
-  return capsule || header ? { capsule, header } : null
+  const small = !legacy && assets.library_capsule_2x ? url(assets.library_capsule) : null
+  return capsule || header ? { capsule, header, ...(small && { capsuleSmall: small }) } : null
 }
 
-// appid -> { capsule, header }. Art is a nicety: any failure returns what it has, and
+// appid -> { capsule, header, capsuleSmall? }. Art is a nicety: any failure returns what it has, and
 // the client falls back to the fixed paths.
 export async function fetchSteamArt(appIds, fetchImpl = fetch, timeoutMs = ART_TIMEOUT_MS) {
   const ids = [...new Set(appIds.map(Number).filter((id) => Number.isInteger(id) && id > 0))]
