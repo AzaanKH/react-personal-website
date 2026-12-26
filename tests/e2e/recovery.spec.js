@@ -179,6 +179,7 @@ for (const styles of ['', ' when its styles were lost']) {
     await message.evaluate((field) => field.setSelectionRange(5, 5))
     app.start()
     await expectApp(page)
+    await expect(message).toHaveValue('Hello there')
     await expect(message).toBeFocused()
     await page.keyboard.type(', you')
     await expect(message).toHaveValue('Hello, you there')

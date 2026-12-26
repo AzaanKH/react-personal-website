@@ -74,7 +74,7 @@ export function showValidationError(message) {
 let early = typeof document === 'undefined' ? null : document.getElementById('message')?.form
 
 // Carries on from it: the text, the field (`focused`) and the cursor. The replaced form still has
-// what was typed while React rendered. Focus waits a frame, or setting the text moves the cursor.
+// what was typed while React rendered. Focus waits a frame, for the text.
 export function takeOverForm(focused) {
   if (!early) return
   for (const { name, value } of early.elements) {
