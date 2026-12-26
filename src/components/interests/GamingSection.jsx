@@ -27,18 +27,19 @@ function SteamPoster({ game, meta, onOpen }) {
   )
 }
 
-// Keeps the place of a shelf with nothing saved, beside one that has, while Steam answers.
-function LoadingShelf({ compact, title, description }) {
-  return (
-    <PosterShelf compact={compact} title={title} description={description} level={4}>
-      {Array.from({ length: compact ? 3 : SHELF_SIZE }, (_, i) => (
-        <li key={i} aria-hidden="true">
-          <div className="animate-pulse rounded-[10px]" style={{ aspectRatio: '2 / 3', backgroundColor: 'var(--color-border-subtle)' }} />
-          <p className="poster-title mt-2.5 text-sm">&nbsp;</p>
-        </li>
-      ))}
-    </PosterShelf>
-  )
+const NOTICE = ' · Some Steam data could not be loaded.'
+const REFRESH_CLASSES = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 uppercase tracking-[0.12em]'
+
+// Unseen copies of the longest status, beside a button's width. They share the real one's
+// grid cell, so the header is as tall as the longest needs whatever it says, at any text
+// size. The spacing is a margin for wider digits.
+function ReservedStatus() {
+  return [new Date().setHours(0, 0), new Date(2000, 8, 30)].map((timestamp, index) => (
+    <div key={index} aria-hidden="true" className="invisible flex items-center gap-3 [grid-area:1/1]">
+      <span className="leading-[1.2] tracking-[0.02em]"><UpdatedAt timestamp={timestamp} dated />{NOTICE}</span>
+      <span className={REFRESH_CLASSES}><RefreshCw size={12} />Refresh</span>
+    </div>
+  ))
 }
 
 function NowPlaying({ player }) {
@@ -81,31 +82,36 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
     .filter((game) => game.playtime_forever > 0 && !hidden.has(game.appid))
     .sort((a, b) => b.playtime_forever - a.playtime_forever)
     .slice(0, SHELF_SIZE)
-  // Shelves saved on an earlier visit show while the new answers load.
-  const waiting = loading && !steamData.recentGames && !steamData.gameLibrary
+  // Shelves saved on an earlier visit show while the new answers load. Both or neither: one
+  // alone would move when the other arrives, as nobody knows how tall that will be.
+  const waiting = loading && !(steamData.recentGames && steamData.gameLibrary)
   const libraryMinutes = new Map(library.map((game) => [game.appid, game.playtime_forever]))
 
   return (
     <Section
       id="gaming"
       title="Video games"
+      steady
       aside={
         !waiting && (
-          <div className="flex items-center gap-3 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-            <p role="status" aria-live="polite">
-              {refreshing ? 'Refreshing Steam data…' : <UpdatedAt timestamp={lastUpdated} dated />}
-              {partialFailure && !refreshing && ' · Some Steam data could not be loaded.'}
-            </p>
-            <button
-              type="button"
-              onClick={refetch}
-              disabled={refreshing}
-              className="hover-text inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 uppercase tracking-[0.12em] disabled:cursor-default disabled:opacity-60"
-              style={{ border: '1px solid var(--color-border)' }}
-            >
-              <RefreshCw size={12} strokeWidth={1.6} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
-              Refresh
-            </button>
+          <div className="grid w-full items-center text-xs @md:w-auto" style={{ color: 'var(--color-text-secondary)' }}>
+            <ReservedStatus />
+            <div className="flex items-center gap-3 justify-self-start [grid-area:1/1] @md:justify-self-end">
+              <p role="status" aria-live="polite" className="leading-[1.2]">
+                {refreshing ? 'Refreshing Steam data…' : <UpdatedAt timestamp={lastUpdated} dated />}
+                {partialFailure && !refreshing && NOTICE}
+              </p>
+              <button
+                type="button"
+                onClick={refetch}
+                disabled={refreshing}
+                className={`hover-text cursor-pointer disabled:cursor-default disabled:opacity-60 ${REFRESH_CLASSES}`}
+                style={{ border: '1px solid var(--color-border)' }}
+              >
+                <RefreshCw size={12} strokeWidth={1.6} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
+                Refresh
+              </button>
+            </div>
           </div>
         )
       }
@@ -124,18 +130,12 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
         </p>
       ) : (
         <>
-          {loading && !steamData.recentGames && (
-            <LoadingShelf compact={compact} title="Recently played" description="Last two weeks" />
-          )}
           {recentGames.length > 0 && (
             <PosterShelf compact={compact} title="Recently played" description="Last two weeks" level={4}>
               {recentGames.map((game) => (
                 <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_2weeks)} onOpen={onOpen} />
               ))}
             </PosterShelf>
-          )}
-          {loading && !steamData.gameLibrary && (
-            <LoadingShelf compact={compact} title="Most played" description="All time on Steam" />
           )}
           {mostPlayed.length > 0 && (
             <PosterShelf compact={compact} title="Most played" description="All time on Steam" level={4}>

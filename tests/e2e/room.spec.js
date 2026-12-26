@@ -60,6 +60,58 @@ test('a returning visitor sees the saved Steam shelves first, and new ones move 
   expect(shifts.reduce((sum, shift) => sum + shift.value, 0), JSON.stringify(shifts)).toBeLessThan(0.001)
 })
 
+// Positions, not layout shifts: those leave out what moves just after a tap or a scroll. The
+// date, the time, "Refreshing" and the notice each wrapped the header at their own widths.
+for (const [width, textSize] of [[390, '100%'], [402, '100%'], [390, '130%']]) {
+  test(`the PC games shelves stay put whatever the header says, at ${width}px and ${textSize} text`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'The header is on one line in the desktop panel')
+    const now = new Date('2026-12-26T11:30:00-08:00')
+    const games = (...names) => ({ games: names.map((name, index) => ({ appid: 900000 + index, name, playtime_2weeks: 60, playtime_forever: 600 - index })) })
+    await page.setViewportSize({ width, height: 800 })
+    await page.clock.setFixedTime(now)
+    await page.addInitScript(([response, timestamp, size]) => {
+      AbortSignal.timeout = () => new AbortController().signal
+      for (const endpoint of ['recent', 'games']) localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response }, timestamp }))
+      document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = size })
+    }, [games('Celeste', 'Balatro'), now.getTime() - 26 * 60 * 60 * 1000, textSize])
+    let release
+    const hold = () => new Promise((resolve) => { release = resolve })
+    let held = hold()
+    await page.route('**/api/steam?*', async (route) => {
+      const answer = await held
+      const endpoint = new URL(route.request().url()).searchParams.get('endpoint')
+      if (answer === 'fail' && endpoint === 'games') return route.fulfill({ status: 504, json: { error: 'Steam API timed out' } })
+      const response = endpoint === 'profile' ? { players: [{}] } : games('Hades', 'Tunic')
+      return route.fulfill({ json: { response, _metadata: { timestamp: now.toISOString() } } })
+    })
+
+    await gotoPage(page, '/room#gaming')
+    const section = page.locator('#gaming')
+    const status = section.getByRole('status')
+    const tops = () => section.evaluate((element) => {
+      const from = element.getBoundingClientRect().top
+      return [...element.querySelectorAll('.mobile-posters')].map((shelf) => shelf.getBoundingClientRect().top - from)
+    })
+    await expect(status).toHaveText('Updated Dec 25')
+    await page.evaluate(() => document.fonts.ready)
+    const before = await tops()
+    expect(before).toHaveLength(3)
+
+    release()
+    await expect(status).toHaveText(/^Updated 11:30\sAM$/)
+    expect.soft(await tops(), 'fresh answers').toEqual(before)
+
+    held = hold()
+    await section.getByRole('button', { name: 'Refresh' }).click()
+    await expect(status).toHaveText('Refreshing Steam data…')
+    expect.soft(await tops(), 'refreshing').toEqual(before)
+
+    release('fail')
+    await expect(status).toContainText('could not be loaded')
+    expect.soft(await tops(), 'the failure notice').toEqual(before)
+  })
+}
+
 // The next two follow words and links, the same in every browser, and phones draw the least.
 test('the Shelf and book card show the same progress only on the current read', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone-chromium', 'The same in every browser')

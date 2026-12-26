@@ -44,6 +44,7 @@ describe('PC games shelves', () => {
 
   it('gives saved games the small covers too', () => {
     save('recent', [{ ...HADES, art: { capsule: 'https://art.test/2x.jpg', header: 'https://art.test/header.jpg', capsuleSmall: 'https://art.test/1x.jpg' } }])
+    save('games', [CELESTE])
     heldSteam()
     show()
     const cover = within(shelf('Recently played')).getByRole('link', { name: 'Hades' }).querySelector('img')
@@ -62,14 +63,15 @@ describe('PC games shelves', () => {
     expect(within(shelf('Most played')).getByRole('link', { name: 'Celeste' })).toBeInTheDocument()
   })
 
-  it('keeps the place of a shelf with nothing saved, only until Steam answers', async () => {
+  it('waits for the answers when only one shelf is saved', async () => {
     save('recent', [HADES])
     const answer = heldSteam()
     show()
-    expect(within(shelf('Recently played')).getByRole('link', { name: 'Hades' })).toBeInTheDocument()
-    expect(within(shelf('Most played')).queryByRole('link')).toBeNull()
+    expect(screen.getByLabelText('Loading Steam data')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Recently played' })).toBeNull()
 
-    answer({ profile: { players: [{}] }, recent: { games: [HADES] } })
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Most played' })).toBeNull())
+    answer({})
+    expect(await screen.findByRole('heading', { name: 'Recently played' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Loading Steam data')).toBeNull()
   })
 })
