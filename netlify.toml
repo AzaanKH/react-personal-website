@@ -70,7 +70,7 @@
 
 # Content-Security-Policy, in plain terms:
 #   script-src   our own bundles, plus the one inline script in index.html (the theme
-#                script), allowed by its hash. If that script changes, the build fails
+#                and the phone menu), allowed by its hash. If that script changes, the build fails
 #                until the hash here is updated (vite.config.js checks it and prints the
 #                new one). JSON-LD is data, not script, so it needs no entry.
 #                'wasm-unsafe-eval' lets the room's 3D viewer compile the Meshopt
@@ -89,7 +89,7 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "DENY"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-CU+bIMzeE1bndfQjCS8mvJRwrDqV907fIVOd94shV4E='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' blob: https://api.sleeper.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-dGC6S7Vm4q9YdE/iQCjGaLVj3qiXNcIwrQUt0gViZYs='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' blob: https://api.sleeper.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 [[headers]]
   for = "/assets/*"

@@ -7,8 +7,8 @@
 // compares the page before and after the stylesheet arrives (tests/e2e/pages.spec.js).
 // The input is the build's own CSS, so it's minified and has no comments.
 
-// Set on <html> by the inline theme script in index.html.
-const LATER_ON_HTML = { class: ['dark'], attribute: ['data-initial-theme'] }
+// Added by the inline script in index.html: the theme on <html>, and the open phone menu.
+const ADDED_LATER = { class: ['dark', 'menu-open'], attribute: ['data-initial-theme'] }
 // States nobody can reach before the stylesheet arrives.
 const UNREACHABLE = /:(hover|active|focus|focus-visible|focus-within)(?![\w-])/
 const NAME = String.raw`(?:\\[0-9a-f]{1,6} ?|\\.|[\w-]|[^\x00-\x7f])+`
@@ -18,7 +18,7 @@ const ENTITIES = { '&amp;': '&', '&gt;': '>', '&lt;': '<', '&quot;': '"', '&#x27
 
 // Every class, id, tag and attribute in a page's HTML.
 export function namesIn(html) {
-  const names = { class: new Set(LATER_ON_HTML.class), id: new Set(), tag: new Set(), attribute: new Set(LATER_ON_HTML.attribute) }
+  const names = { class: new Set(ADDED_LATER.class), id: new Set(), tag: new Set(), attribute: new Set(ADDED_LATER.attribute) }
   for (const [, tag, attributes] of html.matchAll(/<([a-z][\w-]*)((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*\/?>/gi)) {
     names.tag.add(tag.toLowerCase())
     for (const [, name, value = ''] of attributes.matchAll(/([^\s=]+)(?:="([^"]*)")?/g)) {

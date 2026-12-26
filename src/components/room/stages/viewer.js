@@ -60,7 +60,43 @@ function addGlow(scene, glow) {
   return (time) => light.color.copy(color.setHSL((time / 6000) % 1, 0.9, 0.55))
 }
 
-// Creates the viewer on `canvas`. Options:
+// Every card draws with the same renderer. Making one, with its environment map, blocks the
+// page each time, and dispose() doesn't free its WebGL context: only garbage collection does,
+// and browsers allow about 16. Between cards it waits here, holding little more than the map.
+let spare = null
+
+function takeStage() {
+  const kept = spare
+  spare = null
+  if (kept && !kept.lost && !kept.renderer.getContext().isContextLost()) return kept
+  kept?.renderer.dispose()
+  const canvas = document.createElement('canvas')
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
+  renderer.outputColorSpace = SRGBColorSpace
+  renderer.toneMapping = ACESFilmicToneMapping
+  const pmrem = new PMREMGenerator(renderer)
+  const room = new RoomEnvironment()
+  const environment = pmrem.fromScene(room, 0.04)
+  room.dispose()
+  pmrem.dispose()
+  const stage = { canvas, renderer, environment, lost: false }
+  // The browser may restore a lost context, but not the environment map drawn in it.
+  canvas.addEventListener('webglcontextlost', () => { stage.lost = true })
+  return stage
+}
+
+function returnStage(stage) {
+  stage.canvas.remove()
+  // Frees the full-size buffers and wipes the last frame, or the next card would open on it.
+  stage.renderer.setSize(1, 1, false)
+  // Two cards were open at once, or this one is no use to the next.
+  if (spare || stage.lost) {
+    stage.environment.dispose()
+    stage.renderer.dispose()
+  } else spare = stage
+}
+
+// Creates the viewer in `host`, an empty element. Options:
 //   src          a .glb URL, or
 //   scene: 'pc'  the PC built in code (then setExploded() pulls it apart)
 //   pose         initial photo angle, with manual playback for shelf models
@@ -68,17 +104,13 @@ function addGlow(scene, glow) {
 //   onSpin       called once, when it has been turned a full 360° by hand
 //   reducedMotion  no idle spin, no tweened explode
 // Only models with a Display_Stand group expose the stand toggle.
-export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin, reducedMotion = false } = {}) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
+export function createViewer(host, { src, scene: sceneName, pose, glow, onSpin, reducedMotion = false } = {}) {
+  const stage = takeStage()
+  const { canvas, renderer, environment } = stage
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
-  renderer.outputColorSpace = SRGBColorSpace
-  renderer.toneMapping = ACESFilmicToneMapping
+  host.append(canvas)
 
   const scene = new Scene()
-  const pmrem = new PMREMGenerator(renderer)
-  const room = new RoomEnvironment()
-  const environment = pmrem.fromScene(room, 0.04)
-  room.dispose()
   scene.environment = environment.texture
   const isDuo = sceneName === 'minion-duo'
   const isPlush = isDuo || sceneName === 'plush'
@@ -342,9 +374,7 @@ export function createViewer(canvas, { src, scene: sceneName, pose, glow, onSpin
           material.dispose()
         }
       })
-      environment.dispose()
-      pmrem.dispose()
-      renderer.dispose()
+      returnStage(stage)
     },
   }
 }
