@@ -14,11 +14,12 @@ npm run shots      # screenshots of every page, light and dark
 npm run looks -- "room anime"   # the Room and Home in each style and sky, filtered
 npm run health     # every known weak spot: machine, project, packages, live services, CI
 npm run phone      # serve a build on the LAN for a real phone
+npm run ios        # checks in real iPhone Safari, on GitHub: gh workflow run ios.yml --ref <branch>
 npm run test:live  # health's live group: every service the site uses (TEST_BASE_URL to override)
 npm run add -- movie "Dune: Part Two" 2024   # also show|anime|game
 ```
 
-Before calling a change done, run `npm run verify` and follow `.claude/skills/verify/SKILL.md`. No automated test reproduces iOS Safari, so changes to layout, motion, focus or the header also need the iOS Simulator or a real phone.
+Before calling a change done, run `npm run verify` and follow `.claude/skills/verify/SKILL.md`. The browser suite can't reproduce iOS Safari, so changes to layout, motion, focus or the header also need the iOS Safari workflow, and the Simulator or a real phone for what it can't see.
 
 ## Area guides
 

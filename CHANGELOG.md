@@ -7,6 +7,7 @@ All notable changes and improvements to this project are documented in this file
 ## [Unreleased] - Tailwind 4, Motion 14, live reading status, sun and game day
 
 ### Added
+- The iOS Safari workflow: checks the built site in real iPhone Safari, in the iOS Simulator on one of GitHub's Macs. Started by hand.
 - Sunrise and sunset: the window caption counts down to the next one, Home's weather icon turns to a moon after dark, and the lamp in the 3D room comes on after sunset. Same Open-Meteo call, two more fields.
 - Seahawks games, from the Sleeper schedule already used for fantasy: in the season Home's status reads "Waiting for the next Seahawks game", and "Watching the Seahawks game" while one is on; on game day the cap on the shelf glows, with a "Game day" / "Game on" card.
 - The books on the shelf have their own lines.

@@ -86,8 +86,8 @@ const MANUAL = [
   {
     when: (file) => /^src\/.*\.(jsx|css)$|^index\.html$/.test(file),
     checks: [
-      'On a phone (iOS Simulator via the Mac, or `npm run phone` on a real device): the header menu, any page you changed, light and dark.',
-      'iOS Safari: tap targets dim on press and nothing keeps a focus ring after a tap; the status bar and toolbar match the page after a theme switch.',
+      'iPhone Safari: `gh workflow run ios.yml --ref <branch>` (the menu, Safari’s bars, the Room, Reduce Motion). Look at its screenshots.',
+      'On a phone (the Simulator, or `npm run phone` on a real device): any page you changed, light and dark, and in landscape.',
       'Look over `npm run shots` (test-results/shots/index.html) for the pages you touched.',
     ],
   },
@@ -113,7 +113,7 @@ const MANUAL = [
   },
   {
     when: (file) => /^src\/components\/(Navigation|DarkModeToggle|PageTransition)\.jsx$|^src\/hooks\/useDarkMode\.js$/.test(file),
-    checks: ['Header or theme changed: on iOS Safari, open the menu and tap a link (it must navigate), press Escape with a keyboard, switch theme and watch both bars.'],
+    checks: ['Header or theme changed: the iOS Safari workflow covers taps and the bars’ colours. By hand, switch theme and watch both bars change together.'],
   },
 ]
 
