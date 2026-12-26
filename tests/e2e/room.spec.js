@@ -534,20 +534,42 @@ test('at rest the anime room redraws only its backdrop, and nothing where that i
   await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(4, { timeout: 30_000 })
   await expect.poll(() => page.evaluate(() => window.drawn.at(-1)), { message: 'Draw calls in the last frame' }).toBe(1)
   // Hold each frame up, as a machine without a GPU does.
-  await page.evaluate(() => { window.hold = 150 })
-  await expect.poll(() => page.evaluate(async () => {
+  const drawnAtRest = () => page.evaluate(async () => {
     const before = window.drawn.length
     await new Promise(resolve => setTimeout(resolve, 1500))
     return window.drawn.length - before
-  }), { message: 'Frames drawn in 1.5 s' }).toBe(0)
-  // The switch says so, and turning it on tries again.
+  })
+  await page.evaluate(() => { window.hold = 150 })
+  await expect.poll(drawnAtRest, { message: 'Frames drawn in 1.5 s' }).toBe(0)
+  // The switch keeps to the visitor's choice, and says why nothing moves.
   await page.getByRole('button', { name: 'Style: Anime' }).click()
+  const panel = page.locator('#look-panel')
   const moving = page.getByRole('switch', { name: 'Moving scenery' })
+  const note = panel.getByRole('status')
+  await expect(moving).toBeChecked()
+  await expect(note).toHaveText('Paused: too slow on this device')
+  // Another style starts afresh, and is still too slow.
+  await panel.getByRole('radio', { name: 'Pixel' }).check({ force: true })
+  await expect(note).toBeEmpty()
+  await expect(note).not.toBeEmpty({ timeout: 15_000 })
+  // Off stays off, though the machine now keeps up and the room is drawn again.
+  const places = () => panel.locator('label, input').evaluateAll(all => all.map(el => JSON.stringify(el.getBoundingClientRect())))
+  const before = await places()
+  await moving.click()
   await expect(moving).not.toBeChecked()
+  await expect(note).toBeEmpty()
+  expect(await places(), 'Where everything in the panel is').toEqual(before)
   await page.evaluate(() => { window.hold = 0 })
-  // Again if a busy test machine stalls that one frame.
+  const { width, height } = page.viewportSize()
+  const drawn = await page.evaluate(() => window.drawn.length)
+  await page.setViewportSize({ width: width - 20, height })
+  await expect.poll(() => page.evaluate(() => window.drawn.length)).toBeGreaterThan(drawn)
+  await expect.poll(drawnAtRest, { message: 'Frames drawn in 1.5 s, switched off' }).toBe(0)
+  // On tries again. More than once if a busy test machine stalls the frame it tries.
   await expect(async () => {
-    if (!await moving.isChecked()) await moving.click()
-    await expect(moving).toBeChecked({ timeout: 1000 })
+    await moving.setChecked(false)
+    await moving.setChecked(true)
+    expect(await drawnAtRest(), 'Frames drawn in 1.5 s, switched on').toBeGreaterThan(2)
   }).toPass()
+  await expect(note).toBeEmpty()
 })

@@ -56,3 +56,19 @@ test('a machine too slow for the scenery stops it, and tries one frame after eac
   expect(last(stamina, [33, 400, 400, 33])).toBeUndefined()
   expect(told).toEqual([true, false])
 })
+
+test('slow frames with something else drawn between them are not in a row', () => {
+  const stamina = createStamina()
+  expect(last(stamina, [400, 400])).toBeUndefined()
+  stamina.forget()
+  expect(last(stamina, [400, 400])).toBeUndefined()
+})
+
+test('another look or page starts the count again, tired or not', () => {
+  const told = []
+  const stamina = createStamina(resting => told.push(resting))
+  expect(last(stamina, Array(9).fill(400))).toBe(3)
+  stamina.reset()
+  expect(told).toEqual([true, false])
+  expect(last(stamina, Array(9).fill(400))).toBe(3)
+})

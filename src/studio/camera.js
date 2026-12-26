@@ -216,7 +216,10 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   function idle(now) {
     const rate = looks.lively
     const timing = stamina.timing(now)
-    idleFrame = rate && looks.scenic && !stamina.tired() ? requestAnimationFrame(idle) : 0
+    const going = rate && looks.scenic
+    const tired = going && stamina.tired()
+    if (tired) looks.halt()
+    idleFrame = going && !tired ? requestAnimationFrame(idle) : 0
     if (!idleFrame || flying || peekFrame || screenFrame) return stamina.forget()
     if (timing || now - idleLast < 1000 / rate - 4) return
     idleLast = now
@@ -339,6 +342,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       stopPeek()
       cancelAnimationFrame(frame)
       land()
+      stamina.reset()
       drag = null
       // The room as every page expects it: the lid down and the stream on the monitor.
       mac.set('shut', true)
@@ -470,6 +474,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     look(id) {
       if (id === look) return
       look = id
+      stamina.reset()
       looks.set(look)
       illuminate()
       draw()

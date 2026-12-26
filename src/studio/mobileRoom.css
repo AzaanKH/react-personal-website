@@ -227,6 +227,8 @@
   .mobile-room .look-panel:has(.look-moving) { display: flex; width: min(440px, 89vw) }
   .mobile-room .look-panel:has(.look-moving) fieldset { flex: 1 }
   .mobile-room .look-panel .look-moving { flex-direction: column; justify-content: center; gap: 4px; margin: 0 0 0 9px; padding: 0 6px; font-size: 12px; text-align: center }
+  /* Two lines kept for it, whether or not it's there. */
+  .mobile-room .look-panel .look-moving [role=status] { flex: none; order: 1; width: 96px; height: 28px; padding: 0; text-align: center }
   .mobile-room .look-panel .look-moving::before { inset: 4px auto 4px -5px; border: 0; border-left: 1px solid var(--color-border) }
   /* As wide as its buttons need, which on a short phone is wider than the room. */
   .mobile-room .clay-overview[data-focus=home] .model-toolbar { position: relative; left: 50%; translate: -50% 0; width: max-content }

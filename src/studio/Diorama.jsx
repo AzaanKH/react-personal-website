@@ -92,10 +92,10 @@ function Stage({
   const ready = status === 'ready'
   const loading = status === 'loading'
   const project = view === 'desk' ? selected : undefined
-  // Whether the machine is too slow to keep the scenery moving.
-  const [resting, setResting] = useState(false)
+  // Whether the scenery has stopped because the machine is too slow for it.
+  const [paused, setPaused] = useState(false)
   useEffect(() => {
-    if (ready) return engine.current?.watch?.(setResting)
+    if (ready) return engine.current?.watch?.(setPaused)
   }, [engine, ready])
 
   // Not when `still` alone changes, which would undo a turn.
@@ -245,7 +245,7 @@ function Stage({
           </button>
         )}
         </>}
-        {ready && (!phone || view === 'home') && <LookMenu resting={resting} onMoving={on => engine.current?.animate(on)} />}
+        {ready && (!phone || view === 'home') && <LookMenu paused={paused} />}
         {/* Shown before the scene is ready too, so it works with the static fallback. */}
         {!phone && <div className="secrets-slot" style={{ visibility: 'visible' }} data-tour="secrets"><SecretsHud placement="toolbar" /></div>}
       </div>

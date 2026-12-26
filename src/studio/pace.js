@@ -66,9 +66,16 @@ export function createStamina(tell) {
       drawn = now
       frames = 0
     },
-    // Something else drew too, so the time says nothing.
+    // Something else drew too, so the time says nothing, and the slow ones aren't in a row.
+    // A tired machine stays one slow frame from stopping again.
     forget() {
       drawn = 0
+      slow = resting ? 2 : 0
+    },
+    // Another look, or another page: what was slow may not be any more.
+    reset() {
+      drawn = slow = 0
+      say(false)
     },
     // Said once. After a rest, one more slow frame is enough.
     tired() {

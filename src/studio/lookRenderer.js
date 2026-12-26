@@ -292,6 +292,8 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       return moving || pace > 0 ? LIVELY[look] ?? 0 : 0
     },
     move(on) { moving = on },
+    // Stops it at once. Otherwise a stop cut short would go on with the next thing drawn.
+    halt() { pace = 0 },
     // Moves a label with its part of the exploded drawing.
     shift(id, point) {
       if (look !== 'blueprint') return
