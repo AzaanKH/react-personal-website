@@ -113,6 +113,28 @@ describe('navigation', () => {
     expect(menu).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('takes over a menu opened before React, though the Room focuses its heading', async () => {
+    window.matchMedia = vi.fn(query => ({
+      matches: query.includes('(max-width: 760px)'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }))
+    window.history.replaceState(null, '', '/room')
+    // As the script in index.html leaves it: open, with focus on a link.
+    const links = pageIds.filter(id => id !== 'contact' && !routes[id].navHidden).map(id => routes[id])
+    const root = document.createElement('div')
+    root.innerHTML = `<header class="site-header" data-prerendered="true">
+      <a href="/">AK</a><button disabled></button><a href="/contact">Contact</a><button class="site-menu" aria-expanded="true"></button>
+      <div id="site-links" class="menu-open">${links.map(({ path, label }) => `<a href="${path}">${label}</a>`).join('')}</div>
+    </header>`
+    document.body.append(root)
+    within(root).getByRole('link', { name: 'Projects' }).focus()
+
+    render(<App />, { container: root })
+    expect(root.querySelector('[data-prerendered]')).toBeNull()
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveAttribute('tabindex', '-1')
+    expect(within(nav()).getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'true')
+    expect(navLink('Projects')).toHaveFocus()
+  })
+
   it('keeps reading and game status in the Room and links Home to it', async () => {
     const user = userEvent.setup()
     render(<App />)
