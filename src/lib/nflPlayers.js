@@ -70,7 +70,7 @@ export function prefetchNflPlayers() {
   const start = () => {
     const { saveData, effectiveType } = navigator.connection ?? {}
     if (saveData || /2g/.test(effectiveType) || navigator.onLine === false) return
-    if (early || document.visibilityState === 'hidden' || readCache()) return
+    if (early || request || document.visibilityState === 'hidden' || readCache()) return
     early = { at: Date.now(), players: fetchEarly() }
     early.players.catch(() => {}) // the click asks again
   }

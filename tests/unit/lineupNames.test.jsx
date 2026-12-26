@@ -81,6 +81,18 @@ describe('names in the lineups', () => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
+  it('aren’t asked for twice when the click comes before the score settles', async () => {
+    fetch.mockImplementation(() => new Promise((resolve) => { setTimeout(() => resolve(names()), 1800) }))
+    sleeper.settled = false
+    const { rerender } = render(<FantasySection />)
+    click()
+    sleeper.settled = true
+    rerender(<FantasySection />)
+    await pass(3000)
+    expect(screen.getByText('Made Up')).toBeInTheDocument()
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+
   it('say so when the click’s own request fails too, whatever the early one does', async () => {
     fetch.mockImplementationOnce(() => new Promise(() => {})).mockImplementation(async () => new Response('', { status: 502 }))
     render(<FantasySection />)
