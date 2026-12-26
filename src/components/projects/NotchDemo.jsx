@@ -12,7 +12,7 @@ import {
   Pause,
   Power,
   Rewind,
-  Sparkles,
+  Activity,
   Timer,
   VolumeX,
 } from 'lucide-react'
@@ -47,7 +47,6 @@ const GREEN = '#30d158'
 const INDIGO = '#5e5ce6'
 // The palette NotchRouter samples from the cover below (MusicArtworkPalette).
 const MUSIC = '#f0a46b'
-const MUSIC_AMBIENT = '#8a5a3a'
 const ROUNDED = 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif'
 
 const COMPACT_BODY = NOTCH + 220
@@ -55,16 +54,16 @@ const MUSIC_BODY = NOTCH + 80
 const grown = (body) => ({ body: body + HOVER_GROWTH.width, height: MENU_BAR + HOVER_GROWTH.height, spring: HOVER_SPRING, ms: 450 })
 
 const STATES = [
-  { key: 'idle', caption: 'At rest · just the notch', body: NOTCH, height: MENU_BAR, ...COMPACT },
-  { key: 'running', caption: 'Claude Code hook · Working', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
-  { key: 'running-hover', content: 'running', caption: 'On hover · peek with shortcuts', ...COMPACT, ...grown(COMPACT_BODY) },
-  { key: 'running-peek', caption: 'On hover · peek with shortcuts', body: Math.max(NOTCH + 208, 408), height: Math.max(MENU_BAR + 52, 90), ...PEEK, ms: 3000 },
-  { key: 'approval', caption: 'Permission request · Needs review', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
-  { key: 'done', caption: 'Turn finished · Completed', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
-  { key: 'music', caption: 'Apple Music · the cover tints the notch', body: MUSIC_BODY, height: MENU_BAR, ...COMPACT, glow: true },
-  { key: 'music-hover', content: 'music', caption: 'On hover · mini-player', ...COMPACT, glow: true, ...grown(MUSIC_BODY) },
-  { key: 'music-peek', caption: 'On hover · mini-player', body: Math.max(NOTCH + 238, 438), height: Math.max(MENU_BAR + 126, 158), ...PEEK, glow: true, ms: 3400 },
-  { key: 'focus', caption: 'Focus timer · keeps counting', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
+  { key: 'idle', caption: 'Idle', body: NOTCH, height: MENU_BAR, ...COMPACT },
+  { key: 'running', caption: 'Claude Code is working', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
+  { key: 'running-hover', content: 'running', caption: 'Activity shortcuts', ...COMPACT, ...grown(COMPACT_BODY) },
+  { key: 'running-peek', caption: 'Activity shortcuts', body: Math.max(NOTCH + 208, 408), height: Math.max(MENU_BAR + 52, 90), ...PEEK, ms: 3000 },
+  { key: 'approval', caption: 'Approval requested', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
+  { key: 'done', caption: 'Task complete', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
+  { key: 'music', caption: 'Playing music', body: MUSIC_BODY, height: MENU_BAR, ...COMPACT },
+  { key: 'music-hover', content: 'music', caption: 'Playback controls', ...COMPACT, ...grown(MUSIC_BODY) },
+  { key: 'music-peek', caption: 'Playback controls', body: Math.max(NOTCH + 238, 438), height: Math.max(MENU_BAR + 126, 158), ...PEEK, ms: 3400 },
+  { key: 'focus', caption: 'Focus timer', body: COMPACT_BODY, height: MENU_BAR, ...COMPACT },
 ]
 const DEFAULT_MS = 2600
 const HELD = STATES.findIndex((state) => state.key === 'approval')
@@ -129,7 +128,7 @@ function Artwork({ size, radius }) {
         width: size,
         height: size,
         borderRadius: radius,
-        background: 'linear-gradient(160deg, #2b4a6b 0%, #c98a5a 55%, #3a2618 100%)',
+        background: '#2b4a6b',
       }}
     />
   )
@@ -167,7 +166,7 @@ const ACTIVITY_SHORTCUTS = [
   { label: 'System', icon: Gauge },
 ]
 const MUSIC_SHORTCUTS = [
-  { label: 'Activity', icon: Sparkles },
+  { label: 'Activity', icon: Activity },
   { label: 'Focus', icon: Timer },
   { label: 'Files', icon: Inbox },
   { label: 'Clipboard', icon: ClipboardList },
@@ -213,11 +212,11 @@ function NotchContent({ kind, active }) {
     case 'idle':
       return null
     case 'running':
-      return <ActivityRow icon={Sparkles} tint={CYAN} label="Working" effect="pulse" active={active} />
+      return <ActivityRow icon={Activity} tint={CYAN} label="Working" effect="pulse" active={active} />
     case 'running-peek':
       return (
         <div className="space-y-[5px] pb-[7px]">
-          <ActivityRow icon={Sparkles} tint={CYAN} label="Working" title="Review checkout changes" />
+          <ActivityRow icon={Activity} tint={CYAN} label="Working" title="Review checkout changes" />
           <div className="px-3">
             <SectionShortcuts sections={ACTIVITY_SHORTCUTS} />
           </div>
@@ -251,7 +250,7 @@ function NotchContent({ kind, active }) {
             right={<Waveform active={active} tint={MUSIC} />}
           />
           <div className="flex items-center gap-[9px]">
-            <span className="shrink-0" style={{ boxShadow: `0 0 8px ${MUSIC}73`, borderRadius: 8 }}>
+            <span className="shrink-0" style={{ borderRadius: 8 }}>
               <Artwork size={34} radius={8} />
             </span>
             <span className="min-w-0 flex-1 leading-tight">
@@ -323,17 +322,6 @@ function Surface({ state, active }) {
         }}
         transition={spring}
       >
-        {/* MusicAmbientGlow: the cover's accent washes down from the top of the surface,
-            which itself stays pure black so it meets the hardware cutout without a seam. */}
-        <m.span
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background: `radial-gradient(170px circle at 50% 6%, ${MUSIC}42, transparent), linear-gradient(to bottom, ${MUSIC}4d, ${MUSIC_AMBIENT}33 45%, transparent 90%)`,
-          }}
-          initial={false}
-          animate={{ opacity: state.glow ? 1 : 0 }}
-          transition={{ duration: 0.4 }}
-        />
         {/* NotchMorphTransition: the old content leaves first (0.12 s), and the new
             content blurs in on the surface spring once the outline is mostly in place.
             Content is laid out at its final width so it never reflows while the outline
@@ -385,7 +373,7 @@ export default function NotchDemo({ caption, paused, still }) {
     <div
       ref={ref}
       role="img"
-      aria-label="Animation of the NotchRouter panel on a MacBook notch: collapsed to menu-bar height while Claude Code works, growing under the pointer and opening into a taller peek, asking for review, and finishing, then Apple Music tinting the notch with its cover, the mini-player, and the focus timer."
+      aria-label="Animation of the NotchRouter panel on a MacBook notch: collapsed to menu-bar height while Claude Code works, growing under the pointer and opening into a taller peek, asking for review, and finishing, then showing music controls and a focus timer."
       className="@container relative aspect-16/10 min-h-[190px] w-full min-w-0 overflow-hidden lg:aspect-auto lg:h-full"
       style={{
         background: `#1b2440 url("${sunset}") center / cover`,
@@ -417,12 +405,12 @@ export default function NotchDemo({ caption, paused, still }) {
 
       <div
         className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 px-4 py-3"
-        style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.68), transparent)', color: '#fff' }}
+        style={{ background: 'rgba(0,0,0,0.72)', color: '#fff' }}
       >
         {/* The state caption changes every few seconds: it fills the space beside the label
             and truncates there, so the label never wraps and the bar keeps its height. */}
-        <p className="hidden @min-[420px]:block shrink-0 whitespace-nowrap text-xs uppercase tracking-[0.16em]">{caption}</p>
-        <p aria-hidden="true" className="min-w-0 flex-1 truncate text-center @min-[420px]:text-right font-mono text-[0.68rem] text-white/80">{state.caption}</p>
+        <p className="hidden @min-[420px]:block shrink-0 whitespace-nowrap text-sm">{caption}</p>
+        <p aria-hidden="true" className="min-w-0 flex-1 truncate text-center @min-[420px]:text-right text-sm text-white/80">{state.caption}</p>
       </div>
     </div>
   )

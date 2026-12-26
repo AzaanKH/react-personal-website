@@ -30,7 +30,7 @@
   display:flex; align-items:center;
 }
 .site-bar { height:var(--header); width:var(--page-width); margin:auto; justify-content:space-between; border-bottom:1px solid var(--hairline); font-size:clamp(15px, .9vw, 19px); font-weight:500 }
-.site-brand { font-size:30px; font-weight:700; gap:7px; letter-spacing:-.08em }
+.site-brand { min-height:44px; min-width:44px }
 .site-brand svg { color:var(--color-accent) }
 #site-links { gap:clamp(18px,3vw,48px); position:absolute; left:50%; transform:translateX(-50%) }
 #site-links a { position:relative; padding:12px 0; color:var(--muted); transition:color .15s ease }
@@ -56,9 +56,9 @@
   .site-actions button:hover,.model-toolbar button:hover { background:var(--color-border-subtle); color:var(--color-accent) }
 }
 .site-actions a { gap:11px; padding:10px 18px; border-radius:var(--button-radius); border:1px solid var(--hairline); transition:background-color .2s ease,color .2s ease }
-.site-actions a[aria-current] { background:var(--color-text); color:var(--color-bg) }
+.site-actions a[aria-current] { color:var(--color-accent); border-color:currentColor }
 @media (hover:hover) and (pointer:fine) {
-  .site-actions a:hover { background:var(--color-text); color:var(--color-bg) }
+  .site-actions a:hover { color:var(--color-accent); border-color:currentColor }
 }
 .site-actions .site-menu { display:none }
 
@@ -78,13 +78,13 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 @media (min-width:768px) { .project-thumb { --thumb:168 } }
 .model, .model-stage { position:relative }
 .model-view { width:100%; aspect-ratio:10.6/9.1; position:relative; isolation:isolate }
-.model-view::before {
+.room-page .model-view::before {
   content:''; position:absolute; inset:58% 0 0; background:radial-gradient(ellipse at center,#2c191e44,transparent 64%);
   filter:blur(15px); z-index:-1;
 }
 /* The other looks bring their own surroundings (lookSets.js). */
-.seasonal-studio:not([data-look=clay]) .model-view::before { content:none }
-.dark .model-view::before { background:radial-gradient(ellipse at center,#0009,transparent 69%) }
+.room-page .seasonal-studio:not([data-look=clay]) .model-view::before { content:none }
+.dark .room-page .model-view::before { background:radial-gradient(ellipse at center,#0009,transparent 69%) }
 /* The canvas moves between pages (keptRoom.js), so it sits in a host of its own. */
 .model-canvas { display:contents }
 .model-view canvas,.model-poster { position:absolute; inset:0; width:100%; height:100%; touch-action:pan-y; user-select:none }
@@ -243,13 +243,9 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 }
 @media (max-width:760px) {
   :root { --page-fit:89vw; --header:66px; --bottom:calc(12px + env(safe-area-inset-bottom,0px)); --text-page-title:clamp(2.8rem,10vw,4.4rem) }
-  .site-brand { font-size:24px; gap:6px }
   .site-brand, .site-actions a, .site-actions button { min-width:44px; min-height:44px }
   .about-intro > div { gap:8px }
-  .about-intro a { padding-inline:12px; min-height:44px; justify-content:center; letter-spacing:.08em }
-  .blog-page .feed-link { min-height:44px; align-self:flex-start }
-  .blog-page > div:first-child { margin-bottom:16px; padding-bottom:16px }
-  .post-row .eyebrow { font-size:.7rem }
+  .about-intro a { padding-inline:12px; min-height:44px; justify-content:center; letter-spacing:normal }
   .post-row .display-heading { text-wrap:pretty }
   .site-brand svg { width:28px }
   .site-header #site-links { max-height:calc(100dvh - var(--header)); overflow:auto }
@@ -274,7 +270,6 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
   #site-links [aria-current] { color:var(--color-accent) }
 }
 @media (max-width:375px) {
-  .site-bar:has(.room-return) .site-brand { font-size:0; gap:0 }
   .site-bar:has(.room-return) .site-actions { gap:0 }
   .site-bar:has(.room-return) .site-actions a { padding-inline:7px; margin:0 }
 }
@@ -283,7 +278,7 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 }
 @media (max-width:370px) {
   .site-actions a { padding-inline:9px }
-  .about-intro a { padding-inline:7px; font-size:11px; gap:5px; letter-spacing:.04em }
+  .about-intro a { padding-inline:7px; font-size:14px; gap:5px }
 }
 @media (min-width:761px) and (max-height:650px) {
   :root { --header:66px; --bottom:calc(10px + env(safe-area-inset-bottom,0px)) }
@@ -319,16 +314,8 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 /* Use the available column width for type and spacing, even on short, wide screens. */
 .projects-page, .about-page, .blog-page { container:page / inline-size }
 @container page (min-width:68rem) {
-  .page-summary {
-    max-width:clamp(26rem,37cqw,38rem);
-  }
-  .page-description {
-    font-size:clamp(1rem,1.15cqw,1.25rem); line-height:1.55;
-  }
   .post-row { grid-template-columns:15% minmax(0,1fr) auto; gap:3cqw; padding-block:2.5cqw }
   .post-row .display-heading { font-size:clamp(3rem,3.6cqw,4rem); text-wrap:balance }
-  .post-summary { font-size:clamp(1rem,1.2cqw,1.25rem); line-height:1.6 }
-  .post-row .eyebrow, .about-row .eyebrow { font-size:clamp(.68rem,.8cqw,.85rem) }
 
   .about-intro, .about-details {
     display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); column-gap:5cqw;
@@ -347,7 +334,7 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
   .project-page .project-summary { gap:clamp(14px,1.15cqw,24px) }
   .project-page .project-summary h1 { font-size:clamp(3rem,3.6cqw,4.5rem) }
   .project-page .project-summary p { font-size:clamp(1.1rem,1.25cqw,1.4rem) }
-  .project-page .project-highlight { max-width:65ch; font-size:clamp(.95rem,1.08cqw,1.2rem) }
+  .project-page .project-highlight { font-size:clamp(.95rem,1.08cqw,1.2rem) }
   /* The NotchRouter demo scales with its width. Leave room for its caption. */
   .project-hero > :is(figure,[role=img]) { min-height:20cqw }
 }
@@ -365,12 +352,17 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 
 .project-summary { display:flex; flex-direction:column; align-items:flex-start; gap:14px; min-width:0; color:var(--color-text) }
 .project-summary h1 { overflow-wrap:anywhere; text-wrap:balance; font-size:var(--text-card-title); font-weight:650; letter-spacing:-.045em; line-height:1.04 }
-.project-kind { display:flex; align-items:center; gap:8px; color:var(--color-accent); font-weight:600 }
-.project-kind { font-size:12px; text-transform:uppercase; letter-spacing:.1em }
-.project-summary p { line-height:1.55; font-size:clamp(1rem,1.24vw,1.1rem); max-width:54ch }
-.project-highlight { padding-left:15px; border-left:2px solid var(--color-accent); line-height:1.55; font-size:15px; color:var(--muted) }
-.project-highlight small { display:block; margin-top:6px; font-size:13px }
-.project-summary .project-actions { margin-top:auto; padding-top:6px }
+.project-summary p { line-height:1.55; font-size:clamp(1rem,1.24vw,1.1rem) }
+.project-highlight { line-height:1.55; font-size:15px; color:var(--muted) }
+.project-summary .project-actions { padding-top:6px }
+@media (max-width:639px) {
+  .project-actions:has(> :nth-child(2)) { width:100% }
+  .project-actions .page-action { padding-inline:8px; gap:5px; font-size:14px }
+}
+@media (max-width:360px) {
+  .project-actions .page-action { font-size:13px }
+  .project-actions button svg { display:none }
+}
 @media (max-width:760px) {
   :root #main { scrollbar-gutter:auto }
   .model-toolbar { white-space:nowrap }

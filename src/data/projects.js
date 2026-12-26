@@ -22,9 +22,8 @@ export const projects = [
     // at card size.
     slug: 'draft-assistant',
     name: 'Fantasy Draft Assistant',
-    eyebrow: 'Fantasy football · TypeScript',
-    short: 'Who can I wait to draft?',
-    description: 'While I’m on the clock, the Draft Assistant makes one call, explains why it can’t wait, and estimates who will still be available when I pick again.',
+    short: 'Estimates who will be available at your next pick',
+    description: 'The assistant recommends a player and estimates who will still be available at my next pick.',
     featured: {
       summary: 'Live fantasy draft advice, beside your league’s draft room',
       result: 'I rebuilt multi-tab saving with IndexedDB, cutting lost changes from 3,893 to zero in a 9,000-change stress test.',
@@ -35,8 +34,11 @@ export const projects = [
       view: 'monitor',
       screens: ['/projects/fantasy-draft-assistant/assistant.webp', '/projects/fantasy-draft-assistant/assistant-compare.webp'],
     },
-    inRoom: { demo: 'A cursor presses Compare top 4, and the four best available players appear side by side. The top two, Saquon Barkley and Kyren Williams, fill the screen.' },
-    highlight: 'In the mock draft shown here, Saquon Barkley is the last running back in his tier, and all four teams picking before my next turn still need one. He has a 33% chance of lasting to 3.05.',
+    inRoom: {
+      subtitle: 'Who can I wait to draft?',
+      demo: 'A cursor presses Compare top 4, and the four best available players appear side by side. The top two, Saquon Barkley and Kyren Williams, fill the screen.',
+    },
+    highlight: 'In this draft, four teams need a running back. Saquon Barkley has a 33% chance of lasting until my next pick.',
     screenshot: {
       type: 'image',
       src: '/projects/fantasy-draft-assistant/assistant.webp',
@@ -44,7 +46,7 @@ export const projects = [
       height: 1200,
       position: 'top left',
       alt: 'Assistant at pick 2.08 saying “Draft Saquon Barkley” because all four teams picking before 3.05 still need a starting RB: 33% available at 3.05, +84 over a fill-in, the last RB in Tier 3, and the quarterbacks likely to last if I wait.',
-      caption: 'Mock draft · Pick 2.08',
+      caption: 'Mock draft at pick 2.08',
     },
     gallery: [
       {
@@ -127,12 +129,12 @@ export const projects = [
             {
               label: 'Provider draft',
               detail: "You connect a draft by URL or ID and confirm your slot, scoring, roster settings, and keepers. Picks are still made in the provider's own draft room.",
-              example: ['$ draft connect sleeper:<draft-id> --slot 5', '2.07  Ashton Jeanty', '2.08  My Team · on the clock'],
+              example: ['$ draft connect sleeper:<draft-id> --slot 5', '2.07  Ashton Jeanty', '2.08  My Team  on the clock'],
             },
             {
               label: 'Local server polling',
               detail: 'For Sleeper and Yahoo, the local server polls the provider for new picks. If the connection stalls, the board flags the delay and you can record provisional picks until it reconnects.',
-              example: ['poll sleeper → 1 new pick (2.07)', '', 'outage during the Sleeper rehearsal:', '  provisional pick 14: Ashton Jeanty', '  reconnect → official pick 14 matches', '→ Confirmed · 1'],
+              example: ['poll sleeper → 1 new pick (2.07)', '', 'outage during the Sleeper rehearsal:', '  provisional pick 14: Ashton Jeanty', '  reconnect → official pick 14 matches', '→ Confirmed  1'],
             },
             {
               label: 'Canonical draft snapshot',
@@ -147,7 +149,7 @@ export const projects = [
             {
               label: 'Signed-in ESPN tab',
               detail: 'ESPN is not polled. The draft is read from your own signed-in tab, which has to stay open, and the observer must start before the page opens its live draft connection.',
-              example: ['(not used in this Sleeper draft)', 'ESPN draft tab · signed in · kept open'],
+              example: ['(not used in this Sleeper draft)', 'ESPN draft tab  signed in  kept open'],
             },
             {
               label: 'Extension observations',
@@ -167,7 +169,7 @@ export const projects = [
             {
               label: 'Shared TypeScript calculations',
               detail: 'Three lenses (Fits my roster, Best value, Best overall) weigh roster fit, tiers, positional depth and the chance a player lasts to your next pick.',
-              example: ['Fits my roster @ 2.08', '  Saquon Barkley   Tier 3 · 1 RB left', '  33% available at 3.05', '→ all 4 teams before 3.05 need an RB'],
+              example: ['Fits my roster @ 2.08', '  Saquon Barkley   Tier 3  1 RB left', '  33% available at 3.05', '→ all 4 teams before 3.05 need an RB'],
             },
             {
               label: 'React workspace + Assistant',
@@ -183,7 +185,6 @@ export const projects = [
         },
       ],
     },
-    tech: ['TypeScript', 'React', 'Node.js', 'Server-Sent Events', 'Chrome Extensions', 'Vitest'],
     repo: 'https://github.com/AzaanKH/fantasy-draft-assistant',
     // Cloudflare Pages build in preview mode: mock drafts only, no provider sync.
     demo: 'https://fantasy-draft-demo.pages.dev/draft',
@@ -193,8 +194,7 @@ export const projects = [
     // is a drawn re-creation of the compact surface (NotchDemo), not a screen recording.
     slug: 'notchrouter',
     name: 'NotchRouter',
-    eyebrow: 'macOS · Swift',
-    short: 'Coding agent activity on your Mac',
+    short: 'Shows coding requests in your Mac’s notch',
     description: 'NotchRouter shows when a coding agent needs my attention, right in the Mac’s notch. I can check a request and jump back to the session that sent it.',
     featured: {
       summary: 'Coding agent activity in your Mac’s notch',
@@ -205,6 +205,7 @@ export const projects = [
       view: 'laptop',
     },
     inRoom: {
+      subtitle: 'Coding agent activity on your Mac',
       measure: 'CPU use while agents run',
       demo: 'The MacBook opens, and Claude Code asks for a review in its notch.',
       recording: { src: '/room/clips/notchrouter-loop.mp4', poster: '/room/clips/notchrouter-poster.webp', width: 908, height: 568, label: 'NotchRouter’s panel opening over the notch' },
@@ -262,7 +263,7 @@ export const projects = [
             {
               label: 'Private socket + token',
               detail: 'Requests go to a Unix socket in a directory only your account can read, with a bearer token. Bodies are capped at 64 KiB, requests at 10 seconds, and connections at 64. Rotating the token drops open connections.',
-              example: ['POST /v1/activities', 'Authorization: Bearer <token>', '→ 64 KiB · 10 s · 64 connections max'],
+              example: ['POST /v1/activities', 'Authorization: Bearer <token>', '→ 64 KiB  10 s  64 connections max'],
             },
           ],
         },
@@ -277,7 +278,7 @@ export const projects = [
             {
               label: 'Compact surface',
               detail: 'Shows one signal at a time. An agent that needs you takes priority over downloads, the focus timer, and music, and the panel springs open from the notch.',
-              example: ['Claude Code · Needs review', 'Review checkout changes'],
+              example: ['Claude Code  Needs review', 'Review checkout changes'],
             },
             {
               label: 'Expanded panel',
@@ -288,7 +289,6 @@ export const projects = [
         },
       ],
     },
-    tech: ['Swift 6', 'SwiftUI', 'AppKit', 'Swift Testing', 'Unix sockets', 'Native messaging', 'Sparkle'],
     repo: 'https://github.com/AzaanKH/mac-dynamic-notch',
   },
   {
@@ -297,11 +297,11 @@ export const projects = [
     // example follows it.
     slug: 'start-sit',
     name: 'Start/Sit Predictor',
-    eyebrow: 'Fantasy football · Machine learning',
-    short: 'Who starts this week?',
+    short: 'Compares weekly fantasy football projections',
     description: 'Pick two players for the same lineup spot. The predictor compares their weekly fantasy points and shows a range of likely scores for each.',
     method: '2025 weeks 5–18. Both players had a projection of at least 5 points and finished at least 3 points apart.',
     inRoom: {
+      subtitle: 'Who starts this week?',
       name: 'Start/Sit',
       summary: 'Weekly fantasy projections for two players, with a likely range for each',
       stat: '74.3%',
@@ -319,7 +319,7 @@ export const projects = [
       fit: 'contain',
       background: '#173a29',
       alt: 'Start/Sit comparing two running backs for week 5 of 2026: Start Kyren Williams, projected 18.7 PPR points, 3.1 more than James Cook at 15.6, each with an 80% range bar.',
-      caption: 'Week 5 · Running backs',
+      caption: 'Running backs in week 5',
     },
     caseStudy: [
       {
@@ -349,7 +349,7 @@ export const projects = [
             {
               label: 'Sleeper + ESPN sync',
               detail: "Reads the current season and week from Sleeper, then syncs only what's missing: the schedule, stats for finished weeks, and Sleeper's projections. In the offseason the stat syncs skip cleanly.",
-              example: ['$ python setup_season.py --dry-run', 'schedule · stats · projections', '$ python setup_season.py'],
+              example: ['$ python setup_season.py --dry-run', 'schedule  stats  projections', '$ python setup_season.py'],
             },
             {
               label: 'Postgres feature pipeline',
@@ -379,28 +379,27 @@ export const projects = [
             {
               label: 'Cloudflare Pages build',
               detail: 'Each build downloads the snapshot and validates every manifest file. If anything is missing or invalid, the build fails and the current deployment stays live. No hosted API or database.',
-              example: ['$ npm run build:site', 'download snapshot · validate manifest', '→ football-start-sit.pages.dev'],
+              example: ['$ npm run build:site', 'download snapshot  validate manifest', '→ football-start-sit.pages.dev'],
             },
             {
               label: 'Start/Sit comparison',
               detail: 'Choose a week and position to compare projected PPR points. Each range targets 80% coverage across many predictions.',
-              example: ['week 5 · RB', 'Kyren Williams  18.7', 'James Cook      15.6', '→ Start Kyren Williams (+3.1)'],
+              example: ['week 5  RB', 'Kyren Williams  18.7', 'James Cook      15.6', '→ Start Kyren Williams (+3.1)'],
             },
           ],
         },
       ],
     },
-    tech: ['React', 'shadcn/ui', 'Python', 'Flask', 'PostgreSQL', 'TimescaleDB', 'XGBoost', 'Cloudflare Pages'],
     repo: 'https://github.com/AzaanKH/football',
     demo: 'https://football-start-sit.pages.dev',
   },
   {
     slug: 'devenv-mcp',
     name: 'DevEnv MCP Server',
-    eyebrow: 'Developer tools · Python',
-    short: 'Local environments for AI assistants',
+    short: 'Helps AI assistants find local setup problems',
     description: 'When a dev server won’t start, an AI assistant can use this MCP server to find what’s occupying the port, inspect Docker containers and check Python environments.',
     inRoom: {
+      subtitle: 'Local environments for AI assistants',
       name: 'DevEnv MCP',
       summary: 'Lets an AI assistant inspect ports, containers and Python environments',
       stat: '5.1 → 1.2 seconds',
@@ -411,10 +410,10 @@ export const projects = [
     // Illustrative tool calls and results for a port conflict.
     screenshot: {
       type: 'terminal',
-      title: 'Example · port 3000 is busy',
+      title: 'Port 3000 is busy',
       session: [
-        { command: 'devenv_port_list()', output: 'Port 3000 · node · PID 4812' },
-        { command: 'devenv_process_list()', output: 'PID 4812 · node · dev server' },
+        { command: 'devenv_port_list()', output: 'Port 3000  node  PID 4812' },
+        { command: 'devenv_process_list()', output: 'PID 4812  node  dev server' },
         { command: 'devenv_port_kill(port=3000)', output: 'Waiting for your confirmation', warn: true },
       ],
       status: ['FastMCP', '20 tools', '4 tool groups'],
@@ -489,7 +488,6 @@ export const projects = [
         },
       ],
     },
-    tech: ['Python', 'FastMCP', 'asyncio', 'Pydantic', 'psutil', 'Docker'],
     repo: 'https://github.com/AzaanKH/devenv-mcp',
   },
   {
@@ -500,10 +498,10 @@ export const projects = [
     // the tests' own. The card's diagram is the suite's 5-server, 3 / 2 partition.
     slug: 'paxos',
     name: 'Paxos Replicated State Machine',
-    eyebrow: 'Distributed systems · Java',
-    short: 'Keeping replicas in agreement',
+    short: 'Keeps data in sync across servers',
     description: 'I built a key-value store that keeps accepting writes when a majority of its servers can reach each other. Multi-Paxos gives them a shared order for every command.',
     inRoom: {
+      subtitle: 'Keeping replicas in agreement',
       name: 'Paxos',
       summary: 'A key-value store that keeps accepting writes while most of its servers can reach each other',
       stat: '3 of 5',
@@ -593,8 +591,7 @@ export const projects = [
         },
       ],
     },
-    tech: ['Java', 'Multi-Paxos', 'Replicated state machine', 'Model checking'],
-    reference: { href: 'https://github.com/emichael/dslabs/tree/master/labs/lab3-paxos', label: 'Lab spec' },
+    reference: { href: 'https://github.com/emichael/dslabs/tree/master/labs/lab3-paxos', label: 'Read assignment' },
   },
 ]
 

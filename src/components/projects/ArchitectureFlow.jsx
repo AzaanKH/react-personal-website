@@ -56,7 +56,7 @@ export default function ArchitectureFlow({ flow }) {
   const panelId = useId()
   const ringRef = useRef(null)
   const { lanes, scenario } = flow
-  const steps = lanes.flatMap((lane) => lane.nodes.map((node) => ({ ...node, lane: lane.label })))
+  const steps = lanes.flatMap((lane) => lane.nodes)
   const last = steps.length - 1
   const [active, setActive] = useState(0)
   const [tracing, setTracing] = useState(false)
@@ -98,10 +98,10 @@ export default function ArchitectureFlow({ flow }) {
           return (
             <div key={lane.label} role="group" aria-label={lane.label}>
               <p
-                className="mb-2 font-mono text-[0.6rem] uppercase tracking-[0.14em]"
+                className="mb-2 text-sm font-medium"
                 style={{ color: 'var(--color-text-secondary)' }}
               >
-                {String(laneIndex + 1).padStart(2, '0')} · {lane.label}
+                {lane.label}
               </p>
               <ol className="flex flex-col md:flex-row md:items-stretch">
                 {lane.nodes.map((node, nodeIndex) => {
@@ -137,20 +137,12 @@ export default function ArchitectureFlow({ flow }) {
                             backgroundColor: isActive ? 'var(--color-surface)' : 'var(--color-surface-elevated)',
                             border: `1px solid ${visited ? 'color-mix(in srgb, var(--color-accent) 40%, var(--color-border))' : 'var(--color-border)'}`,
                             borderRadius: 10,
-                            boxShadow: isActive ? 'var(--shadow-md)' : 'none',
                             transition: 'translate 0.15s var(--ease-out), color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
                           }}
                         >
                           {isActive && (
                             <ActiveRing lastRef={ringRef} />
                           )}
-                          <span
-                            className="font-mono text-[0.58rem] tracking-widest"
-                            style={{ color: visited ? 'var(--color-accent)' : 'var(--color-text-secondary)' }}
-                            aria-hidden="true"
-                          >
-                            {String(index + 1).padStart(2, '0')}
-                          </span>
                           {node.label}
                         </button>
                       </m.li>
@@ -165,7 +157,7 @@ export default function ArchitectureFlow({ flow }) {
 
       <div
         className="mt-5 rounded-lg p-4"
-        style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+        style={{ backgroundColor: 'var(--color-surface)' }}
       >
         <div className="mb-4 flex gap-1" aria-hidden="true">
           {steps.map((step, index) => {
@@ -200,15 +192,7 @@ export default function ArchitectureFlow({ flow }) {
               transition={{ duration: 0.18, ease: EASE_OUT }}
             >
               <div className="min-w-0">
-                <p
-                  className="font-mono text-[0.6rem] uppercase tracking-[0.14em]"
-                  style={{ color: 'var(--color-accent)' }}
-                >
-                  Step {active + 1} of {steps.length} · {current.lane}
-                </p>
-                <p className="mt-1.5 text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
-                  {current.label}
-                </p>
+                <p className="text-sm font-semibold">{current.label}</p>
                 <p className="mt-1 text-sm leading-6" style={{ color: 'var(--color-text-secondary)' }}>
                   {current.detail}
                 </p>
@@ -221,21 +205,18 @@ export default function ArchitectureFlow({ flow }) {
           </AnimatePresence>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3" style={{ borderColor: 'var(--color-border)' }}>
-          <p className="text-[0.68rem] leading-5" style={{ color: 'var(--color-text-secondary)' }}>
-            Example values are illustrative.
-          </p>
-          <div className="flex shrink-0 items-center gap-1.5">
+        <div className="mt-4 flex justify-end">
+          <div className="flex items-center gap-1.5">
             <FlowButton label="Previous step" onClick={() => select(active - 1)} disabled={active === 0}>
               <ChevronLeft size={15} strokeWidth={1.75} aria-hidden="true" />
             </FlowButton>
-            <FlowButton label={tracing ? 'Pause trace' : 'Trace the flow'} onClick={toggleTrace} wide>
+            <FlowButton label={tracing ? 'Pause steps' : 'Play steps'} onClick={toggleTrace} wide>
               {tracing ? (
                 <Pause size={13} strokeWidth={1.75} aria-hidden="true" />
               ) : (
                 <Play size={13} strokeWidth={1.75} aria-hidden="true" />
               )}
-              <span aria-hidden="true">{tracing ? 'Pause' : 'Trace'}</span>
+              <span aria-hidden="true">{tracing ? 'Pause steps' : 'Play steps'}</span>
             </FlowButton>
             <FlowButton label="Next step" onClick={() => select(active + 1)} disabled={active === last}>
               <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -253,14 +234,10 @@ function ExampleTrace({ scenario, lines, live }) {
   return (
     <figure
       className="min-w-0 overflow-hidden rounded-md"
-      style={{ backgroundColor: 'var(--color-surface-elevated)', border: '1px solid var(--color-border)' }}
+      style={{ backgroundColor: 'var(--color-surface-elevated)' }}
     >
-      <figcaption
-        className="flex items-center gap-2 border-b px-3 py-2 font-mono text-[0.58rem] uppercase tracking-[0.14em]"
-        style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-secondary)' }}
-      >
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: 'var(--color-accent)' }} aria-hidden="true" />
-        <span className="truncate">Example · {scenario}</span>
+      <figcaption className="px-3 pt-2 text-sm text-(--color-text-secondary)">
+        {scenario}
       </figcaption>
       <div className="px-3 py-2.5">
         {lines.map((line, index) => (
@@ -296,11 +273,10 @@ function FlowButton({ label, onClick, disabled, wide, children }) {
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 font-mono text-[0.64rem] uppercase tracking-[0.08em] hover:opacity-80 disabled:cursor-default disabled:opacity-35 ${wide ? 'px-3' : 'w-8'}`}
+      className={`inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 text-sm hover:opacity-80 disabled:cursor-default disabled:opacity-35 ${wide ? 'w-32' : 'w-11'}`}
       style={{
         color: 'var(--color-text)',
         backgroundColor: 'var(--color-surface-elevated)',
-        border: '1px solid var(--color-border)',
         borderRadius: 9999,
       }}
     >

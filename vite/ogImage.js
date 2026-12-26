@@ -23,7 +23,7 @@ const TITLE_SIZES = [92, 80, 70, 62, 54]
 const MAX_TITLE_LINES = 4
 
 // Light-theme colours from src/index.css.
-const COLOR = { bg: '#fdfbf7', bgEnd: '#f1eadf', text: '#231d19', secondary: '#6b6156', accent: '#b04e32' }
+const COLOR = { bg: '#fdfbf7', text: '#231d19', secondary: '#6b6156', accent: '#b04e32' }
 
 const escapeXml = (value) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -55,11 +55,11 @@ function fitTitle(title) {
   return { size, lines }
 }
 
-// A card: small label, big title, an optional line under it, and a footer beside the site.
-function cardSvg({ label, title, subtitle, footer, site }) {
+// A card: big title, an optional line under it, and a footer beside the site.
+function cardSvg({ title, subtitle, footer, site }) {
   const { size, lines } = fitTitle(title)
   const lineHeight = Math.round(size * 1.04)
-  // The title block sits on a baseline grid starting under the kicker.
+  // The title block sits on a baseline grid with room above it.
   const firstBaseline = 196 + size * 0.72
   const baseline = (index) => Math.round(firstBaseline + index * lineHeight)
   const titleText = lines
@@ -70,10 +70,7 @@ function cardSvg({ label, title, subtitle, footer, site }) {
     : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${COLOR.bg}"/><stop offset="1" stop-color="${COLOR.bgEnd}"/></linearGradient></defs>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#bg)"/>
-  <rect x="${MARGIN}" y="${MARGIN}" width="64" height="5" rx="2.5" fill="${COLOR.accent}"/>
-  <text x="${MARGIN}" y="150" font-family="${BODY}" font-weight="500" font-size="22" letter-spacing="5" fill="${COLOR.secondary}">AZAAN KHALFE  ·  ${label}</text>
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="${COLOR.bg}"/>
   ${titleText}
   ${subtitleText}
   <text x="${MARGIN}" y="${HEIGHT - MARGIN + 22}" font-family="${BODY}" font-weight="500" font-size="24" letter-spacing="1" fill="${COLOR.secondary}">${escapeXml(footer)}</text>
@@ -85,10 +82,10 @@ const renderPng = (svg) => new Resvg(svg, { font: FONT }).render().asPng()
 
 // `post` is a parsePostMeta result; `dateLabel` is its date as shown on the site.
 export const postImageSvg = (post, { dateLabel, site }) =>
-  cardSvg({ label: 'BLOG', title: post.title, footer: `${dateLabel}  ·  ${post.readingMinutes} min read`, site })
+  cardSvg({ title: post.title, footer: dateLabel, site })
 export const renderPostImage = (post, options) => renderPng(postImageSvg(post, options))
 
 // `project` is a data/projects.js entry.
 export const projectImageSvg = (project, { site }) =>
-  cardSvg({ label: 'PROJECT', title: project.name, subtitle: project.short, footer: project.eyebrow, site })
+  cardSvg({ title: project.name, subtitle: project.short, footer: 'Azaan Khalfe', site })
 export const renderProjectImage = (project, options) => renderPng(projectImageSvg(project, options))

@@ -24,7 +24,7 @@ export default function RoomProjects({ onNavigate, onOpenProject, active, previe
         const about = (
           <>
             <ProjectIcon slug={project.slug} />
-            <span>{project.name}<small>{project.short}</small></span>
+            <span>{project.name}<small>{project.inRoom.subtitle}</small></span>
           </>
         )
         return (

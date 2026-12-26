@@ -31,7 +31,7 @@ export default function SpringPlayground() {
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {SLIDERS.map(({ key, label, min, max, step }) => (
           <label key={key} htmlFor={`${id}-${key}`} className="grid gap-2">
-            <span className="eyebrow flex justify-between" style={{ color: 'var(--color-text-secondary)' }}>
+            <span className="text-sm flex justify-between" style={{ color: 'var(--color-text-secondary)' }}>
               {label}
               <output htmlFor={`${id}-${key}`} style={{ color: 'var(--color-text)' }}>{spring[key]}</output>
             </span>
@@ -56,7 +56,7 @@ export default function SpringPlayground() {
         <button
           type="button"
           onClick={() => setAtEnd((v) => !v)}
-          className="press hover-accent-bg rounded-full px-5 py-2 text-[0.75rem] font-medium uppercase tracking-[0.15em]"
+          className="press hover-accent-bg rounded-full px-5 py-2 text-sm font-medium"
           style={{ backgroundColor: 'var(--color-accent)', color: 'var(--color-bg)' }}
         >
           Play
