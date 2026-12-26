@@ -106,3 +106,20 @@ export async function expectNoSidewaysScroll(page, label = '') {
   const overflow = await measureOverflow(page)
   expect(overflow.scrollWidth, `${label} scrolls sideways at ${overflow.width}px; sticking out: ${overflow.wide.join(', ')}`).toBeLessThanOrEqual(overflow.width + 1)
 }
+
+// Runs in the page before it loads: collects layout shifts in window.__shifts (Chromium only).
+export function watchShifts() {
+  window.__shifts = []
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) {
+      if (entry.hadRecentInput) continue
+      window.__shifts.push({
+        value: entry.value,
+        sources: (entry.sources ?? []).map((source) => {
+          const node = source.node
+          return node?.nodeType === 1 ? `${node.tagName.toLowerCase()}.${[...node.classList].join('.')}` : node?.nodeName ?? '?'
+        }),
+      })
+    }
+  }).observe({ type: 'layout-shift', buffered: true })
+}

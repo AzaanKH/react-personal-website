@@ -150,4 +150,90 @@ describe('useSteamData', () => {
 
     expect(signal.aborted).toBe(true)
   })
+  describe('when a cached copy older than the saved answer comes back', () => {
+    const MINUTE = 60 * 1000
+    const at = (age) => new Date(Date.now() - age).toISOString()
+    const answer = (name, stamp) => ({ response: { games: [{ appid: 1, name }] }, _metadata: { timestamp: stamp } })
+    const load = async (saved, savedAge, copy) => {
+      localStorage.setItem('steam_cache_recent', JSON.stringify({ data: saved, timestamp: Date.now() - savedAge }))
+      vi.stubGlobal('fetch', routeFetch({ profile: () => Response.json({ response: { players: [{}] } }), recent: () => Response.json(copy) }))
+      const { result } = renderHook(() => useSteamData(['profile', 'recent']))
+      await waitFor(() => expect(result.current.loading).toBe(false))
+      return result
+    }
+
+    it('keeps the saved one, but a Refresh always wins', async () => {
+      const result = await load(answer('Refreshed', at(2 * MINUTE)), 2 * MINUTE, answer('Older copy', at(8 * MINUTE)))
+      expect(result.current.steamData.recentGames[0].name).toBe('Refreshed')
+      expect(localStorage.getItem('steam_cache_recent')).toContain('Refreshed')
+
+      act(() => result.current.refetch())
+      await waitFor(() => expect(result.current.refreshing).toBe(false))
+      expect(result.current.steamData.recentGames[0].name).toBe('Older copy')
+    })
+
+    it('doesn’t keep one with a wrong time for good', async () => {
+      const result = await load(answer('From the future', '2100-01-01T00:00:00Z'), 25 * 60 * MINUTE, answer('Right now', at(0)))
+      expect(result.current.steamData.recentGames[0].name).toBe('Right now')
+    })
+  })
+
+  describe('with an expired cache', () => {
+    const DAY = 24 * 60 * 60 * 1000
+    const save = (endpoint, response, age) =>
+      localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response }, timestamp: Date.now() - age }))
+    const ALL = ['profile', 'recent', 'games']
+    const hang = () => new Promise(() => {})
+
+    it('shows the old games while it asks again, but never an old "Now playing"', () => {
+      save('profile', { players: [{ gameextrainfo: 'Hades' }] }, 2 * 60_000)
+      save('recent', { games: [{ appid: 1 }] }, DAY)
+      save('games', { games: [{ appid: 1 }, { appid: 2 }] }, DAY)
+      const fetchMock = vi.fn(hang)
+      vi.stubGlobal('fetch', fetchMock)
+
+      const { result } = renderHook(() => useSteamData(ALL))
+      expect(result.current.steamData.recentGames).toHaveLength(1)
+      expect(result.current.steamData.gameLibrary).toHaveLength(2)
+      expect(result.current.steamData.profile).toBeUndefined()
+      expect(result.current.lastUpdated).toBeLessThan(Date.now() - DAY + 1000)
+      expect(fetchMock).toHaveBeenCalledTimes(3)
+    })
+
+    it('keeps the old games, and their age, when every call fails', async () => {
+      save('recent', { games: [{ appid: 1 }] }, DAY)
+      save('games', { games: [{ appid: 2 }] }, DAY)
+      vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
+
+      const { result } = renderHook(() => useSteamData(ALL))
+      await waitFor(() => expect(Object.keys(result.current.errors)).toEqual(ALL))
+      expect(result.current.steamData.recentGames).toEqual([{ appid: 1 }])
+      expect(result.current.steamData.gameLibrary).toEqual([{ appid: 2 }])
+      expect(result.current.partialFailure).toBe(true)
+      expect(result.current.error).toBeNull()
+      expect(result.current.lastUpdated).toBeLessThan(Date.now() - DAY + 1000)
+    })
+
+    it('leaves out "the last two weeks" once they are over', () => {
+      save('recent', { games: [{ appid: 1 }] }, 15 * DAY)
+      save('games', { games: [{ appid: 1 }] }, 15 * DAY)
+      vi.stubGlobal('fetch', vi.fn(hang))
+
+      const { result } = renderHook(() => useSteamData(ALL))
+      expect(result.current.steamData.recentGames).toBeUndefined()
+      expect(result.current.steamData.gameLibrary).toHaveLength(1)
+    })
+
+    it.each([
+      'not json', 'null', '{}', '{"data":{"response":{}}}',
+      ...['{"a":1}', '[null]'].map((games) => `{"data":{"response":{"games":${games}}},"timestamp":${Date.now()}}`),
+    ])('asks again for a corrupt entry: %s', async (entry) => {
+      localStorage.setItem('steam_cache_recent', entry)
+      vi.stubGlobal('fetch', vi.fn(async () => recent()))
+
+      const { result } = renderHook(() => useSteamData(['recent']))
+      expect(result.current.steamData.recentGames).toBeUndefined()
+      await waitFor(() => expect(result.current.steamData.recentGames).toHaveLength(1))
+    })
+  })
 })

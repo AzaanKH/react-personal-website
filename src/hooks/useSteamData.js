@@ -13,6 +13,13 @@ const CACHE_TTL = {
 };
 const DEFAULT_TTL = 5 * 60 * 1000;
 
+// How old an answer may be and still show while a new one loads. An old profile would claim
+// "Now playing", so it never outlives its lifetime; "Last two weeks" is wrong after two.
+const MAX_SHOWN_AGE = {
+  profile: CACHE_TTL.profile,
+  recent: 14 * 24 * 60 * 60 * 1000,
+};
+
 const getCacheKey = (endpoint) => `${CACHE_KEY_PREFIX}${endpoint}`;
 
 // When the proxy actually queried Steam. A CDN hit replays the original value, so
@@ -22,17 +29,23 @@ export const getServerTimestamp = (data) => {
   return Number.isNaN(parsed) ? Date.now() : Math.min(parsed, Date.now());
 };
 
+// A saved answer lasts until a new one replaces it, so a broken one would break every visit.
+// No `games` at all is fine: that's how Steam says there are none.
+const isIntact = (response) => response != null
+  && (response.games === undefined || (Array.isArray(response.games) && response.games.every((game) => game?.appid)));
+
 const getCachedEntry = (endpoint) => {
   try {
     const cached = localStorage.getItem(getCacheKey(endpoint));
     if (!cached) return null;
 
     const { data, timestamp } = JSON.parse(cached);
-    if (Date.now() - timestamp > (CACHE_TTL[endpoint] ?? DEFAULT_TTL)) {
+    const age = Date.now() - timestamp;
+    if (!isIntact(data?.response) || !Number.isFinite(age) || age > (MAX_SHOWN_AGE[endpoint] ?? Infinity)) {
       localStorage.removeItem(getCacheKey(endpoint));
       return null;
     }
-    return { data, timestamp };
+    return { data, timestamp, fresh: age <= (CACHE_TTL[endpoint] ?? DEFAULT_TTL) };
   } catch {
     return null;
   }
@@ -44,6 +57,17 @@ const setCachedData = (endpoint, data) => {
   } catch {
     // Storage full or unavailable: data still renders, it just won't be cached.
   }
+};
+
+// The CDN and the browser can answer with a copy from before the last Refresh, which skips
+// both. Then the saved answer is the newer one, by the server's own clock in each. Only for
+// a day, so a wrong time can't keep an old answer for good.
+const MAX_KEPT_AGE = 24 * 60 * 60 * 1000;
+const serverTime = (data) => Date.parse(data?._metadata?.timestamp);
+const getNewerSaved = (endpoint, data) => {
+  const saved = getCachedEntry(endpoint);
+  const age = Date.now() - saved?.timestamp;
+  return serverTime(saved?.data) > serverTime(data) && age >= 0 && age < MAX_KEPT_AGE ? saved.data : null;
 };
 
 const clearAllSteamCache = () => {
@@ -109,6 +133,7 @@ function readInitialState(endpointList) {
       complete = false;
       continue;
     }
+    if (!entry.fresh) complete = false;
     const [key, value] = normalizeSteamResponse(endpoint, entry.data);
     steamData[key] = value;
     fetchedAt[endpoint] = entry.timestamp;
@@ -155,10 +180,12 @@ export const useSteamData = (endpoints = ['profile', 'recent']) => {
       results.forEach((result, index) => {
         const endpoint = endpointList[index];
         if (result.status === 'fulfilled') {
-          setCachedData(endpoint, result.value);
-          const [key, value] = normalizeSteamResponse(endpoint, result.value);
+          const newerSaved = refreshNonce === 0 ? getNewerSaved(endpoint, result.value) : null;
+          if (!newerSaved) setCachedData(endpoint, result.value);
+          const data = newerSaved ?? result.value;
+          const [key, value] = normalizeSteamResponse(endpoint, data);
           updates[key] = value;
-          updatedAt[endpoint] = getServerTimestamp(result.value);
+          updatedAt[endpoint] = getServerTimestamp(data);
         } else {
           nextErrors[endpoint] = result.reason?.name === 'TimeoutError'
             ? 'Request timed out'

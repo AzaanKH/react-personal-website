@@ -2,7 +2,7 @@
 // closing it drops the object hash, and old URLs land on the right collection.
 // (jsdom covers the logic in tests/unit/room*.test.jsx; this covers the native <dialog>,
 // focus, and history, which jsdom only imitates.)
-import { expect, gotoPage, test } from './support.js'
+import { expect, gotoPage, test, watchShifts } from './support.js'
 import interests from '../../src/data/interests.json' with { type: 'json' }
 
 // The 3D scene renders in software here, so the page is slow to answer.
@@ -23,6 +23,41 @@ test('a deep link opens the object card, and closing it or Back drops the hash',
   await expect(card).toBeVisible()
   await page.goBack()
   await expect(card).toHaveCount(0)
+})
+
+test('a returning visitor sees the saved Steam shelves first, and new ones move nothing', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Counts layout shifts, which only Chromium reports')
+  // None are in the new answer: a game that changes place in its row counts as a shift too.
+  const old = [{ appid: 2379780, name: 'Balatro', playtime_2weeks: 60, playtime_forever: 600 }, { appid: 504230, name: 'Celeste', playtime_2weeks: 30, playtime_forever: 300 }]
+  await page.addInitScript(watchShifts)
+  await page.addInitScript((games) => {
+    // The app gives up on Steam after 10s, and drawing the 3D on a slow machine can take longer.
+    AbortSignal.timeout = () => new AbortController().signal
+    const timestamp = Date.now() - 26 * 60 * 60 * 1000
+    for (const endpoint of ['recent', 'games']) localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response: { games } }, timestamp }))
+  }, old)
+  // Steam answers only once the saved shelves have been seen.
+  let answer
+  const held = new Promise((resolve) => { answer = resolve })
+  await page.route('**/api/steam?*', async (route) => {
+    await held
+    return route.continue()
+  })
+
+  await gotoPage(page, '/room#gaming')
+  const games = page.locator('#gaming')
+  // Favorites, the third shelf, isn't Steam's.
+  const shelves = games.locator('.mobile-posters').filter({ hasNotText: 'Favorites' })
+  await expect(shelves.getByRole('link', { name: 'Celeste' })).toHaveCount(2)
+  await page.waitForTimeout(500)
+  await page.evaluate(() => { window.__shifts = [] })
+
+  answer()
+  await expect(shelves.getByRole('link', { name: 'ELDEN RING' })).toHaveCount(2)
+  await page.waitForTimeout(500)
+  // The right-aligned status counts for a hair as its words change. A shelf that moves, 0.03.
+  const shifts = await page.evaluate(() => window.__shifts)
+  expect(shifts.reduce((sum, shift) => sum + shift.value, 0), JSON.stringify(shifts)).toBeLessThan(0.001)
 })
 
 // The next two follow words and links, the same in every browser, and phones draw the least.

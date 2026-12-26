@@ -27,6 +27,20 @@ function SteamPoster({ game, meta, onOpen }) {
   )
 }
 
+// Keeps the place of a shelf with nothing saved, beside one that has, while Steam answers.
+function LoadingShelf({ compact, title, description }) {
+  return (
+    <PosterShelf compact={compact} title={title} description={description} level={4}>
+      {Array.from({ length: compact ? 3 : SHELF_SIZE }, (_, i) => (
+        <li key={i} aria-hidden="true">
+          <div className="animate-pulse rounded-[10px]" style={{ aspectRatio: '2 / 3', backgroundColor: 'var(--color-border-subtle)' }} />
+          <p className="poster-title mt-2.5 text-sm">&nbsp;</p>
+        </li>
+      ))}
+    </PosterShelf>
+  )
+}
+
 function NowPlaying({ player }) {
   return (
     <div className="hairline-card mb-10 flex items-center gap-5 p-4 sm:p-5">
@@ -67,6 +81,8 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
     .filter((game) => game.playtime_forever > 0 && !hidden.has(game.appid))
     .sort((a, b) => b.playtime_forever - a.playtime_forever)
     .slice(0, SHELF_SIZE)
+  // Shelves saved on an earlier visit show while the new answers load.
+  const waiting = loading && !steamData.recentGames && !steamData.gameLibrary
   const libraryMinutes = new Map(library.map((game) => [game.appid, game.playtime_forever]))
 
   return (
@@ -74,10 +90,10 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
       id="gaming"
       title="Video games"
       aside={
-        !loading && (
+        !waiting && (
           <div className="flex items-center gap-3 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
             <p role="status" aria-live="polite">
-              {refreshing ? 'Refreshing Steam data…' : <UpdatedAt timestamp={lastUpdated} />}
+              {refreshing ? 'Refreshing Steam data…' : <UpdatedAt timestamp={lastUpdated} dated />}
               {partialFailure && !refreshing && ' · Some Steam data could not be loaded.'}
             </p>
             <button
@@ -96,7 +112,7 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
     >
       {player?.gameextrainfo && <NowPlaying player={player} />}
 
-      {loading ? (
+      {waiting ? (
         <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6" aria-busy="true" aria-label="Loading Steam data">
           {Array.from({ length: SHELF_SIZE }, (_, i) => (
             <div key={i} className="animate-pulse rounded-[10px]" style={{ aspectRatio: '2 / 3', backgroundColor: 'var(--color-border-subtle)' }} />
@@ -108,12 +124,18 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
         </p>
       ) : (
         <>
+          {loading && !steamData.recentGames && (
+            <LoadingShelf compact={compact} title="Recently played" description="Last two weeks" />
+          )}
           {recentGames.length > 0 && (
             <PosterShelf compact={compact} title="Recently played" description="Last two weeks" level={4}>
               {recentGames.map((game) => (
                 <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_2weeks)} onOpen={onOpen} />
               ))}
             </PosterShelf>
+          )}
+          {loading && !steamData.gameLibrary && (
+            <LoadingShelf compact={compact} title="Most played" description="All time on Steam" />
           )}
           {mostPlayed.length > 0 && (
             <PosterShelf compact={compact} title="Most played" description="All time on Steam" level={4}>
