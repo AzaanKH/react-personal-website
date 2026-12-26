@@ -240,6 +240,22 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
     })
   }
 
+  // Moves the surroundings' clock on to now, and returns its time.
+  function tick(now) {
+    const passed = Math.min(.25, (now - last) / 1000)
+    last = now
+    pace = T.MathUtils.clamp(pace + (moving ? passed : -passed) / .7, 0, 1)
+    clock += passed * pace
+    return kit.uniforms.time.value = still.matches ? 0 : Math.floor(clock * 12) / 12
+  }
+  // Combines the room's two drawings over the backdrop, on the canvas.
+  function combine() {
+    const { page, camera } = kit
+    renderer.setRenderTarget(null)
+    page.material = look === 'pixel' ? material('screen', pixelScreen) : material()
+    renderer.render(page, camera)
+  }
+
   let pulled = 0
   function place(amount) {
     if (amount === pulled) return
@@ -276,6 +292,8 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       return moving || pace > 0 ? LIVELY[look] ?? 0 : 0
     },
     move(on) { moving = on },
+    // Stops it at once. Otherwise a stop cut short would go on with the next thing drawn.
+    halt() { pace = 0 },
     // Moves a label with its part of the exploded drawing.
     shift(id, point) {
       if (look !== 'blueprint') return
@@ -306,6 +324,14 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       lamp.intensity *= night ? .7 : .4
       fill.intensity *= night ? .55 : .3
     },
+    // Moves the surroundings over the room as render() last drew it, which is most of the
+    // work. False if the look has to draw it all: it's still arriving, or its set moves too.
+    breathe() {
+      if (!settled || built[look].step) return false
+      tick(performance.now())
+      combine()
+      return true
+    },
     // `width` is the canvas's in CSS pixels, `near` goes from 0 to 1 into a close-up, and
     // `inside` from 0 to 1 into the room.
     render(camera, width, near, inside) {
@@ -321,11 +347,7 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       uniforms.block.value = Math.max(2, Math.round(size.x / 330))
       uniforms.near.value = near
       const now = performance.now()
-      const passed = Math.min(.25, (now - last) / 1000)
-      last = now
-      pace = T.MathUtils.clamp(pace + (moving ? passed : -passed) / .7, 0, 1)
-      clock += passed * pace
-      const time = still.matches ? 0 : Math.floor(clock * 12) / 12
+      const time = tick(now)
       const t = still.matches ? 1 : arrived ? Math.min(1, (now - arrived) / 1200) : 0
       settled = t === 1
       const settle = 1 - (1 - t) ** 3
@@ -333,7 +355,6 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       uniforms.settle.value = settle
       uniforms.spread.value = spread
       scenic = spread > 0
-      uniforms.time.value = time
       // The middle of the room on the canvas, and the size of one of its units there.
       camera.updateMatrixWorld()
       camera.matrixWorld.extractBasis(across, up, away)
@@ -364,9 +385,7 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
         page.material = material()
         renderer.render(page, kit.camera)
       }
-      renderer.setRenderTarget(null)
-      page.material = look === 'pixel' ? material('screen', pixelScreen) : material()
-      renderer.render(page, kit.camera)
+      combine()
       arrived ||= performance.now()
     },
     dispose() {
