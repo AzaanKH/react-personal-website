@@ -4,6 +4,7 @@ import { useIsPresent, useReducedMotion } from 'motion/react'
 import { usePageEntered } from '../lib/pageEntered'
 import { StudioContext } from './context'
 import { canReuseRoom, dropRoom, keepRoom, takeRoom, withdrawRoom } from './keptRoom'
+import loadCamera from './loadCamera'
 
 // The 3D room on a page: builds it, or takes the one kept from an earlier page
 // (keptRoom.js), and hands it on when the page leaves. Home (HomeRoom.jsx) and the Room
@@ -70,7 +71,7 @@ export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festi
       // Give the browser one paint to start the lamp timer before synchronous
       // WebGL setup can block it. Fetch the renderer and weather in parallel.
       const painted = entered ?? new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
-      Promise.all([import('./camera'), painted]).then(([{ mountRoom }]) => {
+      Promise.all([loadCamera(), painted]).then(([{ mountRoom }]) => {
         if (cancelled) return
         if (!element.getContext('webgl2', { antialias: true, alpha: true })) return offline()
         mine = room.current = startRoom(mountRoom, element)

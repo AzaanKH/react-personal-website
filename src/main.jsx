@@ -9,6 +9,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import { getPost } from './lib/posts'
 import { parseLocation } from './lib/routes'
+import loadCamera from './studio/loadCamera'
 import './index.css'
 
 const container = document.getElementById('root')
@@ -28,17 +29,24 @@ const { page, slug } = parseLocation(window.location.pathname)
 // Start fetching the renderer alongside React's first render. Stage handles
 // failures with the still image and defers WebGL setup until the page enters.
 if ((page === 'home' || page === 'room') && window.WebGL2RenderingContext) {
-  import('./studio/camera').catch(() => {})
+  loadCamera().catch(() => {})
 }
 
 // A built page's HTML has only the styles its own elements use, and the stylesheet at the end of
 // <body> has the rest (vite/criticalCss.js). Chromium runs scripts after it; Safari doesn't wait,
-// and drew the app's first elements unstyled. `sheet` is null until it has loaded. The time limit
-// is for a stylesheet that failed before this ran, whose error event has already passed.
+// and drew the app's first elements unstyled. For one that failed, the inline script in index.html
+// reloads the page, and the time limit is for when it can't.
 const stylesheet = document.querySelector('body > link[rel="stylesheet"]')
-const styled = stylesheet && !stylesheet.sheet
+const hasStyles = () => {
+  try {
+    return stylesheet.sheet.cssRules.length > 0
+  } catch {
+    return false // No sheet yet, or one that failed: reading its rules throws.
+  }
+}
+const styled = stylesheet && !hasStyles()
   ? new Promise(resolve => {
-    stylesheet.onload = stylesheet.onerror = resolve
+    stylesheet.onload = resolve
     setTimeout(resolve, 10_000)
   })
   : null
@@ -48,3 +56,16 @@ const styled = stylesheet && !stylesheet.sheet
 const post = page === 'blog' && slug && container.hasChildNodes() ? getPost(slug) : null
 if (styled || post) Promise.allSettled([styled, post?.ready()]).then(start)
 else start()
+
+// Everything arrived: the script in index.html stops watching, and a later visit gets its own
+// three reloads.
+function loaded() {
+  window.appLoaded = true
+  try {
+    sessionStorage.removeItem('reloads')
+  } catch {
+    // Storage blocked.
+  }
+}
+if (import.meta.env.DEV || hasStyles()) loaded()
+else stylesheet?.addEventListener('load', loaded)
