@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Gamepad2 } from 'lucide-react'
 import { steamHeader } from '../../lib/posters'
 import { isGame, lastPlayedGame, readSeen, saveSeen } from '../../lib/steamActivity'
 
@@ -16,6 +17,22 @@ function Label({ children, date }) {
       <span className="uppercase tracking-[0.2em] text-(--color-accent)">{children}</span>
       {date && <span className="text-(--color-text-secondary)">{date}</span>}
     </>
+  )
+}
+
+// Its box is there before the picture, and without one, so the title beside it never moves.
+// The card's own width sizes it, or leaves it out: the longest label needs the rest of the row,
+// and when it wrapped, the card grew by a line.
+function Picture({ src, pending }) {
+  const [failed, setFailed] = useState(null)
+  const missing = !pending && (!src || failed === src)
+  return (
+    <div className="relative mr-3 hidden h-16 w-24 shrink-0 place-items-center overflow-hidden rounded-md bg-(--color-border-subtle) text-(--color-text-secondary) sm:@[18rem]:grid @[21rem]:mr-5 @[21rem]:w-34">
+      {missing && <Gamepad2 size={24} strokeWidth={1.5} aria-hidden="true" />}
+      {src && !missing && (
+        <img key={src} src={src} alt="" className="absolute inset-0 h-full w-full object-cover" onError={() => setFailed(src)} />
+      )}
+    </div>
   )
 }
 
@@ -37,17 +54,8 @@ export default function SteamActivity({ steamData, fetchedAt, errors, loading })
   const header = game?.header ?? (game?.appid > 0 ? steamHeader(game.appid) : null)
 
   return (
-    <div className={`hairline-card mb-2 flex items-center gap-5 p-4 sm:p-5 ${pending ? 'animate-pulse' : ''}`} data-activity>
-      {header && (
-        <img
-          key={header}
-          src={header}
-          alt=""
-          className="hidden h-16 w-auto rounded-md object-cover sm:block"
-          onError={(event) => { event.currentTarget.hidden = true }}
-        />
-      )}
-      {/* As tall as the picture, which not every game has. */}
+    <div className={`hairline-card @container mb-2 flex items-center p-4 sm:p-5 ${pending ? 'animate-pulse' : ''}`} data-activity>
+      <Picture src={header} pending={pending} />
       <div className="flex min-w-0 flex-1 flex-col justify-center sm:min-h-16" aria-live="polite" aria-atomic="true">
         <div className="mb-1.5 grid text-[0.7rem]">
           <p aria-hidden="true" className={`invisible ${LABEL_CLASSES}`}><Label date={<PlayedOn at={new Date(2000, 8, 28)} />}>Last played</Label></p>
@@ -63,7 +71,7 @@ export default function SteamActivity({ steamData, fetchedAt, errors, loading })
             </p>
           )}
         </div>
-        <p className={`display-heading truncate text-3xl ${game ? 'text-(--color-text)' : 'text-(--color-text-secondary)'}`}>
+        <p className={`display-heading truncate text-3xl ${game || pending ? 'text-(--color-text)' : 'text-(--color-text-secondary) sm:text-lg sm:leading-9'}`}>
           {game?.name ?? (pending ? '\u00a0' : nothing)}
         </p>
       </div>

@@ -238,6 +238,99 @@ for (const visit of ['returning', 'first']) {
   })
 }
 
+// Its picture shows beside the title where there's room. It can be slow, fail, or change with the game.
+test.describe('the picture in the PC games card', () => {
+  const art = (name) => ({ header: `https://shared.akamai.steamstatic.com/${name}.jpg` })
+  const PORTAL = { appid: 900001, name: 'Portal', art: art('portal'), playtime_2weeks: 60, playtime_forever: 900, rtime_last_played: Date.parse('2025-03-04T12:00:00Z') / 1000 }
+
+  // Steam and each picture answer once released by name; a picture can be told to fail.
+  async function openCard(page, size) {
+    const state = { player: {} }
+    const gates = {}
+    const gate = (name) => (gates[name] ??= Promise.withResolvers())
+    await page.setViewportSize(size)
+    await page.route('https://shared.akamai.steamstatic.com/*.jpg', async (route) => {
+      const ok = await gate(new URL(route.request().url()).pathname.slice(1, -4)).promise
+      return ok
+        ? route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="460" height="215"><rect width="460" height="215"/></svg>' })
+        : route.fulfill({ status: 404, body: '' })
+    })
+    await page.route('**/api/steam?*', async (route) => {
+      await gate('steam').promise
+      const profile = route.request().url().includes('endpoint=profile')
+      return route.fulfill({ json: { response: profile ? { players: [state.player] } : { games: [PORTAL] }, _metadata: { timestamp: new Date().toISOString() } } })
+    })
+    await page.addInitScript(() => { AbortSignal.timeout = () => new AbortController().signal })
+    await gotoPage(page, '/room#gaming')
+    const section = page.locator('#gaming')
+    const card = section.locator('[data-activity]')
+    await expect(card).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    return {
+      state, section, card,
+      release: (name, ok = true) => gate(name).resolve(ok),
+      loaded: () => expect.poll(() => card.locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0),
+      // The card's height, its title's left edge, and the shelves' tops.
+      place: () => section.evaluate((element) => {
+        const from = element.getBoundingClientRect()
+        const box = (selector) => element.querySelector(selector).getBoundingClientRect()
+        return {
+          height: box('[data-activity]').height,
+          title: box('[data-activity] .display-heading').left - from.left,
+          shelves: [...element.querySelectorAll('.mobile-posters')].map((shelf) => shelf.getBoundingClientRect().top - from.top),
+        }
+      }),
+    }
+  }
+
+  for (const [width, height] of [[844, 390], [740, 360]]) {
+    for (const ok of [true, false]) {
+      test(`moves nothing at ${width}x${height} when it ${ok ? 'arrives late' : 'fails'}`, async ({ page, isMobile }) => {
+        test.skip(!isMobile, 'A phone held sideways')
+        const { card, release, loaded, place } = await openCard(page, { width, height })
+        const loading = await place()
+        release('steam')
+        await expect(card).toContainText('Portal')
+        const before = await place()
+        expect.soft(before, 'the loading card').toMatchObject({ height: loading.height, title: loading.title })
+        release('portal', ok)
+        if (ok) await loaded()
+        else await expect(card.locator('img:visible')).toHaveCount(0)
+        expect(await place()).toEqual(before)
+      })
+    }
+  }
+
+  test('keeps the title in place on a tablet when the game changes', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'A tablet held sideways')
+    const { state, section, card, release, loaded, place } = await openCard(page, { width: 1180, height: 820 })
+    release('steam')
+    release('portal')
+    await expect(card).toContainText('Portal')
+    await loaded()
+    const before = await place()
+    const play = async (player) => {
+      state.player = player
+      await section.getByRole('button', { name: 'Refresh' }).click()
+      await expect(card).toContainText(player.gameextrainfo)
+    }
+
+    await play({ gameid: '900002', gameextrainfo: 'Tunic', gameart: art('tunic') })
+    expect.soft(await place(), 'while the next picture loads').toEqual(before)
+    release('tunic')
+    await loaded()
+    expect.soft(await place(), 'once it has').toEqual(before)
+
+    await play({ gameid: '900003', gameextrainfo: 'Celeste', gameart: art('celeste') })
+    release('celeste', false)
+    await expect(card.locator('img:visible')).toHaveCount(0)
+    expect.soft(await place(), 'after one that fails').toEqual(before)
+
+    await play({ gameextrainfo: 'Not on Steam' })
+    expect(await place(), 'with no picture to ask for').toEqual(before)
+  })
+})
+
 test('the PC games card keeps its size when Steam has nothing to say', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Phones and the desktop panel share the layout')
   let release
