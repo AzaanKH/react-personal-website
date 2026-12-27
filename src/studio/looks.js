@@ -41,6 +41,9 @@ export function readSeason() {
   return SEASONS.find(id => id === asked) ?? 'auto'
 }
 
+// Whether this visitor has ever picked a style.
+export const choseLook = () => known(stored()?.look)
+
 // Saves only what was chosen, so turning the scenery off doesn't keep a ?look as well.
 export function saveLook(change) {
   try {

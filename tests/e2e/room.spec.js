@@ -560,15 +560,18 @@ test('the room has the space, and what is around it stays in view', async ({ pag
   const main = page.locator('#main')
   const scene = page.locator('.model-view')
   if (isMobile) {
-    // From edge to edge on a tall phone, with the page no wider for it. The projects are what
-    // matters most here: all five in view, or as many as Safari's bars leave room for.
+    // From edge to edge on a tall phone, with the page no wider for it. Everything Home offers is
+    // in view, down to the areas, or as many projects as a shorter screen leaves room for.
     const { width } = page.viewportSize()
+    const areas = page.locator('.room-directory nav')
     const rows = page.locator('.room-directory [data-project]')
-    for (const [height, shown] of [[844, 5], [664, 3], [553, 1]]) {
+    for (const [height, shown] of [[900, 5], [740, 5], [664, 4], [553, 1]]) {
       await page.setViewportSize({ width, height })
-      if (height === 844) await expect.poll(async () => Math.round((await scene.boundingBox()).width)).toBe(width)
-      expect(await main.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+      if (height === 900) await expect.poll(async () => Math.round((await scene.boundingBox()).width)).toBe(width)
+      // The labels follow the room to its new size a frame later.
+      await expect.poll(() => main.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
       await expect(rows.nth(shown - 1), `Project ${shown} at ${height}px`).toBeInViewport({ ratio: .8 })
+      if (height >= 740) await expect(areas, `The areas at ${height}px`).toBeInViewport({ ratio: .99 })
     }
     // A finger's width each, the room's controls too.
     const small = await page.locator('.room-directory :is(a, button), .model-toolbar button, .wall-label').evaluateAll(all => all
@@ -1014,7 +1017,7 @@ test('at rest the anime room redraws only its backdrop, and nothing where that i
   await page.evaluate(() => { window.hold = 0 })
   const { width, height } = page.viewportSize()
   const drawn = await page.evaluate(() => window.drawn.length)
-  await page.setViewportSize({ width: width - 20, height })
+  await page.setViewportSize({ width: width - 20, height: height - 40 })
   await expect.poll(() => page.evaluate(() => window.drawn.length)).toBeGreaterThan(drawn)
   await expect.poll(drawnAtRest, { message: 'Frames drawn in 1.5 s, switched off' }).toBe(0)
   // On tries again. More than once if a busy test machine stalls the frame it tries.

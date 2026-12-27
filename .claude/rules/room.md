@@ -58,7 +58,7 @@ The room is Home: the projects are on its screens and the interests are around i
 
 ## The page on a phone
 
-- Upright, the room runs from edge to edge (`--stage` in `studio/mobileRoom.css`), less on a short phone so the first projects or the start of a collection shows below it. On a 390 by 844 screen all five projects are in view; `room.spec.js` checks that and that every control is 44px.
+- Upright, the room runs from edge to edge (`--stage` in `studio/mobileRoom.css`), less on a shorter one. **Everything on Home fits one screen**, from the name to the area buttons, wherever the page has about 730px (an iPhone 17 in Safari with its compact bar): the `445px` in `--stage` is the height of all the rest, so change it with them. Shorter screens scroll. `room.spec.js` checks that and that every control is 44px.
 - The server doesn't know it's a phone, so the HTML is the desktop's. The end of `mobileRoom.css` puts its parts where the app will, upright and on its side: change both together (`pages.spec.js` compares them).
 - A touch that starts within 24px of the screen's edge doesn't turn it, on a label either (`atEdge` in `studio/Diorama.jsx`): that's where Safari's swipe back begins.
 - An open project trims its picture above and below (`--seen`) so its first button stays in view. The project's screen and the strip Replay sits on are never trimmed. In windows under 660px tall, and on a phone on its side, the buttons also come before the words.
@@ -86,7 +86,7 @@ The room is Home: the projects are on its screens and the interests are around i
 
 ## Looks
 
-- `studio/looks.js` lists the ways the room can be drawn. Visitors start on `clay` and choose another from the Style button in the room's toolbar (`LookMenu.jsx`); the choice is kept in `localStorage['room_look_v1']`. `?look=anime`, `?sky=snow` (`SKIES`) and `?season=fall` (`SEASONS`) override the choice, the live weather and the season, in builds too, and are never saved.
+- `studio/looks.js` lists the ways the room can be drawn. Visitors start on `clay` and choose another from the Style button in the room's toolbar (`LookMenu.jsx`); the choice is kept in `localStorage['room_look_v1']`. The button wears the styles' colours, and light runs round it once per page load, after the peek, until the visitor has chosen a style. `?look=anime`, `?sky=snow` (`SKIES`) and `?season=fall` (`SEASONS`) override the choice, the live weather and the season, in builds too, and are never saved.
 - **Weather.** Every look but blueprint shows it around the room: `weather` in the shaders draws the sky and what falls, and `coat` in `lookRenderer.js` whitens or wets the scenery's upward faces. Check a change in all five skies, by day and by night: `npm run looks -- "home anime"`.
 - **Season.** The anime look's tree and what falls from it follow the season the room was built with (`TREE` in `lookSets.js`): blossom, green, red, then bare.
 - Lettering in a set (`lettering` in `lookSets.js`) is sized in the room's units, about 43px each on a laptop and 21px on a phone, so keep it above .44.

@@ -87,10 +87,10 @@ export default function RoomTour({ phone, triggerRef }) {
     if (!element) return
     element.classList.add(RING_CLASS)
     // On phones the tour sits between the room and the list, or beside the room in landscape.
-    // Instructions about the list only have to be in reach. The rest are about what's above
-    // them, so they go to the bottom of the screen: a short phone hasn't room for much else.
+    // The step about the projects goes to the top, with their rows below it. The rest are about
+    // what's above them, so they go to the bottom: a short phone hasn't room for much else.
     const target = phone ? panel.current : element
-    const block = phone && current.target !== 'projects' ? 'end' : 'nearest'
+    const block = !phone ? 'nearest' : current.target === 'projects' ? 'start' : 'end'
     target?.scrollIntoView?.({ block, behavior: reducedMotion ? 'auto' : 'smooth' })
     return () => element.classList.remove(RING_CLASS)
   }, [current, reducedMotion, run, phone])

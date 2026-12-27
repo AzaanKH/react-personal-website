@@ -585,6 +585,21 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .look-panel label:has(input[type=radio]:checked) { background:var(--color-border-subtle); color:var(--color-accent) }
 .look-panel label:has(:focus-visible) { outline:2px solid var(--color-accent); outline-offset:-2px }
 @media (hover:hover) and (pointer:fine) { .look-panel fieldset label:hover { color:var(--color-accent) } }
+/* The button: a ring and a wheel in the styles' colours, so it doesn't pass for one more plain
+   control. The light goes round them once (LookMenu.jsx). */
+@property --look-turn { syntax:'<angle>'; inherits:true; initial-value:0deg }
+.look-button { --look-colours:conic-gradient(from var(--look-turn),#e0805c,#ff9dbd,#ffd35c,#a0c069,#5b9be6,#e0805c) }
+.clay-overview .model-toolbar .look-menu .look-button {
+  position:relative; display:inline-flex; align-items:center; gap:7px; border:1.5px solid transparent; color:var(--color-text);
+  background:linear-gradient(var(--color-bg),var(--color-bg)) padding-box,var(--look-colours) border-box;
+}
+.clay-overview .model-toolbar .look-menu .look-button[aria-expanded=true] { color:var(--color-accent) }
+.model-toolbar .look-button .look-wheel { display:block; flex:none; width:16px; height:16px; margin:0; border-radius:50%; background:var(--look-colours) }
+@media (prefers-reduced-motion:no-preference) {
+  .look-button[data-shine] { animation:look-turn 2.4s cubic-bezier(.45,0,.3,1) .3s both,look-glow 2.4s ease-out .3s both }
+}
+@keyframes look-turn { to { --look-turn:720deg } }
+@keyframes look-glow { 25%,55% { box-shadow:-5px 0 16px #ff9dbd8c,5px 0 16px #5b9be68c } }
 /* A dab of each style's colours. */
 .model-toolbar .look-panel i { display:block; flex:none; width:22px; height:22px; margin:0; border-radius:50%; box-shadow:inset 0 0 0 1px #0002 }
 .look-panel i[data-look=clay] { background:linear-gradient(135deg,#ecc7ad 50%,#c4613f 0) }

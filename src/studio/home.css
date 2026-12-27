@@ -18,9 +18,9 @@
 .room-directory li a > svg:last-child { color:var(--muted) }
 .room-directory li a[data-lit] { background:var(--color-border-subtle) }
 .room-directory li a[data-lit] strong { color:var(--color-accent) }
-.room-directory-rest { display:flex; align-items:center; justify-content:space-between; min-height:44px; margin-top:8px }
-.room-directory-rest h2 { color:var(--muted) }
-.room-directory-rest button { min-height:44px; font-size:14px; font-weight:600; color:var(--color-accent) }
+.room-directory .room-directory-rest { display:flex; align-items:center; min-height:44px; margin-top:8px; color:var(--muted) }
+.room-directory-head { display:flex; align-items:center; justify-content:space-between }
+.room-directory-head button { min-height:44px; font-size:14px; font-weight:600; color:var(--color-accent) }
 .room-directory nav { display:grid; grid-template-columns:repeat(3,auto); gap:8px }
 .room-directory nav a {
   display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0 8px;
@@ -31,7 +31,10 @@
   .home-intro a:hover { text-decoration:underline }
   .room-directory nav a:hover { color:var(--color-accent); border-color:currentColor }
 }
-.room-directory[data-phone] li a { min-height:48px; padding-block:4px }
+/* Five rows and the areas under the room, on one screen: each is a finger's 44px and no more. */
+.room-directory[data-phone] .room-directory-head { min-height:44px; margin-block:-10px -8px }
+.room-directory[data-phone] nav { margin-top:8px }
+.room-directory[data-phone] li a { min-height:44px; padding-block:2px }
 .room-directory[data-phone] li strong { font-size:16px }
 .room-directory[data-phone] li small { font-size:13px }
 .mobile-room .home-intro { margin:0 0 4px; font-size:clamp(13px,3.6vw,14.5px); line-height:1.4 }
@@ -52,7 +55,7 @@
   .room-directory li a { min-height:48px; padding-block:4px }
   .room-directory li strong { font-size:16px }
   .room-directory li small { font-size:13px }
-  .room-directory-rest { margin-top:0 }
+  .room-directory .room-directory-rest { margin-top:0 }
 }
 
 /* An open project's number and buttons (components/room/RoomProject.jsx) */

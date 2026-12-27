@@ -253,7 +253,7 @@ function Stage({
           </button>
         )}
         </>}
-        {ready && (!phone || view === 'home') && <LookMenu paused={paused} />}
+        {ready && (!phone || view === 'home') && <LookMenu paused={paused} waiting={due} />}
         {/* Shown before the scene is ready too, so it works with the static fallback. */}
         {!phone && <div className="secrets-slot" style={{ visibility: 'visible' }} data-tour="secrets"><SecretsHud placement="toolbar" /></div>}
       </div>
