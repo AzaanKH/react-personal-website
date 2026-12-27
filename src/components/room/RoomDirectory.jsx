@@ -9,14 +9,18 @@ import RouteLink from '../RouteLink'
 // What's in the room, beside it on Home (below it on a phone): the projects, then the rest of
 // it. A project's row opens it on its screen (`onOpenProject`). It's a link to the case study
 // for a new tab, and where there is no 3D. `lit` is the project being pointed at, here or in
-// the room. `tour` is the phone's button for the tour.
+// the room. `tour` is the phone's button for the tour. A phone has no heading over the areas, so
+// that everything fits on its screen.
 export default function RoomDirectory({ select, setPointing, lit, setLit, onOpenProject, onNavigate, phone, tour }) {
   const mouse = run => event => { if (event.pointerType === 'mouse') run() }
   const Mark = onOpenProject ? ChevronRight : ArrowUpRight
   return (
     <div className="room-directory" data-phone={phone || undefined}>
       <section aria-labelledby="room-projects" data-tour="projects">
-        <h2 id="room-projects">Projects</h2>
+        <div className="room-directory-head">
+          <h2 id="room-projects">Projects</h2>
+          {tour}
+        </div>
         <ul>
           {projects.map(project => (
             <li key={project.slug}>
@@ -33,10 +37,7 @@ export default function RoomDirectory({ select, setPointing, lit, setLit, onOpen
           ))}
         </ul>
       </section>
-      <div className="room-directory-rest">
-        <h2>Around the room</h2>
-        {tour}
-      </div>
+      {!phone && <h2 className="room-directory-rest">Around the room</h2>}
       <nav aria-label="Around the room" data-tour="walls">
         {WALLS.filter(({ id }) => id !== 'desk').map(({ id, name }) => (
           <a key={id} href={collectionHash(id)} data-view={id}

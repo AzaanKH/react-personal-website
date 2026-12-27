@@ -54,10 +54,12 @@
 /* The same size as the map, so going inside moves nothing below it. */
 .mobile-room .clay-overview[data-inside][data-focus=home] .model-view { aspect-ratio: 10.6/9.1 }
 .mobile-room .clay-overview .model-toolbar button { min-width: 44px; height: 44px }
-.mobile-room .clay-overview[data-focus=home] .model-toolbar .model-detail {
+.mobile-room .clay-overview[data-focus=home] .model-toolbar .enter-room {
   background: transparent;
   border-color: var(--hairline);
   box-shadow: none;
+}
+.mobile-room .clay-overview[data-focus=home] .model-toolbar .model-detail {
   color: var(--color-text);
   padding-inline: 14px;
   font-size: 13px;
@@ -171,7 +173,7 @@
   .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-detail { flex: none; width: auto; padding-inline: 14px }
 }
 /* The room runs from edge to edge, past the page's margins, on any phone tall enough. The map
-   leaves space for its toolbar and the first projects below it, and a close-up for the start of
+   leaves space for its toolbar, the projects and the areas below it, and a close-up for the start of
    its collection. */
 @media (orientation: portrait) {
   /* Edge to edge as well, like the bar above it. That covers a border, so the line is drawn. */
@@ -179,7 +181,7 @@
   .mobile-choices::after { content: ''; position: absolute; inset: auto 0 0; height: 1px; background: var(--hairline) }
   .mobile-room .clay-overview .seasonal-studio, .mobile-room .clay-overview .seasonal-studio .model { width: 100% }
   .mobile-room .clay-overview { --stage: min(100vw, 640px, max(300px, (100svh - var(--header) - 262px) * 1.16)) }
-  .mobile-room .clay-overview[data-focus=home] { --stage: min(100vw, 640px, max(272px, (100svh - var(--header) - 294px) * 1.16)) }
+  .mobile-room .clay-overview[data-focus=home] { --stage: min(100vw, 640px, max(255px, (100svh - var(--header) - 445px) * 1.16)) }
   /* It takes the empty corners either side of the room's front one. */
   .mobile-room .clay-overview[data-focus=home]:not([data-inside]) .model-toolbar { margin-top: clamp(-20px, 65px - 22vw, -8px) }
   .mobile-room .clay-overview .model-stage { width: var(--stage); margin-inline: calc((100% - var(--stage)) / 2) }
@@ -244,7 +246,7 @@
   position: static;
   width: 100%;
   padding: 10px 14px;
-  margin-bottom: 12px;
+  margin-bottom: 22px; /* The list's heading reaches 10px up (home.css). */
   box-shadow: none;
   scroll-margin-top: calc(var(--header) + var(--area-bar));
   scroll-margin-bottom: 8px;
@@ -364,11 +366,12 @@
     .room-header h1 { font-size: clamp(1.75rem, 8.6vw, 2.5rem); line-height: 32px; height: 32px }
     .home-intro { margin: 14px 0 0; font-size: clamp(13px, 3.6vw, 14.5px); line-height: 1.4 }
     .room-guide, .secrets-slot { display: none }
-    .clay-overview { --stage: min(100vw, 640px, max(272px, (100svh - var(--header) - 294px) * 1.16)); margin-top: 4px; gap: 10px }
+    .clay-overview { --stage: min(100vw, 640px, max(255px, (100svh - var(--header) - 445px) * 1.16)); margin-top: 4px; gap: 10px }
     .clay-overview .model { width: 100%; margin: 0 }
     .model-stage { width: var(--stage); margin-inline: calc((100% - var(--stage)) / 2) }
     .model-toolbar { margin-top: clamp(-20px, 65px - 22vw, -8px); min-height: 44px }
-    .room-directory li a { min-height: 48px; padding-block: 4px }
+    .room-directory-head { min-height: 44px; margin-block: -10px -8px }
+    .room-directory li a { min-height: 44px; padding-block: 2px }
     .room-directory li strong { font-size: 16px }
     .room-directory li small { font-size: 13px }
   }
@@ -386,7 +389,8 @@
     .room-guide, .secrets-slot { display: none }
     .clay-overview { margin-top: 8px; gap: 10px }
     .clay-overview .seasonal-studio .model { width: min(100%, max(205px, (100dvh - 192px) * 1.16)) }
-    .room-directory li a { min-height: 48px; padding-block: 4px }
+    .room-directory-head { min-height: 44px; margin-block: -10px -8px }
+    .room-directory li a { min-height: 44px; padding-block: 2px }
     .room-directory li strong { font-size: 16px }
     .room-directory li small { font-size: 13px }
   }

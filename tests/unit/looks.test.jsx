@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { StudioContext } from '../../src/studio/context'
 import LookMenu from '../../src/studio/LookMenu'
 import { LOOKS, readLook, readSeason, saveLook, SEASONS } from '../../src/studio/looks'
@@ -70,6 +70,31 @@ describe('the room’s looks', () => {
     await userEvent.click(button)
     await userEvent.click(screen.getByRole('button', { name: 'Outside' }))
     expect(screen.queryByRole('radio')).toBeNull()
+  })
+
+  it('shines once, after the room’s swing, and never once a style is chosen', async () => {
+    // A fresh copy: it remembers for the whole page load.
+    vi.resetModules()
+    const { default: Fresh } = await import('../../src/studio/LookMenu')
+    const { StudioContext: Context } = await import('../../src/studio/context')
+    const menu = (props) => <Context value={{ look: 'clay', setLook() {} }}><Fresh {...props} /></Context>
+    const button = () => screen.getByRole('button', { name: 'Style: Clay' })
+
+    saveLook({ look: 'clay' })
+    const chosen = render(menu())
+    expect(button()).not.toHaveAttribute('data-shine')
+    chosen.unmount()
+    localStorage.clear()
+
+    const first = render(menu({ waiting: true }))
+    expect(button()).not.toHaveAttribute('data-shine')
+    first.rerender(menu())
+    expect(button()).toHaveAttribute('data-shine')
+    await userEvent.click(button())
+    expect(button()).not.toHaveAttribute('data-shine')
+    first.unmount()
+    render(menu())
+    expect(button()).not.toHaveAttribute('data-shine')
   })
 
   it('offers to stop only the looks that move', async () => {
