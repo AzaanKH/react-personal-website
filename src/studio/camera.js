@@ -37,7 +37,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   const direction = new T.Vector3()
   const shelfArt = dressShelf(shelf, () => {
     looks.dress()
-    draw()
+    soon()
   })
   const points = objectPositions()
   const sizes = new Map(titles.map(entry => [entry.item.id, entry]))
@@ -94,14 +94,32 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   const tiltRange = [-.52, .52]
   const YAW_GIVE = .3
   const TILT_GIVE = .15
-  let highlighted
+  let highlighted = null
   let activeProject
   let width, height
   // A one-off swing added on top of the camera's angle (see peek).
   let sway = 0
   let peekFrame = 0
   let settlePeek
+  // Draws once before the next paint, however many changes ask for it. Whatever is already
+  // moving draws in that frame anyway.
+  let soonFrame = 0
+  function soon() {
+    if (attached) soonFrame ||= requestAnimationFrame(now => {
+      soonFrame = 0
+      if (flying || peekFrame || screenFrame) return
+      // The scenery's next frame can wait its turn from here, and the last one can't be
+      // timed: this draws the whole room, which takes longer.
+      idleLast = now
+      stamina.forget()
+      draw()
+    })
+  }
+  // At once, for a canvas that was just resized (which clears it), a new theme (its view
+  // transition holds every frame back), and code that runs in a frame already.
   function draw() {
+    cancelAnimationFrame(soonFrame)
+    soonFrame = 0
     const { pitch, zoom, x, z, inside: t, yaw, tilt } = current
     const y = current.y - looks.stage.drop * current.overview * (1 - t)
     const angle = current.angle + sway
@@ -208,7 +226,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   })
   function fontLoaded() {
     measureLabels()
-    draw()
+    soon()
   }
   // Some looks move a little at rest (petals, torches). Only while on screen, and never
   // under reduced motion; clay asks for no frames. draw() starts it again when the
@@ -255,6 +273,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     observer.disconnect()
     cancelAnimationFrame(resizeFrame)
     cancelAnimationFrame(frame)
+    cancelAnimationFrame(soonFrame)
+    soonFrame = 0
     cancelAnimationFrame(screenFrame)
     screenFrame = 0
     cancelAnimationFrame(idleFrame)
@@ -268,7 +288,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   }
   // The MacBook's lid and the demo on the left monitor. They run apart from the
   // camera, and leave the drawing to it while it's moving.
-  const mac = openMac(() => { if (attached) draw() })
+  const mac = openMac(soon)
   let draft
   let tv // the fantasy season, while the TV shows it
   let screenFrame = 0
@@ -351,6 +371,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       if (draft || activeProject) showProject()
       draft = activeProject = undefined
       if (tv) tv = showSeason()
+      highlighted = null
+      lift(null, 1)
       pose(view)
     },
     lost: () => renderer.getContext().isContextLost(),
@@ -375,7 +397,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
         peekFrame = requestAnimationFrame(step)
       })
     },
-    lift(id) {
+    lift(id = null) {
       if (highlighted === id) return
       highlighted = id
       move()
@@ -384,24 +406,24 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       if (activeProject === value) return
       activeProject = value
       showProject(value)
-      draw()
+      soon()
     },
     // Home's MacBook: 'shut', 'idle' or 'open' (macbook.js). `still` skips the movement.
     mac(mode, still = false) {
       const jump = still || reduce.matches
       mac.set(mode, jump)
-      if (jump) draw()
+      if (jump) soon()
       else startScreens()
     },
     // Home's left monitor: the Draft Assistant, which play() then demonstrates.
     draft(first, second) {
       draft = showDraft(first, second)
-      draw()
+      soon()
     },
     play(on) {
       if (!draft) return
       draft.play(on && !reduce.matches)
-      draw()
+      soon()
       if (on && !reduce.matches) startScreens()
     },
     // The Room's open project: its demo on the left monitor, or NotchRouter on the MacBook.
@@ -428,11 +450,10 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
         else draft?.play(true)
         startScreens()
       }
-      if (reduce.matches) draw()
-      else if (!run) startScreens() // a lid left open closes
-      else if (arriving) onArrival = start
-      else start()
-      draw()
+      if (run && arriving) onArrival = start
+      else if (run) start()
+      else if (!reduce.matches) startScreens() // a lid left open closes
+      soon()
     },
     // The fantasy season on the TV (seasonDrive.js), played once the camera is there, or shown
     // as it ends. Without one, the TV's game comes back.
@@ -450,7 +471,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
         if (arriving) onArrival = start
         else start()
       }
-      draw()
+      soon()
     },
     light(night, sky, festive) {
       if (night === light[0] && sky === light[1] && festive === light[2]) return
@@ -584,10 +605,18 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       // collection), and the ticks before that paints were never seen: on an iPhone the
       // first visible frame was already most of the way in. Show the start pose now and
       // begin the move on the frame after the paint, counting from there.
+      // Already there, there's nothing to move: not the camera, nor (at no speed, only
+      // asking) anything on its way out of the shelf or back.
+      const away = arriving || flying || lift(reduce.matches ? null : highlighted, 0)
+        || Object.keys(current).some(key => Math.abs(target[key] - current[key]) >= .002)
       cancelAnimationFrame(frame)
       land()
+      soon()
+      if (!away) {
+        Object.assign(current, target)
+        return
+      }
       arriving = true
-      draw()
       frame = requestAnimationFrame(() => { frame = requestAnimationFrame(move) })
     },
     dispose() {

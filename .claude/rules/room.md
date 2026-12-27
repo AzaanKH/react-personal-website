@@ -74,6 +74,7 @@ The Interests page and the Room are one page: the interests are what's on the ro
 - The room never waits for weather: it starts from Seattle's calendar and clock, and a late forecast updates the sky and lights in place.
 - The first build waits for `usePageEntered()`. A desk lamp covers waits over 300 ms; its timer sits on `#root` so it survives React replacing the prerendered page.
 - The shadow map is redrawn only when something that casts a shadow has moved, come or gone (`castShadows` in `studio/camera.js`). Moving a light, or changing a mesh's shape in place, needs `shadowMap.needsUpdate`.
+- Whatever changes the room must end in `draw()` (`studio/camera.js`). Call `soon()`, which runs it once before the next paint, however many changes ask. Call `draw()` itself only for what can't wait: a canvas just resized, a new theme or style, and code already running in a frame.
 - `studio/shelfLayout.js` holds the shelf positions shared by the geometry and the hit targets.
 
 ## Looks
@@ -85,7 +86,7 @@ The Interests page and the Room are one page: the interests are what's on the ro
 - Each look puts the room somewhere: `lookSets.js` adds what's around it and repaints its walls and floor, `lookShaders.js` draws the backdrop and the style, and `lookRenderer.js` runs both. Furniture and card objects never move, except in the blueprint's overview, where `shift` moves the labels too. Changing look never rebuilds the room, and `clay` skips all of it.
 - Scenery goes in a set's `left` or `back` group if it stands behind that wall, so it leaves when the wall does, and in `outside` otherwise, which shows only with the whole room in view.
 - Anime and pixel redraw at rest (`LIVELY`, 12 and 4 frames a second), only on screen with the whole room in view, and never under reduced motion. The menu's Moving scenery switch stops them; Home has no switch, so it stops them itself within five seconds (`brief` in `useStudioRoom.js`, WCAG 2.2.2).
-- At rest, Anime runs only its last pass over the room as last drawn (`breathe` in `lookRenderer.js`). **Whatever changes the room must call `draw()`**, or it doesn't show. Pixel's set moves too, so it draws everything.
+- At rest, Anime runs only its last pass over the room as last drawn (`breathe` in `lookRenderer.js`). **Whatever changes the room must end in `draw()`**, or it doesn't show. Pixel's set moves too, so it draws everything.
 - After three slow frames in a row the scenery stops, whatever the switch says (`createStamina` in `studio/pace.js`): without a GPU it held up every click by most of a second. The switch keeps to the visitor's choice, and a note beside it says why nothing moves. Whatever draws the room next tries one frame more, unless the switch is off.
 - Pixel matches its colours on a target with one pixel per square, then blows that up (`pixelScreen`). In GLSL, `smoothstep` with its first edge above its second is undefined: write `1. - smoothstep(low, high, x)`.
 - Draw through `looks.render`, not `renderer.render`, and call `looks.dress()` after adding a mesh late, or it has no outline.
