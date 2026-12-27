@@ -67,7 +67,7 @@ The room is Home: the projects are on its screens and the interests are around i
 
 - Everything in the room has one kind of label, `studio/SceneLabel.jsx` (`.scene-label` in `studio.css`), black and coral in both themes. The round marks on objects use the same colours (`--label-*`), and the blueprint look sets its own navy and white ones. Buttons keep the site's accent in every look.
 - The map's four labels (`OverviewPins` in `studio/Diorama.jsx`) are dots until the peek is over, then their names pop out. **Anything that skips the peek must also end the wait** (`due` and `skip` from `usePeek`), or they stay dots. Pointing at one, or at its row in the list, opens its second line (`hint` in `WALLS`), one at a time.
-- `studio/labels.js` keeps them off each other. On a map under 240px wide (a phone on its side) it tries other arrangements before it leaves one out.
+- `studio/labels.js` keeps them off each other. On a map under 280px wide (a small phone, or any on its side) it tries other arrangements before it leaves one out.
 - Names stay visible at rest: they are the way around the room, and phones have no hover. The labels in the close-ups have no entrance.
 - A drag that begins on a label or a mark turns the room (`useDragThrough`). Spread it on any new button over the canvas. A finger moving up or down is left to the page, and the drag's end is listened for on `window`: iOS Safari can cancel the touch before the canvas has it, which once left all four labels hidden.
 

@@ -288,7 +288,7 @@ describe('the room on a phone', () => {
     expect(container.querySelector('.clay-selection')).toBeNull()
     expect(container.querySelector('.mobile-room')).toBeNull()
     choose('Show me around')
-    const tour = screen.getByRole('dialog', { name: 'Start with a project' })
+    const tour = await screen.findByRole('dialog', { name: 'Start with a project' })
     expect(container).toContainElement(tour)
     expect(tour.previousElementSibling).toHaveClass('room-guide')
     fireEvent.keyDown(within(tour).getByText('Next'), { key: 'Escape' })
