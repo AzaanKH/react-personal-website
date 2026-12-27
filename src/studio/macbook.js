@@ -184,7 +184,8 @@ export function macbook(hinge, onLoad) {
       if (moving) paint()
       return moving || wait > 0
     },
-    isUp: () => mode !== 'shut',
+    // Where the lid is, not where it's going.
+    isUp: () => lid.x > OPEN_ANGLE - .1,
     // Jumps to how the current mode ends.
     settle: () => laptop.set(mode, true),
   }

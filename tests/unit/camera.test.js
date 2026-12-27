@@ -199,3 +199,14 @@ it('starts NotchRouter’s demo over on Replay', async () => {
   expect(words, 'the notch is waiting again').toContain('Review')
   expect(words).not.toContain('Open session')
 })
+
+it('raises the MacBook’s lid on the way from a monitor to NotchRouter', async () => {
+  const lid = () => -drawings.scene.getObjectByName('notchrouter').rotation.x
+  await room.demo({ slug: 'devenv-mcp' }, false)
+  expect(lid()).toBe(0)
+  room.demo() // as the page does between two projects
+  const playing = room.demo({ slug: 'notchrouter' }, true)
+  expect(lid()).toBe(0)
+  await playing
+  await expect.poll(lid, { timeout: 4000 }).toBeGreaterThan(1.8)
+})
