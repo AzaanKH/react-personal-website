@@ -45,7 +45,7 @@ test.beforeEach(async ({ page }) => {
 const canvas = (page) => page.locator('.model-view canvas')
 
 test('the season plays on the TV beside its weekly chart', async ({ page }) => {
-  await gotoPage(page, '/room#view-screen')
+  await gotoPage(page, '/#view-screen')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible()
   const filter = page.getByRole('button', { name: 'Fantasy football', exact: true })
   await filter.click()
@@ -75,7 +75,7 @@ test('the season plays on the TV beside its weekly chart', async ({ page }) => {
 // The TV's own pixels, once nothing moves. Reduced motion shows how the drive ends at once.
 test('the drive is drawn on the TV, and the game that was there comes back', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await gotoPage(page, '/room#view-screen')
+  await gotoPage(page, '/#view-screen')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible()
   // The middle of the picture, clear of the labels over it.
   const tv = async () => {
@@ -101,7 +101,7 @@ test('the season arriving late moves nothing below it', async ({ page }) => {
     await held
     await route.fallback()
   })
-  await gotoPage(page, '/room#football')
+  await gotoPage(page, '/#football')
   const below = page.locator('.room-project-pair')
   const place = () => below.evaluate((element) => element.offsetTop)
   await expect(page.getByLabel('Loading fantasy football').or(page.getByText('Test Team'))).toBeVisible()
@@ -121,7 +121,7 @@ for (const theme of ['light', 'dark']) {
     test('the season has no serious accessibility violations', async ({ page }, testInfo) => {
       test.skip(!isChromium(testInfo), 'axe runs on Chromium')
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      await gotoPage(page, '/room#football')
+      await gotoPage(page, '/#football')
       await expect(page.locator('.season-weeks')).toBeVisible()
       // Nothing to replay when nothing moves.
       await expect(page.getByRole('button', { name: 'Play it again' })).toHaveCount(0)

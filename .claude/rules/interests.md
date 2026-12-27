@@ -58,4 +58,4 @@ paths:
 - `npm run add` needs `TMDB_API_KEY`, `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` in `.env` (local only). Pass `--pick N` when there's no terminal to prompt in.
 - Entries show in file order, and new ones go first. Re-adding moves an entry to the front and keeps its rating and review. Ratings are 0.5 to 5 in half steps.
 - Steam favourites (`appid`) get live hours; others use the `hours` in the file.
-- Keep the TMDB notice at the bottom of `/room` and the IGDB credit under Favorites.
+- Keep the TMDB notice at the bottom of Movies, TV shows and Anime and the IGDB credit under Favorites.

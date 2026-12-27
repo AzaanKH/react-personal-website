@@ -98,7 +98,9 @@ export function measureOverflow(page) {
       .filter((element) => !element.closest('[aria-hidden="true"], .carousel-viewport'))
       .slice(0, 5)
       .map((element) => `${element.tagName.toLowerCase()}.${[...element.classList].join('.')}`)
-    return { scrollWidth: document.documentElement.scrollWidth, width, wide }
+    // <main> is what scrolls, and it clips what sticks out of it.
+    const main = document.getElementById('main')
+    return { scrollWidth: Math.max(document.documentElement.scrollWidth, main ? main.scrollWidth + width - main.clientWidth : 0), width, wide }
   })
 }
 

@@ -3,7 +3,7 @@ import { isPlainLeftClick, locationPath } from '../lib/routes'
 
 // A real <a href> (so middle-click, "open in new tab", and crawlers work) that
 // performs client-side navigation on a plain click. Pass `slug` with to="blog" to link a post,
-// and `hash` for a place on the page (to="room" hash="ddia" opens that object's card).
+// and `hash` for a place on the page (to="home" hash="ddia" opens that object's card).
 // `back` makes a link to the page the visitor just came from go back in history instead of
 // adding an entry (App records that page as `back` in each entry's state), so "All
 // projects" and the browser's Back button land in the same place, and Forward still works.

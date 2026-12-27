@@ -5,21 +5,23 @@ import RouteLink from '../RouteLink'
 
 const football = projects.filter(({ slug }) => slug === 'draft-assistant' || slug === 'start-sit')
 
-// Each row opens its project on the desk (`onOpenProject`) and has a link straight to the case
-// study. Pointing at a row previews it on the monitor. Without 3D the whole row is the link.
-export default function RoomProjects({ onNavigate, onOpenProject, active, preview, sports = false }) {
+// Each row opens its project on its screen (`onOpenProject`) and has a link straight to the case
+// study. Pointing at a row brings that screen forward (`lit`). Without 3D the whole row is the link.
+export default function RoomProjects({ onNavigate, onOpenProject, lit, setLit, sports = false }) {
   const entries = sports ? football : projects
   return (
     <nav aria-label={sports ? 'Fantasy football projects' : 'Project case studies'} className="room-projects">
       {entries.map(project => {
         const look = {
           className: 'clay-project',
-          'data-active': active === project || undefined,
-          onFocus: () => preview?.(project),
+          'data-active': lit === project.slug || undefined,
+          onFocus: event => { if (event.target.matches(':focus-visible')) setLit?.(project.slug) },
+          onBlur: () => setLit?.(null),
           onPointerMove: event => {
-            // Opening the desk scrolls a new list under the stationary pointer.
-            if (event.pointerType === 'mouse' && (event.movementX || event.movementY)) preview?.(project)
+            // Opening the list puts it under the stationary pointer.
+            if (event.pointerType === 'mouse' && (event.movementX || event.movementY)) setLit?.(project.slug)
           },
+          onPointerLeave: () => setLit?.(null),
         }
         const about = (
           <>

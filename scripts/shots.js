@@ -3,9 +3,9 @@
 // row per page and one column per project and theme. Builds first when dist/ is out of date.
 // Extra arguments go to Playwright: `npm run shots -- --project=phone-chromium -g home`.
 //
-// `npm run looks`: the Room and Home in every style and sky, light and dark, in desktop
+// `npm run looks`: Home and its projects in every style and sky, light and dark, in desktop
 // Chromium, into test-results/looks/. All 100 take a long time without a GPU, so name what you
-// changed: `npm run looks -- "room anime"`, `npm run looks -- "room .* snow"`.
+// changed: `npm run looks -- "home anime"`, `npm run looks -- "home .* snow"`.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'

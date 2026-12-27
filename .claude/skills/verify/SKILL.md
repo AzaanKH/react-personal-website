@@ -28,7 +28,7 @@ If motion changed, check it against `.agents/skills/review-animations/SKILL.md`.
 
 For any visual change, take screenshots and look at the pages you touched, both themes, phone and desktop. Read the PNGs under `test-results/shots/<project>/` directly, or open `test-results/shots/index.html`. Check what the tests can't judge: alignment, wrapping, truncated text, things overlapping, and whether the change looks intended. `npm run shots -- -g room` limits it to matching pages.
 
-For a change to the Room's styles, sky or light, `npm run looks -- "room anime"` does the same for every style and sky, into `test-results/looks/`.
+For a change to the Room's styles, sky or light, `npm run looks -- "home anime"` does the same for every style and sky, into `test-results/looks/`.
 
 ## 3. On a phone
 
@@ -39,7 +39,7 @@ What to look at on iOS Safari, each from a bug this site has shipped:
 - **Taps**: a tapped link or button doesn't take focus in Safari. Menus and popovers must not close on blur alone (the menu closed and the tap landed on the page underneath), and nothing should show a focus ring after a tap.
 - **Theme and bars**: switch theme on a page and with a Room card open. The status bar and bottom toolbar follow `theme-color` and the page background; they should change together, at the end of the wipe.
 - **Fades and reduced motion**: with Reduce Motion on, pages and cards appear without blank frames.
-- **Leaving the Room**: the next page isn't drawn too high or under the header (Safari kept `:has()` matches a frame late).
+- **Leaving Home**: the next page isn't drawn too high or under the header (Safari kept `:has()` matches a frame late).
 - **Heavy work**: the Room's 3D and card stages start after their entrance animations, so the animation doesn't stall on the first frame.
 - **Edges**: fixed elements clear the notch and home indicator in portrait and landscape; inputs don't zoom the page on focus; a scroll inside a card doesn't scroll the page behind it.
 

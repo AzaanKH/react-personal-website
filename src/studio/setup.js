@@ -1,8 +1,10 @@
 import { BoxGeometry, ExtrudeGeometry, Shape, TorusGeometry } from 'three'
 import { objectsOnWall } from '../data/room'
+import { projectScreens } from './framing'
 import { titles } from './shelfLayout'
 import { studioFloor } from './studioDecor'
 
+const wallMounted = ['start-sit', 'paxos'].map(slug => ({ slug, ...projectScreens[slug] }))
 const ivory = '#fff4dc'
 const ash = '#e1d1bf'
 const dark = '#282532'
@@ -48,10 +50,6 @@ export function buildSetup(parts, setWall, palette, season) {
   add(new ExtrudeGeometry(gable, { depth: .2, bevelEnabled: false }),.48,3.8,-3.3,ivory)
   box(.48,2.57,-2.68,.14,5.14,1.11,ivory,.019)
   box(4.18,1.91,-2.68,.14,3.82,1.11,ivory,.019)
-  // The print and the desk stay on the tall side.
-  box(-1.65,3.88,-3.02,1.88,1.07,.12,walnut,.036)
-  box(-1.65,3.88,-2.95,1.78,.98,.035,ivory)
-  panel('print',-1.65,3.88,-2.92,1.63,.86)
   for (let i=0;i<28;i++) {
     const x = -3.9+i*.158
     const y = 5.04-.32*Math.sin(Math.PI*i/27)
@@ -76,6 +74,7 @@ export function buildSetup(parts, setWall, palette, season) {
   cabinet(parts, setWall)
   setWall('shelves')
   bookcase(parts, setWall)
+  wallScreens(parts, setWall)
   setWall('desk')
   workstation(parts, pop, setWall)
   setWall('chair')
@@ -119,9 +118,18 @@ function bookcase({ box, ball, cylinder, plant, shade }, setWall) {
   for (let i=-1;i<=1;i++) cylinder(1.8+i*.067,2.66,0,.019,.019,.38+i*.081,walnut)
 }
 
+// Two of the projects' screens, on the tall side of the wall above the desk.
+function wallScreens({ box, screen }, setWall) {
+  for (const { slug, x, y, width, height } of wallMounted) {
+    setWall('screen-' + slug)
+    box(x,y,-3,width+.11,height+.11,.1,'#221d29',.035)
+    screen(slug)
+  }
+}
+
 // The two panels share a central post. Bring their outer edges forward to
 // echo the shallow V in the photos, leaving space below for the desk mat.
-function workstation({ box, add, cylinder, ball, panel, shade }, pop, setWall) {
+function workstation({ box, add, cylinder, ball, screen, shade }, pop, setWall) {
   const center = -1.76
   shade(center,.03,-2,5.41,3.6)
   box(center,1.41,-2.03,4.14,.144,1.91,walnut,.045)
@@ -136,8 +144,11 @@ function workstation({ box, add, cylinder, ball, panel, shade }, pop, setWall) {
     const x=center+.96*side, a=-side*.29
     add(new BoxGeometry(1.09,.107,.126).rotateZ(.44*side),center+.457*side,2.217,-2.57,dark)
     box(x,2.49,-2.464,.15,.15,.39,dark,.032)
+    const slug=side<0 ? 'draft-assistant' : 'devenv-mcp'
+    setWall('screen-' + slug)
     box(x,2.52,-2.25,1.97,1.14,.087,dark,.035,a)
-    panel(side<0?'stream':'code',x+.05*Math.sin(a),2.52,-2.25+.05*Math.cos(a),1.888,1.059,a)
+    screen(slug)
+    setWall('desk')
   }
   box(center,1.496,-1.738,3.92,.023,1.236,'#3d3032',.011)
   setWall('keyboard')
@@ -185,12 +196,10 @@ function workstation({ box, add, cylinder, ball, panel, shade }, pop, setWall) {
   cylinder(.043,2.35,-1.422,.115,.121,.118,dark)
   add(new TorusGeometry(.069,.019,8,16),.09,2.412,-1.417,dark)
   box(.043,1.99,-1.28,.046,.071,.01,ash)
-  // Headset hook beneath the front lip, clear of the chair and leg.
-  box(-.32,1.266,-1.18,.126,.19,.09,dark,.018)
-  box(-.32,1.18,-.996,.126,.058,.461,'#8f8683',.021)
-  box(-.32,1.211,-.776,.126,.101,.048,dark,.014)
+  // The headset's hook, on the end of the wall beside the TV.
+  setWall('media')
+  box(.48,2.42,-2.06,.13,.1,.2,'#8f8683',.021)
   setWall('pc')
-  // Tower tucked into the left leg of the desk.
   box(-3.245,.687,-2.081,.721,1.273,1.15,dark,.058)
   box(-3.245,.687,-1.499,.62,1.141,.029,'#161623',.014)
   for (const y of [.423,.932]) {

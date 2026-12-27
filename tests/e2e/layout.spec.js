@@ -18,11 +18,11 @@ function smallButtons() {
     .map(({ element, box }) => `${element.getAttribute('aria-label') || element.textContent.trim().slice(0, 30)} ${Math.round(box.width)}x${Math.round(box.height)}`)
 }
 
-// Everything one load of a page can tell, together: loading is the slow part, and Home and the
-// Room draw in 3D.
+// Everything one load of a page can tell, together: loading is the slow part, and Home
+// draws in 3D.
 for (const target of PAGES) {
   test(`${target.name} (${target.path}) loads cleanly and stays put`, async ({ page }, testInfo) => {
-    if (['home', 'room'].includes(target.name)) test.slow()
+    if (target.name === 'home') test.slow()
     const chromium = isChromium(testInfo) // The Layout Instability API is Chromium-only
     if (chromium) await page.addInitScript(watchShifts)
     const response = await gotoPage(page, target.path)

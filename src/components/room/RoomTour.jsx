@@ -4,13 +4,15 @@ import { EASE_OUT } from '../../lib/motion'
 
 // The guided tour only opens when a visitor chooses “Show me around”.
 const STEPS = [
-  { target: 'walls', title: 'This is my room', text: 'Choose an area, then select an object to see its story. Use Room overview to come back.' },
+  { target: 'projects', title: 'Start with a project', text: 'Each one has a screen in my room. Choose it to see what it does, then read the case study.' },
+  { target: 'walls', title: 'Look around', text: 'Choose an area, then select an object to see its story. Use Room overview to come back.' },
   { target: 'secrets', title: 'Six secrets', text: 'They’re hidden around the room. Find all six to join the people who have.' },
   { target: 'inside', title: 'Enter room', text: 'Look around from inside the studio. Choose an area to move closer, or exit to return to the overview.' },
 ]
 
 const PHONE_STEPS = [
-  { target: 'walls', title: 'Explore the room', text: 'Tap a label or a row to explore. Tap Room to come back.' },
+  { target: 'projects', title: 'Start with a project', text: 'Each one has a screen in my room. Tap it to see what it does.' },
+  { target: 'walls', title: 'Explore the room', text: 'Tap a label or an area to look closer. Tap Room to come back.' },
   { target: 'secrets', title: 'Six secrets', text: 'Explore the room to find all six. Check your progress here.' },
   { target: 'inside', title: 'Switch views', text: 'Tap Inside view and drag to look around. Tap Outside view to return.' },
 ]

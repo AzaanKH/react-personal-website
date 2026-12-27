@@ -1,12 +1,12 @@
 import { expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import RoomPage from '../../src/pages/RoomPage'
+import HomePage from '../../src/pages/HomePage'
 
 it('offers a keyboard-accessible collection index without opening the tour', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
   const user = userEvent.setup()
-  render(<RoomPage />)
+  render(<HomePage />)
   const summary = screen.getByText('Browse all collections')
   summary.focus()
   await user.keyboard('{Enter}')
@@ -16,5 +16,5 @@ it('offers a keyboard-accessible collection index without opening the tour', asy
   fireEvent.keyDown(summary, { key: 'Escape' })
   expect(summary.closest('details')).not.toHaveAttribute('open')
   expect(summary).toHaveFocus()
-  expect(screen.queryByText('This is my room')).toBeNull()
+  expect(screen.queryByText('Start with a project')).toBeNull()
 })

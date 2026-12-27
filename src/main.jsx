@@ -27,7 +27,7 @@ const start = () =>
 const { page, slug } = parseLocation(window.location.pathname)
 // Start fetching the renderer alongside React's first render. Stage handles
 // failures with the still image and defers WebGL setup until the page enters.
-if ((page === 'home' || page === 'room') && window.WebGL2RenderingContext) {
+if (page === 'home' && window.WebGL2RenderingContext) {
   import('./studio/camera').catch(() => {})
 }
 

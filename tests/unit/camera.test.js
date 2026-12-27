@@ -33,9 +33,13 @@ const during = async act => {
   return drawings.count - before
 }
 
-let room, posters
+let room, posters, words
 beforeEach(async () => {
-  const pen = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 0 }) : () => pen, set: () => true })
+  words = []
+  const pen = new Proxy({}, {
+    get: (_, key) => key === 'measureText' ? () => ({ width: 0 }) : key === 'fillText' ? text => { words.push(text) } : () => pen,
+    set: () => true,
+  })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen)
   posters = []
   vi.stubGlobal('Image', class { constructor() { posters.push(this) } })
@@ -58,9 +62,8 @@ it('draws once for everything a page sets as it shows the room again', async () 
   expect(await during(() => room.attach()), 'in the same frame as the page').toBe(1)
   expect(await during(async () => {
     room.focus('home')
-    room.mac('idle', true)
-    room.draft(document.createElement('img'))
-    room.draft(document.createElement('img'), document.createElement('img'))
+    room.demo()
+    room.light(false, 'clear', false)
     await frames(5)
   })).toBe(1)
 })
@@ -77,8 +80,7 @@ it('draws once for posters that arrive together', async () => {
 it('draws nothing for a page that has left, and a new theme at once', async () => {
   expect(await during(() => room.light(true, 'clear', false))).toBe(1)
   expect(await during(async () => {
-    room.project()
-    room.draft(document.createElement('img'))
+    room.demo()
     room.detach()
     await frames(3)
   })).toBe(0)
@@ -161,7 +163,7 @@ it('draws a change in full over moving scenery, without taking the machine for a
     for (let i = 0; i < 5; i += 1) {
       expect(await nextDrawing(), 'the scenery alone').toBe(1)
       cost = 40
-      anime.draft(document.createElement('img'))
+      anime.demo()
       expect(await during(frame), 'the room, its lines, and both combined').toBe(3)
       cost = 0
     }
@@ -181,9 +183,30 @@ it('still flies to another view, and leaves the drawing to the flight', async ()
     room.focus('desk')
     await frames(3)
     const before = drawings.count
-    room.draft(document.createElement('img'))
+    room.demo()
     await frames(1)
     expect(drawings.count - before).toBe(1)
   })
   expect(drawn).toBeGreaterThan(2)
+})
+
+it('starts NotchRouter’s demo over on Replay', async () => {
+  const project = { slug: 'notchrouter' }
+  await room.demo(project, false)
+  expect(words.at(-1)).toBe('Open session')
+  words.length = 0
+  await room.demo(project, true)
+  expect(words, 'the notch is waiting again').toContain('Review')
+  expect(words).not.toContain('Open session')
+})
+
+it('raises the MacBook’s lid on the way from a monitor to NotchRouter', async () => {
+  const lid = () => -drawings.scene.getObjectByName('notchrouter').rotation.x
+  await room.demo({ slug: 'devenv-mcp' }, false)
+  expect(lid()).toBe(0)
+  room.demo() // as the page does between two projects
+  const playing = room.demo({ slug: 'notchrouter' }, true)
+  expect(lid()).toBe(0)
+  await playing
+  await expect.poll(lid, { timeout: 4000 }).toBeGreaterThan(1.8)
 })

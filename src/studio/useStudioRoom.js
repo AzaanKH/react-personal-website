@@ -6,15 +6,12 @@ import { StudioContext } from './context'
 import { canReuseRoom, dropRoom, keepRoom, takeRoom, withdrawRoom } from './keptRoom'
 
 // The 3D room on a page: builds it, or takes the one kept from an earlier page
-// (keptRoom.js), and hands it on when the page leaves. Home (HomeRoom.jsx) and the Room
-// (Diorama.jsx) each lay their own controls over it.
+// (keptRoom.js), and hands it on when the page leaves. Diorama.jsx lays the controls over it.
 //
-// `label` describes the canvas, and `focusable` lets the keyboard reach it. `brief` stops a
-// moving style within five seconds (WCAG 2.2.2), for a page without the switch in LookMenu.jsx.
+// `label` describes the canvas, and `focusable` lets the keyboard reach it.
 // Returns `host`, for the empty element that holds the canvas; `engine` and `canvas` refs;
-// `status`: 'loading', 'ready', or 'static' where WebGL is missing or was lost; and
-// `reused`: whether it was ready from the first frame.
-export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festive, startView, onStill, label, focusable, brief }) {
+// and `status`: 'loading', 'ready', or 'static' where WebGL is missing or was lost.
+export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festive, startView, onStill, label, focusable }) {
   const { look, moving } = useContext(StudioContext)
   const host = useRef()
   const canvas = useRef()
@@ -111,14 +108,10 @@ export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festi
     if (ready) engine.current?.look?.(look)
   }, [ready, look])
   useEffect(() => {
-    if (!ready) return
-    engine.current?.animate?.(moving)
-    if (!moving || !brief) return
-    const timer = setTimeout(() => engine.current?.animate?.(false), 4000)
-    return () => clearTimeout(timer)
-  }, [ready, look, moving, brief])
+    if (ready) engine.current?.animate?.(moving)
+  }, [ready, look, moving])
 
-  return { host, engine, canvas, status, reused }
+  return { host, engine, canvas, status }
 }
 
 // Each surface (Home, the Room's map) shows the peek once per page load, and

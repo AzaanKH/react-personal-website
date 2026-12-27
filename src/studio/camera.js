@@ -7,6 +7,7 @@ import { createPace, createStamina } from './pace'
 import { resist, unresist } from './softStop'
 import { placeLabels } from './labels'
 import { createLooks } from './lookRenderer'
+import { openFacts } from '../data/projects'
 
 // Both cameras project the same object positions onto the HTML controls.
 export function mountRoom(canvas, season, light, initialView = 'home', look = 'clay') {
@@ -14,7 +15,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   const room = buildRoom(season)
-  const { left, back, enclosure, shelf, lift, isolate, showProject, openMac, showDraft, showDemo, showSeason } = room
+  const { left, back, enclosure, shelf, lift, isolate, screens, openMac, lid, showSeason } = room
   const looks = createLooks(renderer, room, season)
   // Turning the camera moves no shadow, so the shadow map is drawn again only when something
   // that casts one has moved, come or gone.
@@ -45,10 +46,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   // The HTML controls laid over the canvas. Each page that shows the room has its own,
   // so they're found again whenever the canvas is attached to a page.
   let pins = []
-  let atHome = false
   function bindPins() {
     const root = canvas.closest('.model-view') ?? canvas.parentElement
-    atHome = Boolean(canvas.closest('.home-page'))
     pins = [...root.querySelectorAll('[data-wall]')].map(element => ({
       element,
       bank: element.dataset.bank,
@@ -61,7 +60,20 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     }))
   }
   const projected = new T.Vector3()
-  const defaultView = { ...views.home, overview: 1, fitted: 0, inside: 0, yaw: 0, tilt: 0 }
+  // The camera that drew last, and what tells which project's screen it has under the pointer.
+  let lens
+  const ray = new T.Raycaster()
+  const spot = new T.Vector2()
+  const targets = [...screens.faces(), lid]
+  function screenAt({ clientX, clientY }) {
+    if (!lens || !back.visible || !lid.parent.visible) return null
+    const rect = canvas.getBoundingClientRect()
+    spot.set((clientX - rect.left) / rect.width * 2 - 1, 1 - (clientY - rect.top) / rect.height * 2)
+    ray.setFromCamera(spot, lens)
+    const [hit] = ray.intersectObjects(targets)
+    return hit ? hit.object.name || hit.object.parent.name : null
+  }
+  const defaultView = { ...views.home, overview: 1, inside: 0, yaw: 0, tilt: 0 }
   // A direct link or reload opens on the requested wall from the first frame.
   // In-app navigation can still move in from the overview.
   const current = {}
@@ -95,7 +107,6 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   const YAW_GIVE = .3
   const TILT_GIVE = .15
   let highlighted = null
-  let activeProject
   let width, height
   // A one-off swing added on top of the camera's angle (see peek).
   let sway = 0
@@ -123,13 +134,9 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     const { pitch, zoom, x, z, inside: t, yaw, tilt } = current
     const y = current.y - looks.stage.drop * current.overview * (1 - t)
     const angle = current.angle + sway
-    const camera = t > 0 ? perspective : ortho
+    const camera = lens = t > 0 ? perspective : ortho
     const fit = overviewZoom(angle, pitch) / defaultView.zoom
-    // On a phone on its side the height is short too, and Home's panel stands beside the
-    // monitor (home.css, max-height:500px).
-    const { innerWidth: across, innerHeight: down } = window
-    const narrow = Math.min(1, across * 1.17 / width, ...!atHome || down > 500 || across <= down ? [] : [(across - 320) * 1.17 / width, down * 1.2 / height])
-    const scale = zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, narrow, current.fitted) * T.MathUtils.lerp(1, looks.stage.fit, current.overview * (1 - t))
+    const scale = zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, looks.stage.fit, current.overview * (1 - t))
     const aspect = width / height
     direction.set(Math.sin(angle) * Math.cos(pitch), Math.sin(pitch), Math.cos(angle) * Math.cos(pitch))
     if (t > 0) {
@@ -226,6 +233,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   })
   function fontLoaded() {
     measureLabels()
+    screens.rest()
     soon()
   }
   // Some looks move a little at rest (petals, torches). Only while on screen, and never
@@ -267,6 +275,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   function detach() {
     if (!attached) return
     attached = false
+    asked += 1
     stopPeek()
     drag = null
     document.fonts?.removeEventListener('loadingdone', fontLoaded)
@@ -286,20 +295,21 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     arriving = false
     onArrival = undefined
   }
-  // The MacBook's lid and the demo on the left monitor. They run apart from the
-  // camera, and leave the drawing to it while it's moving.
+  // The projects' screens, one of them the MacBook's. They run apart from the camera, and
+  // leave the drawing to it while it's moving.
   const mac = openMac(soon)
-  let draft
+  mac.set('idle', true)
   let tv // the fantasy season, while the TV shows it
   let screenFrame = 0
   const screenPace = createPace(100)
+  let asked = 0 // counts calls to demo(), as only the latest matters
   function runScreens(now) {
     const dt = screenPace.next(now) / 1000
-    const lidMoving = mac.step(dt)
-    const demoMoving = draft?.step(dt)
+    const macMoving = mac.step(dt)
+    const demoMoving = screens.step(dt, reduce.matches)
     const tvMoving = tv?.step(dt, now)
     if (!flying && !peekFrame) draw()
-    screenFrame = lidMoving || demoMoving || tvMoving ? requestAnimationFrame(runScreens) : 0
+    screenFrame = macMoving || demoMoving || tvMoving ? requestAnimationFrame(runScreens) : 0
   }
   function startScreens() {
     if (screenFrame) return
@@ -314,6 +324,9 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   illuminate()
   attach()
   shelfArt.load()
+  // The Draft Assistant's screenshots are 230 KB, so they wait for the room to settle, or for
+  // someone to open it. With data saving on, only for that.
+  const later = navigator.connection?.saveData ? 0 : setTimeout(() => screens.loadDraft().then(soon), 1500)
   // No render loop at rest. Stop as soon as the camera reaches the requested view.
   function move() {
     cancelAnimationFrame(frame)
@@ -364,12 +377,14 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       land()
       stamina.reset()
       drag = null
-      // The room as every page expects it: the lid down and the stream on the monitor.
-      mac.set('shut', true)
+      asked += 1
+      // The room as every page expects it: each screen showing how its demo ends.
+      mac.set('idle', true)
       arriving = false
       onArrival = undefined
-      if (draft || activeProject) showProject()
-      draft = activeProject = undefined
+      screens.show(null)
+      screens.point(null)
+      screens.step(1, true)
       if (tv) tv = showSeason()
       highlighted = null
       lift(null, 1)
@@ -402,58 +417,50 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       highlighted = id
       move()
     },
-    project(value) {
-      if (activeProject === value) return
-      activeProject = value
-      showProject(value)
-      soon()
+    // Brings a project's screen forward, as its row or the screen itself is pointed at.
+    point(slug = null) {
+      screens.point(slug)
+      startScreens()
     },
-    // Home's MacBook: 'shut', 'idle' or 'open' (macbook.js). `still` skips the movement.
-    mac(mode, still = false) {
-      const jump = still || reduce.matches
-      mac.set(mode, jump)
-      if (jump) soon()
-      else startScreens()
-    },
-    // Home's left monitor: the Draft Assistant, which play() then demonstrates.
-    draft(first, second) {
-      draft = showDraft(first, second)
-      soon()
-    },
-    play(on) {
-      if (!draft) return
-      draft.play(on && !reduce.matches)
-      soon()
-      if (on && !reduce.matches) startScreens()
-    },
-    // The Room's open project: its demo on the left monitor, or NotchRouter on the MacBook.
-    // `play` runs it once the camera is there; otherwise it shows how it ends. The Draft
-    // Assistant needs its two screenshots. Without a project, everything goes back.
-    demo(project, play, first, second) {
-      if (!attached) return
+    // The project whose screen is under the pointer, or null.
+    screenAt,
+    // The open project's screen. `play` runs its demo once the camera is there; otherwise it
+    // shows how it ends. Without a project, they all do. Resolves false if there was nothing
+    // to show: the Draft Assistant's screenshots didn't load.
+    async demo(project, play) {
+      if (!attached) return true
       onArrival = undefined
       const run = play && !reduce.matches
-      const onMac = project?.slug === 'notchrouter'
-      draft = undefined
-      if (!project) showProject(activeProject)
-      else if (onMac) showProject() // nothing beside it that competes
-      else if (first) draft = showDraft(first, second)
-      else draft = showDemo(project.slug)
-      if (project && !onMac && !draft) showProject(project) // its screenshots didn't load
-      if (!onMac) mac.set('shut', reduce.matches)
-      else if (run) mac.set('shut', true)
-      else mac.set('ask', true)
-      if (draft && run) draft.start?.()
-      else draft?.end()
-      const start = () => {
-        if (onMac) mac.set('ask')
-        else draft?.play(true)
-        startScreens()
-      }
-      if (run && arriving) onArrival = start
-      else if (run) start()
-      else if (!reduce.matches) startScreens() // a lid left open closes
+      const slug = project?.slug ?? null
+      const onMac = slug === 'notchrouter'
+      // The MacBook stands in front of the monitors, so its lid is down while another's open.
+      // Already up, its notch goes straight back to the start, or Replay would have nothing to play.
+      const lidUp = !project || onMac
+      const id = asked += 1
+      screens.show(slug, run)
+      mac.set(!lidUp ? 'shut' : onMac && !run ? 'ask' : 'idle', reduce.matches || project && !run || onMac && mac.isUp())
       soon()
+      startScreens()
+      if (!project) return true
+      const arrives = new Promise(resolve => {
+        if (arriving) onArrival = resolve
+        else resolve()
+      })
+      if (openFacts(project).screens) {
+        const loaded = await screens.loadDraft()
+        if (id !== asked || !attached) return true
+        if (!loaded) return false
+        // It has only just been drawn.
+        screens.show(slug, run)
+        soon()
+      }
+      if (!run) return true
+      await arrives
+      if (id !== asked || !attached) return true
+      if (onMac) mac.set('ask')
+      else screens.play()
+      startScreens()
+      return true
     },
     // The fantasy season on the TV (seasonDrive.js), played once the camera is there, or shown
     // as it ends. Without one, the TV's game comes back.
@@ -534,6 +541,10 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(move)
     },
+    // The project's screen a press that didn't turn the room was on.
+    tapScreen(e) {
+      return drag && !drag.moved && e.isPrimary ? screenAt(e) : null
+    },
     // Treat a tap on a row of tiny objects as a tap on its label. Hit-test
     // only on release so dragging across the same row can rotate the camera.
     tapBank(e) {
@@ -573,7 +584,6 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       else target.angle += sign * Math.PI / 6
       move()
     },
-    zoom(close) { stopPeek(); target.zoom = defaultView.zoom * (close ? 1.52 : 1); move() },
     // `still` jumps there, without the flight.
     focus(view, inside = false, still = false) {
       stopPeek()
@@ -592,6 +602,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
         cancelAnimationFrame(frame)
         land()
         Object.assign(current, target)
+        if (still) mac.settle()
         // The new view can change the canvas's size, and the observer would say so a frame
         // late, with the labels painted in the wrong places until then.
         if (width !== canvas.clientWidth || height !== canvas.clientHeight) {
@@ -620,6 +631,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       frame = requestAnimationFrame(() => { frame = requestAnimationFrame(move) })
     },
     dispose() {
+      clearTimeout(later)
       detach()
       stopPeek()
       shelfArt.dispose()

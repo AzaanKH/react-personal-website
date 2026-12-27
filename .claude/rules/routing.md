@@ -21,13 +21,13 @@ paths:
 
 - `src/lib/routes.js` is the single source of truth: path, nav label, title, description, aliases. `applyPageMetadata(page)` updates the head on each page change.
 - App's route state is `{ page, slug }`. `slug` is set for any path under `/blog/` or `/projects/`, even a malformed one, so a bad URL shows "Post not found" or the projects list instead of Home.
-- `/gaming` and `/interests` were folded into `/room`. `routes.room.aliases` maps them in the browser and `netlify.toml` 301s them; keep the two in sync (a test checks).
-- App keeps `location.hash` when it canonicalizes a path, and RoomPage scrolls to it.
+- `/gaming`, `/interests` and then `/room` became part of Home. `routes.home.aliases` maps them in the browser and `netlify.toml` 301s them; keep the two in sync (a test checks). The browser carries a fragment through a redirect, so `/room#ddia` still opens that card.
+- App keeps the query and the fragment when it canonicalizes a path, and HomePage goes to the place the fragment names.
 
 ## History, focus and scroll
 
 - After in-app navigation, `PageTransition` focuses the new page's `[data-page-focus]` element if it has one, else its `h1`.
-- A link opens a page at its top; Back and Forward return to where `<main>` was, kept per history entry for this page load. The Room is left out: it scrolls to its own areas.
+- A link opens a page at its top; Back and Forward return to where `<main>` was, kept per history entry for this page load. Home is left out: it scrolls to the room's own areas.
 - App stores the page an entry came from as `back` in its state. `RouteLink back` ("All projects", "All posts") goes back in history when its href matches, so the link and the browser's Back agree.
 - **A Back the browser made itself shows its result at once** (`browserMoved` in `lib/history.js`). iOS Safari has already drawn the page you swipe to, so playing our transition after it flashed the old page. Controls on the page use `goBack()`, which keeps the transition.
 
@@ -35,7 +35,7 @@ paths:
 
 - At 760px and below the links collapse behind a Menu button. Safari doesn't focus a tapped link, so the menu closes on a `pointerdown` outside the header, not on blur: closing on blur made the tap land on the page underneath.
 - The menu works before React: the inline script in `index.html` runs it on the prerendered header (marked `data-prerendered`), with the same Escape, outside-press and focus behaviour. React's header starts from the menu state and focus it finds there, so change both together. That script counts on the menu's markup: `#site-links`, `menu-open`, and the button's two icons in order.
-- On a page reached from the Room, the Room link becomes "Back to room" and stays visible while the menu is closed.
+- On a page reached from a close-up in the room, the Home link becomes "Back to room" and stays visible while the menu is closed.
 - Nothing may scroll sideways at 320-375px (the browser suite checks). A new nav item is the likeliest thing to break it.
 
 ## Prerendering (`prerender-pages` in `vite.config.js`)
@@ -44,7 +44,7 @@ paths:
 - The browser does not hydrate. `main.jsx` uses `createRoot`, which replaces the HTML, because what shows depends on the visitor (theme, cached data, clock).
 - `renderHead` throws if `index.html` loses a tag listed in `HEAD_TAGS`. Keep the key attribute first (`<meta name="…" content="…">`), and leave the JSON-LD script empty: the `home-head` plugin fills it.
 - **Styles in the HTML** (`vite/criticalCss.js`): each page carries the rules its prerendered HTML uses, and the whole stylesheet loads at the end of `<body>`, so text shows without waiting for it. `main.jsx` starts React once it has loaded, because Safari runs scripts without waiting for it. A rule is kept when every class, id, tag and attribute it names is in the page. `tests/e2e/pages.spec.js` compares every element's styles with and without the stylesheet. A class the inline script adds (`dark`, `menu-open`) isn't in the page yet, so it goes in `ADDED_LATER` there.
-- Home and the Room also preload the 3D code, which App would otherwise ask for only after it runs.
+- Home also preloads the 3D code, which App would otherwise ask for only after it runs.
 - `node_modules` code goes in its own `vendor` chunk (three.js apart), so it stays cached across deploys.
 
 ## `netlify.toml`

@@ -64,7 +64,7 @@ export const LIVE_CHECKS = [
       need(home.ok, `/ answered ${home.status}`)
       need(home.headers.has('content-security-policy'), 'no Content-Security-Policy header')
       const old = await fetch(`${BASE_URL}/gaming`, { redirect: 'manual', signal: signal() })
-      need(old.headers.get('location')?.endsWith('/room#gaming'), `/gaming goes to ${old.headers.get('location')}`)
+      need(old.headers.get('location')?.endsWith('/#gaming'), `/gaming goes to ${old.headers.get('location')}`)
       // netlify dev answers unknown pages with Vite's index.html.
       if (new URL(BASE_URL).hostname === 'localhost') return
       const unknown = await fetch(`${BASE_URL}/no-such-page`, { signal: signal() })

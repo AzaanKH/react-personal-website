@@ -1,21 +1,22 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import RoomPage from '../../src/pages/RoomPage'
+import HomePage from '../../src/pages/HomePage'
+import { projects } from '../../src/data/projects'
 import { CURRENT_READ, objectsOnWall } from '../../src/data/room'
 import interests from '../../src/data/interests.json'
 
 const focus = vi.fn()
 vi.mock('../../src/studio/camera', () => ({
-  mountRoom: () => ({ light() {}, focus, dispose() {}, project() {} }),
+  mountRoom: () => ({ light() {}, focus, dispose() {} }),
 }))
 
 function renderPhone(hash = '') {
-  window.history.replaceState(null, '', '/room?ref=test' + hash)
+  window.history.replaceState(null, '', '/?ref=test' + hash)
   const match = window.matchMedia
   const layout = match('(max-width: 760px)')
   layout.matches = true
   window.matchMedia = query => query.includes('max-width: 760px') ? layout : match(query)
-  const result = render(<RoomPage />)
+  const result = render(<HomePage />)
   return {
     ...result,
     desktop() {
@@ -27,7 +28,7 @@ function renderPhone(hash = '') {
 
 function changeHash(hash) {
   act(() => {
-    window.history.replaceState(null, '', '/room' + hash)
+    window.history.replaceState(null, '', '/' + hash)
     window.dispatchEvent(new HashChangeEvent('hashchange'))
   })
 }
@@ -40,19 +41,22 @@ describe('the room on a phone', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
   })
 
-  it('starts with just the map and four destinations, even without WebGL', () => {
+  const areas = () => screen.getByRole('navigation', { name: 'Around the room' })
+
+  it('starts with the room, the projects and the rest of it, even without WebGL', () => {
     renderPhone()
-    expect(screen.getByRole('navigation', { name: 'Room areas' }).querySelectorAll('a')).toHaveLength(4)
-    expect(screen.queryByRole('region')).toBeNull()
-    expect(screen.queryByText('Scroll to collections')).toBeNull()
+    const listed = within(screen.getByRole('region', { name: 'Projects' })).getAllByRole('link')
+    expect(listed.map(link => link.getAttribute('href'))).toEqual(projects.map(({ slug }) => '/projects/' + slug))
+    expect(within(areas()).getAllByRole('link').map(link => link.textContent)).toEqual(['TV & games', 'Shelf', 'Window'])
     expect(screen.queryByRole('button', { name: 'Inside view' })).toBeNull()
     choose('Quick tour')
-    const tour = screen.getByRole('dialog', { name: 'Explore the room' })
-    // Inside the wrapper that animates its height, right above the directory.
-    expect(tour.parentElement.nextElementSibling).toBe(screen.getByRole('navigation', { name: 'Room areas' }))
-    expect(within(tour).getByText(/1 of 2/)).toBeInTheDocument()
+    const tour = screen.getByRole('dialog', { name: 'Start with a project' })
+    // Inside the wrapper that animates its height, right above the list.
+    expect(tour.parentElement.nextElementSibling).toHaveClass('room-directory')
+    expect(within(tour).getByText(/1 of 3/)).toBeInTheDocument()
     choose('Next')
-    expect(within(tour).getByText(/2 of 2/)).toBeInTheDocument()
+    choose('Next')
+    expect(within(tour).getByText(/3 of 3/)).toBeInTheDocument()
     expect(document.querySelector('[data-tour=secrets]')).toHaveClass('room-tour-target')
   })
 
@@ -64,6 +68,7 @@ describe('the room on a phone', () => {
     await waitFor(() => expect(trigger).toHaveFocus())
     fireEvent.click(trigger)
     choose('Next')
+    choose('Next')
     choose('Start exploring')
     await waitFor(() => expect(trigger).toHaveFocus())
   })
@@ -72,7 +77,7 @@ describe('the room on a phone', () => {
     const { container } = renderPhone()
     fireEvent.click(container.querySelector('[data-wall=screen]'))
     expect(screen.getByRole('heading', { name: 'TV' })).toHaveFocus()
-    const area = within(screen.getByRole('region', { name: 'TV' }))
+    const area = within(screen.getByRole('region', { name: 'TV & games' }))
     for (const { title } of objectsOnWall('screen')) expect(area.getByRole('button', { name: title })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Video games' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Fantasy football' })).toBeNull()
@@ -86,7 +91,7 @@ describe('the room on a phone', () => {
     expect(screen.getByRole('navigation', { name: 'Fantasy football projects' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Video games' })).toBeNull()
     choose('Room')
-    await screen.findByRole('navigation', { name: 'Room areas' })
+    await screen.findByRole('navigation', { name: 'Around the room' })
     expect(window.location.hash).toBe('')
     expect(window.location.search).toBe('?ref=test')
   })
@@ -136,35 +141,32 @@ describe('the room on a phone', () => {
   })
 
   it('dismisses Secrets without navigating away from an open area', () => {
-    renderPhone('#view-desk')
+    renderPhone('#gaming')
     const secrets = button(/Secrets/)
     fireEvent.click(secrets)
     expect(secrets).toHaveAttribute('aria-expanded', 'true')
     fireEvent.keyDown(secrets, { key: 'Escape' })
     expect(secrets).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(secrets)
-    fireEvent.pointerDown(button('Setup'))
+    fireEvent.pointerDown(button('Movies'))
     expect(secrets).toHaveAttribute('aria-expanded', 'false')
-    expect(button('Setup')).toHaveAttribute('aria-pressed', 'true')
-    expect(window.location.hash).toBe('#view-desk')
+    expect(button('My setup')).toHaveAttribute('aria-pressed', 'true')
+    expect(window.location.hash).toBe('#gaming')
   })
 
-  it('keeps the desk setup, projects and window usable with a still picture', () => {
-    renderPhone('#view-desk')
-    expect(button('The PC')).toBeInTheDocument()
+  it('keeps the setup, projects and window usable with a still picture', () => {
+    renderPhone('#gaming')
     choose('Audeze Maxwell headset')
     expect(screen.getByRole('dialog')).toHaveTextContent('90 mm planar magnetic')
     choose('Close')
-    expect(screen.queryByRole('link', { name: /NotchRouter/ })).toBeNull()
-    choose('Projects')
-    expect(window.location.hash).toBe('#desk-projects')
+    expect(window.location.hash).toBe('#gaming')
+    changeHash('#projects')
     // Nothing to fly to, so the rows go straight to the case studies.
     expect(screen.queryByRole('button', { name: /NotchRouter/ })).toBeNull()
     expect(screen.getByRole('link', { name: /NotchRouter/ })).toHaveAttribute('href', '/projects/notchrouter')
     expect(screen.getByRole('link', { name: /Paxos/ })).toHaveAttribute('href', '/projects/paxos')
-    expect(screen.queryByText('More from my desk')).toBeNull()
     choose('Room')
-    expect(window.location.href).toMatch(/\/room\?ref=test$/)
+    expect(window.location.hash).toBe('')
     fireEvent.click(screen.getByRole('link', { name: /Window/ }))
     const photo = button(/Next photo from Kerry Park/)
     const initial = photo.getAttribute('aria-label')
@@ -220,8 +222,7 @@ describe('the room on a phone', () => {
     expect(screen.getByRole('dialog', { name: 'The Dark Knight' })).toBeInTheDocument()
     choose('Close')
     changeHash('#gaming')
-    expect(screen.getByRole('heading', { name: 'Desk' })).toHaveFocus()
-    expect(button('PC games')).toHaveAttribute('aria-pressed', 'true')
+    expect(button('My setup')).toHaveAttribute('aria-pressed', 'true')
     expect(document.getElementById('movies')).toBeNull()
   })
 
@@ -256,35 +257,25 @@ describe('the room on a phone', () => {
       window.matchMedia = query => query.includes('coarse') ? { ...phone(query), matches: true } : phone(query)
       await waitFor(() => expect(focus).toHaveBeenCalled())
       const overview = container.querySelector('.clay-overview')
-      const desk = () => container.querySelector('.mobile-directory [data-view=desk]')
+      const shelf = () => within(areas()).getByRole('link', { name: 'Shelf' })
 
-      fireEvent.click(desk())
-      expect(focus).toHaveBeenLastCalledWith('desk', false, false)
+      fireEvent.click(shelf())
+      expect(focus).toHaveBeenLastCalledWith('shelf', false, false)
       choose('Room')
       await waitFor(() => expect(focus).toHaveBeenLastCalledWith('home', false, false))
 
       // The flag for our own Back clears just after its popstate.
       await act(() => new Promise(resolve => setTimeout(resolve, 20)))
-      fireEvent.click(desk())
+      fireEvent.click(shelf())
       act(() => window.history.back())
       await waitFor(() => expect(focus).toHaveBeenLastCalledWith('home', false, true))
       expect(overview).toHaveAttribute('data-swiped')
-      fireEvent.click(desk())
-      expect(focus).toHaveBeenLastCalledWith('desk', false, false)
+      fireEvent.click(shelf())
+      expect(focus).toHaveBeenLastCalledWith('shelf', false, false)
       expect(overview).not.toHaveAttribute('data-swiped')
     } finally {
       context.mockRestore()
     }
-  })
-
-  it('marks the project that was open, however it was opened', () => {
-    const { container } = renderPhone('#start-sit')
-    const marked = () => container.querySelector('[data-active]')?.dataset.project ?? container.querySelector('[data-active]')?.textContent
-    choose('Projects')
-    expect(marked()).toMatch(/start.sit/i)
-    changeHash('#paxos')
-    choose('Projects')
-    expect(marked()).toMatch(/paxos/i)
   })
 
   it('restores the desktop directory and keeps its tour alongside the guide', async () => {
@@ -293,11 +284,11 @@ describe('the room on a phone', () => {
     desktop()
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByText('Browse all collections')).toBeInTheDocument()
-    expect(container.querySelectorAll('.clay-directory a')).toHaveLength(4)
+    expect(container.querySelectorAll('.clay-collection .room-directory a')).toHaveLength(projects.length + 3)
     expect(container.querySelector('.clay-selection')).toBeNull()
     expect(container.querySelector('.mobile-room')).toBeNull()
     choose('Show me around')
-    const tour = screen.getByRole('dialog', { name: 'This is my room' })
+    const tour = screen.getByRole('dialog', { name: 'Start with a project' })
     expect(container).toContainElement(tour)
     expect(tour.previousElementSibling).toHaveClass('room-guide')
     fireEvent.keyDown(within(tour).getByText('Next'), { key: 'Escape' })
