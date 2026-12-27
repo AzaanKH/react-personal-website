@@ -117,7 +117,9 @@ export default function App({ initialPath }) {
       // listener sees it (HomePage opens the card it names).
       if (hash && window.location.hash !== `#${hash}`) window.location.hash = hash
       // A link to Home from a close-up shows the whole room again.
-      else if (page === 'home' && window.location.hash) {
+      else if (page === 'home') {
+        window.dispatchEvent(new Event('room-home'))
+        if (!window.location.hash) return
         window.history.pushState({ page, slug: null, id: Date.now() }, '', '/')
         window.dispatchEvent(new Event('hashchange'))
       }

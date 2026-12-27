@@ -143,6 +143,7 @@
 /* Hidden, not removed: it's the page's h1. */
 @media (min-width:761px) {
   .room-page:has(.clay-overview:is([data-inside],:not([data-focus=home]))) .room-header { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .room-page:has(.clay-overview:is([data-inside],:not([data-focus=home]))) .home-intro { display:none }
   .room-page:has(.clay-overview:is([data-inside],:not([data-focus=home]))) .room-guide { margin-top:0 }
   .room-page:has(.clay-overview[data-inside]) > .page-shell:first-child { padding-top:6px }
   .clay-overview[data-inside] { margin-top:4px; scroll-margin-top:calc(var(--header) + 54px) }

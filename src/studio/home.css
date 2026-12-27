@@ -37,6 +37,15 @@
 .mobile-room .home-intro { margin:0 0 4px; font-size:clamp(13px,3.6vw,14.5px); line-height:1.4 }
 /* A line each on any phone 360px or wider, and one line on its side. */
 @media (orientation:portrait) and (min-width:360px) { .mobile-room .home-intro span { display:block } }
+@media (max-width:350px) {
+  .room-directory nav { gap:6px }
+  .room-directory nav a { gap:5px; padding:0 5px; font-size:13px }
+}
+/* Without JavaScript there's only the picture of the room, so only its links that go somewhere:
+   the projects, to their case studies. */
+@media (scripting:none) {
+  .room-page :is(.area-pin, .model-toolbar, .room-guide, .room-directory-rest, .room-directory nav) { display:none }
+}
 .mobile-room .home-intro a { position:relative }
 .mobile-room .home-intro a::after { content:''; position:absolute; inset:-13px -6px }
 @media (min-width:1000px) and (max-height:800px) {

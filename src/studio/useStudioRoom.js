@@ -10,8 +10,7 @@ import { canReuseRoom, dropRoom, keepRoom, takeRoom, withdrawRoom } from './kept
 //
 // `label` describes the canvas, and `focusable` lets the keyboard reach it.
 // Returns `host`, for the empty element that holds the canvas; `engine` and `canvas` refs;
-// `status`: 'loading', 'ready', or 'static' where WebGL is missing or was lost; and
-// `reused`: whether it was ready from the first frame.
+// and `status`: 'loading', 'ready', or 'static' where WebGL is missing or was lost.
 export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festive, startView, onStill, label, focusable }) {
   const { look, moving } = useContext(StudioContext)
   const host = useRef()

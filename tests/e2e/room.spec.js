@@ -728,6 +728,23 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
   })
 }
 
+test('the Home link shows the whole room from its top', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 390, height: 664 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await gotoPage(page, '/')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await page.locator('.enter-room').click()
+  await expect(page.locator('.clay-overview')).toHaveAttribute('data-inside', 'true')
+  if (isMobile) { // only phones keep the list in view inside
+    await page.locator('.room-directory [data-project=paxos]').click()
+    await expect(page.locator('.room-project')).toBeVisible()
+  }
+  await page.locator('header a[href="/"]').first().click()
+  await expect(page.locator('.clay-overview')).toHaveAttribute('data-focus', 'home')
+  await expect(page.locator('.clay-overview')).not.toHaveAttribute('data-inside')
+  await expect.poll(() => page.locator('#main').evaluate(main => main.scrollTop)).toBe(0)
+})
+
 test('all four labels fit on the map on small phones, each with its own tap area', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The desktop map is wider')
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -844,7 +861,8 @@ for (const [from, open] of [['a project', '[data-project=paxos]'], ['the shelf',
     test.slow() // Draws the 3D room twice
     await gotoPage(page, '/')
     await expect(page.locator(ready)).not.toHaveCount(0, { timeout: 40_000 })
-    await page.locator(`.room-directory ${open}`).tap() // a click leaves a mouse there, which lights the row
+    await page.locator(`.room-directory ${open}`).tap()
+    await page.mouse.move(1, 1) // or WebKit's stand-in for a finger lights the row it's left on
     await expect(page.locator(ready)).toHaveCount(0)
     await page.evaluate(marks => {
       window.places = () => [...document.querySelectorAll(marks)].map(mark => {

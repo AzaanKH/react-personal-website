@@ -3,7 +3,7 @@ import wallpaper from '../components/projects/notch-sunset.svg'
 
 // The MacBook on the desk, with NotchRouter in its notch. The lid is a group that turns on
 // its hinge (model.js); the screen is a canvas on the inside of it.
-//   shut  the lid is closed, as it is before the first frame
+//   shut  the lid is closed, out of the way of a monitor's open project
 //   idle  open, with a request waiting in the notch: the room at rest
 //   ask   an agent asks for approval: NotchRouter's demo
 const WIDTH = 1280
@@ -140,7 +140,7 @@ export function macbook(hinge, onLoad) {
     dot(200, 11, 1.7, '#2b3a5c')
   }
 
-  return {
+  const laptop = {
     // `still` jumps to the end: reduced motion, or a page arriving with the lid already up.
     set(next, still) {
       if (next === mode && !still) return
@@ -184,5 +184,8 @@ export function macbook(hinge, onLoad) {
       if (moving) paint()
       return moving || wait > 0
     },
+    // Jumps to how the current mode ends.
+    settle: () => laptop.set(mode, true),
   }
+  return laptop
 }

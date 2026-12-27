@@ -275,6 +275,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   function detach() {
     if (!attached) return
     attached = false
+    asked += 1
     stopPeek()
     drag = null
     document.fonts?.removeEventListener('loadingdone', fontLoaded)
@@ -324,8 +325,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   attach()
   shelfArt.load()
   // The Draft Assistant's screenshots are 230 KB, so they wait for the room to settle, or for
-  // someone to open it.
-  const later = setTimeout(() => screens.loadDraft().then(soon), 1500)
+  // someone to open it. With data saving on, only for that.
+  const later = navigator.connection?.saveData ? 0 : setTimeout(() => screens.loadDraft().then(soon), 1500)
   // No render loop at rest. Stop as soon as the camera reaches the requested view.
   function move() {
     cancelAnimationFrame(frame)
@@ -376,6 +377,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       land()
       stamina.reset()
       drag = null
+      asked += 1
       // The room as every page expects it: each screen showing how its demo ends.
       mac.set('idle', true)
       arriving = false
@@ -431,10 +433,13 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       const run = play && !reduce.matches
       const slug = project?.slug ?? null
       const onMac = slug === 'notchrouter'
+      // The MacBook stands in front of the monitors, so its lid is down while another's open.
+      const lidUp = !project || onMac
       const id = asked += 1
       screens.show(slug, run)
-      mac.set(onMac && !run ? 'ask' : 'idle', true)
+      mac.set(!lidUp ? 'shut' : onMac && !run ? 'ask' : 'idle', reduce.matches || project && !run)
       soon()
+      startScreens()
       if (!project) return true
       const arrives = new Promise(resolve => {
         if (arriving) onArrival = resolve
@@ -578,7 +583,6 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       else target.angle += sign * Math.PI / 6
       move()
     },
-    zoom(close) { stopPeek(); target.zoom = defaultView.zoom * (close ? 1.52 : 1); move() },
     // `still` jumps there, without the flight.
     focus(view, inside = false, still = false) {
       stopPeek()
@@ -597,6 +601,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
         cancelAnimationFrame(frame)
         land()
         Object.assign(current, target)
+        if (still) mac.settle()
         // The new view can change the canvas's size, and the observer would say so a frame
         // late, with the labels painted in the wrong places until then.
         if (width !== canvas.clientWidth || height !== canvas.clientHeight) {

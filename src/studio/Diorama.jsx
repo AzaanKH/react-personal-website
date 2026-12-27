@@ -296,9 +296,14 @@ export function RoomOverview({ onOpen, onNavigate }) {
         overview.current?.querySelector('.room-project h2, .shelf-filters [aria-pressed=true], .room-directory a, .clay-selection h2')?.focus({ preventScroll: true })
       })
     }
+    const leave = () => setInside(false) // the Home link (App.jsx)
     followLink()
     window.addEventListener('hashchange', navigate)
-    return () => window.removeEventListener('hashchange', navigate)
+    window.addEventListener('room-home', leave)
+    return () => {
+      window.removeEventListener('hashchange', navigate)
+      window.removeEventListener('room-home', leave)
+    }
   }, [])
 
   function openProject(next) {

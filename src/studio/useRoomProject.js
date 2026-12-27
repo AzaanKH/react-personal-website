@@ -30,6 +30,13 @@ export default function useRoomProject(location, setLocation) {
     last.current = project ? [project.slug, window.history.state?.fromRoomList] : []
   }, [project])
 
+  // The Home link asks for the whole room, from its top (App.jsx), not for the row.
+  useEffect(() => {
+    const forget = () => { last.current = [] }
+    window.addEventListener('room-home', forget)
+    return () => window.removeEventListener('room-home', forget)
+  }, [])
+
   function open(next) {
     const { state } = window.history
     if (project) window.history.replaceState(state, '', '#' + next.slug)

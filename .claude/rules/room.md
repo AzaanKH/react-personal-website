@@ -40,6 +40,8 @@ The room is Home: the projects are on its screens and the interests are around i
 - Pointing at a row brings its screen forward and opens its label (`lit` in `studio/Diorama.jsx`, `point` in `studio/camera.js`), and pointing at a screen marks its row. Without 3D a row is a link to the case study.
 - **The demos** (`studio/projectDemos.js`, `draftDemo.js`, and `ask` in `macbook.js`) play once, after a click and once the camera is there (`demo` in `studio/camera.js`), in under five seconds (WCAG 2.2.2), and end on a frame that reads by itself, which is also what the screen shows at rest. A link, Back and reduced motion go straight to that frame. Set nothing on a screen smaller than 44px of its 1280, or phones can't read it.
 - `studio/draftDemo.js` moves a cursor onto a button in a real screenshot. Retaking either screenshot means checking the button's position there. They are 230 KB, so they load once the room has settled; until then that screen shows the project's name.
+- The MacBook stands in front of the monitors, so its lid folds down while another project is open (`demo` in `studio/camera.js`).
+- The Home link sends `room-home` (`src/App.jsx`): the whole room, from outside and from its top. Back returns to the row instead.
 - The labels over the canvas must be in the page when the room attaches to it: the camera finds them once (`bindPins`).
 - An open project is always seen from outside the room: the inside view's canvas is another shape, which would squash it.
 
@@ -57,7 +59,7 @@ The room is Home: the projects are on its screens and the interests are around i
 ## The page on a phone
 
 - Upright, the room runs from edge to edge (`--stage` in `studio/mobileRoom.css`), less on a short phone so the first projects or the start of a collection shows below it. On a 390 by 844 screen all five projects are in view; `room.spec.js` checks that and that every control is 44px.
-- The server doesn't know it's a phone, so the HTML is the desktop's. The end of `mobileRoom.css` puts its parts where the app will: change both together (`pages.spec.js` compares them).
+- The server doesn't know it's a phone, so the HTML is the desktop's. The end of `mobileRoom.css` puts its parts where the app will, upright and on its side: change both together (`pages.spec.js` compares them).
 - A touch that starts within 24px of the screen's edge doesn't turn it, on a label either (`atEdge` in `studio/Diorama.jsx`): that's where Safari's swipe back begins.
 - An open project trims its picture above and below (`--seen`) so its first button stays in view. The project's screen and the strip Replay sits on are never trimmed. In windows under 660px tall, and on a phone on its side, the buttons also come before the words.
 

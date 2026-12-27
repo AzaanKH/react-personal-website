@@ -5,7 +5,8 @@ import { projectDemo } from './projectDemos'
 import { loadPicture } from './pictures'
 import { openFacts, projects } from '../data/projects'
 
-const POP = .3 // how far the screen being pointed at comes forward
+// How far the screen being pointed at comes forward. The MacBook's stays on its hinge.
+const POP = .3
 
 // The projects' screens: two monitors, two on the wall, and the MacBook's (macbook.js), which
 // looks after its own picture. Each shows how its demo ends until its project is opened, then

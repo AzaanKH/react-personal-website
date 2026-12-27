@@ -195,7 +195,7 @@ export const projects = [
       summary: 'Coding agent activity in your Mac’s notch',
       stat: '20–27% → 0–1%',
       measure: 'CPU use while agents run',
-      demo: 'The MacBook opens, and Claude Code asks for a review in its notch.',
+      demo: 'On the MacBook, the notch grows as Claude Code asks for a review.',
       recording: { src: '/room/clips/notchrouter-loop.mp4', poster: '/room/clips/notchrouter-poster.webp', width: 908, height: 568, label: 'NotchRouter’s panel opening over the notch' },
     },
     highlight: 'An approval request takes priority over music, downloads and my focus timer.',

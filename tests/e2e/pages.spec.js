@@ -153,7 +153,7 @@ test('Home’s HTML on a phone puts things where the app does', async ({ page },
       const { x, y } = document.querySelector(selector).getBoundingClientRect()
       return [selector, [x, y]]
     })))
-  for (const [width, height] of [[390, 664], [320, 568]]) {
+  for (const [width, height] of [[390, 664], [320, 568], [844, 390]]) {
     await page.setViewportSize({ width, height })
     await page.route('**/*.js', (route) => route.abort())
     await page.goto('/', { waitUntil: 'load' })

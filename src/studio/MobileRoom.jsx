@@ -58,10 +58,18 @@ export default function MobileRoom({ onOpen, onNavigate }) {
       else show()
     }
     window.addEventListener('popstate', moved)
+    // The Home link (App.jsx): the whole room, from outside.
+    const home = () => {
+      setInside(false)
+      setSwiped(false)
+      document.getElementById('main')?.scrollTo?.(0, 0)
+    }
     window.addEventListener('hashchange', follow)
+    window.addEventListener('room-home', home)
     return () => {
       window.removeEventListener('popstate', moved)
       window.removeEventListener('hashchange', follow)
+      window.removeEventListener('room-home', home)
     }
   }, [])
 

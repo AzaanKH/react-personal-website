@@ -236,7 +236,7 @@ const ci = [
   {
     name: 'Slowest CI job',
     why: 'The browser suite decides how long a pull request waits.',
-    fix: "Each run's summary page lists its slowest tests. Take off Home and the Room what doesn't need the 3D.",
+    fix: "Each run's summary page lists its slowest tests. Take off Home what doesn't need the 3D.",
     run: async () => {
       const [slowest] = (await jobs())
         .map(({ name, startedAt, completedAt }) => ({ name, minutes: Math.round((new Date(completedAt) - new Date(startedAt)) / 60_000) }))
