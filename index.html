@@ -92,6 +92,16 @@
             fetch('/favicon.svg', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(10000) }).then(function (response) {
               // An error page or a Wi-Fi login page isn't the site.
               if (!response.ok || !/svg/.test(response.headers.get('content-type'))) throw response;
+              // Safari doesn't ask the server again for a file it has half of, even in a reload, so get
+              // them whole first. A failure means the connection is down again; a stuck one can't hold this up.
+              var files = Array.from(document.querySelectorAll('script[src], link[rel=modulepreload], link[rel=stylesheet]'));
+              return Promise.race([
+                Promise.all(files.map(function (file) {
+                  return fetch(file.src || file.href, { cache: 'reload' }).then(function (whole) { return whole.blob(); });
+                })),
+                new Promise(function (resolve) { setTimeout(resolve, 15000); }),
+              ]);
+            }).then(function () {
               var writing = Array.from(document.querySelectorAll('form input, textarea')).some(function (field) {
                 return field.value || field === document.activeElement;
               });

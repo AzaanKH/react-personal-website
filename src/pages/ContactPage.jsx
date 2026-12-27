@@ -59,8 +59,9 @@ export default function ContactPage() {
         ? "Thanks, your message was sent. I'll get back to you soon."
         : errorMessage
 
-  const [focused] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
-  useEffect(() => takeOverForm(focused), [focused])
+  const [before] = useState(() => (typeof document === 'undefined' ? null
+    : { focused: document.activeElement, top: document.getElementById('main')?.scrollTop }))
+  useEffect(() => takeOverForm(before), [before])
 
   // Return the button to its idle state a few seconds after success or failure.
   useEffect(() => {

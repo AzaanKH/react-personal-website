@@ -18,12 +18,13 @@ const cut = test.extend({
   site: async ({}, use) => { // eslint-disable-line no-empty-pattern
     const dist = createDistServer()
     const sockets = new Set()
-    const site = { up: true, half: null }
+    const site = { up: true, half: null, asked: [] }
     const server = createServer((req, res) => {
       if (!site.up) return req.socket.destroy()
+      site.asked.push(req.url)
       if (!site.half?.test(req.url)) return dist.emit('request', req, res)
       // Starts a file that never finishes.
-      res.writeHead(200, { 'Content-Type': 'text/javascript', 'Content-Length': 100_000 })
+      res.writeHead(200, { 'Content-Type': 'text/javascript', 'Content-Length': 100_000, 'Cache-Control': 'public, max-age=31536000, immutable' })
       res.write('//'.padEnd(50_000))
     })
     server.on('connection', (socket) => {
@@ -59,6 +60,26 @@ cut('a page works after the whole connection drops part way through', async ({ p
   expect(loads).toHaveLength(2)
 })
 
+// Safari doesn't ask again for these, even in a reload, so the page has to before it reloads.
+// Playwright's WebKit may not do the same: check a change here in the iOS Simulator.
+cut('Home asks again for every half-loaded script before it reloads', async ({ page, site }) => {
+  const loads = documents(page)
+  site.half = /\/assets\/(vendor|camera|BufferGeometryUtils)-.*\.js$/
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect.poll(() => site.asked.filter((url) => site.half.test(url)).length).toBe(3)
+  await page.waitForTimeout(500)
+  site.drop()
+  await page.waitForTimeout(1500)
+  const lost = site.half
+  site.half = null
+  site.asked = []
+  site.up = true
+  await expectApp(page)
+  expect(loads).toHaveLength(2)
+  const before = site.asked.slice(0, site.asked.indexOf('/'))
+  expect(before.filter((url) => lost.test(url))).toHaveLength(3)
+})
+
 // A script that's also preloaded has to be lost twice: the import asks again.
 for (const [name, file, times] of [
   ['the app’s script', '**/assets/index-*.js', 1],
@@ -71,6 +92,25 @@ for (const [name, file, times] of [
     await page.goto('/about', { waitUntil: 'commit' })
     await expect.poll(() => loads.length).toBe(2)
     await expectApp(page)
+  })
+}
+
+for (const [what, answer] of [['hangs', () => {}], ['fails', (route) => route.abort()]]) {
+  test(`one reload when asking for a script again ${what}`, async ({ page }, testInfo) => {
+    oneProject(testInfo)
+    const loads = documents(page)
+    await page.route('**/assets/index-*.js', (route) => route.abort(), { times: 1 })
+    let first = true
+    await page.route('**/assets/vendor-*.js', (route) => {
+      if (route.request().resourceType() !== 'fetch' || !first) return route.continue()
+      first = false
+      return answer(route)
+    })
+    await page.goto('/about', { waitUntil: 'commit' })
+    await expect.poll(() => loads.length, { timeout: 20_000 }).toBe(2)
+    expect(first).toBe(false)
+    await expectApp(page)
+    expect(loads).toHaveLength(2)
   })
 }
 
@@ -164,6 +204,41 @@ test('never reloads a contact form someone is writing in', async ({ page }) => {
   await page.waitForTimeout(1000)
   expect(loads).toHaveLength(1)
   await expect(page.getByLabel('Name')).toHaveValue('Ada')
+})
+
+test('never reloads a contact form someone starts writing in while the scripts load again', async ({ page }) => {
+  const loads = documents(page)
+  await page.route('**/assets/index-*.js', (route) => route.abort(), { times: 1 })
+  const written = Promise.withResolvers()
+  await page.route('**/assets/vendor-*.js', async (route) => {
+    if (route.request().resourceType() === 'fetch') await written.promise
+    await route.continue()
+  })
+  const again = page.waitForRequest((request) => request.resourceType() === 'fetch' && request.url().includes('/vendor-'))
+  await page.goto('/contact', { waitUntil: 'commit' })
+  await again
+  await page.getByLabel('Name').fill('Ada')
+  written.resolve()
+  await page.waitForTimeout(1500)
+  expect(loads).toHaveLength(1)
+  await expect(page.getByLabel('Name')).toHaveValue('Ada')
+})
+
+test('React keeps a contact form scrolled to the field someone is writing in', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Fits a desktop screen')
+  const app = await holdApp(page)
+  await page.goto('/contact', { waitUntil: 'commit' })
+  await page.getByLabel('Message').fill('Hello there')
+  const main = page.locator('#main')
+  const top = await main.evaluate((element) => {
+    element.scrollTop = 150
+    return element.scrollTop
+  })
+  expect(top).toBeGreaterThan(50)
+  app.start()
+  await expectApp(page)
+  await expect(page.getByLabel('Message')).toBeFocused()
+  expect(await main.evaluate((element) => element.scrollTop)).toBe(top)
 })
 
 for (const styles of ['', ' when its styles were lost']) {

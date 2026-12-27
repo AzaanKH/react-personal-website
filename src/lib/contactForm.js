@@ -73,22 +73,22 @@ export function showValidationError(message) {
 // The prerendered form works before React replaces it, so someone may be writing in it already.
 let early = typeof document === 'undefined' ? null : document.getElementById('message')?.form
 
-// Carries on from it: the text, the field (`focused`) and the cursor. The replaced form still has
-// what was typed while React rendered. Focus waits a frame, for the text.
-export function takeOverForm(focused) {
+// Carries on from it: the text, the field (`focused`), the cursor and the scroll
+// (`top`). The replaced form still has what was typed while React rendered. The rest waits a frame,
+// for the text.
+export function takeOverForm({ focused, top }) {
   if (!early) return
   for (const { name, value } of early.elements) {
     if (name in EMPTY_FORM && value) updateField(name, value)
   }
-  if (early.contains(focused)) {
-    const { id, selectionStart, selectionEnd } = focused
-    requestAnimationFrame(() => {
-      const field = document.getElementById(id)
-      field?.focus({ preventScroll: true })
-      // Null for an email field, whose cursor goes to the end.
-      if (selectionStart != null) field?.setSelectionRange(selectionStart, selectionEnd)
-    })
-  }
+  const { id, selectionStart, selectionEnd } = early.contains(focused) ? focused : {}
+  requestAnimationFrame(() => {
+    document.getElementById('main').scrollTop = top
+    const field = document.getElementById(id)
+    field?.focus()
+    // Null for an email field, whose cursor goes to the end.
+    if (selectionStart != null) field?.setSelectionRange(selectionStart, selectionEnd)
+  })
   early = null
 }
 

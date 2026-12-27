@@ -22,7 +22,7 @@ All notable changes and improvements to this project are documented in this file
 
 ### Fixed
 - A connection that drops while a page loads no longer leaves it dead until a manual reload: if the app's script or stylesheet failed, the page reloads once when the site answers, unless someone is writing in the contact form.
-- Text typed into the contact form before the app starts is kept, with the cursor where it was.
+- Text typed into the contact form before the app starts is kept, with the cursor and the scroll where they were.
 - Layout shift (measured on Slow 4G with the cache off, at phone and desktop widths): page titles no longer drop 4px when the italic font arrives (it's preloaded, and both fonts have metric-matched fallbacks); contact errors no longer push the form and Send button down; the Send button and Show/Hide toggles keep one width as their labels change; fantasy lineup rows no longer grow when player names load; Home's weather line no longer moves when the temperature arrives; the NotchRouter demo's caption bar no longer wraps on phones.
 - Contact's Send button keeps its press scale on mouse devices (in Tailwind 4 the hover scale utility would have overridden `.press`).
 - After the first, 3D cards in the Room open without a stall: they share one WebGL renderer instead of each setting up its own.
