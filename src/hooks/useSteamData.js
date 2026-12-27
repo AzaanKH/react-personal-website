@@ -21,10 +21,8 @@ const getCacheKey = (endpoint) => `${CACHE_KEY_PREFIX}${endpoint}`;
 
 // When the proxy actually queried Steam. A CDN hit replays the original value, so
 // this (not the time the browser received the response) is how old the data is.
-export const getServerTimestamp = (data) => {
-  const parsed = Date.parse(data?._metadata?.timestamp);
-  return Number.isNaN(parsed) ? Date.now() : Math.min(parsed, Date.now());
-};
+const serverTime = (data) => Date.parse(data?._metadata?.timestamp);
+export const getServerTimestamp = (data) => Math.min(serverTime(data) || Infinity, Date.now());
 
 // A saved answer lasts until a new one replaces it, so a broken one would break every visit.
 // No `games` at all is fine: that's how Steam says there are none.
@@ -62,11 +60,10 @@ const setCachedData = (endpoint, data) => {
 // both. Then the saved answer is the newer one, by the server's own clock in each. Only for
 // a day, so a wrong time can't keep an old answer for good.
 const MAX_KEPT_AGE = 24 * 60 * 60 * 1000;
-const serverTime = (data) => Date.parse(data?._metadata?.timestamp);
 const getNewerSaved = (endpoint, data) => {
   const saved = getCachedEntry(endpoint);
   const age = Date.now() - saved?.timestamp;
-  return serverTime(saved?.data) > serverTime(data) && age < MAX_KEPT_AGE ? saved.data : null;
+  return serverTime(saved?.data) > serverTime(data) && age < MAX_KEPT_AGE ? saved : null;
 };
 
 const clearAllSteamCache = () => {
@@ -79,16 +76,25 @@ const clearAllSteamCache = () => {
   }
 };
 
-// Maps a raw proxy response to the key/value it contributes to `steamData`.
-export function normalizeSteamResponse(endpoint, data) {
+// Maps a raw proxy response to the key/value it contributes to `steamData`. Every answer comes
+// through here, saved or fetched. One that isn't `current` can't say what's on now, or what the
+// last two weeks were. Times are checked against the server's clock, never the visitor's.
+export function normalizeSteamResponse(endpoint, data, current) {
   const response = data?.response;
+  const asOf = serverTime(data) || Date.now();
+  const player = response?.players?.[0];
+  const games = (response?.games ?? []).map((game) => ({
+    ...game,
+    ...(!current && { playtime_2weeks: undefined }),
+    ...(game.rtime_last_played * 1000 > asOf && { rtime_last_played: 0 }),
+  }));
   switch (endpoint) {
     case 'profile':
-      return ['profile', response?.players?.[0] ?? null];
+      return ['profile', player ? { ...player, asOf, ...(!current && { gameid: undefined, gameextrainfo: undefined }) } : null];
     case 'recent':
-      return ['recentGames', response?.games ?? []];
+      return ['recentGames', games];
     case 'games':
-      return ['gameLibrary', response?.games ?? []];
+      return ['gameLibrary', games];
     case 'level':
       return ['level', response?.player_level ?? null];
     default:
@@ -118,11 +124,10 @@ async function fetchEndpoint(endpoint, { signal, refreshNonce }) {
   if (!response.headers.get('content-type')?.includes('application/json')) {
     throw new Error('Unexpected response from the Steam proxy');
   }
-  return response.json();
+  // How far the server's clock is ahead of this one.
+  const ahead = (Date.parse(response.headers.get('date')) || Date.now()) - Date.now();
+  return { data: await response.json(), ahead };
 }
-
-// Two weeks back from a past visit isn't two weeks back from now.
-const withoutRecentHours = (games) => games.map((game) => ({ ...game, playtime_2weeks: undefined }));
 
 function readInitialState(endpointList, showExpired) {
   const steamData = {};
@@ -133,8 +138,8 @@ function readInitialState(endpointList, showExpired) {
     const entry = getCachedEntry(endpoint);
     if (!entry?.fresh) complete = false;
     if (!entry || !(entry.fresh || showExpired)) continue;
-    const [key, value] = normalizeSteamResponse(endpoint, entry.data);
-    steamData[key] = entry.fresh || !Array.isArray(value) ? value : withoutRecentHours(value);
+    const [key, value] = normalizeSteamResponse(endpoint, entry.data, entry.fresh);
+    steamData[key] = value;
     fetchedAt[endpoint] = entry.timestamp;
   }
 
@@ -180,10 +185,12 @@ export const useSteamData = (endpoints = ['profile', 'recent'], { showExpired = 
       results.forEach((result, index) => {
         const endpoint = endpointList[index];
         if (result.status === 'fulfilled') {
-          const newerSaved = refreshNonce === 0 ? getNewerSaved(endpoint, result.value) : null;
-          if (!newerSaved) setCachedData(endpoint, result.value);
-          const data = newerSaved ?? result.value;
-          const [key, value] = normalizeSteamResponse(endpoint, data);
+          const newerSaved = refreshNonce === 0 ? getNewerSaved(endpoint, result.value.data) : null;
+          const data = (newerSaved ?? result.value).data;
+          if (!newerSaved) setCachedData(endpoint, data);
+          // A profile can expire while the library is slow. The others aren't worth a check.
+          const expired = endpoint === 'profile' && Date.now() + result.value.ahead - serverTime(data) > CACHE_TTL.profile;
+          const [key, value] = normalizeSteamResponse(endpoint, data, newerSaved?.fresh ?? !expired);
           updates[key] = value;
           updatedAt[endpoint] = getServerTimestamp(data);
         } else {
@@ -233,7 +240,6 @@ export const useSteamData = (endpoints = ['profile', 'recent'], { showExpired = 
     errors,
     partialFailure: failedEndpoints.length > 0 && !error,
     usingCache,
-    fetchedAt,
     lastUpdated: oldestTimestamp(fetchedAt),
     refetch,
     formatPlaytime,

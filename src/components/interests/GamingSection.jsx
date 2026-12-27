@@ -71,25 +71,39 @@ const shelvesOf = ({ recentGames = [], gameLibrary = [] }) => ({
 
 export default function GamingSection({ onOpen, compact, pcOnly = false }) {
   const favorites = pcOnly ? interests.games.filter(game => ['pc', 'steam'].includes(game.platform)) : interests.games
-  const { steamData, loading, error, refreshing, partialFailure, errors, fetchedAt, lastUpdated, refetch } = useSteamData(ENDPOINTS, { showExpired: true })
-  const library = steamData.gameLibrary ?? []
+  const { steamData, loading, error, refreshing, partialFailure, errors, lastUpdated, refetch } = useSteamData(ENDPOINTS, { showExpired: true })
   const latest = shelvesOf(steamData)
   // Shelves saved on an earlier visit show while the new answers load, and keep their height
   // when those land. Both or neither: a shelf that wasn't there would push the rest down.
   const [saved] = useState(() => (loading && latest.recent.length && latest.mostPlayed.length ? { ...latest, lastUpdated } : null))
   const waiting = loading && !saved
-  // A saved shelf stays as it is if nothing replaces it, or if the visitor used it before the
-  // answers landed: swapping its games would drop keyboard focus. Refresh lets go of it.
+  // A saved shelf the visitor used before the answers landed stays as it is: swapping its games
+  // would drop keyboard focus. Refresh lets go of it.
   const [used, setUsed] = useState({})
-  const keeps = (shelf) => saved && (used[shelf] || !latest[shelf].length)
-  const recentGames = keeps('recent') ? saved.recent : latest.recent
-  const mostPlayed = keeps('mostPlayed') ? saved.mostPlayed : latest.mostPlayed
-  const updated = keeps('recent') || keeps('mostPlayed') ? saved.lastUpdated : lastUpdated
-  const holding = (shelf) => {
-    const use = loading && !used[shelf] ? () => setUsed((previous) => ({ ...previous, [shelf]: true })) : undefined
-    return { heldCount: saved?.[shelf].length, onFocusCapture: use, onClickCapture: use }
+  const updated = used.recent || used.mostPlayed ? saved.lastUpdated : lastUpdated
+  const libraryMinutes = new Map(steamData.gameLibrary?.map((game) => [game.appid, game.playtime_forever]))
+
+  const steamShelf = (shelf, title, description, minutes) => {
+    const games = used[shelf] ? saved[shelf] : latest[shelf]
+    if (!games.length && !saved) return null
+    const use = loading && !refreshing && !used[shelf] ? () => setUsed((previous) => ({ ...previous, [shelf]: true })) : undefined
+    return (
+      <PosterShelf
+        compact={compact}
+        title={title}
+        // Unseen, not gone, beside games saved without their hours: nothing moves.
+        description={<span className={games.every((game) => game[minutes] != null) ? '' : 'invisible'}>{description}</span>}
+        level={4}
+        heldCount={saved?.[shelf].length}
+        onFocusCapture={use}
+        onClickCapture={use}
+      >
+        {games.length
+          ? games.map((game) => <SteamPoster key={game.appid} game={game} meta={formatHours(game[minutes])} onOpen={onOpen} />)
+          : [<PosterCard key="none" title="No games to show" />]}
+      </PosterShelf>
+    )
   }
-  const libraryMinutes = new Map(library.map((game) => [game.appid, game.playtime_forever]))
 
   return (
     <Section
@@ -117,7 +131,7 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
         </div>
       }
     >
-      <SteamActivity steamData={steamData} fetchedAt={fetchedAt} errors={errors} loading={loading} />
+      <SteamActivity steamData={steamData} errors={errors} loading={loading} />
 
       {waiting ? (
         <div className="mt-[18px] grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6" aria-busy="true" aria-label="Loading Steam data">
@@ -127,27 +141,8 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
         </div>
       ) : (
         <>
-          {recentGames.length > 0 && (
-            <PosterShelf
-              compact={compact}
-              title="Recently played"
-              // Unseen, not gone, beside games saved without their hours: nothing moves.
-              description={<span className={recentGames.some((game) => game.playtime_2weeks != null) ? '' : 'invisible'}>Last two weeks</span>}
-              level={4}
-              {...holding('recent')}
-            >
-              {recentGames.map((game) => (
-                <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_2weeks)} onOpen={onOpen} />
-              ))}
-            </PosterShelf>
-          )}
-          {mostPlayed.length > 0 && (
-            <PosterShelf compact={compact} title="Most played" description="All time on Steam" level={4} {...holding('mostPlayed')}>
-              {mostPlayed.map((game) => (
-                <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_forever)} onOpen={onOpen} />
-              ))}
-            </PosterShelf>
-          )}
+          {steamShelf('recent', 'Recently played', 'Last two weeks', 'playtime_2weeks')}
+          {steamShelf('mostPlayed', 'Most played', 'All time on Steam', 'playtime_forever')}
         </>
       )}
 

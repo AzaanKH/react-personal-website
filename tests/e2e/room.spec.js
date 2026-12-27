@@ -120,6 +120,7 @@ for (const [change, saved, fresh] of [
   ['two games become one', ['Celeste', 'Balatro'], ['Hades']],
   ['titles get longer', ['Celeste', 'Balatro'], [LONG, 'Tunic']],
   ['none are left', ['Celeste', 'Balatro'], []],
+  ['the only one goes', ['Celeste'], []],
 ]) {
   test(`the saved PC games shelves stay put when ${change}`, async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Phones and the desktop panel share the layout')
@@ -151,6 +152,9 @@ for (const [change, saved, fresh] of [
     answer()
     await expect(section.getByRole('link', { name: 'Portal' })).toBeVisible()
     expect(await tops()).toEqual(before)
+    const recent = section.locator('.mobile-posters').filter({ hasText: 'Recently played' })
+    await expect(recent.getByRole('link', { name: 'Balatro' })).toHaveCount(0)
+    await expect(recent.getByTitle('No games to show')).toHaveCount(fresh.length ? 0 : 1)
   })
 }
 
@@ -235,6 +239,7 @@ for (const visit of ['returning', 'first']) {
     await refresh({ player: {}, games: [] })
     await expect(section.getByRole('status')).not.toContainText('Refreshing')
     expect.soft(await boxes(), 'no games at all').toEqual(before)
+    await expect(section.getByTitle('No games to show')).toHaveCount(2)
   })
 }
 

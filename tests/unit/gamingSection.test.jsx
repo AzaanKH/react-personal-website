@@ -1,18 +1,18 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import GamingSection from '../../src/components/interests/GamingSection'
 
 const game = (appid, name, playedAt) => ({ appid, name, playtime_2weeks: 60, playtime_forever: 600, ...(playedAt && { rtime_last_played: Date.parse(playedAt) / 1000 }) })
 const HADES = game(1145360, 'Hades')
 const CELESTE = game(504230, 'Celeste')
 
-// Steam answers when the test says so. An endpoint left out fails.
+// Steam answers when the test says so. An endpoint left out fails; one can bring its own headers.
 function heldSteam() {
   let release
   const held = new Promise((resolve) => { release = resolve })
   vi.stubGlobal('fetch', vi.fn(async (url) => {
-    const response = (await held)[new URL(url, 'http://site.test').searchParams.get('endpoint')]
-    return Response.json(response ? { response } : { error: 'Steam API timed out' }, { status: response ? 200 : 504 })
+    const { headers, _metadata, ...response } = (await held)[new URL(url, 'http://site.test').searchParams.get('endpoint')] ?? { failed: true }
+    return Response.json(response.failed ? { error: 'Steam API timed out' } : { response, _metadata }, { status: response.failed ? 504 : 200, headers })
   }))
   return release
 }
@@ -42,6 +42,45 @@ describe('PC games shelves', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent(YESTERDAY)
   })
 
+  describe('when there are no games any more', () => {
+    const names = (title) => within(shelf(title)).queryAllByRole('link').map((link) => link.getAttribute('aria-label'))
+    const NONE = { profile: { players: [{}] }, recent: {}, games: {} }
+    const expectNone = () => {
+      for (const title of ['Recently played', 'Most played']) {
+        expect(names(title)).toEqual([])
+        expect(within(shelf(title)).getByTitle('No games to show')).toBeInTheDocument()
+      }
+      expect(screen.getByRole('status')).not.toHaveTextContent(YESTERDAY)
+    }
+    const showSaved = () => {
+      save('recent', [HADES])
+      save('games', [HADES])
+      const answer = heldSteam()
+      show()
+      expect(names('Recently played')).toEqual(['Hades'])
+      return answer
+    }
+
+    it('says so after a Refresh, and never goes back to the saved ones', async () => {
+      showSaved()({ profile: { players: [{}] }, recent: { games: [CELESTE] }, games: { games: [CELESTE] } })
+      await waitFor(() => expect(names('Recently played')).toEqual(['Celeste']))
+      expect(names('Most played')).toEqual(['Celeste'])
+
+      const answer = heldSteam()
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      answer(NONE)
+      await waitFor(() => expect(names('Recently played')).toEqual([]))
+      expectNone()
+      expect(document.querySelector('[data-activity]')).toHaveTextContent('No recent games to show')
+    })
+
+    it('says so when the first answer is empty', async () => {
+      showSaved()(NONE)
+      await waitFor(() => expect(names('Recently played')).toEqual([]))
+      expectNone()
+    })
+  })
+
   describe('the card on top', () => {
     const card = () => document.querySelector('[data-activity] [aria-live]')
     const text = () => [...card().querySelectorAll(':scope > p, :scope > div > p:not([aria-hidden])')].map((line) => line.textContent).join(' | ')
@@ -68,6 +107,53 @@ describe('PC games shelves', () => {
       answer(answers)
       await waitFor(() => expect(text()).toBe(expected))
       if (status) expect(screen.getByRole('status')).toHaveTextContent(status)
+    })
+
+    describe('goes by the server’s clock', () => {
+      const MINUTE = 60_000
+      const stamp = (at) => ({ _metadata: { timestamp: new Date(at).toISOString() } })
+      const PORTAL_AT = Date.parse('2026-07-02T11:58:00Z')
+      const NOON = Date.parse('2026-07-02T12:00:00Z')
+      const games = { games: [{ ...HADES, rtime_last_played: (PORTAL_AT - 2 * 24 * 60 * MINUTE) / 1000 }, { ...game(620, 'Portal 2'), rtime_last_played: PORTAL_AT / 1000 }], ...stamp(NOON) }
+      const clock = (at) => vi.useFakeTimers({ toFake: ['Date'], now: at })
+      afterEach(() => { vi.useRealTimers() })
+
+      it('leaves out "Now playing" when the profile expired while the library was slow', async () => {
+        clock(NOON)
+        const answer = heldSteam()
+        show()
+        vi.setSystemTime(NOON + 8_000)
+        answer({ profile: { ...playing, ...stamp(NOON - 55_000) }, recent: {}, games })
+        await waitFor(() => expect(text()).toMatch(/^Last played.+ \| Portal 2$/))
+      })
+
+      it('still says "Now playing" to a visitor whose clock is five minutes fast', async () => {
+        clock(NOON + 5 * MINUTE)
+        const answer = heldSteam()
+        show()
+        answer({ profile: { ...playing, ...stamp(NOON - 5_000), headers: { date: new Date(NOON).toUTCString() } }, recent: {}, games })
+        await waitFor(() => expect(text()).toBe('Now playing | Celeste'))
+      })
+
+      it('finds the game played last for a visitor whose clock is five minutes slow', async () => {
+        clock(NOON - 5 * MINUTE)
+        const answer = heldSteam()
+        show()
+        answer({ profile: { ...idle, ...stamp(NOON) }, recent: {}, games })
+        await waitFor(() => expect(text()).toMatch(/ \| Portal 2$/))
+      })
+
+      it.each([
+        ['a game the library dates after its own answer', { games: [...games.games, { ...CELESTE, rtime_last_played: NOON / 1000 + 3600 }], ...stamp(NOON) }, null],
+        ['a remembered game from the future', games, { name: 'Tomorrow', at: NOON + 24 * 60 * MINUTE }],
+      ])('ignores %s', async (_, library, seen) => {
+        clock(NOON)
+        sessionStorage.setItem('steam_seen_playing', JSON.stringify(seen))
+        const answer = heldSteam()
+        show()
+        answer({ profile: idle, recent: {}, games: library })
+        await waitFor(() => expect(text()).toMatch(/ \| Portal 2$/))
+      })
     })
 
     it('remembers a game it saw being played, on the next tab too', async () => {

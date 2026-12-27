@@ -11,7 +11,9 @@ const MIN_PLAYED_AT = 86_400_000 // Steam gives day one of 1970 when it doesn't 
 const SEEN_KEY = 'steam_seen_playing'
 export const readSeen = () => {
   try {
-    return JSON.parse(sessionStorage.getItem(SEEN_KEY))
+    const seen = JSON.parse(sessionStorage.getItem(SEEN_KEY))
+    // Its time is the server's, so a visitor's clock can be a little behind it.
+    return seen?.at < Date.now() + 60 * 60 * 1000 ? seen : null
   } catch {
     return null
   }
@@ -25,13 +27,12 @@ export const saveSeen = (game) => {
 }
 
 // The game in the library with the latest play time, as { appid, name, header, at }. Not the
-// first recent game: Steam doesn't put those in the order they were played. `asOf` is when the
-// library was read, so a time after it is wrong. `seen` is a game this visit saw being played:
-// the library can be an hour behind it.
-export function lastPlayedGame(library = [], asOf, seen = null) {
+// first recent game: Steam doesn't put those in the order they were played. `seen` is a game
+// this visit saw being played: the library can be an hour behind it.
+export function lastPlayedGame(library = [], seen = null) {
   return library
     .filter((game) => game.name && isGame(game))
     .map((game) => ({ appid: game.appid, name: game.name, header: game.art?.header, at: game.rtime_last_played * 1000 }))
-    .filter(({ at }) => at > MIN_PLAYED_AT && at <= asOf)
+    .filter(({ at }) => at > MIN_PLAYED_AT)
     .reduce((latest, game) => (latest && latest.at >= game.at ? latest : game), seen)
 }

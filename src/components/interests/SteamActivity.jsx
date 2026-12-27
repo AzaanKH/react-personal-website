@@ -38,17 +38,17 @@ function Picture({ src, pending }) {
 
 // What's being played on Steam, or what was last. Always there, at one height, so the shelves
 // below stay put when it changes: the longest label is reserved, and the title keeps to a line.
-export default function SteamActivity({ steamData, fetchedAt, errors, loading }) {
+export default function SteamActivity({ steamData, errors, loading }) {
   const { profile, gameLibrary } = steamData
   // A failed Refresh keeps the old profile, which can't say what's on now.
   const live = profile?.gameextrainfo && !errors.profile && isGame({ appid: profile.gameid })
-    ? { appid: Number(profile.gameid), name: profile.gameextrainfo, header: profile.gameart?.header, at: fetchedAt.profile }
+    ? { appid: Number(profile.gameid), name: profile.gameextrainfo, header: profile.gameart?.header, at: profile.asOf }
     : null
   const [seen, setSeen] = useState(readSeen)
   if (live && live.at !== seen?.at) setSeen(live)
   useEffect(() => { if (seen) saveSeen(seen) }, [seen])
 
-  const game = live ?? lastPlayedGame(gameLibrary, fetchedAt.games, seen)
+  const game = live ?? lastPlayedGame(gameLibrary, seen)
   const pending = !game && loading
   const nothing = gameLibrary ? 'No recent games to show' : 'Not available right now'
   const header = game?.header ?? (game?.appid > 0 ? steamHeader(game.appid) : null)
