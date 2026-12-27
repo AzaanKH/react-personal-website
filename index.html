@@ -81,7 +81,7 @@
       // The browser won't ask again for a script or stylesheet that failed, so do it once the site answers.
       (function () {
         // A page that was itself reloaded doesn't reload again, so this can't loop.
-        var reloaded = performance.getEntriesByType('navigation')[0].type === 'reload';
+        var reloaded = !performance.getEntriesByType('navigation').some(function (visit) { return visit.type !== 'reload'; });
         addEventListener('error', function (event) {
           var file = event.target;
           if (file.rel === 'stylesheet') ask(1000, function () { return restyle(file); });
