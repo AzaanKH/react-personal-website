@@ -1,11 +1,11 @@
 # Running rank (desktop numbers only)
 
-**The hunt is ending, by the owner's decision.** #62, #70 and #71 are merged (main is 189aca4). #64 and #65 are final, passed the Simulator and wait for a last review. No new PRs. Branches kept for later, without a PR: 10wh/idle-animations, 10wh/card-blur, 10wh/lineup-names.
+**The hunt is ending, by the owner's decision.** #62, #70 and #71 are merged (main is 189aca4). #64 is final, passed the Simulator and waits for a last review. #65 passed the Simulator and has one review fix being made. No new PRs. Branches kept for later, without a PR: 10wh/idle-animations, 10wh/card-blur, 10wh/lineup-names.
 
 | # | PR | Win | Risk | Desktop evidence |
 |---|---|---|---|---|
 | 1 | #64 steam-shelves-cached, final f3625a8, with the always-there "Last played" card | High for returning visitors, none on a first visit | Low to medium: the review fixes are in, but it is now a larger change (+1048/-122, much of it tests) | Click to shelves: phone 747 -> 19 ms (39x), desktop 1996 -> 16; library hang 8.4 s -> 15 ms (older commit) |
-| 2 | #65 recover-dropped-connection, final 7a754b2 (iOS Simulator: 21 of 21 drops recovered) | High when a connection drops while loading, none otherwise | Low to medium: a page can reload itself once | 6 s drop while loading, 12 visits per browser: page 2 -> 12 (Chromium), 2 -> 11 (WebKit); room 2 -> 10 and 2 -> 11; healthy load unchanged |
+| 2 | #65 recover-dropped-connection, being fixed after the review of 7a754b2 (iOS Simulator: 21 of 21 drops recovered) | High when a connection drops while loading, none otherwise | Low to medium: a page can reload itself once | 6 s drop while loading, 12 visits per browser: page 2 -> 12 (Chromium), 2 -> 11 (WebKit); room 2 -> 10 and 2 -> 11; healthy load unchanged |
 | 3 | **Merged** #62 football-recovers | High | Low to medium: it replaces the polling code; more requests in some outages, and a return visit waits for a late schedule | Back online 192 -> 0.3 s; hung request 180 -> 14.4 s (12.5x); late schedule and stalled week 1505 -> 1030 ms |
 | 4 | #61 football-prefetch (stacked on #62), d7f5273, on hold | High if the visitor pauses about 3 s at the TV, none on a quick click | Medium: the reviewer advises leaving it (12.7 s against 6.1 s when opened during a slow early request; a final result hidden for almost 3 min) | 705 -> 14 ms at 300 ms RTT; 6 extra Sleeper requests once, only for a visitor with no saved score who stays at the TV |
 | 5 | **Merged** (8f0d483) #66 menu-before-react | Medium (4-5x) | Low to medium | Navigation to menu open: 4G 2282 -> 577 ms, 3G 7855 -> 1464 ms. |
