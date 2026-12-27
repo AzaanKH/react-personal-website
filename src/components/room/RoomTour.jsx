@@ -86,10 +86,12 @@ export default function RoomTour({ phone, triggerRef }) {
     const element = document.querySelector(`[data-tour="${current.target}"]`)
     if (!element) return
     element.classList.add(RING_CLASS)
-    // On phones the tour sits below the room, beside it in landscape.
-    // The room stays visible while the new instructions scroll into reach.
+    // On phones the tour sits between the room and the list, or beside the room in landscape.
+    // Instructions about the list only have to be in reach. The rest are about what's above
+    // them, so they go to the bottom of the screen: a short phone hasn't room for much else.
     const target = phone ? panel.current : element
-    target?.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' })
+    const block = phone && current.target !== 'projects' ? 'end' : 'nearest'
+    target?.scrollIntoView?.({ block, behavior: reducedMotion ? 'auto' : 'smooth' })
     return () => element.classList.remove(RING_CLASS)
   }, [current, reducedMotion, run, phone])
 

@@ -319,8 +319,9 @@ export function RoomOverview({ onOpen, onNavigate }) {
   function openProject(next) {
     setLit(null)
     opened.open(next)
-    // The list may have been scrolled past the scene.
-    overview.current?.scrollIntoView?.({ block: 'start' })
+    // The list may have been scrolled past the scene. Once the project is on the page: before
+    // that, a short window stopped too far down.
+    requestAnimationFrame(() => overview.current?.scrollIntoView?.({ block: 'start' }))
   }
   const projectProps = {
     openProject: opened.project, onOpenProject: opened.open && openProject, lit, setLit,

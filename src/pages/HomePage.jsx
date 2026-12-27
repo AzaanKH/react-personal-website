@@ -206,7 +206,11 @@ function DesktopRoom({ open, onNavigate }) {
               ))}
             </nav>
           </details>
-          <button type="button" ref={tourButton} onClick={() => window.dispatchEvent(new Event('room-tour'))}>
+          <button type="button" ref={tourButton} onClick={() => {
+            // It's about the whole room, so it starts from there.
+            onNavigate?.('home')
+            requestAnimationFrame(() => window.dispatchEvent(new Event('room-tour')))
+          }}>
             Show me around
           </button>
         </div>

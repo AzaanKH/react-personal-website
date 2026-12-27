@@ -33,9 +33,9 @@ function arrange(labels, order, far, width, height) {
 export function placeLabels(labels, width, height) {
   const order = labels.map((_, i) => i)
   const usual = arrange(labels, order, 24, width, height)
-  // The map of a phone on its side is this small, and the first to be placed can leave the last
+  // The map of a small phone, or of any on its side, is this narrow, and the first to be placed can leave the last
   // no room. Another order, or a longer way, may show more of them.
-  if (width >= 240 || !usual.includes(null)) return usual
+  if (width >= 280 || !usual.includes(null)) return usual
   const missing = places => places.filter(place => !place).length
   return [24, 44].flatMap(far => order.map(first => arrange(labels, [first, ...order.filter(i => i !== first)], far, width, height)))
     .reduce((best, places) => (missing(places) < missing(best) ? places : best), usual)

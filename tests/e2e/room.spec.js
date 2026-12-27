@@ -746,6 +746,39 @@ test('the Home link shows the whole room from its top', async ({ page, isMobile 
   await expect.poll(() => page.locator('#main').evaluate(main => main.scrollTop)).toBe(0)
 })
 
+test('the tour keeps what it talks about in view', async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? { width: 320, height: 568 } : { width: 1280, height: 720 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await gotoPage(page, isMobile ? '/' : '/#view-screen')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: isMobile ? 'Quick tour' : 'Show me around' }).click()
+  const tour = page.locator('.room-tour')
+  await expect(tour).toContainText('Start with a project')
+  // From a close-up it goes to the whole room first.
+  await expect(page.locator('.room-directory [data-project]').first()).toBeInViewport()
+  await tour.getByRole('button', { name: 'Next' }).click()
+  if (isMobile) await expect(page.locator('.model-view')).toBeInViewport({ ratio: .7 })
+  await tour.getByRole('button', { name: 'Next' }).click()
+  await tour.getByRole('button', { name: 'Next' }).click()
+  await expect(page.locator('.enter-room')).toBeInViewport({ ratio: 1 })
+  await expect(tour).toBeInViewport({ ratio: .95 })
+})
+
+test('a short window on a computer keeps its own layout', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones have theirs')
+  await page.setViewportSize({ width: 1100, height: 480 })
+  await gotoPage(page, '/')
+  await expect(page.locator('h1')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText('Browse all collections')).toBeVisible()
+  // Opening the tallest project once left its way back under the header.
+  await page.setViewportSize({ width: 800, height: 600 })
+  await page.locator('.room-directory [data-project=notchrouter]').click()
+  await expect(page.locator('.room-project-back')).toBeVisible()
+  await page.waitForTimeout(300)
+  const header = await page.locator('header').first().boundingBox()
+  expect((await page.locator('.clay-tabs').boundingBox()).y).toBeGreaterThanOrEqual(header.y + header.height - 1)
+})
+
 test('all four labels fit on the map on small phones, each with its own tap area', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The desktop map is wider')
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -764,14 +797,17 @@ test('all four labels fit on the map on small phones, each with its own tap area
   }
 })
 
-test('a phone on its side still names all four areas on its map', async ({ page, isMobile }) => {
+test('the smallest maps still name all four areas', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Phones only')
-  await page.setViewportSize({ width: 750, height: 292 }) // an iPhone 17's, less its safe areas
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  // Pixel's room is the smallest.
-  await gotoPage(page, '/?look=pixel')
-  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator('.wall-label[data-state=name]:visible')).toHaveCount(4)
+  // An iPhone 17's window less its safe areas, where Pixel's room is the smallest, and the
+  // smallest upright, where Anime's once lost Window.
+  for (const [look, width, height] of [['pixel', 750, 292], ['anime', 320, 568]]) {
+    await page.setViewportSize({ width, height })
+    await gotoPage(page, `/?look=${look}`)
+    await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('.wall-label[data-state=name]:visible'), look).toHaveCount(4)
+  }
 })
 
 test('a finger on a label scrolls the page up and down, and turns the room sideways', async ({ page }, testInfo) => {

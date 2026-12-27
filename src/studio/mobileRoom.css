@@ -247,6 +247,7 @@
   margin-bottom: 12px;
   box-shadow: none;
   scroll-margin-top: calc(var(--header) + var(--area-bar));
+  scroll-margin-bottom: 8px;
 }
 .mobile-room .room-tour-target { animation: none; outline-offset: 2px }
 .mobile-room .model-view.room-tour-target { outline-offset: -2px }
@@ -372,7 +373,10 @@
     .room-directory li small { font-size: 13px }
   }
 }
-@media (orientation: landscape) and (min-width: 620px) and (max-height: 500px) {
+/* On its side: only where roomLocation.js chooses the phone layout, not in a short window on a
+   computer, which keeps the desktop's. */
+@media (orientation: landscape) and (min-width: 620px) and (max-width: 760px) and (max-height: 500px),
+  (orientation: landscape) and (min-width: 620px) and (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
   .room-page:not(:has(.mobile-room)) {
     padding-top: 0; /* <main> still has the header's */
     .page-shell:first-child { padding-top: 8px }
