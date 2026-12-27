@@ -64,6 +64,8 @@ cut('a page works after the whole connection drops part way through', async ({ p
 // Playwright's WebKit may not do the same: check a change here in the iOS Simulator.
 cut('Home asks again for every half-loaded script before it reloads', async ({ page, site }) => {
   const loads = documents(page)
+  // Preloaded all the same, but not drawn: drawing is slow without a GPU.
+  await page.addInitScript(() => { delete window.WebGL2RenderingContext })
   site.half = /\/assets\/(vendor|camera|BufferGeometryUtils)-.*\.js$/
   await page.goto('/', { waitUntil: 'commit' })
   await expect.poll(() => site.asked.filter((url) => site.half.test(url)).length).toBe(3)
