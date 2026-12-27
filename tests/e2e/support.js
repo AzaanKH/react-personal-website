@@ -75,38 +75,6 @@ export const test = base.extend({
 
 export { expect }
 
-export const isPhone = (testInfo) => Boolean(testInfo.project.use.isMobile)
-export const isChromium = (testInfo) => testInfo.project.name.includes('chromium')
-
-// Waits for React to have replaced the prerendered HTML: the app root renders <main id="main">.
-export async function gotoPage(page, url) {
-  const response = await page.goto(url, { waitUntil: 'domcontentloaded' })
-  await page.locator('#main').waitFor()
-  await page.locator('h1').first().waitFor({ state: 'attached' })
-  return response
-}
-
-// Whether the page scrolls sideways, with the first few elements that stick out.
-export function measureOverflow(page) {
-  return page.evaluate(() => {
-    const width = document.documentElement.clientWidth
-    const wide = [...document.querySelectorAll('body *')]
-      .filter((element) => {
-        const box = element.getBoundingClientRect()
-        return box.width > 0 && box.right > width + 1 && getComputedStyle(element).position !== 'fixed'
-      })
-      .filter((element) => !element.closest('[aria-hidden="true"], .carousel-viewport'))
-      .slice(0, 5)
-      .map((element) => `${element.tagName.toLowerCase()}.${[...element.classList].join('.')}`)
-    return { scrollWidth: document.documentElement.scrollWidth, width, wide }
-  })
-}
-
-export async function expectNoSidewaysScroll(page, label = '') {
-  const overflow = await measureOverflow(page)
-  expect(overflow.scrollWidth, `${label} scrolls sideways at ${overflow.width}px; sticking out: ${overflow.wide.join(', ')}`).toBeLessThanOrEqual(overflow.width + 1)
-}
-
 // Box and computed styles, ::before and ::after too, for one of each kind of element (the same
 // tag and classes in the same kind of parent). Screenshots won't do:
 // Linux draws small monospace text a pixel up or down from one load to the next.
@@ -137,4 +105,36 @@ export function elementStyles() {
         after: styles(element, '::after'),
       }
     })
+}
+
+export const isPhone = (testInfo) => Boolean(testInfo.project.use.isMobile)
+export const isChromium = (testInfo) => testInfo.project.name.includes('chromium')
+
+// Waits for React to have replaced the prerendered HTML: the app root renders <main id="main">.
+export async function gotoPage(page, url) {
+  const response = await page.goto(url, { waitUntil: 'domcontentloaded' })
+  await page.locator('#main').waitFor()
+  await page.locator('h1').first().waitFor({ state: 'attached' })
+  return response
+}
+
+// Whether the page scrolls sideways, with the first few elements that stick out.
+export function measureOverflow(page) {
+  return page.evaluate(() => {
+    const width = document.documentElement.clientWidth
+    const wide = [...document.querySelectorAll('body *')]
+      .filter((element) => {
+        const box = element.getBoundingClientRect()
+        return box.width > 0 && box.right > width + 1 && getComputedStyle(element).position !== 'fixed'
+      })
+      .filter((element) => !element.closest('[aria-hidden="true"], .carousel-viewport'))
+      .slice(0, 5)
+      .map((element) => `${element.tagName.toLowerCase()}.${[...element.classList].join('.')}`)
+    return { scrollWidth: document.documentElement.scrollWidth, width, wide }
+  })
+}
+
+export async function expectNoSidewaysScroll(page, label = '') {
+  const overflow = await measureOverflow(page)
+  expect(overflow.scrollWidth, `${label} scrolls sideways at ${overflow.width}px; sticking out: ${overflow.wide.join(', ')}`).toBeLessThanOrEqual(overflow.width + 1)
 }

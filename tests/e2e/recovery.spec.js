@@ -183,7 +183,7 @@ test('a lost stylesheet comes back in place, and nothing else loads again', asyn
   page.on('request', (request) => { if (request.url().endsWith('.js')) scripts.push(request.url()) })
   await page.route('**/assets/index-*.css', (route) => route.abort(), { times: 1 })
   await page.goto('/about', { waitUntil: 'commit' })
-  await page.waitForTimeout(3000)
+  await page.waitForTimeout(6500)
   expect(loads).toHaveLength(1)
   expect(scripts).toHaveLength(new Set(scripts).size)
   await expect(lostStyles(page)).toHaveCount(0)
@@ -220,7 +220,7 @@ test('a lost stylesheet never costs a message written once React runs', async ({
   await page.locator('#site-links a[href="/about"]').click()
   await expect(page.getByLabel('Message')).toHaveCount(0)
   back.resolve()
-  await page.waitForTimeout(3000)
+  await page.waitForTimeout(6500)
   expect(loads).toHaveLength(1)
   await expect(lostStyles(page)).toHaveCount(0)
   await page.goBack()
@@ -231,6 +231,8 @@ for (const [order, scriptWaits, stylesWait] of [
   ['the stylesheet, then the script', () => 700, 0],
   ['the script, then the stylesheet', () => 0, 700],
   ['the script once the stylesheet is back', (page) => expect(lostStyles(page)).toHaveCount(0), 0],
+  // WebKit leaves a half-loaded script like this when the connection drops.
+  ['the stylesheet, while the script never answers', () => new Promise(() => {}), 0],
 ]) {
   test(`one reload after losing ${order}`, async ({ page }, testInfo) => {
     const loads = documents(page)
@@ -247,8 +249,9 @@ for (const [order, scriptWaits, stylesWait] of [
     await page.goto('/about', { waitUntil: 'commit' })
     await expect.poll(() => loads.length, { timeout: 15_000 }).toBe(2)
     await expectApp(page)
+    // A script that never answers reports nothing.
     // Chromium holds the script back until the stylesheet is settled, so it always reports that first.
-    expect(failed).toEqual(stylesWait && !isChromium(testInfo) ? ['SCRIPT', 'LINK'] : ['LINK', 'SCRIPT'])
+    expect(failed).toEqual(stylesWait && !isChromium(testInfo) ? ['SCRIPT', 'LINK'] : order.includes('never') ? ['LINK'] : ['LINK', 'SCRIPT'])
     expect(await lostStyles(page).evaluate((link) => link.sheet.cssRules.length)).toBeGreaterThan(0)
     expect(loads).toHaveLength(2)
   })
