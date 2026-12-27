@@ -1,9 +1,11 @@
-// What the desk's left monitor plays when a project is opened in the Room: a few seconds, once,
-// ending on a frame that can be read by itself. The Draft Assistant has its own, made of real
+// What a project's screen plays when it's opened in the room: a few seconds, once, ending on a
+// frame that can be read by itself, which it shows the rest of the time. The Draft Assistant has its own, made of real
 // screenshots (draftDemo.js), and NotchRouter plays on the MacBook (macbook.js).
 //
 // The numbers are the case studies' (data/projects.js; a test checks). On a phone the screen is
 // about 340px across, so nothing here is set smaller than 44px.
+import { getProject, openFacts } from '../data/projects'
+
 const WIDTH = 1280
 const HEIGHT = 720
 const SANS = '"Space Grotesk", system-ui, sans-serif'
@@ -157,12 +159,15 @@ function paxos({ ctx, fill, dot, text, faded }, t) {
 
 const demos = { 'start-sit': [startSit, 2], 'devenv-mcp': [devenv, 2.4], paxos: [paxos, 2.6] }
 
-// Takes over the monitor's texture, fading from what was on it. Nothing for a project that
-// isn't here.
+// Any other project's name, for the Draft Assistant until its screenshots arrive.
+const title = name => ({ fill, text }) => {
+  fill('#1b1836')
+  text(name, 640, 390, 96, '#fffbf5', { weight: 700, align: 'center' })
+}
+
+// Draws on a screen's texture, starting with how it ends.
 export function projectDemo(texture, slug) {
-  if (!demos[slug]) return undefined
-  const [paintAt, length] = demos[slug]
-  const before = texture.image
+  const [paintAt, length] = demos[slug] ?? [title(openFacts(getProject(slug)).name), 0]
   const canvas = document.createElement('canvas')
   canvas.width = WIDTH
   canvas.height = HEIGHT
@@ -176,14 +181,17 @@ export function projectDemo(texture, slug) {
     texture.needsUpdate = true
     paintAt(kit, clock)
   }
+  clock = length
+  paint()
   return {
-    // Until it plays, what was there before.
+    // Its first frame, until play().
     start() {
-      texture.needsUpdate = true
-      kit.faded(1, () => kit.ctx.drawImage(before, 0, 0, WIDTH, HEIGHT))
+      playing = false
+      clock = 0
+      paint()
     },
-    play(on) {
-      playing = on
+    play() {
+      playing = true
       clock = 0
     },
     end() {
@@ -196,7 +204,6 @@ export function projectDemo(texture, slug) {
       if (!playing || clock >= length) return false
       clock = Math.min(length, clock + dt)
       paint()
-      kit.faded(1 - clamp(clock / .2), () => kit.ctx.drawImage(before, 0, 0, WIDTH, HEIGHT))
       return clock < length
     },
   }

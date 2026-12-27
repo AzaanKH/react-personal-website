@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/pages/RoomPage.jsx"
+  - "src/pages/HomePage.jsx"
   - "src/components/room/**"
   - "src/studio/**"
   - "src/data/room.js"
@@ -16,28 +16,31 @@ paths:
   - "public/room/**"
 ---
 
-# The Room and the 3D scene
+# The room and the 3D scene
 
-The Interests page and the Room are one page: the interests are what's on the room's walls. Home shows the same scene; its own behaviour is in `home-projects.md`.
+The room is Home: the projects are on its screens and the interests are around it. What Home says beside it is in `home-projects.md`.
 
 ## Areas and links
 
-- Areas are TV (`screen`), Shelf, Desk and Window; `WALLS` orders them. Desktop shows a collection beside the scene, phones above the content. Everything in the scene has an accessible control outside it, so the page also works with the static fallback.
+- Areas are Projects (`desk`), TV and games (`screen`), Shelf and Window; `WALLS` orders them. The PC, keyboard, controller and headset live by the TV under "My setup" (`gear` in `data/room.js`). Desktop shows a collection beside the scene, phones above the content. Everything in the scene has an accessible control outside it, so the page also works with the static fallback.
 - `studio/collections.js` maps hashes to the same places on every layout. **Keep old area links working** when changing the filters.
-- `/room#<object id>` (such as `/room#ddia`) opens that object's card with its wall behind it; closing restores the collection hash with `replaceState`. An object id must never equal an element id on the page (a test checks).
+- `/#<object id>` (such as `/#ddia`) opens that object's card with its wall behind it; closing restores the collection hash with `replaceState`. An object id must never equal an element id on the page (a test checks).
 - Phones use one history entry per area.
-- The peek (`usePeek` in `studio/useStudioRoom.js`) swings the room once per page load, on Home and on the Room's map. A drag cancels it, and reduced motion or a reload skips it.
+- The peek (`usePeek` in `studio/useStudioRoom.js`) swings the room once per page load, on the map. A drag cancels it, and reduced motion or a reload skips it.
 
 ## Turning your head inside
 
 - The inside view turns only so far each way (`left` and `right` in `insideViews`, `studio/framing.js`): the room has two real walls, and a full turn is mostly bare wall. Seen from outside, it turns all the way round.
 - A drag past the limit meets resistance and eases back on release (`studio/softStop.js`). Under reduced motion it just stops.
 
-## Projects on the desk
+## Projects on the screens
 
-- A project's row flies to its screen and shows the panel Home shows: NotchRouter on the MacBook, the others on the left monitor (`screenOf` in `studio/Diorama.jsx`). Its address is `/room#<slug>`, so a slug must not equal an object or collection id. `studio/useRoomProject.js` owns the history: opening adds an entry, going on to the next replaces it, and closing returns to the list it was opened from, with the focus on its row.
-- Pointing at a row only changes the still on the monitor (`studio/projectScreen.js`). Each row also links straight to the case study, and without 3D the row is that link.
-- **The demos** (`studio/projectDemos.js`, `draftDemo.js`, and `ask` in `macbook.js`) play once, after a click and once the camera is there (`demo` in `studio/camera.js`), in under five seconds (WCAG 2.2.2), and end on a frame that reads by itself. A link, Back and reduced motion go straight to that frame. Set nothing on the monitor smaller than 44px of its 1280, or phones can't read it.
+- Each project has its own screen: the two monitors, the two on the wall, and NotchRouter on the MacBook. `studio/projectScreens.js` makes them, and `projectScreens` in `studio/framing.js` says where each is. The camera view, the label and the hit target share one name, `screen-<slug>` (`screenOf`).
+- A row, a label or the screen itself opens a project: the camera flies there and the panel shows its number and the way to the case study. Its address is `/#<slug>`, so a slug must not equal an object or collection id. `studio/useRoomProject.js` owns the history: opening adds an entry, going on to the next replaces it, and closing returns to the list it was opened from (the map's or the close-up's), with the focus on its row.
+- Pointing at a row brings its screen forward and opens its label (`lit` in `studio/Diorama.jsx`, `point` in `studio/camera.js`), and pointing at a screen marks its row. Without 3D a row is a link to the case study.
+- **The demos** (`studio/projectDemos.js`, `draftDemo.js`, and `ask` in `macbook.js`) play once, after a click and once the camera is there (`demo` in `studio/camera.js`), in under five seconds (WCAG 2.2.2), and end on a frame that reads by itself, which is also what the screen shows at rest. A link, Back and reduced motion go straight to that frame. Set nothing on a screen smaller than 44px of its 1280, or phones can't read it.
+- `studio/draftDemo.js` moves a cursor onto a button in a real screenshot. Retaking either screenshot means checking the button's position there. They are 230 KB, so they load once the room has settled; until then that screen shows the project's name.
+- The labels over the canvas must be in the page when the room attaches to it: the camera finds them once (`bindPins`).
 - An open project is always seen from outside the room: the inside view's canvas is another shape, which would squash it.
 
 ## The fantasy season on the TV
@@ -53,12 +56,14 @@ The Interests page and the Room are one page: the interests are what's on the ro
 
 ## The page on a phone
 
-- Upright, the room runs from edge to edge (`--stage` in `studio/mobileRoom.css`), less on a short phone so the first area or collection shows below it. A touch that starts within 24px of the screen's edge doesn't turn it, on a label either (`atEdge` in `studio/Diorama.jsx`): that's where Safari's swipe back begins.
-- An open project trims its picture above and below (`--seen`) so its first button stays in view. The project's screen and the strip Replay sits on are never trimmed. In windows under 660px tall the buttons also come before the words.
+- Upright, the room runs from edge to edge (`--stage` in `studio/mobileRoom.css`), less on a short phone so the first projects or the start of a collection shows below it. On a 390 by 844 screen all five projects are in view; `room.spec.js` checks that and that every control is 44px.
+- The server doesn't know it's a phone, so the HTML is the desktop's. The end of `mobileRoom.css` puts its parts where the app will: change both together (`pages.spec.js` compares them).
+- A touch that starts within 24px of the screen's edge doesn't turn it, on a label either (`atEdge` in `studio/Diorama.jsx`): that's where Safari's swipe back begins.
+- An open project trims its picture above and below (`--seen`) so its first button stays in view. The project's screen and the strip Replay sits on are never trimmed. In windows under 660px tall, and on a phone on its side, the buttons also come before the words.
 
 ## Labels
 
-- Home and the Room share one label, `studio/SceneLabel.jsx` (`.scene-label` in `studio.css`), black and coral in both themes. The round marks on objects use the same colours (`--label-*`), and the blueprint look sets its own navy and white ones. Buttons keep the site's accent in every look.
+- Everything in the room has one kind of label, `studio/SceneLabel.jsx` (`.scene-label` in `studio.css`), black and coral in both themes. The round marks on objects use the same colours (`--label-*`), and the blueprint look sets its own navy and white ones. Buttons keep the site's accent in every look.
 - The map's four labels (`OverviewPins` in `studio/Diorama.jsx`) are dots until the peek is over, then their names pop out. **Anything that skips the peek must also end the wait** (`due` and `skip` from `usePeek`), or they stay dots. Pointing at one, or at its row in the list, opens its second line (`hint` in `WALLS`), one at a time.
 - `studio/labels.js` keeps them off each other. On a map under 240px wide (a phone on its side) it tries other arrangements before it leaves one out.
 - Names stay visible at rest: they are the way around the room, and phones have no hover. The labels in the close-ups have no entrance.
@@ -66,9 +71,9 @@ The Interests page and the Room are one page: the interests are what's on the ro
 
 ## The scene is built once per page load
 
-- `useStudioRoom` puts the engine and canvas in `studio/keptRoom.js` as soon as they're built, and whatever shows the room next re-attaches them: the next page, or the Room's other layout when the window crosses the phone breakpoint. **Anything new a page changes in the room must be undone in `reset`** (`studio/camera.js`).
+- `useStudioRoom` puts the engine and canvas in `studio/keptRoom.js` as soon as they're built, and whatever shows the room next re-attaches them: the next visit to Home, or its other layout when the window crosses the phone breakpoint. **Anything new a page changes in the room must be undone in `reset`** (`studio/camera.js`).
 - The canvas isn't React's: it is appended to an empty `.model-canvas` host, whose handlers catch its bubbling events.
-- **A swipe back jumps** (`browserMoved` in `lib/history.js`): Safari has already drawn the page, so Home and the phone Room pass `still` to `focus`, which also takes the canvas's new size at once. Flying showed the close-up again over the map.
+- **A swipe back jumps** (`browserMoved` in `lib/history.js`): Safari has already drawn the page, so the phone layout passes `still` to `focus`, which also takes the canvas's new size at once. Flying showed the close-up again over the map.
 - What shows the room next renders before the old one unmounts, so the room stays in `keptRoom.js` while it's on screen. Without that, the next one can't know a room is coming, and shows the lamp or builds a second one.
 - When the WebGL context is lost, the page shows the still picture, and the next page or layout to show the room builds a new one. So does a change of season.
 - The room never waits for weather: it starts from Seattle's calendar and clock, and a late forecast updates the sky and lights in place.
@@ -79,13 +84,13 @@ The Interests page and the Room are one page: the interests are what's on the ro
 
 ## Looks
 
-- `studio/looks.js` lists the ways the room can be drawn. Visitors start on `clay` and choose another from the Style button in the Room's toolbar (`LookMenu.jsx`); the choice is kept in `localStorage['room_look_v1']` and Home follows it. `?look=anime`, `?sky=snow` (`SKIES`) and `?season=fall` (`SEASONS`) override the choice, the live weather and the season, in builds too, and are never saved.
-- **Weather.** Every look but blueprint shows it around the room: `weather` in the shaders draws the sky and what falls, and `coat` in `lookRenderer.js` whitens or wets the scenery's upward faces. Check a change in all five skies, by day and by night: `npm run looks -- "room anime"`.
+- `studio/looks.js` lists the ways the room can be drawn. Visitors start on `clay` and choose another from the Style button in the room's toolbar (`LookMenu.jsx`); the choice is kept in `localStorage['room_look_v1']`. `?look=anime`, `?sky=snow` (`SKIES`) and `?season=fall` (`SEASONS`) override the choice, the live weather and the season, in builds too, and are never saved.
+- **Weather.** Every look but blueprint shows it around the room: `weather` in the shaders draws the sky and what falls, and `coat` in `lookRenderer.js` whitens or wets the scenery's upward faces. Check a change in all five skies, by day and by night: `npm run looks -- "home anime"`.
 - **Season.** The anime look's tree and what falls from it follow the season the room was built with (`TREE` in `lookSets.js`): blossom, green, red, then bare.
 - Lettering in a set (`lettering` in `lookSets.js`) is sized in the room's units, about 43px each on a laptop and 21px on a phone, so keep it above .44.
 - Each look puts the room somewhere: `lookSets.js` adds what's around it and repaints its walls and floor, `lookShaders.js` draws the backdrop and the style, and `lookRenderer.js` runs both. Furniture and card objects never move, except in the blueprint's overview, where `shift` moves the labels too. Changing look never rebuilds the room, and `clay` skips all of it.
 - Scenery goes in a set's `left` or `back` group if it stands behind that wall, so it leaves when the wall does, and in `outside` otherwise, which shows only with the whole room in view.
-- Anime and pixel redraw at rest (`LIVELY`, 12 and 4 frames a second), only on screen with the whole room in view, and never under reduced motion. The menu's Moving scenery switch stops them; Home has no switch, so it stops them itself within five seconds (`brief` in `useStudioRoom.js`, WCAG 2.2.2).
+- Anime and pixel redraw at rest (`LIVELY`, 12 and 4 frames a second), only on screen with the whole room in view, and never under reduced motion. The menu's Moving scenery switch stops them (WCAG 2.2.2).
 - At rest, Anime runs only its last pass over the room as last drawn (`breathe` in `lookRenderer.js`). **Whatever changes the room must end in `draw()`**, or it doesn't show. Pixel's set moves too, so it draws everything.
 - After three slow frames in a row the scenery stops, whatever the switch says (`createStamina` in `studio/pace.js`): without a GPU it held up every click by most of a second. The switch keeps to the visitor's choice, and a note beside it says why nothing moves. Whatever draws the room next tries one frame more, unless the switch is off.
 - Pixel matches its colours on a target with one pixel per square, then blows that up (`pixelScreen`). In GLSL, `smoothstep` with its first edge above its second is undefined: write `1. - smoothstep(low, high, x)`.
@@ -94,7 +99,7 @@ The Interests page and the Room are one page: the interests are what's on the ro
 
 ## Header padding
 
-The Room runs under the header: RoomPage sets `data-room` on `#main`, and the CSS drops the top padding. Don't use `#main:has(.room-page)` (iOS Safari kept the match a frame too long and drew the next page 66px too high) or a negative margin (the phone room's sticky bar measures from inside that padding).
+The room runs under the header: HomePage sets `data-room` on `#main`, and the CSS drops the top padding. Don't use `#main:has(.room-page)` (iOS Safari kept the match a frame too long and drew the next page 66px too high) or a negative margin (the phone room's sticky bar measures from inside that padding).
 
 ## Cards (`components/room/InspectCard.jsx`)
 

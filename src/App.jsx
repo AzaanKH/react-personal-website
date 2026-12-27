@@ -13,10 +13,9 @@ import BlogPage from './pages/BlogPage'
 import BlogPostPage from './pages/BlogPostPage'
 import AboutPage from './pages/AboutPage'
 import ContactPage from './pages/ContactPage'
-import RoomPage from './pages/RoomPage'
 import { getPost } from './lib/posts'
 import { getProject } from './data/projects'
-import { browserMoved, goBack } from './lib/history'
+import { browserMoved } from './lib/history'
 import {
   applyMetadata,
   applyPageMetadata,
@@ -31,7 +30,6 @@ const pages = {
   projects: ProjectsPage,
   blog: BlogPage,
   about: AboutPage,
-  room: RoomPage,
   contact: ContactPage,
 }
 
@@ -75,8 +73,8 @@ export default function App({ initialPath }) {
     const canonicalPath = locationPath(current)
 
     if (window.location.pathname !== canonicalPath) {
-      // Preserve collection links such as /interests#gaming, now /room#gaming.
-      window.history.replaceState(current, '', canonicalPath + window.location.hash)
+      // Preserve links into the room such as /room#ddia, now /#ddia.
+      window.history.replaceState(current, '', canonicalPath + window.location.search + window.location.hash)
     }
   }, [])
 
@@ -95,8 +93,8 @@ export default function App({ initialPath }) {
       scrolls.current.set(entry.current, mainRef.current.scrollTop)
       entry.current = window.history.state?.id
       const next = { ...browserRoute(), swiped }
-      // The Room scrolls to its own areas.
-      if (next.page !== 'room') next.scroll = scrolls.current.get(entry.current)
+      // Home scrolls to the room's own areas.
+      if (next.page !== 'home') next.scroll = scrolls.current.get(entry.current)
       const follow = () => {
         setHasNavigated(true)
         setRoute(next)
@@ -111,23 +109,27 @@ export default function App({ initialPath }) {
   }, [])
 
   // `replace` swaps the URL without a history entry or a focus move.
-  // `hash` is read by the page it lands on (/room#ddia opens that book's card).
+  // `hash` is read by the page it lands on (/#ddia opens that book's card).
   const navigateToPage = useCallback((page, nextSlug = null, { replace = false, hash = '' } = {}) => {
     if (!pages[page]) return
     if (page === activePage && nextSlug === slug) {
       // Same page, new place on it: a real fragment change, so the page's hashchange
-      // listener sees it (RoomPage opens the card it names).
+      // listener sees it (HomePage opens the card it names).
       if (hash && window.location.hash !== `#${hash}`) window.location.hash = hash
-      // A link to Home with a project open (HomePage.jsx) goes back to the room.
-      else if (window.history.state?.open) goBack()
+      // A link to Home from a close-up shows the whole room again.
+      else if (page === 'home' && window.location.hash) {
+        window.history.pushState({ page, slug: null, id: Date.now() }, '', '/')
+        window.dispatchEvent(new Event('hashchange'))
+      }
       return
     }
 
     const next = { page, slug: nextSlug }
     // Keep a route back to the original room entry and its selected collection.
     if (['projects', 'about', 'contact'].includes(page)) {
-      if (activePage === 'room') {
-        next.roomReturn = { hash: window.location.hash.slice(1), steps: 1 }
+      if (activePage === 'home') {
+        // From the whole room, the way back is the Home link it already has.
+        if (window.location.hash) next.roomReturn = { hash: window.location.hash.slice(1), steps: 1 }
       } else if (route.roomReturn) {
         const { hash, steps } = route.roomReturn
         next.roomReturn = { hash, steps: replace ? steps : steps + 1 }

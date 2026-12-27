@@ -6,10 +6,10 @@ import RouteLink from '../RouteLink'
 import { CONTACT_LINKS, MEDIA_SECTIONS } from '../../data/room'
 import { SeattleWindow } from './LiveBits'
 
-export function DeskLinks({ onNavigate, onOpenProject, active, preview }) {
+export function ProjectLinks({ onNavigate, ...rows }) {
   return (
     <>
-      <RoomProjects onOpenProject={onOpenProject} onNavigate={onNavigate} active={active} preview={preview} />
+      <RoomProjects onNavigate={onNavigate} {...rows} />
       <div className="room-strip-foot">
         <RouteLink to="projects" onNavigate={onNavigate} className="room-cta">
           See all projects

@@ -1,10 +1,17 @@
-import { expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Box3, Raycaster, Vector3 } from 'three'
 import { buildRoom } from '../../src/studio/model'
 import { disposeMeshes } from '../../src/studio/shelfArt'
 import { OBJECTS } from '../../src/data/room'
 
 vi.mock('../../src/studio/art', () => ({ paint: () => document.createElement('canvas') }))
+
+// The projects' screens draw themselves (projectDemos.js), and jsdom has no canvas.
+beforeEach(() => {
+  const pen = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 0 }) : () => pen, set: () => true })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen)
+})
+afterEach(() => vi.restoreAllMocks())
 
 it('leaves space under the windowsill for everything on the shelf, even when lifted', () => {
   const { scene, shelf, left, lift } = buildRoom('winter')
@@ -24,7 +31,7 @@ it('leaves space under the windowsill for everything on the shelf, even when lif
   }
 })
 
-it('lifts the selected mesh out of its actual shelf, cabinet or desk and puts it back', () => {
+it('lifts the selected mesh out of its actual shelf or cabinet and puts it back', () => {
   const { scene, lift } = buildRoom('winter')
   try {
     for (const item of OBJECTS) {
@@ -32,7 +39,7 @@ it('lifts the selected mesh out of its actual shelf, cabinet or desk and puts it
       expect(prop.children.length, item.id).toBeGreaterThan(0)
       expect(lift(item.id, .5)).toBe(true)
       expect(prop.position.y).toBeGreaterThan(0)
-      expect(item.wall === 'screen' ? prop.position.x : prop.position.z).toBeGreaterThan(0)
+      expect(item.wall === 'screen' && !item.gear ? prop.position.x : prop.position.z).toBeGreaterThan(0)
       expect(lift(null, 1)).toBe(false)
       expect(prop.position.length()).toBe(0)
     }

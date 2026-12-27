@@ -18,7 +18,7 @@ const clamp = value => Math.min(1, Math.max(0, value))
 const easeInOut = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2
 const easeOut = t => 1 - (1 - t) ** 4
 
-// Takes over the monitor's texture. `first` is a loaded image; without `second` it holds still.
+// Draws on the monitor's texture. `first` and `second` are the loaded screenshots.
 export function draftDemo(texture, first, second) {
   const canvas = document.createElement('canvas')
   canvas.width = WIDTH
@@ -50,7 +50,7 @@ export function draftDemo(texture, first, second) {
   function paint() {
     texture.needsUpdate = true
     ctx.drawImage(first, 0, 0, WIDTH, first.naturalHeight * WIDTH / first.naturalWidth)
-    if (!playing) return
+    if (!clock) return
     const travel = easeInOut(clamp((clock - 1) / .75))
     const pressed = clock > PRESS && clock < PRESS + .17
     const slide = easeOut(clamp((clock - SLIDE) / .5))
@@ -74,19 +74,21 @@ export function draftDemo(texture, first, second) {
       cursor(x, y, pressed ? 3.1 : 3.6, visible)
     }
   }
-  paint()
 
   return {
-    play(on) {
-      const next = on && Boolean(second?.naturalWidth)
-      if (next === playing) return
-      playing = next
+    // Its first frame, until play().
+    start() {
+      playing = false
       clock = 0
       paint()
     },
+    play() {
+      playing = true
+      clock = 0
+    },
     // Straight to how it ends.
     end() {
-      playing = Boolean(second?.naturalWidth)
+      playing = false
       clock = END + 1
       paint()
     },

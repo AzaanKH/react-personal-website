@@ -121,18 +121,18 @@ function prerenderPages() {
         if (!assets.has(url)) assets.set(url, readFileSync(path.join(options.dir, url), 'utf8'))
         return assets.get(url)
       }
-      // Home and the Room draw in 3D. main.jsx asks for the renderer once it runs; naming its
+      // Home draws in 3D. main.jsx asks for the renderer once it runs; naming its
       // files in the HTML starts them sooner, after everything the text needs.
       const chunks = Object.values(bundle).filter(({ type }) => type === 'chunk')
       const renderer = chunks.find(({ facadeModuleId }) => facadeModuleId?.endsWith('/src/studio/camera.js'))
-      if (!renderer) this.error('No chunk for src/studio/camera.js to preload on Home and the Room')
+      if (!renderer) this.error('No chunk for src/studio/camera.js to preload on Home')
       const preloads = [renderer.fileName, ...renderer.imports]
         .filter((file) => !template.includes(file))
         .map((file) => `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${file}">\n    `).join('')
       for (const target of targets) {
         const body = await render(target.path)
         const page = renderHead(template, target.metadata).replace(EMPTY_ROOT, () => `<div id="root">${body}</div>`)
-        const drawn = [routes.home.path, routes.room.path].includes(target.path)
+        const drawn = target.path === routes.home.path
         const html = inlineCriticalCss(drawn ? page.replace('<link rel="stylesheet"', (link) => preloads + link) : page, readAsset)
         const file = path.join(options.dir, target.path === '/' ? 'index.html' : `${target.path.slice(1)}.html`)
         mkdirSync(path.dirname(file), { recursive: true })

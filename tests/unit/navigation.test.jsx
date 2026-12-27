@@ -21,8 +21,8 @@ describe('navigation', () => {
     for (const id of pageIds.filter((page) => !routes[page].navHidden)) {
       expect(navLink(routes[id].label)).toHaveAttribute('href', routes[id].path)
     }
-    expect(navLink(routes.room.label)).toHaveAttribute('href', '/room')
-    expect(within(nav()).queryByRole('link', { name: 'Interests' })).toBeNull()
+    // It's Home.
+    expect(within(nav()).queryByRole('link', { name: 'Room' })).toBeNull()
     expect(within(nav()).getByRole('link', { current: 'page' })).toBe(navLink('Home'))
   })
 
@@ -117,7 +117,7 @@ describe('navigation', () => {
     window.matchMedia = vi.fn(query => ({
       matches: query.includes('(max-width: 760px)'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
     }))
-    window.history.replaceState(null, '', '/room')
+    window.history.replaceState(null, '', '/')
     // As the script in index.html leaves it: open, with focus on a link.
     const links = pageIds.filter(id => id !== 'contact' && !routes[id].navHidden).map(id => routes[id])
     const root = document.createElement('div')
@@ -135,18 +135,23 @@ describe('navigation', () => {
     expect(navLink('Projects')).toHaveFocus()
   })
 
-  it('keeps reading and game status in the Room and links Home to it', async () => {
-    const user = userEvent.setup()
+  it('opens an old link to the room on Home, with its place and settings', async () => {
+    window.history.replaceState(null, '', '/room?look=pixel#ddia')
     render(<App />)
-    expect(screen.queryByText(/currently reading/i)).toBeNull()
-    expect(screen.queryByText(/Bellevue, WA/)).toBeNull()
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/.netlify/functions/weather'])
-
-    await user.click(screen.getByRole('link', { name: 'Explore room' }))
-    await user.click(await screen.findByRole('link', { name: /The shelf/ }))
-    const book = await screen.findByRole('button', { name: /Currently reading.*Designing Data-Intensive Applications/ })
-    expect(book).toHaveTextContent('Currently reading')
-    await user.click(book)
     expect(await screen.findByRole('dialog')).toHaveAccessibleName('Designing Data-Intensive Applications')
+    expect(window.location.pathname + window.location.search).toBe('/?look=pixel')
+    expect(document.querySelector('.seasonal-studio')).toHaveAttribute('data-look', 'pixel')
+  })
+
+  it('shows the whole room again from the Home link, and Back returns to the close-up', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/#view-shelf')
+    render(<App />)
+    expect(screen.getByRole('group', { name: 'Books' })).toBeInTheDocument()
+    await user.click(navLink('Home'))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Projects' })).toBeInTheDocument()
+    expect(window.location.hash).toBe('')
+    window.history.back()
+    expect(await screen.findByRole('group', { name: 'Books' })).toBeInTheDocument()
   })
 })

@@ -18,6 +18,6 @@ export function hashObject() {
   try {
     return roomCard(decodeURIComponent(window.location.hash.slice(1)))
   } catch {
-    return null // a malformed escape, e.g. /room#%E0
+    return null // a malformed escape, e.g. /#%E0
   }
 }

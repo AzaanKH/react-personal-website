@@ -12,11 +12,11 @@ vi.mock('../../src/studio/camera', () => ({
 describe('room collections', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
-    window.history.replaceState(null, '', '/room')
+    window.history.replaceState(null, '', '/')
   })
 
   it('opens all seven consoles and waits for a choice, including on the still view', async () => {
-    window.history.replaceState(null, '', '/room#view-screen')
+    window.history.replaceState(null, '', '/#view-screen')
     const onOpen = vi.fn()
     render(<RoomOverview onOpen={onOpen} />)
     const consoles = within(screen.getByRole('group', { name: 'Consoles' }))
@@ -81,7 +81,7 @@ describe('room collections', () => {
       await user.click(screen.getByRole('button', { name: 'Room overview' }))
       expect(focus).toHaveBeenLastCalledWith('home', false, false)
       expect(screen.getByRole('button', { name: 'Enter room' })).toBeInTheDocument()
-      await vi.waitFor(() => expect(screen.getByRole('link', { name: /The shelf/ })).toHaveFocus())
+      await vi.waitFor(() => expect(screen.getByRole('link', { name: 'Shelf' })).toHaveFocus())
     } finally {
       context.mockRestore()
     }
@@ -117,7 +117,7 @@ describe('room collections', () => {
   it('uses one caption and links pointer previews to the matching shelf row in both directions', async () => {
     vi.stubGlobal('WebGL2RenderingContext', class {})
     const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
-    window.history.replaceState(null, '', '/room#view-shelf')
+    window.history.replaceState(null, '', '/#view-shelf')
     try {
       const { container } = render(<RoomOverview />)
       await screen.findByRole('button', { name: 'Enter room' })

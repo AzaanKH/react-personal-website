@@ -28,9 +28,9 @@ describe('the room’s looks', () => {
 
   it('lets the URL override the look and the sky, and ignores names it doesn’t know', () => {
     saveLook({ look: 'pixel', moving: true })
-    window.history.replaceState(null, '', '/room?look=anime&sky=snow')
+    window.history.replaceState(null, '', '/?look=anime&sky=snow')
     expect(readLook()).toMatchObject({ look: 'anime', sky: 'snow' })
-    window.history.replaceState(null, '', '/room?look=manga&sky=frogs')
+    window.history.replaceState(null, '', '/?look=manga&sky=frogs')
     expect(readLook()).toMatchObject({ look: 'pixel', sky: undefined })
     localStorage.setItem('room_look_v1', '{oops')
     expect(readLook().look).toBe('clay')
@@ -38,9 +38,9 @@ describe('the room’s looks', () => {
 
   it('doesn’t save a look that only came from the URL', () => {
     saveLook({ look: 'anime' })
-    window.history.replaceState(null, '', '/room?look=pixel')
+    window.history.replaceState(null, '', '/?look=pixel')
     saveLook({ moving: false })
-    window.history.replaceState(null, '', '/room')
+    window.history.replaceState(null, '', '/')
     expect(readLook()).toMatchObject({ look: 'anime', moving: false })
   })
 
@@ -48,7 +48,7 @@ describe('the room’s looks', () => {
     expect(Object.keys(TREE).sort()).toEqual([...SEASONS].sort())
     expect(TREE.winter).toMatchObject({ leaves: [], falls: 0 })
     expect(readSeason()).toBe('auto')
-    window.history.replaceState(null, '', '/room?season=fall')
+    window.history.replaceState(null, '', '/?season=fall')
     expect(readSeason()).toBe('fall')
   })
 

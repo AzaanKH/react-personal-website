@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import HomeRoom from '../../src/studio/HomeRoom'
+import { RoomOverview } from '../../src/studio/Diorama'
 import { StudioContext } from '../../src/studio/context'
 
 const { mountRoom, engines } = vi.hoisted(() => {
@@ -30,7 +30,7 @@ describe('the 3D room between pages', () => {
   afterEach(() => context.mockRestore())
 
   it('shows the room built on an earlier page at once, with no loading lamp', async () => {
-    const first = render(<HomeRoom screens={[]} />)
+    const first = render(<RoomOverview />)
     const canvas = first.container.querySelector('canvas')
     await vi.waitFor(() => expect(canvas).toHaveClass('loaded'))
     first.unmount()
@@ -38,7 +38,7 @@ describe('the 3D room between pages', () => {
     expect(engines[0].dispose).not.toHaveBeenCalled()
     expect(canvas.isConnected).toBe(false)
 
-    const { container } = render(<HomeRoom screens={[]} />)
+    const { container } = render(<RoomOverview />)
     expect(container.querySelector('canvas')).toBe(canvas)
     expect(canvas).toHaveClass('loaded')
     expect(container.querySelector('.room-loading')).toBeNull()
@@ -48,9 +48,9 @@ describe('the 3D room between pages', () => {
     expect(mountRoom).toHaveBeenCalledTimes(1)
   })
 
-  // As the Room's two layouts do when the window crosses the phone breakpoint.
+  // As Home's two layouts do when the window crosses the phone breakpoint.
   const layout = (key, season = 'fall') => (
-    <StudioContext value={{ season, look: 'clay' }}><HomeRoom key={key} screens={[]} /></StudioContext>
+    <StudioContext value={{ mode: season, season, look: 'clay' }}><RoomOverview key={key} /></StudioContext>
   )
 
   it('hands the room on between two layouts of one page, back and forth', async () => {
@@ -95,12 +95,12 @@ describe('the 3D room between pages', () => {
   })
 
   it('builds a new room when the kept one lost its WebGL context', async () => {
-    const first = render(<HomeRoom screens={[]} />)
+    const first = render(<RoomOverview />)
     await vi.waitFor(() => expect(first.container.querySelector('canvas')).toHaveClass('loaded'))
     first.unmount()
     engines[0].lost.mockReturnValue(true)
 
-    const { container } = render(<HomeRoom screens={[]} />)
+    const { container } = render(<RoomOverview />)
     expect(container.querySelector('.room-loading')).not.toBeNull()
     expect(engines[0].dispose).toHaveBeenCalled()
     await vi.waitFor(() => expect(mountRoom).toHaveBeenCalledTimes(2))

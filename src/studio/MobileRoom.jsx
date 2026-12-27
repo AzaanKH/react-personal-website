@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import ErrorBoundary from '../components/ErrorBoundary'
+import HomeIntro from '../components/room/HomeIntro'
+import RoomDirectory from '../components/room/RoomDirectory'
 import RoomProject from '../components/room/RoomProject'
 import { Collection } from './ClayCollection'
 import { collectionHash, collectionLocation, collections } from './collections'
 import SecretsHud from '../components/room/SecretsHud'
 import RoomTour from '../components/room/RoomTour'
 import { WALLS } from '../data/room'
-import { projects } from '../data/projects'
 import useGameDay from '../lib/gameDay'
 import { browserMoved, goBack } from '../lib/history'
 import AreaIcon from './AreaIcon'
@@ -16,44 +17,7 @@ import { StudioScene } from './Diorama'
 import useRoomProject from './useRoomProject'
 import useSeasonDrive from './useSeasonDrive'
 
-const areas = {
-  screen: {
-    description: 'Full movie library, shows, consoles & football',
-    groups: collections.screen,
-  },
-  shelf: {
-    description: 'Books, keepsakes & my favorite movies and games',
-    groups: collections.shelf,
-  },
-  desk: {
-    description: 'My setup, PC games & projects',
-    groups: [{ id: 'setup', label: 'Setup' }, { id: 'gaming', label: 'PC games' }, { id: 'projects', label: 'Projects' }],
-  },
-  window: { description: 'Seattle views & contact links', groups: [] },
-}
-
-function Directory({ select, setPointing }) {
-  return (
-    <nav className="mobile-directory" aria-label="Room areas">
-      {WALLS.map(({ id, name }) => (
-        <a key={id} href={`#view-${id}`} data-view={id}
-          onPointerEnter={event => { if (event.pointerType === 'mouse') setPointing(id) }}
-          onPointerLeave={() => setPointing(null)}
-          onClick={event => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-          event.preventDefault()
-          select(id)
-        }}>
-          <AreaIcon id={id} />
-          <span><strong>{name}</strong><small>{areas[id].description}</small></span>
-          <ChevronRight size={17} aria-hidden="true" />
-        </a>
-      ))}
-    </nav>
-  )
-}
-
-const shortLabels = { football: 'Fantasy', shows: 'Shows' }
+const shortLabels = { football: 'Fantasy', shows: 'Shows', gaming: 'Setup' }
 
 // One history entry per area. Changing the collection inside an area doesn't add
 // steps to Safari's Back gesture. A shared link can return to the map in place.
@@ -65,20 +29,19 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   const [entered, setInside] = useState(false)
   // The area whose row the mouse is on, in a narrow window on a computer.
   const [pointing, setPointing] = useState(null)
+  // The project being pointed at, in the list or in the room.
+  const [lit, setLit] = useState(null)
   const opened = useRoomProject(location, setLocation)
   const { drive, football, onStill } = useSeasonDrive()
   const inside = entered && !opened.project
-  // The project on the monitor and marked in the list. One that opens stays so once it closes,
-  // however it was opened: from its row, a link, or Back.
-  const [project, setProject] = useState(opened.project ?? projects[0])
-  if (opened.project && opened.project !== project) setProject(opened.project)
   const room = useRef(null)
   const tourButton = useRef(null)
   const game = useGameDay()
   const { view } = location
-  const area = areas[view]
-  const name = WALLS.find(item => item.id === view)?.name
-  const group = area?.groups.find(item => item.id === location.group) ?? area?.groups[0]
+  const area = WALLS.find(item => item.id === view)
+  const name = area?.name
+  const groups = area ? collections[view] : []
+  const group = groups.find(item => item.id === location.group) ?? groups[0]
 
   useEffect(() => {
     const follow = () => setLocation(collectionLocation())
@@ -112,6 +75,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
 
   function openProject(next) {
     setSwiped(false)
+    setLit(null)
     opened.open(next)
     // Its screen is above the list, which may have been scrolled.
     document.getElementById('main')?.scrollTo?.(0, 0)
@@ -122,7 +86,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   }
 
   function select(id) {
-    window.history.pushState({ ...window.history.state, fromRoomMap: true }, '', `#view-${id}`)
+    window.history.pushState({ ...window.history.state, fromRoomMap: true }, '', collectionHash(id))
     setLocation({ view: id })
     setSwiped(false)
     setPointing(null)
@@ -169,30 +133,27 @@ export default function MobileRoom({ onOpen, onNavigate }) {
         {area ? (
           <>
             <button type="button" className="mobile-back" onClick={opened.project ? closeProject : back}>
-              <ArrowLeft size={18} aria-hidden="true" /> {opened.project ? 'Projects' : 'Room'}
+              <ArrowLeft size={18} aria-hidden="true" /> {opened.project && !opened.fromMap ? 'Projects' : 'Room'}
             </button>
-            <h1 className="display-heading" tabIndex={-1}><AreaIcon id={view} />{name}</h1>
+            <h1 className="display-heading" tabIndex={-1}><AreaIcon id={view} />{area.short ?? name}</h1>
           </>
         ) : (
-          <h1 className="display-heading" tabIndex={-1}>Azaan’s <em>room.</em></h1>
+          <h1 className="display-heading" tabIndex={-1}>Azaan <em>Khalfe</em></h1>
         )}
         <div data-tour="secrets"><SecretsHud key={view} /></div>
       </div>
-      {!area && (
-        <div className="mobile-room-guide">
-          <p>Tap a label to explore.</p>
-          <button type="button" ref={tourButton} onClick={() => window.dispatchEvent(new Event('room-tour'))}>Quick tour</button>
-        </div>
-      )}
+      {!area && <HomeIntro />}
       <div className="clay-overview" data-focus={view} data-project={opened.project ? '' : undefined} data-inside={inside || undefined} data-swiped={swiped || undefined}>
         <StudioScene phone inside={inside} setInside={goInside} toggleInside={() => goInside(!inside)} still={swiped}
           gameDay={game?.status === 'complete' ? undefined : game?.team}
           view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen} pointing={pointing}
-          selected={project} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} />
+          lit={lit} setLit={setLit} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} />
         {!area ? (
           <div className="mobile-destinations">
             <RoomTour phone triggerRef={tourButton} />
-            <Directory select={select} setPointing={setPointing} />
+            <RoomDirectory phone select={select} setPointing={setPointing} lit={lit} setLit={setLit}
+              onOpenProject={opened.open && openProject} onNavigate={onNavigate}
+              tour={<button type="button" ref={tourButton} onClick={() => window.dispatchEvent(new Event('room-tour'))}>Quick tour</button>} />
           </div>
         ) : opened.project ? (
           <section className="mobile-collection" aria-label={opened.project.name}>
@@ -200,16 +161,16 @@ export default function MobileRoom({ onOpen, onNavigate }) {
           </section>
         ) : (
           <section className="mobile-collection" aria-label={name}>
-            {group && (
+            {groups.length > 1 && (
               <div className="mobile-choices" role="group" aria-label={`Browse ${name}`}>
-                {area.groups.map(item => (
+                {groups.map(item => (
                   <button type="button" key={item.id} data-group={item.id} aria-pressed={group === item}
                     aria-label={item.label} onClick={() => browse(item.id)}>{shortLabels[item.id] ?? item.label}</button>
                 ))}
               </div>
             )}
             <ErrorBoundary compact key={group?.id}>
-              <Collection phone wall={view} group={group?.id} expandMovies={location.expandMovies} onOpen={onOpen} onNavigate={onNavigate} football={football} project={project} onOpenProject={opened.open && openProject} />
+              <Collection phone wall={view} group={group?.id} expandMovies={location.expandMovies} onOpen={onOpen} onNavigate={onNavigate} football={football} lit={lit} setLit={setLit} onOpenProject={opened.open && openProject} />
             </ErrorBoundary>
           </section>
         )}

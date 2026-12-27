@@ -1,4 +1,4 @@
-// Everything in the room (/room): its four walls and every object you can click. Plain
+// Everything in the room on Home: its four walls and every object you can click. Plain
 // data (no JSX), like projects.js, so the prerender can render it without a browser.
 //
 // Lines in `line` are Azaan's own words, lightly edited. `facts` are short key/value rows
@@ -38,11 +38,11 @@ export const CURRENT_READ = readingBook ? { ...readingBook, progress: status.rea
 
 // The room directory and its matching camera views.
 export const WALLS = [
-  { id: 'screen', name: 'TV', hint: 'Movies, shows, consoles', title: 'TV and consoles', blurb: 'My full movie library, shows, anime, consoles and fantasy football.' },
-  { id: 'shelf', name: 'Shelf', hint: 'Books, keepsakes, favorites', title: 'The shelf', blurb: 'Books, keepsakes and my favorite movies and games.' },
-  { id: 'desk', name: 'Desk', hint: 'Setup, PC games, projects', title: 'The desk', blurb: 'My PC, Steam games, setup and projects.' },
-  { id: 'window', name: 'Window', hint: 'Seattle views, contact', title: 'Out the window', blurb: 'The Seattle skyline, local weather and contact links.' },
-].map((wall, index) => ({ ...wall, num: String(index + 1).padStart(2, '0') }))
+  { id: 'desk', name: 'Projects', hint: 'Five, each on its own screen', title: 'Projects' },
+  { id: 'screen', name: 'TV & games', short: 'TV', hint: 'Consoles, my setup, movies', title: 'TV and games' },
+  { id: 'shelf', name: 'Shelf', hint: 'Books, keepsakes, favorites', title: 'The shelf' },
+  { id: 'window', name: 'Window', hint: 'Seattle views, contact', title: 'Out the window' },
+]
 
 const MODEL = (file, extra = {}) => ({ type: 'model', src: `/room/models/${file}`, file, ...extra })
 
@@ -69,9 +69,10 @@ export const OBJECTS = [
   // 01 Desk
   {
     id: 'pc',
-    wall: 'desk',
+    wall: 'screen',
+    gear: true,
     title: 'The PC',
-    kicker: 'Under the desk',
+    kicker: 'Beside the TV',
     line: 'I built it in 2021, when crypto made GPUs scarce. Now AI makes every component expensive.',
     facts: [
       { k: 'CPU', v: 'AMD Ryzen 5 5600X' },
@@ -87,27 +88,30 @@ export const OBJECTS = [
   },
   {
     id: 'keyboard',
-    wall: 'desk',
+    wall: 'screen',
+    gear: true,
     title: 'Razer Huntsman',
-    kicker: 'On the desk',
+    kicker: 'Under the TV',
     line: 'Optical switches, and the RGB is just on auto.',
     facts: [{ k: 'Lighting', v: 'Auto RGB' }],
     stage: MODEL('huntsman.glb', { glow: 'rgb', label: 'A keyboard with cycling RGB lighting' }),
   },
   {
     id: 'controller',
-    wall: 'desk',
+    wall: 'screen',
+    gear: true,
     title: 'PS5 controller',
-    kicker: 'Next to the keyboard',
+    kicker: 'Under the TV',
     line: 'It’s a PS5 controller, but it’s paired to the PC.',
     stage: MODEL('dualsense.glb', { label: 'A white and black game controller' }),
   },
 
   {
     id: 'headset',
-    wall: 'desk',
+    wall: 'screen',
+    gear: true,
     title: 'Audeze Maxwell headset',
-    kicker: 'Under the desk',
+    kicker: 'Beside the TV',
     line: 'The soft strap sits just below the steel headband. Turn the headset to see how the mic curves around the left earcup.',
     facts: [
       { k: 'Drivers', v: '90 mm planar magnetic' },
@@ -326,7 +330,9 @@ export function withGameDay(object, game) {
   }
 }
 
-export const objectsOnWall = (wall) => OBJECTS.filter((object) => object.wall === wall)
+// The gear is on the TV's wall too, but listed apart from the consoles (`gear`).
+export const objectsOnWall = (wall) => OBJECTS.filter((object) => object.wall === wall && !object.gear)
+export const GEAR = OBJECTS.filter((object) => object.gear)
 
 export const MEDIA_SECTIONS = [
   { id: 'movies', label: 'Movies' },
@@ -349,7 +355,7 @@ export const CONTACT_LINKS = [
 ]
 
 // ---------------------------------------------------------------------------------
-// Cards for everything in interests.json, so every poster on /room opens one. An entry
+// Cards for everything in interests.json, so every poster in the room opens one. An entry
 // that is also on the shelf gets that object's card (its line, its secrets), with the
 // entry's rating, hours, and outbound link added, so it reads the same wherever it's
 // clicked. `href` is the outbound link the card offers (TMDB, Steam, or IGDB).

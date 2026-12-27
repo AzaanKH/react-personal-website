@@ -8,10 +8,9 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint } from './art'
-import { projectScreen } from './projectScreen'
+import { gearPlaces } from './framing'
+import { createProjectScreens } from './projectScreens'
 import { macbook } from './macbook'
-import { draftDemo } from './draftDemo'
-import { projectDemo } from './projectDemos'
 import { seasonDrive } from './seasonDrive'
 
 export function buildRoom(season) {
@@ -102,8 +101,13 @@ export function buildRoom(season) {
         i%3 ? green : '#8cab49', -.25-i*.097,a)
     }
   }
-  const parts = { box, cylinder, ball, panel, plant, shade, add }
+  const screens = createProjectScreens()
+  const parts = { box, cylinder, ball, panel, plant, shade, add, screen: screens.picture }
   const groups = { left, back, base: floor, foreground, ornaments, desk, chair, media }
+  for (const [slug, holder] of Object.entries(screens.holders)) {
+    groups[holder.name] = holder
+    ;(slug === 'start-sit' || slug === 'paxos' ? back : desk).add(holder)
+  }
   function setWall(side) {
     group = groups[side]
   }
@@ -132,12 +136,19 @@ export function buildRoom(season) {
   // Keep each interactive prop together, including its label and any
   // asynchronously loaded meshes. The cabinet's local X points at the viewer.
   const holders = { screen: groups.consoles, desk, shelf: groups.shelves }
-  const props = OBJECTS.map(({ id, wall }) => {
+  const props = OBJECTS.map(({ id, wall, gear }) => {
     const holder = new T.Group()
     holder.name = id
-    holders[wall].add(holder)
     groups[id] = holder
-    return { holder, wall, amount: 0 }
+    if (gear) {
+      const { from, to, scale } = gearPlaces[id]
+      const place = new T.Group()
+      place.scale.setScalar(scale)
+      place.position.set(...to.map((value, i) => value - from[i] * scale))
+      place.add(holder)
+      media.add(place)
+    } else holders[wall].add(holder)
+    return { holder, sideways: wall === 'screen' && !gear, amount: 0 }
   })
   for (const { id, x, scale } of plushSets) {
     const build = id === 'minion-duo' ? minionDuo : plushies
@@ -148,13 +159,14 @@ export function buildRoom(season) {
     toys.scale.setScalar(scale)
     groups[id].add(toys)
   }
-  // Only the headset lifts on hover. Its hook stays attached to the desk.
+  // Only the headset lifts on hover. Its hook stays on the wall.
   const headphones = headset(true)
   headphones.position.set(-.32, .891, -.866)
   headphones.rotation.y = -.43
   headphones.scale.setScalar(.34)
   groups.headset.add(headphones)
   groups.lid = new T.Group()
+  groups.lid.name = 'notchrouter'
   groups.lid.position.set(-1.94, 1.549, -1.72)
   desk.add(groups.lid)
   buildSetup(parts, setWall, palette, season)
@@ -243,17 +255,9 @@ export function buildRoom(season) {
     }
     const home = view === 'home'
     chair.visible = foreground.visible = ottoman.visible = book.visible = home
-    desk.visible = home || view === 'desk' || view === 'monitor' || view === 'laptop' || view === 'macbook'
+    desk.visible = home || view === 'desk' || view.startsWith('screen-')
     media.visible = home || view === 'screen'
     groups.shelves.visible = home || view === 'shelf' || view === 'window'
-  }
-  // Reuse the existing GPU texture, restoring the original stream on exit.
-  function showProject(project) {
-    const monitor = textures.get('stream')
-    const canvas = monitor.image
-    const image = project ? projectScreen(project) : paint('stream')
-    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
-    monitor.needsUpdate = true
   }
   // The fantasy season on the TV. Without one, the game that's always on.
   let sharpness
@@ -269,27 +273,23 @@ export function buildRoom(season) {
   function lift(id, easing) {
     let moving = false
     for (const prop of props) {
-      const { holder, wall } = prop
+      const { holder, sideways } = prop
       const goal = holder.name === id ? 1 : 0
       if (goal === prop.amount) continue
       const delta = goal - prop.amount
       const amount = Math.abs(delta) < .006 ? goal : prop.amount + delta * easing
       prop.amount = amount
       if (amount !== goal) moving = true
-      holder.position.set(wall === 'screen' ? amount * .13 : 0, amount * .046, wall === 'screen' ? 0 : amount * .14)
+      holder.position.set(sideways ? amount * .13 : 0, amount * .046, sideways ? 0 : amount * .14)
     }
     return moving
   }
   return {
     scene, left, back, enclosure, lights: { sky, sun, lamp, fill }, lift, palette, solid,
     // What the blueprint look pulls apart (lookRenderer.js).
-    parts: { left, back, desk, media, chair, ottoman, book, foreground, shelves: groups.shelves, base: floor }, shelf: groups.shelves, illuminate, isolate, showProject,
+    parts: { left, back, desk, media, chair, ottoman, book, foreground, shelves: groups.shelves, base: floor }, shelf: groups.shelves, illuminate, isolate, screens,
     // Drawn again when the wallpaper on its screen loads.
-    openMac: onLoad => macbook(groups.lid, onLoad),
-    // The Draft Assistant's screenshots on the monitor showProject draws on, which
-    // showProject() clears again.
-    showDraft: (first, second) => draftDemo(textures.get('stream'), first, second),
-    showDemo: slug => projectDemo(textures.get('stream'), slug),
+    openMac: onLoad => macbook(groups.lid, onLoad), lid: groups.lid,
     showSeason,
   }
 }

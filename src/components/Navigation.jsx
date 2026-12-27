@@ -93,8 +93,8 @@ export default function Navigation({ activePage, roomReturn, onNavigate, theme, 
         </div>
         <div ref={links} id="site-links" className={open ? 'menu-open' : undefined}>
           {pageIds.filter(id => id !== 'contact' && !routes[id].navHidden).map(id => (
-            id === 'room' && roomReturn ? (
-              <RouteLink key={id} className="room-return" to="room" hash={roomReturn.hash}
+            id === 'home' && roomReturn ? (
+              <RouteLink key={id} className="room-return" to="home" hash={roomReturn.hash}
                 aria-label="Back to room" onClick={close} onNavigate={() => goBack(roomReturn.steps)}>
                 <ArrowLeft size={16} aria-hidden="true" />
                 <span><span>Back to </span>room</span>

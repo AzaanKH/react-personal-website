@@ -58,9 +58,8 @@ it('draws once for everything a page sets as it shows the room again', async () 
   expect(await during(() => room.attach()), 'in the same frame as the page').toBe(1)
   expect(await during(async () => {
     room.focus('home')
-    room.mac('idle', true)
-    room.draft(document.createElement('img'))
-    room.draft(document.createElement('img'), document.createElement('img'))
+    room.demo()
+    room.light(false, 'clear', false)
     await frames(5)
   })).toBe(1)
 })
@@ -77,8 +76,7 @@ it('draws once for posters that arrive together', async () => {
 it('draws nothing for a page that has left, and a new theme at once', async () => {
   expect(await during(() => room.light(true, 'clear', false))).toBe(1)
   expect(await during(async () => {
-    room.project()
-    room.draft(document.createElement('img'))
+    room.demo()
     room.detach()
     await frames(3)
   })).toBe(0)
@@ -161,7 +159,7 @@ it('draws a change in full over moving scenery, without taking the machine for a
     for (let i = 0; i < 5; i += 1) {
       expect(await nextDrawing(), 'the scenery alone').toBe(1)
       cost = 40
-      anime.draft(document.createElement('img'))
+      anime.demo()
       expect(await during(frame), 'the room, its lines, and both combined').toBe(3)
       cost = 0
     }
@@ -181,7 +179,7 @@ it('still flies to another view, and leaves the drawing to the flight', async ()
     room.focus('desk')
     await frames(3)
     const before = drawings.count
-    room.draft(document.createElement('img'))
+    room.demo()
     await frames(1)
     expect(drawings.count - before).toBe(1)
   })
