@@ -2,7 +2,7 @@
 // script or stylesheet that failed, so the page has to recover by itself (index.html).
 import { createServer } from 'node:http'
 import { createDistServer } from '../../scripts/serve-dist.js'
-import { expect, test } from './support.js'
+import { elementStyles, expect, isChromium, test } from './support.js'
 
 const documents = (page) => {
   const seen = []
@@ -86,7 +86,6 @@ cut('Home asks again for every half-loaded script before it reloads', async ({ p
 for (const [name, file, times] of [
   ['the app’s script', '**/assets/index-*.js', 1],
   ['a script the app imports', '**/assets/vendor-*.js', 2],
-  ['the stylesheet', '**/assets/index-*.css', 1],
 ]) {
   test(`the page reloads once after losing ${name}`, async ({ page }) => {
     const loads = documents(page)
@@ -168,10 +167,31 @@ test('a file lost late in a slow load asks for one reload', async ({ page }, tes
   await expectApp(page)
 })
 
-// By then React has given up waiting for the stylesheet and started without it (main.jsx).
+const lostStyles = (page) => page.locator('body > link[rel="stylesheet"]')
+
+test('a lost stylesheet comes back in place, and nothing else loads again', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const read = async () => {
+    await expectApp(page)
+    await page.evaluate(() => document.fonts.ready)
+    return page.evaluate(elementStyles)
+  }
+  await page.goto('/about')
+  const whole = await read()
+  const loads = documents(page)
+  const scripts = []
+  page.on('request', (request) => { if (request.url().endsWith('.js')) scripts.push(request.url()) })
+  await page.route('**/assets/index-*.css', (route) => route.abort(), { times: 1 })
+  await page.goto('/about', { waitUntil: 'commit' })
+  await page.waitForTimeout(3000)
+  expect(loads).toHaveLength(1)
+  expect(scripts).toHaveLength(new Set(scripts).size)
+  await expect(lostStyles(page)).toHaveCount(0)
+  expect(await read()).toEqual(whole)
+})
+
 test('the styles come back after a request that never answers', async ({ page }, testInfo) => {
   oneProject(testInfo)
-  const loads = documents(page)
   await page.route('**/assets/index-*.css', (route) => route.abort(), { times: 1 })
   let hung = false
   await page.route('**/favicon.svg', (route) => {
@@ -179,10 +199,60 @@ test('the styles come back after a request that never answers', async ({ page },
     hung = true
   })
   await page.goto('/about', { waitUntil: 'commit' })
-  await expect.poll(() => loads.length, { timeout: 20_000 }).toBe(2)
   await expectApp(page)
-  expect(await page.evaluate(() => document.querySelector('body > link[rel="stylesheet"]').sheet.cssRules.length)).toBeGreaterThan(0)
+  await expect(lostStyles(page)).toHaveCount(0, { timeout: 20_000 })
+  expect(hung).toBe(true)
 })
+
+test('a lost stylesheet never costs a message written once React runs', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The same on a phone, through its menu')
+  await page.addInitScript(() => Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('Blocked', 'SecurityError') } }))
+  const loads = documents(page)
+  const back = Promise.withResolvers()
+  await page.route('**/assets/index-*.css', (route) => route.abort(), { times: 1 })
+  await page.route('**/favicon.svg', async (route) => {
+    await back.promise
+    await route.continue()
+  })
+  await page.goto('/contact', { waitUntil: 'commit' })
+  await expectApp(page)
+  await page.getByLabel('Message').fill('Hello there')
+  await page.locator('#site-links a[href="/about"]').click()
+  await expect(page.getByLabel('Message')).toHaveCount(0)
+  back.resolve()
+  await page.waitForTimeout(3000)
+  expect(loads).toHaveLength(1)
+  await expect(lostStyles(page)).toHaveCount(0)
+  await page.goBack()
+  await expect(page.getByLabel('Message')).toHaveValue('Hello there')
+})
+
+for (const [order, scriptWaits, stylesWait] of [
+  ['the stylesheet, then the script', () => 700, 0],
+  ['the script, then the stylesheet', () => 0, 700],
+  ['the script once the stylesheet is back', (page) => expect(lostStyles(page)).toHaveCount(0), 0],
+]) {
+  test(`one reload after losing ${order}`, async ({ page }, testInfo) => {
+    const loads = documents(page)
+    const failed = []
+    await page.exposeFunction('noteFailed', (tag) => failed.push(tag))
+    await page.addInitScript(() => addEventListener('error', (event) => window.noteFailed(event.target.tagName), true))
+    const lose = (file, wait) => page.route(file, async (route) => {
+      const ready = wait(page)
+      await (typeof ready === 'number' ? new Promise((resolve) => setTimeout(resolve, ready)) : ready)
+      await route.abort()
+    }, { times: 1 })
+    await lose('**/assets/index-*.js', scriptWaits)
+    await lose('**/assets/index-*.css', () => stylesWait)
+    await page.goto('/about', { waitUntil: 'commit' })
+    await expect.poll(() => loads.length, { timeout: 15_000 }).toBe(2)
+    await expectApp(page)
+    // Chromium holds the script back until the stylesheet is settled, so it always reports that first.
+    expect(failed).toEqual(stylesWait && !isChromium(testInfo) ? ['SCRIPT', 'LINK'] : ['LINK', 'SCRIPT'])
+    expect(await lostStyles(page).evaluate((link) => link.sheet.cssRules.length)).toBeGreaterThan(0)
+    expect(loads).toHaveLength(2)
+  })
+}
 
 // Holds the app's script back until `start`, which can lose it instead.
 const holdApp = async (page) => {

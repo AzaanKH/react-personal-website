@@ -106,3 +106,35 @@ export async function expectNoSidewaysScroll(page, label = '') {
   const overflow = await measureOverflow(page)
   expect(overflow.scrollWidth, `${label} scrolls sideways at ${overflow.width}px; sticking out: ${overflow.wide.join(', ')}`).toBeLessThanOrEqual(overflow.width + 1)
 }
+
+// Box and computed styles, ::before and ::after too, for one of each kind of element (the same
+// tag and classes in the same kind of parent). Screenshots won't do:
+// Linux draws small monospace text a pixel up or down from one load to the next.
+export function elementStyles() {
+  // A running animation's value depends on when it's read. Which one runs is still compared.
+  document.getAnimations().forEach((animation) => animation.cancel())
+  const names = [...getComputedStyle(document.body)]
+  const styles = (element, pseudo) => {
+    const computed = getComputedStyle(element, pseudo)
+    if (pseudo && computed.content === 'none') return {}
+    return Object.fromEntries(names.map((name) => [name, computed.getPropertyValue(name)]))
+  }
+  const seen = new Set()
+  const kind = (element) => `${element?.tagName}.${element?.getAttribute('class')}`
+  return [document.documentElement, document.body, ...document.querySelectorAll('#root *')]
+    // The lamp is on a timer, and a picture's size can wait for its file.
+    .filter((element) => !element.closest('.room-loading, img'))
+    .filter((element) => {
+      const key = `${kind(element.parentElement)} > ${kind(element)}`
+      return !seen.has(key) && seen.add(key)
+    })
+    .map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect()
+      return {
+        name: `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}`,
+        styles: { box: [x, y, width, height].join(), ...styles(element) },
+        before: styles(element, '::before'),
+        after: styles(element, '::after'),
+      }
+    })
+}

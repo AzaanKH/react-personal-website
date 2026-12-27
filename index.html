@@ -78,38 +78,54 @@
         document.addEventListener('focusin', close);
         document.addEventListener('keydown', close);
       })();
-      // The app's script or stylesheet failed, and the browser won't ask again: reload once the site
-      // answers. A page that was itself reloaded is left alone, so this can't loop.
+      // The browser won't ask again for a script or stylesheet that failed, so do it once the site answers.
       (function () {
-        var done = performance.getEntriesByType('navigation')[0].type === 'reload';
+        // A page that was itself reloaded doesn't reload again, so this can't loop.
+        var reloaded = performance.getEntriesByType('navigation')[0].type === 'reload';
         addEventListener('error', function (event) {
-          if (done || !(event.target.tagName === 'SCRIPT' || event.target.rel === 'stylesheet')) return;
-          done = true;
-          ask(1000);
+          var file = event.target;
+          if (file.rel === 'stylesheet') ask(1000, function () { return restyle(file); });
+          // A failed script never ran, so React hasn't started.
+          if (file.tagName !== 'SCRIPT' || reloaded) return;
+          reloaded = true;
+          ask(1000, reload);
         }, true);
-        function ask(wait) {
+        function ask(wait, recover) {
           setTimeout(function () {
             fetch('/favicon.svg', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(10000) }).then(function (response) {
               // An error page or a Wi-Fi login page isn't the site.
               if (!response.ok || !/svg/.test(response.headers.get('content-type'))) throw response;
-              // Safari doesn't ask the server again for a file it has half of, even in a reload, so get
-              // them whole first. A failure means the connection is down again; a stuck one can't hold this up.
-              var files = Array.from(document.querySelectorAll('script[src], link[rel=modulepreload], link[rel=stylesheet]'));
-              return Promise.race([
-                Promise.all(files.map(function (file) {
-                  return fetch(file.src || file.href, { cache: 'reload' }).then(function (whole) { return whole.blob(); });
-                })),
-                new Promise(function (resolve) { setTimeout(resolve, 15000); }),
-              ]);
-            }).then(function () {
-              var writing = Array.from(document.querySelectorAll('form input, textarea')).some(function (field) {
-                return field.value || field === document.activeElement;
-              });
-              if (!writing) location.reload();
+              return recover();
             }).catch(function () {
-              if (wait < 60000) ask(wait * 2);
+              if (wait < 60000) ask(wait * 2, recover);
             });
           }, wait);
+        }
+        // In place, as React may be running. Not a new link: Safari can fail that from the half it has.
+        function restyle(link) {
+          return fetch(link.href, { cache: 'reload', signal: AbortSignal.timeout(15000) }).then(function (response) {
+            return response.ok ? response.text() : Promise.reject(response);
+          }).then(function (css) {
+            var style = document.createElement('style');
+            style.textContent = css;
+            link.replaceWith(style);
+          });
+        }
+        // Safari doesn't ask the server again for a file it has half of, even in a reload, so get them
+        // whole first. A failure means the connection is down again; a stuck one can't hold this up.
+        function reload() {
+          var files = Array.from(document.querySelectorAll('script[src], link[rel=modulepreload], link[rel=stylesheet]'));
+          return Promise.race([
+            Promise.all(files.map(function (file) {
+              return fetch(file.src || file.href, { cache: 'reload' }).then(function (whole) { return whole.blob(); });
+            })),
+            new Promise(function (resolve) { setTimeout(resolve, 15000); }),
+          ]).then(function () {
+            var writing = Array.from(document.querySelectorAll('form input, textarea')).some(function (field) {
+              return field.value || field === document.activeElement;
+            });
+            if (!writing) location.reload();
+          });
         }
       })();
     </script>
