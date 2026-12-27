@@ -33,9 +33,13 @@ const during = async act => {
   return drawings.count - before
 }
 
-let room, posters
+let room, posters, words
 beforeEach(async () => {
-  const pen = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 0 }) : () => pen, set: () => true })
+  words = []
+  const pen = new Proxy({}, {
+    get: (_, key) => key === 'measureText' ? () => ({ width: 0 }) : key === 'fillText' ? text => { words.push(text) } : () => pen,
+    set: () => true,
+  })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen)
   posters = []
   vi.stubGlobal('Image', class { constructor() { posters.push(this) } })
@@ -184,4 +188,14 @@ it('still flies to another view, and leaves the drawing to the flight', async ()
     expect(drawings.count - before).toBe(1)
   })
   expect(drawn).toBeGreaterThan(2)
+})
+
+it('starts NotchRouter’s demo over on Replay', async () => {
+  const project = { slug: 'notchrouter' }
+  await room.demo(project, false)
+  expect(words.at(-1)).toBe('Open session')
+  words.length = 0
+  await room.demo(project, true)
+  expect(words, 'the notch is waiting again').toContain('Review')
+  expect(words).not.toContain('Open session')
 })

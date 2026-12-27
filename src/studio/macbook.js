@@ -184,6 +184,7 @@ export function macbook(hinge, onLoad) {
       if (moving) paint()
       return moving || wait > 0
     },
+    isUp: () => mode !== 'shut',
     // Jumps to how the current mode ends.
     settle: () => laptop.set(mode, true),
   }

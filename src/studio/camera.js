@@ -434,10 +434,11 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       const slug = project?.slug ?? null
       const onMac = slug === 'notchrouter'
       // The MacBook stands in front of the monitors, so its lid is down while another's open.
+      // Already up, its notch goes straight back to the start, or Replay would have nothing to play.
       const lidUp = !project || onMac
       const id = asked += 1
       screens.show(slug, run)
-      mac.set(!lidUp ? 'shut' : onMac && !run ? 'ask' : 'idle', reduce.matches || project && !run)
+      mac.set(!lidUp ? 'shut' : onMac && !run ? 'ask' : 'idle', reduce.matches || project && !run || onMac && mac.isUp())
       soon()
       startScreens()
       if (!project) return true

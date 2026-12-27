@@ -289,6 +289,10 @@ export function RoomOverview({ onOpen, onNavigate }) {
     }
     function navigate() {
       followLink()
+      if (goingHome) {
+        goingHome = false
+        return
+      }
       if (document.querySelector('dialog[open]')) return
       requestAnimationFrame(() => {
         // Closing a project has already put the focus back on its row (useRoomProject.js).
@@ -296,7 +300,13 @@ export function RoomOverview({ onOpen, onNavigate }) {
         overview.current?.querySelector('.room-project h2, .shelf-filters [aria-pressed=true], .room-directory a, .clay-selection h2')?.focus({ preventScroll: true })
       })
     }
-    const leave = () => setInside(false) // the Home link (App.jsx)
+    // The Home link (App.jsx): the whole room, from its top. The focus stays on the link.
+    let goingHome = false
+    const leave = () => {
+      goingHome = Boolean(window.location.hash) // then a hashchange follows
+      setInside(false)
+      document.getElementById('main')?.scrollTo?.(0, 0)
+    }
     followLink()
     window.addEventListener('hashchange', navigate)
     window.addEventListener('room-home', leave)

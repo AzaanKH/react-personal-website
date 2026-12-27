@@ -729,16 +729,17 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
 }
 
 test('the Home link shows the whole room from its top', async ({ page, isMobile }) => {
-  if (isMobile) await page.setViewportSize({ width: 390, height: 664 })
+  // Windows short enough to scroll.
+  await page.setViewportSize(isMobile ? { width: 390, height: 664 } : { width: 800, height: 600 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await gotoPage(page, '/')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
   await page.locator('.enter-room').click()
   await expect(page.locator('.clay-overview')).toHaveAttribute('data-inside', 'true')
-  if (isMobile) { // only phones keep the list in view inside
-    await page.locator('.room-directory [data-project=paxos]').click()
-    await expect(page.locator('.room-project')).toBeVisible()
-  }
+  if (!isMobile) await page.locator('.enter-room').click() // the list isn't shown inside
+  await page.locator('.room-directory [data-project=paxos]').click()
+  await expect(page.locator('.room-project')).toBeVisible()
+  await page.locator('#main').evaluate(main => main.scrollTo(0, 200))
   await page.locator('header a[href="/"]').first().click()
   await expect(page.locator('.clay-overview')).toHaveAttribute('data-focus', 'home')
   await expect(page.locator('.clay-overview')).not.toHaveAttribute('data-inside')
