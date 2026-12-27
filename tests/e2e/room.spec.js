@@ -2,7 +2,7 @@
 // closing it drops the object hash, and old URLs land on the right collection.
 // (jsdom covers the logic in tests/unit/room*.test.jsx; this covers the native <dialog>,
 // focus, and history, which jsdom only imitates.)
-import { expect, gotoPage, test } from './support.js'
+import { expect, gotoPage, test, watchShifts } from './support.js'
 import interests from '../../src/data/interests.json' with { type: 'json' }
 
 // The 3D scene renders in software here, so the page is slow to answer.
@@ -23,6 +23,337 @@ test('a deep link opens the object card, and closing it or Back drops the hash',
   await expect(card).toBeVisible()
   await page.goBack()
   await expect(card).toHaveCount(0)
+})
+
+test('a returning visitor sees the saved Steam shelves first, and new ones move nothing', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Counts layout shifts, which only Chromium reports')
+  // None are in the new answer: a game that changes place in its row counts as a shift too.
+  const old = [{ appid: 2379780, name: 'Balatro', playtime_2weeks: 60, playtime_forever: 600 }, { appid: 504230, name: 'Celeste', playtime_2weeks: 30, playtime_forever: 300 }]
+  await page.addInitScript(watchShifts)
+  await page.addInitScript((games) => {
+    // The app gives up on Steam after 10s, and drawing the 3D on a slow machine can take longer.
+    AbortSignal.timeout = () => new AbortController().signal
+    const timestamp = Date.now() - 26 * 60 * 60 * 1000
+    for (const endpoint of ['recent', 'games']) localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response: { games } }, timestamp }))
+  }, old)
+  // Steam answers only once the saved shelves have been seen.
+  let answer
+  const held = new Promise((resolve) => { answer = resolve })
+  await page.route('**/api/steam?*', async (route) => {
+    await held
+    return route.continue()
+  })
+
+  await gotoPage(page, '/room#gaming')
+  const games = page.locator('#gaming')
+  // Favorites, the third shelf, isn't Steam's.
+  const shelves = games.locator('.mobile-posters').filter({ hasNotText: 'Favorites' })
+  await expect(shelves.getByRole('link', { name: 'Celeste' })).toHaveCount(2)
+  await page.waitForTimeout(500)
+  await page.evaluate(() => { window.__shifts = [] })
+
+  answer()
+  await expect(shelves.getByRole('link', { name: 'ELDEN RING' })).toHaveCount(2)
+  await page.waitForTimeout(500)
+  // The right-aligned status counts for a hair as its words change. A shelf that moves, 0.03.
+  const shifts = await page.evaluate(() => window.__shifts)
+  expect(shifts.reduce((sum, shift) => sum + shift.value, 0), JSON.stringify(shifts)).toBeLessThan(0.001)
+})
+
+// Positions, not layout shifts: those leave out what moves just after a tap or a scroll. The
+// date, the time, "Refreshing" and the notice each wrapped the header at their own widths.
+for (const [width, textSize] of [[390, '100%'], [402, '100%'], [390, '130%'], [1280, '100%']]) {
+  test(`the PC games shelves stay put whatever the header says, at ${width}px and ${textSize} text`, async ({ page, isMobile }) => {
+    test.skip(isMobile !== width < 700, 'Phone widths on phones, the side panel on desktop')
+    const now = new Date('2026-07-02T11:30:00-07:00')
+    const games = (...names) => ({ games: names.map((name, index) => ({ appid: 900000 + index, name, playtime_2weeks: 60, playtime_forever: 600 - index })) })
+    await page.setViewportSize({ width, height: 800 })
+    await page.clock.setFixedTime(now)
+    await page.addInitScript(([response, timestamp, size]) => {
+      AbortSignal.timeout = () => new AbortController().signal
+      for (const endpoint of ['recent', 'games']) localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response }, timestamp }))
+      document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = size })
+    }, [games('Celeste', 'Balatro'), now.getTime() - 26 * 60 * 60 * 1000, textSize])
+    let release
+    const hold = () => new Promise((resolve) => { release = resolve })
+    let held = hold()
+    await page.route('**/api/steam?*', async (route) => {
+      const answer = await held
+      const endpoint = new URL(route.request().url()).searchParams.get('endpoint')
+      if (answer === 'fail' && endpoint === 'games') return route.fulfill({ status: 504, json: { error: 'Steam API timed out' } })
+      const response = endpoint === 'profile' ? { players: [{}] } : games('Hades', 'Tunic')
+      return route.fulfill({ json: { response, _metadata: { timestamp: now.toISOString() } } })
+    })
+
+    await gotoPage(page, '/room#gaming')
+    const section = page.locator('#gaming')
+    const status = section.getByRole('status')
+    const tops = () => section.evaluate((element) => {
+      const from = element.getBoundingClientRect().top
+      return [...element.querySelectorAll('.mobile-posters')].map((shelf) => shelf.getBoundingClientRect().top - from)
+    })
+    await expect(status).toHaveText('Updated Jul 1')
+    await page.evaluate(() => document.fonts.ready)
+    const before = await tops()
+    expect(before).toHaveLength(3)
+
+    release()
+    await expect(status).toHaveText(/^Updated 11:30\sAM$/)
+    expect.soft(await tops(), 'fresh answers').toEqual(before)
+
+    held = hold()
+    await section.getByRole('button', { name: 'Refresh' }).click()
+    await expect(status).toHaveText('Refreshing Steam data…')
+    expect.soft(await tops(), 'refreshing').toEqual(before)
+
+    release('fail')
+    await expect(status).toContainText('could not be loaded')
+    expect.soft(await tops(), 'the failure notice').toEqual(before)
+  })
+}
+
+// What a shelf draws can change its height: a lone game has its own layout, a title can take two
+// lines, and with no games there's no shelf.
+const LONG = 'The Lord of the Rings: The Battle for Middle-earth'
+for (const [change, saved, fresh] of [
+  ['one game becomes three', ['Celeste'], ['Hades', LONG, 'Tunic']],
+  ['two games become one', ['Celeste', 'Balatro'], ['Hades']],
+  ['titles get longer', ['Celeste', 'Balatro'], [LONG, 'Tunic']],
+  ['none are left', ['Celeste', 'Balatro'], []],
+  ['the only one goes', ['Celeste'], []],
+]) {
+  test(`the saved PC games shelves stay put when ${change}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Phones and the desktop panel share the layout')
+    const games = (names) => ({ games: names.map((name, index) => ({ appid: 900000 + index, name, playtime_2weeks: 60, playtime_forever: 600 - index })) })
+    await page.addInitScript(([recent, library]) => {
+      AbortSignal.timeout = () => new AbortController().signal
+      const save = (endpoint, response) => localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response }, timestamp: Date.now() - 26 * 60 * 60 * 1000 }))
+      save('recent', recent)
+      save('games', library)
+    }, [games(saved), games(['Celeste'])])
+    let answer
+    const held = new Promise((resolve) => { answer = resolve })
+    await page.route('**/api/steam?*', async (route) => {
+      await held
+      const endpoint = new URL(route.request().url()).searchParams.get('endpoint')
+      const response = { profile: { players: [{}] }, recent: games(fresh), games: games(['Portal', 'Tunic']) }[endpoint]
+      return route.fulfill({ json: { response, _metadata: { timestamp: new Date().toISOString() } } })
+    })
+
+    await gotoPage(page, '/room#gaming')
+    const section = page.locator('#gaming')
+    const tops = () => section.evaluate((element) => [...element.querySelectorAll('.mobile-posters')]
+      .map((shelf) => [shelf.querySelector('h4').textContent, shelf.getBoundingClientRect().top - element.getBoundingClientRect().top]))
+    await expect(section.getByRole('link', { name: 'Celeste' }).first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const before = await tops()
+    expect(before).toHaveLength(3)
+
+    answer()
+    await expect(section.getByRole('link', { name: 'Portal' })).toBeVisible()
+    expect(await tops()).toEqual(before)
+    const recent = section.locator('.mobile-posters').filter({ hasText: 'Recently played' })
+    await expect(recent.getByRole('link', { name: 'Balatro' })).toHaveCount(0)
+    await expect(recent.getByTitle('No games to show')).toHaveCount(fresh.length ? 0 : 1)
+  })
+}
+
+test('the PC games header fits a small phone at twice the text size', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'A phone width')
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.route('**/api/steam?*', (route) => route.fulfill({ status: 504, json: { error: 'Steam API timed out' } }))
+  await page.addInitScript(() => {
+    for (const endpoint of ['recent', 'games']) localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response: { games: [{ appid: 900000, name: 'Celeste', playtime_forever: 60 }] } }, timestamp: Date.now() - 26 * 60 * 60 * 1000 }))
+    document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' })
+  })
+  await gotoPage(page, '/room#gaming')
+  const section = page.locator('#gaming')
+  await expect(section.getByRole('status')).toContainText('could not be loaded')
+  const [right, edge] = await section.evaluate((element) => [element.querySelector('[role=status] + button').getBoundingClientRect().right, element.getBoundingClientRect().right])
+  expect(right).toBeLessThanOrEqual(edge)
+})
+
+// The card on top changes in place: positions, for a saved visit and a first one.
+for (const visit of ['returning', 'first']) {
+  test(`the PC games card switches between playing and played without moving anything, on a ${visit} visit`, async ({ page }) => {
+    const LONG_GAME = `${LONG} II Anniversary Edition With Every Expansion`
+    const library = [
+      { appid: 900001, name: 'Portal', playtime_2weeks: 60, playtime_forever: 900, rtime_last_played: Date.parse('2025-03-04T12:00:00Z') / 1000 },
+      { appid: 900002, name: 'Tunic', playtime_2weeks: 60, playtime_forever: 800, rtime_last_played: Date.parse('2025-05-06T12:00:00Z') / 1000 },
+    ]
+    await page.addInitScript(([games, returning]) => {
+      AbortSignal.timeout = () => new AbortController().signal
+      if (returning) for (const endpoint of ['recent', 'games']) localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response: { games } }, timestamp: Date.now() - 26 * 60 * 60 * 1000 }))
+    }, [library, visit === 'returning'])
+    let release
+    let held
+    const hold = () => { held = new Promise((resolve) => { release = resolve }) }
+    hold()
+    await page.route('**/api/steam?*', async (route) => {
+      const { player, games = library } = await held
+      const endpoint = new URL(route.request().url()).searchParams.get('endpoint')
+      if (endpoint === 'profile' && !player) return route.fulfill({ status: 504, json: { error: 'Steam API timed out' } })
+      return route.fulfill({ json: { response: endpoint === 'profile' ? { players: [player] } : { games }, _metadata: { timestamp: new Date().toISOString() } } })
+    })
+
+    await gotoPage(page, '/room#gaming')
+    const section = page.locator('#gaming')
+    const card = section.locator('[data-activity]')
+    const boxes = () => section.evaluate((element) => [element.querySelector('[data-activity]'), ...element.querySelectorAll('.mobile-posters')].map((node) => {
+      const box = node.getBoundingClientRect()
+      return [box.top - element.getBoundingClientRect().top, box.height]
+    }))
+    const refresh = async (answer) => {
+      hold()
+      await section.getByRole('button', { name: 'Refresh' }).click()
+      await expect(section.getByRole('status')).toHaveText('Refreshing Steam data…')
+      release(answer)
+    }
+    const playing = { player: { gameid: '900009', gameextrainfo: LONG_GAME } }
+
+    if (visit === 'returning') await expect(card).toContainText('Tunic')
+    else await expect(section.getByLabel('Loading Steam data')).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    let before = await boxes()
+
+    release(playing)
+    await expect(card).toContainText('Now playing')
+    await expect(card).toContainText(LONG_GAME)
+    const live = await boxes()
+    // A first visit has only the skeleton where the shelves will be.
+    expect.soft(live[0], 'the card, once the answers land').toEqual(before[0])
+    if (visit === 'returning') expect.soft(live, 'played to playing').toEqual(before)
+    before = live
+
+    await refresh({ player: {} })
+    await expect(card).not.toContainText('Now playing')
+    await expect(card).toContainText(LONG_GAME)
+    expect.soft(await boxes(), 'playing to played').toEqual(before)
+
+    await refresh({})
+    await expect(section.getByRole('status')).toContainText('could not be loaded')
+    await expect(card).not.toContainText('Now playing')
+    expect.soft(await boxes(), 'the profile fails').toEqual(before)
+
+    if (visit === 'first') return
+    await refresh({ player: {}, games: [] })
+    await expect(section.getByRole('status')).not.toContainText('Refreshing')
+    expect.soft(await boxes(), 'no games at all').toEqual(before)
+    await expect(section.getByTitle('No games to show')).toHaveCount(2)
+  })
+}
+
+// Its picture shows beside the title where there's room. It can be slow, fail, or change with the game.
+test.describe('the picture in the PC games card', () => {
+  const art = (name) => ({ header: `https://shared.akamai.steamstatic.com/${name}.jpg` })
+  const PORTAL = { appid: 900001, name: 'Portal', art: art('portal'), playtime_2weeks: 60, playtime_forever: 900, rtime_last_played: Date.parse('2025-03-04T12:00:00Z') / 1000 }
+
+  // Steam and each picture answer once released by name; a picture can be told to fail.
+  async function openCard(page, size) {
+    const state = { player: {} }
+    const gates = {}
+    const gate = (name) => (gates[name] ??= Promise.withResolvers())
+    await page.setViewportSize(size)
+    await page.route('https://shared.akamai.steamstatic.com/*.jpg', async (route) => {
+      const ok = await gate(new URL(route.request().url()).pathname.slice(1, -4)).promise
+      return ok
+        ? route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="460" height="215"><rect width="460" height="215"/></svg>' })
+        : route.fulfill({ status: 404, body: '' })
+    })
+    await page.route('**/api/steam?*', async (route) => {
+      await gate('steam').promise
+      const profile = route.request().url().includes('endpoint=profile')
+      return route.fulfill({ json: { response: profile ? { players: [state.player] } : { games: [PORTAL] }, _metadata: { timestamp: new Date().toISOString() } } })
+    })
+    await page.addInitScript(() => { AbortSignal.timeout = () => new AbortController().signal })
+    await gotoPage(page, '/room#gaming')
+    const section = page.locator('#gaming')
+    const card = section.locator('[data-activity]')
+    await expect(card).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    return {
+      state, section, card,
+      release: (name, ok = true) => gate(name).resolve(ok),
+      loaded: () => expect.poll(() => card.locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0),
+      // The card's height, its title's left edge, and the shelves' tops.
+      place: () => section.evaluate((element) => {
+        const from = element.getBoundingClientRect()
+        const box = (selector) => element.querySelector(selector).getBoundingClientRect()
+        return {
+          height: box('[data-activity]').height,
+          title: box('[data-activity] .display-heading').left - from.left,
+          shelves: [...element.querySelectorAll('.mobile-posters')].map((shelf) => shelf.getBoundingClientRect().top - from.top),
+        }
+      }),
+    }
+  }
+
+  for (const [width, height] of [[844, 390], [740, 360]]) {
+    for (const ok of [true, false]) {
+      test(`moves nothing at ${width}x${height} when it ${ok ? 'arrives late' : 'fails'}`, async ({ page, isMobile }) => {
+        test.skip(!isMobile, 'A phone held sideways')
+        const { card, release, loaded, place } = await openCard(page, { width, height })
+        const loading = await place()
+        release('steam')
+        await expect(card).toContainText('Portal')
+        const before = await place()
+        expect.soft(before, 'the loading card').toMatchObject({ height: loading.height, title: loading.title })
+        release('portal', ok)
+        if (ok) await loaded()
+        else await expect(card.locator('img:visible')).toHaveCount(0)
+        expect(await place()).toEqual(before)
+      })
+    }
+  }
+
+  test('keeps the title in place on a tablet when the game changes', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'A tablet held sideways')
+    const { state, section, card, release, loaded, place } = await openCard(page, { width: 1180, height: 820 })
+    release('steam')
+    release('portal')
+    await expect(card).toContainText('Portal')
+    await loaded()
+    const before = await place()
+    const play = async (player) => {
+      state.player = player
+      await section.getByRole('button', { name: 'Refresh' }).click()
+      await expect(card).toContainText(player.gameextrainfo)
+    }
+
+    await play({ gameid: '900002', gameextrainfo: 'Tunic', gameart: art('tunic') })
+    expect.soft(await place(), 'while the next picture loads').toEqual(before)
+    release('tunic')
+    await loaded()
+    expect.soft(await place(), 'once it has').toEqual(before)
+
+    await play({ gameid: '900003', gameextrainfo: 'Celeste', gameart: art('celeste') })
+    release('celeste', false)
+    await expect(card.locator('img:visible')).toHaveCount(0)
+    expect.soft(await place(), 'after one that fails').toEqual(before)
+
+    await play({ gameextrainfo: 'Not on Steam' })
+    expect(await place(), 'with no picture to ask for').toEqual(before)
+  })
+})
+
+test('the PC games card keeps its size when Steam has nothing to say', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Phones and the desktop panel share the layout')
+  let release
+  const held = new Promise((resolve) => { release = resolve })
+  await page.route('**/api/steam?*', async (route) => {
+    await held
+    return route.fulfill({ json: { response: {} } })
+  })
+  await page.addInitScript(() => { AbortSignal.timeout = () => new AbortController().signal })
+  await gotoPage(page, '/room#gaming')
+  const card = page.locator('[data-activity]')
+  await expect(card).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const size = () => card.evaluate((element) => [element.offsetTop, element.offsetHeight])
+  const before = await size()
+  release()
+  await expect(card).toContainText('No recent games to show')
+  expect(await size()).toEqual(before)
 })
 
 // The next two follow words and links, the same in every browser, and phones draw the least.

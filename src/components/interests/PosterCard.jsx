@@ -131,16 +131,19 @@ const GRID_CLASSES = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-4
 // readers when it has no visible title.
 // `level` is the title's heading level (a shelf inside a subsection is an h4).
 // The phone room starts each shelf with a single, still row of three posters.
-export function PosterShelf({ title, label, description, children, footer, rotate = false, reverse = false, level = 3, compact = false, defaultExpanded = false }) {
+// `heldCount`: how many posters it had when it first showed, if new ones will replace them. It
+// keeps that height: one stays one, and a row stays a row with room for two-line titles.
+export function PosterShelf({ title, label, description, children, footer, rotate = false, reverse = false, level = 3, compact = false, defaultExpanded = false, heldCount = 0, ...props }) {
   const Heading = `h${level}`
   const [showAll, setShowAll] = useState(defaultExpanded)
   const count = Array.isArray(children) ? children.length : 1
-  const expandable = compact ? count > 3 : rotate && count >= ROTATE_MIN_ITEMS
+  const limit = heldCount === 1 ? 1 : 3
+  const expandable = compact ? count > limit : rotate && count >= ROTATE_MIN_ITEMS
   const rotating = !compact && expandable && !showAll
-  const visible = compact && expandable && !showAll ? children.slice(0, 3) : children
+  const visible = compact && expandable && !showAll ? children.slice(0, limit) : children
 
   return (
-    <div className={compact ? 'mobile-posters' : 'mt-10 first:mt-0'}>
+    <div className={compact ? 'mobile-posters' : 'mt-10 first:mt-0'} {...props}>
       <div className="poster-heading mb-4 flex items-baseline justify-between gap-4">
         {title ? (
           <Heading className={compact && level === 3 ? 'text-xl font-semibold tracking-tight' : 'eyebrow text-(--color-text-secondary)'}>
@@ -179,7 +182,11 @@ export function PosterShelf({ title, label, description, children, footer, rotat
           {children}
         </PosterCarousel>
       ) : (
-        <ul className={compact ? `grid grid-cols-3 gap-x-3 gap-y-5${showAll ? ' poster-reveal' : ''}` : GRID_CLASSES}>{visible}</ul>
+        <ul className={compact ? `grid grid-cols-3 gap-x-3 gap-y-5${showAll ? ' poster-reveal' : ''}${heldCount > 1 ? ' [&_.poster-title]:min-h-[2lh]' : ''}` : GRID_CLASSES}>
+          {visible}
+          {/* A lone poster has a layout of its own, which is shorter. */}
+          {heldCount > 1 && count === 1 && <li aria-hidden="true" />}
+        </ul>
       )}
       {footer}
     </div>

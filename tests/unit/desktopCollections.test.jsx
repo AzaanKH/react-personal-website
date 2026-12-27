@@ -86,4 +86,21 @@ describe('desktop room collections', () => {
     fireEvent.click(game)
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ title }))
   })
+
+  it('never calls hours from yesterday the last two weeks, even when they beat an older copy', async () => {
+    const HOUR = 60 * 60 * 1000
+    const answer = (name, age) => ({ response: { games: [{ name, appid: 123, playtime_2weeks: 60 }] }, _metadata: { timestamp: new Date(Date.now() - age).toISOString() } })
+    localStorage.setItem('steam_cache_recent', JSON.stringify({ data: answer('Yesterday', 20 * HOUR), timestamp: Date.now() - 20 * HOUR }))
+    vi.stubGlobal('fetch', vi.fn(async url => Response.json(url.includes('profile') ? { response: { players: [{}] } } : answer('Older copy', 22 * HOUR))))
+    render(<SteamStatus onOpen={() => {}} />)
+    expect(await screen.findByRole('button', { name: /Yesterday/ })).not.toHaveTextContent('last two weeks')
+  })
+
+  it('leaves an old visit’s game off the Setup card, which has no date', () => {
+    const data = { response: { games: [{ name: 'Last month', appid: 123, playtime_2weeks: 60 }] } }
+    localStorage.setItem('steam_cache_recent', JSON.stringify({ data, timestamp: Date.now() - 24 * 60 * 60 * 1000 }))
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    render(<SteamStatus onOpen={() => {}} />)
+    expect(screen.queryByRole('button', { name: /Last month/ })).toBeNull()
+  })
 })

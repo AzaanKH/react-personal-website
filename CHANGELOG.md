@@ -23,6 +23,7 @@ All notable changes and improvements to this project are documented in this file
 
 ### Fixed
 - Layout shift (measured on Slow 4G with the cache off, at phone and desktop widths): page titles no longer drop 4px when the italic font arrives (it's preloaded, and both fonts have metric-matched fallbacks); contact errors no longer push the form and Send button down; the Send button and Show/Hide toggles keep one width as their labels change; fantasy lineup rows no longer grow when player names load; Home's weather line no longer moves when the temperature arrives; the NotchRouter demo's caption bar no longer wraps on phones.
+- PC games in the Room: a returning visitor sees the shelves saved last time at once, with their date, while new data loads.
 - Contact's Send button keeps its press scale on mouse devices (in Tailwind 4 the hover scale utility would have overridden `.press`).
 - Turning a small tablet, or resizing a window, across the Room's phone breakpoint keeps the 3D room instead of building it again behind the loading lamp.
 - After the first, 3D cards in the Room open without a stall: they share one WebGL renderer instead of each setting up its own.
