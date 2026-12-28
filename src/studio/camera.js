@@ -103,7 +103,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   // How far the head turns and tilts inside the room, and how much further a drag can pull it
   // before it eases back. Turning right lowers the yaw.
   let yawRange = [-insideViews.home.right, insideViews.home.left]
-  const tiltRange = [-.52, .52]
+  let tiltRange = [-.52, .52]
   const YAW_GIVE = .3
   const TILT_GIVE = .15
   let highlighted = null
@@ -613,6 +613,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       if (inside) {
         const { eye: [eyeX, eyeY, eyeZ], distance, height, span, angle, pitch, left, right } = insideViews[view]
         yawRange = [-right, left]
+        // Never past straight down, where the view would flip over: the notebook is nearly there.
+        tiltRange = [-.52, Math.min(.52, 1.5 - TILT_GIVE - pitch)]
         const position = { eyeX, eyeY, eyeZ, distance, height, span }
         if (!current.inside) Object.assign(current, position)
         Object.assign(target, position, { angle, pitch, inside: 1 })

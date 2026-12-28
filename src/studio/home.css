@@ -121,8 +121,10 @@
   .notebook-posts a:hover strong { color:var(--color-accent) }
   .notebook-all:hover { text-decoration:underline; text-underline-offset:4px }
 }
+[data-focus=notebook] .shelf-filters button { min-width:44px }
 [data-focus=notebook] .shelf-filters { justify-content:flex-start; gap:2px 20px }
 .mobile-collection > .notebook-part { padding-top:16px }
 @media (max-width:389px) { .mobile-back + h1:not(:has(svg)) { font-size:1.45rem } }
+@media (max-width:350px) { .title-rest { display:none } }
 /* Too narrow for the icons as well */
 @media (min-width:761px) { @container (max-width:372px) { .room-directory nav svg { display:none } } }

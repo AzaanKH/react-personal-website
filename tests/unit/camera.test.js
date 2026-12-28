@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 // The scene without a GPU: counts how often it's drawn, and keeps it to look at.
-const drawings = vi.hoisted(() => ({ count: 0, scene: null, drawn() {} }))
+const drawings = vi.hoisted(() => ({ count: 0, scene: null, camera: null, drawn() {} }))
 vi.mock('three', async original => ({
   ...await original(),
   WebGLRenderer: class {
@@ -12,10 +12,11 @@ vi.mock('three', async original => ({
     setRenderTarget() {}
     getDrawingBufferSize(size) { return size.set(800, 600) }
     dispose() {}
-    render(scene) {
+    render(scene, camera) {
       drawings.count += 1
       drawings.drawn()
       drawings.scene = scene
+      drawings.camera = camera
     }
   },
 }))
@@ -66,6 +67,37 @@ it('draws once for everything a page sets as it shows the room again', async () 
     room.light(false, 'clear', false)
     await frames(5)
   })).toBe(1)
+})
+
+it('never tips over looking down at the notebook from inside', async () => {
+  const canvas = document.querySelector('canvas')
+  Object.assign(canvas, { setPointerCapture() {}, hasPointerCapture: () => true })
+  room.focus('notebook', true, true)
+  // The camera's right, across the page: it turns round if the view goes past straight down.
+  const right = () => drawings.camera.matrixWorld.elements[0]
+  drawings.camera.updateMatrixWorld()
+  expect(right()).toBeGreaterThan(.9)
+  room.start({ isPrimary: true, button: 0, pointerId: 1, clientX: 100, clientY: 600 })
+  for (const clientY of [500, 300, 0, -2000]) {
+    room.drag({ pointerId: 1, clientX: 100, clientY })
+    drawings.camera.updateMatrixWorld()
+    expect(right(), `Dragged to ${clientY}`).toBeGreaterThan(.9)
+  }
+})
+
+it('opens the notebook over some frames, or at once, and rests after', async () => {
+  const cover = () => {
+    const turned = []
+    drawings.scene.traverse(({ rotation, children }) => { if (children.length && rotation.z > 0 && rotation.z < Math.PI) turned.push(rotation.z) })
+    return turned.length
+  }
+  room.read('about')
+  await frames(5)
+  expect(cover()).toBe(1)
+  room.read('blog', true)
+  await frames(3)
+  expect(cover()).toBe(0)
+  expect(await during(() => frames(5))).toBe(0)
 })
 
 it('draws once for posters that arrive together', async () => {

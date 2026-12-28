@@ -15,6 +15,26 @@ const MARGIN = 58
 
 const written = posts.filter(post => !post.draft)
 
+// `value` in lines no wider than `width`, at most `most` of them, in the font `ctx` has now. What
+// doesn't fit, or a single word that's too long, ends in an ellipsis.
+export function wrap(ctx, value, width, most) {
+  const fits = line => ctx.measureText(line).width <= width
+  const cut = line => {
+    while (line && !fits(line + '…')) line = line.slice(0, -1)
+    return line.trimEnd() + '…'
+  }
+  const lines = []
+  for (const word of value.split(' ')) {
+    const longer = lines.length ? lines.at(-1) + ' ' + word : word
+    if (lines.length && fits(longer)) lines[lines.length - 1] = longer
+    else if (lines.length === most) {
+      lines[most - 1] = cut(longer)
+      break
+    } else lines.push(fits(word) ? word : cut(word))
+  }
+  return lines
+}
+
 function brush(ctx) {
   const set = (size, color, font, weight, style = '') => {
     ctx.font = `${style} ${weight} ${size}px ${font}`
@@ -23,17 +43,7 @@ function brush(ctx) {
   // Wraps to the page and returns where the next line goes.
   const text = (value, y, size, color = INK, { font = SANS, weight = 500, style, leading = 1.22, most = 9 } = {}) => {
     set(size, color, font, weight, style)
-    const lines = ['']
-    for (const word of value.split(' ')) {
-      const line = (lines.at(-1) + ' ' + word).trim()
-      if (ctx.measureText(line).width <= PAGE.width - MARGIN * 2) lines[lines.length - 1] = line
-      else lines.push(word)
-    }
-    if (lines.length > most) {
-      lines.length = most
-      lines[most - 1] += '…'
-    }
-    for (const line of lines) {
+    for (const line of wrap(ctx, value, PAGE.width - MARGIN * 2, most)) {
       ctx.fillText(line, MARGIN, y)
       y += size * leading
     }
@@ -66,8 +76,9 @@ const paintings = {
     title('Latest', 164)
     rule(214, RED, 7)
     let y = 300
+    // Three lines each leaves space for both dates.
     for (const post of written.slice(0, 2)) {
-      y = text(post.title, y, 58, INK, { weight: 600, most: 4 })
+      y = text(post.title, y, 58, INK, { weight: 600, most: 3 })
       y = text(formatPostDate(post.date), y + 8, 48, RED, { most: 1 }) + 6
       rule(y - 26)
       y += 58

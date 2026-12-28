@@ -49,7 +49,7 @@ describe('projects in the room', () => {
     expect(await screen.findByRole('region', { name: 'Seattle from Kerry Park' })).toBeInTheDocument()
     expect(window.location.hash).toBe('#view-window')
     expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Seattle from Kerry Park' })).toHaveFocus()
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Seattle from Kerry Park' })).toHaveFocus())
     expect(screen.queryByRole('link', { name: 'Back to room' })).toBeNull()
   })
 

@@ -424,6 +424,7 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .clay-tabs { display:flex; justify-content:space-between; gap:2px; border-bottom:1px solid var(--hairline); padding-bottom:14px }
 .clay-tabs button,.clay-project { display:flex; align-items:center; gap:6px; min-height:44px; font-size:14px; font-weight:500 }
 .clay-tabs button { padding:0 7px; border-radius:10px }
+.clay-tabs svg { flex:none }
 .clay-tabs .clay-back { color:var(--color-accent); white-space:nowrap }
 @media (hover:hover) and (pointer:fine) {
   .clay-tabs button:hover,.clay-items :is(button,a):hover { background:var(--color-border-subtle) }
@@ -498,8 +499,8 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 @container (max-width:560px) {
   .clay-tabs [data-view] svg { display:none }
 }
-@container (max-width:410px) {
-  .clay-tabs { display:grid; grid-template-columns:repeat(4,auto) }
+@container (max-width:460px) {
+  .clay-tabs { display:grid; grid-template-columns:repeat(5,auto) }
   .clay-tabs .clay-back { grid-column:1 / -1; justify-self:start }
 }
 .clay-selection .room-window { --room-muted:var(--muted); margin-bottom:16px }

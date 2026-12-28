@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { CircleQuestionMark, DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Plus, RotateCcw } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
 import { usePageEntered } from '../lib/pageEntered'
@@ -138,16 +138,17 @@ function Stage({
   useEffect(() => {
     if (ready) aim()
   }, [ready, view, inside, openProject])
-  // The notebook opens at the collection being read. A link to it finds it open already.
+  // The notebook opens at the collection being read. If that's what the page came with (a link,
+  // Back, or the other layout taking over), it's open already. Before the paint, or its cover
+  // would show for a frame.
   const reading = view === 'notebook' ? group ?? 'about' : null
-  const [arrivedReading] = useState(!entered && reading)
-  const read = useEffectEvent(first => engine.current?.read?.(reading, still || first))
-  const readOnce = useRef(false)
-  useEffect(() => {
+  const cameOpen = useRef(Boolean(reading))
+  const read = useEffectEvent(() => engine.current?.read?.(reading, still || cameOpen.current))
+  useLayoutEffect(() => {
     if (!ready) return
-    read(Boolean(arrivedReading) && !readOnce.current)
-    readOnce.current = true
-  }, [ready, reading, arrivedReading])
+    read()
+    cameOpen.current = false
+  }, [ready, reading])
   useEffect(() => {
     if (ready) engine.current?.point?.(lit)
   }, [engine, ready, lit])
