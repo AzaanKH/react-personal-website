@@ -78,6 +78,64 @@
         document.addEventListener('focusin', close);
         document.addEventListener('keydown', close);
       })();
+      // The browser won't ask again for a script or stylesheet that failed, so do it once the site answers.
+      (function () {
+        // A page that was itself reloaded doesn't reload again, so this can't loop.
+        var reloaded = !performance.getEntriesByType('navigation').some(function (visit) { return visit.type !== 'reload'; });
+        addEventListener('error', function (event) {
+          var file = event.target;
+          if (file.rel === 'stylesheet') ask(1000, function () { return restyle(file); });
+          if (file.tagName === 'SCRIPT') reloadOnce(1000);
+        }, true);
+        function reloadOnce(wait) {
+          if (!reloaded) ask(wait, reload);
+          reloaded = true;
+        }
+        function started() {
+          return !document.querySelector('[data-prerendered]');
+        }
+        function ask(wait, recover) {
+          setTimeout(function () {
+            fetch('/favicon.svg', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(10000) }).then(function (response) {
+              // An error page or a Wi-Fi login page isn't the site.
+              if (!response.ok || !/svg/.test(response.headers.get('content-type'))) throw response;
+              return recover();
+            }).catch(function () {
+              if (wait < 60000) ask(wait * 2, recover);
+            });
+          }, wait);
+        }
+        // In place, as React may be running. Not a new link: Safari can fail that from the half it has.
+        function restyle(link) {
+          return fetch(link.href, { cache: 'reload', signal: AbortSignal.timeout(15000) }).then(function (response) {
+            return response.ok ? response.text() : Promise.reject(response);
+          }).then(function (css) {
+            var style = document.createElement('style');
+            style.textContent = css;
+            link.replaceWith(style);
+            link.dispatchEvent(new Event('load')); // main.jsx may be waiting for it.
+            // The script may be lost too: WebKit can leave half of one waiting, without an error.
+            reloadOnce(4000);
+          });
+        }
+        // Safari doesn't ask the server again for a file it has half of, even in a reload, so get them
+        // whole first. A failure means the connection is down again; a stuck one can't hold this up.
+        function reload() {
+          if (started()) return;
+          var files = Array.from(document.querySelectorAll('script[src], link[rel=modulepreload], link[rel=stylesheet]'));
+          return Promise.race([
+            Promise.all(files.map(function (file) {
+              return fetch(file.src || file.href, { cache: 'reload' }).then(function (whole) { return whole.blob(); });
+            })),
+            new Promise(function (resolve) { setTimeout(resolve, 15000); }),
+          ]).then(function () {
+            var writing = Array.from(document.querySelectorAll('form input, textarea')).some(function (field) {
+              return field.value || field === document.activeElement;
+            });
+            if (!writing && !started()) location.reload();
+          });
+        }
+      })();
     </script>
     <!-- Filled per page from src/lib/routes.js (vite.config.js), in dev and in the build. -->
     <script type="application/ld+json">{}</script>

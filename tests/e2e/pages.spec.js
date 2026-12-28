@@ -1,6 +1,6 @@
 // What each URL serves before and while the page starts: its HTML, first paint and theme.
 // layout.spec.js loads every page and checks the result.
-import { PAGES, expect, test } from './support.js'
+import { PAGES, elementStyles, expect, test } from './support.js'
 
 test('prerendered HTML has the page content before JavaScript runs', async ({ request }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Checks raw HTML once')
@@ -63,38 +63,6 @@ test('text shows before the stylesheet arrives, and the app starts after it', as
   await expect(button).toBeEnabled()
 })
 
-// Box and computed styles, ::before and ::after too, for one of each kind of element (the same
-// tag and classes in the same kind of parent). Screenshots won't do:
-// Linux draws small monospace text a pixel up or down from one load to the next.
-function elementStyles() {
-  // A running animation's value depends on when it's read. Which one runs is still compared.
-  document.getAnimations().forEach((animation) => animation.cancel())
-  const names = [...getComputedStyle(document.body)]
-  const styles = (element, pseudo) => {
-    const computed = getComputedStyle(element, pseudo)
-    if (pseudo && computed.content === 'none') return {}
-    return Object.fromEntries(names.map((name) => [name, computed.getPropertyValue(name)]))
-  }
-  const seen = new Set()
-  const kind = (element) => `${element?.tagName}.${element?.getAttribute('class')}`
-  return [document.documentElement, document.body, ...document.querySelectorAll('#root *')]
-    // The lamp is on a timer, and a picture's size can wait for its file.
-    .filter((element) => !element.closest('.room-loading, img'))
-    .filter((element) => {
-      const key = `${kind(element.parentElement)} > ${kind(element)}`
-      return !seen.has(key) && seen.add(key)
-    })
-    .map((element) => {
-      const { x, y, width, height } = element.getBoundingClientRect()
-      return {
-        name: `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}`,
-        styles: { box: [x, y, width, height].join(), ...styles(element) },
-        before: styles(element, '::before'),
-        after: styles(element, '::after'),
-      }
-    })
-}
-
 // vite/criticalCss.js picks the styles that go in each page's HTML. A rule it wrongly leaves
 // out shows here as an element that changes when the whole stylesheet lands.
 test('the styles in each page’s HTML draw it as the whole stylesheet does', async ({ page, isMobile }, testInfo) => {
@@ -102,7 +70,8 @@ test('the styles in each page’s HTML draw it as the whole stylesheet does', as
   test.slow()
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: isMobile ? 'dark' : 'light' })
   await page.addInitScript(() => localStorage.removeItem('v8-theme'))
-  await page.route('**/*.js', (route) => route.abort())
+  // The favicon too, or the page would take the site to be back and reload (index.html).
+  await page.route(/\.js$|favicon/, (route) => route.abort())
   const read = async (path) => {
     await page.goto(path, { waitUntil: 'load' })
     await page.evaluate(() => document.fonts.ready)

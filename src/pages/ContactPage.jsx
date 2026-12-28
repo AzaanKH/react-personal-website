@@ -8,6 +8,7 @@ import {
   resetStatus,
   showValidationError,
   submitContact,
+  takeOverForm,
   updateField,
   useContactForm,
 } from '../lib/contactForm'
@@ -57,6 +58,10 @@ export default function ContactPage() {
       : status === 'success'
         ? "Thanks, your message was sent. I'll get back to you soon."
         : errorMessage
+
+  const [before] = useState(() => (typeof document === 'undefined' ? null
+    : { focused: document.activeElement, top: document.getElementById('main')?.scrollTop }))
+  useEffect(() => takeOverForm(before), [before])
 
   // Return the button to its idle state a few seconds after success or failure.
   useEffect(() => {
