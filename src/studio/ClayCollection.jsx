@@ -5,6 +5,7 @@ import BookProgress from '../components/room/BookProgress'
 import useCurrentRead from '../lib/currentRead'
 import useGameDay from '../lib/gameDay'
 import { Football, MediaCredit, ProjectLinks, WindowStrip } from '../components/room/RoomFlat'
+import Notebook from '../components/room/Notebook'
 import RoomProject from '../components/room/RoomProject'
 import RoomDirectory from '../components/room/RoomDirectory'
 import GamingSection from '../components/interests/GamingSection'
@@ -137,6 +138,7 @@ export function Collection({ wall, group, expandMovies, phone = false, onNavigat
   const { onOpen } = actions
   if (wall === 'shelf') return <Shelf group={group} {...actions} />
   if (wall === 'window') return <WindowStrip phone={phone} onNavigate={onNavigate} />
+  if (wall === 'notebook') return <Notebook group={group} onNavigate={onNavigate} />
   if (wall === 'desk') return <ProjectLinks onOpenProject={onOpenProject} lit={lit} setLit={setLit} onNavigate={onNavigate} />
   if (group === 'gaming') {
     return (

@@ -493,7 +493,7 @@ test('the map’s labels: named after the swing, opened by their row, and dragge
   })
   const [small, full] = ['[data-small]', ':not([data-small])']
   const shown = '1 1 none'
-  for (const wall of ['window', 'shelf', 'desk', 'screen', 'blog']) {
+  for (const wall of ['window', 'shelf', 'desk', 'screen', 'notebook']) {
     await expect.poll(() => drawn(wall, small), { timeout: 15_000 }).toBe(shown)
     expect(await drawn(wall, full)).toBe('0 0.4 none')
   }
@@ -546,8 +546,11 @@ test('both layouts, and a visit after another page, hand on one 3D room without 
   await page.setViewportSize({ width, height })
   await expect(page.locator('.mobile-room')).toHaveCount(0)
   await expect(canvas).toBeVisible()
-  // The notebook is a real link, so coming back should restore the same room.
-  await page.locator('.wall-label[data-wall=blog]').click()
+  // Out through the notebook to the blog: coming back should restore the same room.
+  await page.locator('.wall-label[data-wall=notebook]').click()
+  await page.getByRole('button', { name: 'Blog', exact: true }).click()
+  await expect(page).toHaveURL(/#blog$/)
+  await page.getByRole('link', { name: 'All posts' }).click()
   await expect(page).toHaveURL(/\/blog$/)
   await expect(canvas).toHaveCount(0)
   await page.getByRole('link', { name: 'AK Home' }).click()
@@ -798,7 +801,7 @@ test('all five labels fit on the map on small phones, each with its own tap area
       const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top + .5 || b.bottom <= a.top + .5
       return boxes.map(({ wall }) => wall).concat(boxes.flatMap((one, i) => boxes.slice(i + 1)
         .filter(other => !apart(one.box, other.box)).map(other => `${one.wall} overlaps ${other.wall}`)))
-    }), { message: `Map at ${width} × ${height}` }).toEqual(['desk', 'screen', 'shelf', 'window', 'blog'])
+    }), { message: `Map at ${width} × ${height}` }).toEqual(['desk', 'screen', 'shelf', 'window', 'notebook'])
   }
 })
 

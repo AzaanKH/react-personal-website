@@ -22,10 +22,10 @@ The room is Home: the projects are on its screens and the interests are around i
 
 ## Areas and links
 
-- Areas are Projects (`desk`), TV and games (`screen`), Shelf and Seattle (`window`); `WALLS` orders them. The PC, keyboard, controller and headset live by the TV under "My setup" (`gear` in `data/room.js`). Desktop shows a collection beside the scene, phones above the content. Everything in the scene has an accessible control outside it, so the page also works with the static fallback.
+- Areas are Projects (`desk`), TV and games (`screen`), Shelf, Seattle (`window`) and the notebook; `WALLS` orders them. The PC, keyboard, controller and headset live by the TV under "My setup" (`gear` in `data/room.js`). Desktop shows a collection beside the scene, phones above the content. Everything in the scene has an accessible control outside it, so the page also works with the static fallback.
 - `studio/collections.js` maps hashes to the same places on every layout. **Keep old area links working** when changing the filters.
 - `/#<object id>` (such as `/#ddia`) opens that object's card with its wall behind it; closing restores the collection hash with `replaceState`. An object id must never equal an element id on the page (a test checks).
-- The notebook on the ottoman opens `/blog` directly, as does Blog in the directory. It has no camera view.
+- The notebook on the ottoman (`notebook`, "About & blog") is shut on the map and opens as the camera comes to it. `studio/notebook.js` draws its pages and turns from About to the blog (`/#blog`); `components/room/Notebook.jsx` has it all in full beside it. A link, a swipe back and reduced motion skip the turning. Set nothing on a page smaller than 48px of its 720, or phones can't read it. The longest post title still has to fit.
 - Shelf has one Favorites group for the movie and game cases. Keep `#shelf-movies` and `#shelf-games` as aliases for `#shelf-favorites`.
 - Phones use one history entry per area.
 - The peek (`usePeek` in `studio/useStudioRoom.js`) swings the room once per page load, on the map. A drag cancels it, and reduced motion or a reload skips it.
@@ -69,7 +69,7 @@ The room is Home: the projects are on its screens and the interests are around i
 ## Labels
 
 - Everything in the room has one kind of label, `studio/SceneLabel.jsx` (`.scene-label` in `studio.css`), black and coral in both themes. The round marks on objects use the same colours (`--label-*`), and the blueprint look sets its own navy and white ones. Buttons keep the site's accent in every look.
-- The map's five labels (`OverviewPins` in `studio/Diorama.jsx`) are dots until the peek is over, then their names pop out. **Anything that skips the peek must also end the wait** (`due` and `skip` from `usePeek`), or they stay dots. Pointing at one, or at its row in the list, opens its second line (`hint` in `WALLS` or `BLOG`), one at a time.
+- The map's five labels (`OverviewPins` in `studio/Diorama.jsx`) are dots until the peek is over, then their names pop out. **Anything that skips the peek must also end the wait** (`due` and `skip` from `usePeek`), or they stay dots. Pointing at one, or at its row in the list, opens its second line (`hint` in `WALLS`), one at a time.
 - `studio/labels.js` keeps them off each other. On a map under 280px wide (420px for all five labels) it tries other arrangements before it leaves one out.
 - Names stay visible at rest: they are the way around the room, and phones have no hover. The labels in the close-ups have no entrance.
 - A drag that begins on a label or a mark turns the room (`useDragThrough`). Spread it on any new button over the canvas. A finger moving up or down is left to the page, and the drag's end is listened for on `window`: iOS Safari can cancel the touch before the canvas has it, which once left all four labels hidden.

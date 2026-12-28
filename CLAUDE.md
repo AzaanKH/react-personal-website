@@ -46,7 +46,7 @@ Claude Code loads these when you open a matching file. Other agents: read the on
 - ESLint includes the React Compiler rules: calling `setState` synchronously in an effect body is an error. Derive the value, or set it in a callback.
 - Keep dependencies lean: no `clsx` or `tailwind-merge`, no `node-fetch` or `dotenv` (Node has `fetch` and `--env-file`), no carousel or component-kit libraries.
 - lucide-react has no brand icons; GitHub and LinkedIn are in `components/BrandIcons.jsx`.
-- About's facts (`pages/AboutPage.jsx`) follow `public/Azaan_Resume.pdf`. Update both together.
+- About's facts (`src/data/about.js`, also in the room's notebook) follow `public/Azaan_Resume.pdf`. Update both together.
 
 ## Page conventions
 

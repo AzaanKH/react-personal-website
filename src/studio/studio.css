@@ -145,7 +145,7 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .area-pin[data-wall=shelf] { left:22%; top:57% }
 .area-pin[data-wall=screen] { left:78%; top:47% }
 .area-pin[data-wall=desk] { left:48%; top:41% }
-.area-pin[data-wall=blog] { left:57%; top:74% }
+.area-pin[data-wall=notebook] { left:57%; top:74% }
 .area-pin[data-wall=window] { left:21%; top:22% }
 .area-pin {
   position:absolute; transform:translate(-50%,-50%); z-index:1; cursor:pointer; touch-action:pan-y;
@@ -202,10 +202,10 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .wall-label { min-width:44px; transition:opacity .18s,visibility .18s }
 .wall-label[data-wall=shelf] { --wait:70ms }
 .wall-label[data-wall=desk] { --wait:140ms }
-.wall-label[data-wall=blog] { --wait:175ms }
+.wall-label[data-wall=notebook] { --wait:175ms }
 /* The notebook sits just below its label on a large map. */
 @container (min-width:600px) {
-  .wall-label[data-wall=blog]::before { content:''; position:absolute; inset:50% 0 auto; height:5cqw }
+  .wall-label[data-wall=notebook]::before { content:''; position:absolute; inset:50% 0 auto; height:5cqw }
 }
 .wall-label[data-wall=screen] { --wait:210ms }
 .wall-label[data-state=open] { z-index:2 }

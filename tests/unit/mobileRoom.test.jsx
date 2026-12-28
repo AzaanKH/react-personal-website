@@ -47,7 +47,7 @@ describe('the room on a phone', () => {
     renderPhone()
     const listed = within(screen.getByRole('region', { name: 'Projects' })).getAllByRole('link')
     expect(listed.map(link => link.getAttribute('href'))).toEqual(projects.map(({ slug }) => '/projects/' + slug))
-    expect(within(areas()).getAllByRole('link').map(link => link.textContent)).toEqual(['TV & games', 'Shelf', 'Seattle', 'Blog'])
+    expect(within(areas()).getAllByRole('link').map(link => link.textContent)).toEqual(['TV & games', 'Shelf', 'Seattle', 'About & blog'])
     expect(screen.queryByRole('button', { name: 'Inside view' })).toBeNull()
     choose('Quick tour')
     const tour = screen.getByRole('dialog', { name: 'Start with a project' })

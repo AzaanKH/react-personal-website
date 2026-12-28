@@ -7,6 +7,7 @@ All notable changes and improvements to this project are documented in this file
 ## [Unreleased] - Tailwind 4, Motion 14, live reading status, sun and game day
 
 ### Changed
+- The notebook on the ottoman is "About & blog": the camera goes to it, it opens, and its page turns between About and the latest posts. `/#blog` links to the posts in it.
 - Home and the Room are one page. The room is Home, each of the five projects has its own screen in it, and the list beside it leads with them. The PC, keyboard, controller and headset moved to the TV under "My setup". `/room` and its links go to the same places on Home. On phones the room is a little shorter, so all five projects show on a tall phone without scrolling.
 
 ### Added

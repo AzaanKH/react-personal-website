@@ -36,7 +36,7 @@ describe('projects in the room', () => {
     const photo = screen.getByRole('button', { name: /view from Kerry Park/i })
     await user.click(photo)
     const label = photo.getAttribute('aria-label')
-    await user.click(screen.getByRole('link', { name: 'About me' }))
+    await user.click(within(screen.getByRole('region', { name: 'Seattle from Kerry Park' })).getByRole('link', { name: 'About me' }))
     const back = () => screen.getByRole('link', { name: 'Back to room' })
     expect(back()).toHaveAttribute('href', '/#view-window')
     await user.click(await screen.findByRole('link', { name: /View projects/i }))

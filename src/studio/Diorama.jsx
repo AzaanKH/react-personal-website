@@ -2,7 +2,6 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { CircleQuestionMark, DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Plus, RotateCcw } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
 import { usePageEntered } from '../lib/pageEntered'
-import RouteLink from '../components/RouteLink'
 import SecretsHud from '../components/room/SecretsHud'
 import LookMenu from './LookMenu'
 import RoomLoading from './RoomLoading'
@@ -10,7 +9,7 @@ import SceneLabel from './SceneLabel'
 import SeasonalStudio from './SeasonalStudio'
 import ClayCollection from './ClayCollection'
 import { collections, collectionHash, collectionLocation } from './collections'
-import { BLOG, OBJECTS, SHELF_GROUPS, WALLS, objectById } from '../data/room'
+import { OBJECTS, SHELF_GROUPS, WALLS, objectById } from '../data/room'
 import { getProject, openFacts, projects } from '../data/projects'
 import { usePrefersReducedMotion } from '../lib/motion'
 import { screenOf } from './framing'
@@ -42,15 +41,13 @@ function ObjectMark({ id, phone }) {
   return <Icon size={16} aria-hidden="true" />
 }
 
-const pins = [...WALLS, BLOG]
-
 // The map's labels. They're dots until the room has swung (`waiting`), then their names
 // pop out. Pointing at one, or at its row in the list (`pointing`), opens it, one at a time.
 // While a project is pointed at (`lit`), its own label takes the place of "Projects".
-function OverviewPins({ visible, waiting, pointing, lit, onGo, onNavigate, ...dragThrough }) {
+function OverviewPins({ visible, waiting, pointing, lit, onGo, ...dragThrough }) {
   const [near, setNear] = useState(null)
   const open = near ?? pointing
-  return pins.map(({ id, name, short, hint }) => {
+  return WALLS.map(({ id, name, short, hint }) => {
     const props = {
       ...pointerOnly, ...dragThrough,
       className: 'area-pin wall-label',
@@ -66,9 +63,6 @@ function OverviewPins({ visible, waiting, pointing, lit, onGo, onNavigate, ...dr
         <SceneLabel name={name} detail={hint} />
       </>
     )
-    if (id === BLOG.id) {
-      return <RouteLink key={id} to="blog" onNavigate={onNavigate} draggable={false} {...props}>{label}</RouteLink>
-    }
     return (
       <button type="button" key={id} {...props} onClick={() => {
         setNear(null)
@@ -106,7 +100,7 @@ let doorNamed = false
 // The room's scene: its map, each wall's controls, and the toolbar. `still` moves to the
 // next view without flying.
 function Stage({
-  webgl, season, onBuild, dark, sky, festive, onGo, onNavigate, view, onOpen, onOpenProject, openProject, play, onStill,
+  webgl, season, onBuild, dark, sky, festive, onGo, view, onOpen, onOpenProject, openProject, play, onStill,
   lit, setLit, group, browse, inside, toggleInside, highlight, previewItem, pointing, setInside, gameDay, phone, still = false, drive, tourButton,
 }) {
   const football = view === 'screen' && group === 'football'
@@ -144,6 +138,16 @@ function Stage({
   useEffect(() => {
     if (ready) aim()
   }, [ready, view, inside, openProject])
+  // The notebook opens at the collection being read. A link to it finds it open already.
+  const reading = view === 'notebook' ? group ?? 'about' : null
+  const [arrivedReading] = useState(!entered && reading)
+  const read = useEffectEvent(first => engine.current?.read?.(reading, still || first))
+  const readOnce = useRef(false)
+  useEffect(() => {
+    if (!ready) return
+    read(Boolean(arrivedReading) && !readOnce.current)
+    readOnce.current = true
+  }, [ready, reading, arrivedReading])
   useEffect(() => {
     if (ready) engine.current?.point?.(lit)
   }, [engine, ready, lit])
@@ -248,7 +252,7 @@ function Stage({
             }}
             onLostPointerCapture={() => engine.current?.end()} />
           {setLit && <ProjectPins visible={screensShow} view={view} lit={lit} setLit={setLit} onOpen={onOpenProject} {...dragThrough} />}
-          <OverviewPins visible={view === 'home'} waiting={due && status !== 'static'} pointing={pointing} lit={screensShow && lit} onGo={onGo} onNavigate={onNavigate} {...dragThrough} />
+          <OverviewPins visible={view === 'home'} waiting={due && status !== 'static'} pointing={pointing} lit={screensShow && lit} onGo={onGo} {...dragThrough} />
           {SHELF_GROUPS.filter(item => item.id !== 'keepsakes').map(({ id, label }) => (
             <button type="button" key={id} data-wall={id} className="area-pin" {...pointerOnly} {...dragThrough}
               style={{ visibility: ready && view === 'shelf' ? 'visible' : 'hidden' }}
@@ -262,6 +266,11 @@ function Stage({
           <button type="button" data-wall="consoles" className="area-pin" {...pointerOnly} {...dragThrough}
             style={{ visibility: ready && view === 'screen' && group !== 'consoles' ? 'visible' : 'hidden' }}
             onClick={() => browse('consoles')}><SceneLabel small name={phone ? 'See consoles' : 'All consoles'} /></button>
+          {collections.notebook.map(({ id, label }) => (
+            <button type="button" key={id} data-wall={'page-' + id} className="area-pin" {...pointerOnly} {...dragThrough}
+              style={{ visibility: ready && view === 'notebook' && group !== id ? 'visible' : 'hidden' }}
+              onClick={() => browse(id)}><SceneLabel small name={label} /></button>
+          ))}
           {OBJECTS.map(item => {
             const visible = near === item.wall && (item.wall !== 'screen' || Boolean(item.gear) === (group === 'gaming'))
             const props = {

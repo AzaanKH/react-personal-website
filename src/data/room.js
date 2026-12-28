@@ -42,10 +42,8 @@ export const WALLS = [
   { id: 'screen', name: 'TV & games', short: 'TV', hint: 'Consoles, movies and shows', title: 'TV and games' },
   { id: 'shelf', name: 'Shelf', hint: 'Books, favorites, keepsakes', title: 'The shelf' },
   { id: 'window', name: 'Seattle', hint: 'My photos and contact info', title: 'Seattle from Kerry Park' },
+  { id: 'notebook', name: 'About & blog', short: 'About', hint: 'Who I am and what I write', title: 'About me and my blog' },
 ]
-
-// The notebook opens the blog directly. It has no camera view or collection.
-export const BLOG = { id: 'blog', name: 'Blog', hint: 'Posts about the room and coding tools' }
 
 const MODEL = (file, extra = {}) => ({ type: 'model', src: `/room/models/${file}`, file, ...extra })
 

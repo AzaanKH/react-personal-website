@@ -143,7 +143,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
             <button type="button" className="mobile-back" onClick={opened.project ? closeProject : back}>
               <ArrowLeft size={18} aria-hidden="true" /> {opened.project && !opened.fromMap ? 'Projects' : 'Room'}
             </button>
-            <h1 className="display-heading" tabIndex={-1}><AreaIcon id={view} />{area.short ?? name}</h1>
+            <h1 className="display-heading" tabIndex={-1}>{view !== 'notebook' && <AreaIcon id={view} />}{view === 'notebook' ? name : area.short ?? name}</h1>
           </>
         ) : (
           <h1 className="display-heading" tabIndex={-1}>Azaan <em>Khalfe</em></h1>
