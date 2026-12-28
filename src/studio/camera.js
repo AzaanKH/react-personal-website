@@ -56,7 +56,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       // What the label opens into, which is wider.
       open: element.querySelector('.scene-label:not([data-small])'),
       point: new T.Vector3(...points[element.dataset.wall]),
-      onLeft: sizes.has(element.dataset.wall) || ['window', 'shelf', 'books', 'games', 'movies'].includes(element.dataset.wall),
+      onLeft: sizes.has(element.dataset.wall) || ['window', 'shelf', 'books', 'favorites'].includes(element.dataset.wall),
     }))
   }
   const projected = new T.Vector3()
@@ -177,7 +177,10 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       pin.y = (1 - projected.y) * height / 2
       if (label && !element.hidden && element.style.visibility === 'visible') labels.push({ pin, x: pin.x, y: pin.y, halfWidth })
     }
-    placeLabels(labels, width, height).forEach((place, i) => {
+    // In landscape the map can be only 205px wide. Its column has space beside
+    // the canvas for the labels, except inside the room where the edges clip.
+    const margin = !t && current.overview === 1 ? Math.max(0, (255 - width) / 2) : 0
+    placeLabels(labels, width, height, margin).forEach((place, i) => {
       const { pin } = labels[i]
       if (place) [pin.x, pin.y] = place
       else pin.element.hidden = true

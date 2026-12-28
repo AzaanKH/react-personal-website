@@ -10,7 +10,7 @@ const football = projects.filter(({ slug }) => slug === 'draft-assistant' || slu
 export default function RoomProjects({ onNavigate, onOpenProject, lit, setLit, sports = false }) {
   const entries = sports ? football : projects
   return (
-    <nav aria-label={sports ? 'Fantasy football projects' : 'Project case studies'} className="room-projects">
+    <nav aria-label={sports ? 'Fantasy football projects' : 'Project details'} className="room-projects">
       {entries.map(project => {
         const look = {
           className: 'clay-project',
@@ -38,7 +38,7 @@ export default function RoomProjects({ onNavigate, onOpenProject, lit, setLit, s
                   <ChevronRight size={16} aria-hidden="true" />
                 </button>
                 <RouteLink className="room-project-study" to="projects" slug={project.slug} onNavigate={onNavigate}>
-                  Case study<span className="sr-only">: {project.name}</span>
+                  Details<span className="sr-only">: {project.name}</span>
                 </RouteLink>
               </>
             ) : (

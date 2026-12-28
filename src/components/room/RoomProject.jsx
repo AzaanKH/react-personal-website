@@ -39,7 +39,7 @@ export default function RoomProject({ project, onOpen, onClose, onNavigate, stil
       <p className="room-project-stat"><b>{unbroken(stat)}</b> {unbroken(measure)}</p>
       <div className="room-keys">
         <RouteLink to="projects" slug={project.slug} onNavigate={onNavigate} className="clay-key room-key is-main">
-          Read case study <ArrowRight size={17} aria-hidden="true" />
+          How I built it <ArrowRight size={17} aria-hidden="true" />
         </RouteLink>
         {onOpen
           ? <button type="button" className="clay-key room-key" onClick={() => onOpen(next)}>{onward}</button>

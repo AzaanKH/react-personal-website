@@ -15,7 +15,7 @@ test('a project opens in the room, and Back returns to its row on Home', async (
   await expectNoSidewaysScroll(page, 'an open project')
 
   // Back from the case study lands on the project it was opened from.
-  await page.getByRole('link', { name: 'Read case study' }).click()
+  await page.getByRole('link', { name: 'How I built it' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('NotchRouter')
   await page.goBack()
   await expect(title).toBeFocused()
@@ -41,11 +41,11 @@ test('a project in the close-up opens on its screen, plays, and Back returns to 
   await expect(page).toHaveURL(/#paxos$/)
   // Its screen and the way on are both in view, on phones too.
   await expect(page.locator('.model-stage')).toBeInViewport({ ratio: .9 })
-  await expect(page.getByRole('link', { name: 'Read case study' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('link', { name: 'How I built it' })).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible()
   await expectNoSidewaysScroll(page, 'an open project')
 
-  await page.getByRole('link', { name: 'Read case study' }).click()
+  await page.getByRole('link', { name: 'How I built it' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paxos Replicated State Machine')
   await page.goBack()
   await expect(title).toBeFocused()
@@ -68,7 +68,7 @@ for (const slug of ['paxos', 'start-sit']) {
       await page.setViewportSize({ width, height })
       // ResizeObserver lays the scene out again after the size changes.
       await expect(async () => {
-        await expect(page.getByRole('link', { name: 'Read case study' })).toBeInViewport({ ratio: 1, timeout: 1000 })
+        await expect(page.getByRole('link', { name: 'How I built it' })).toBeInViewport({ ratio: 1, timeout: 1000 })
         const scene = await page.locator('.model-view').boundingBox()
         const seen = await page.locator('.model-stage').boundingBox()
         const replay = await page.getByRole('button', { name: 'Replay' }).boundingBox()
@@ -172,7 +172,7 @@ test('on a phone on its side, an open project stays clear of its controls', asyn
       const [bar, scene, words] = await Promise.all(['.mobile-room-bar', '.model-stage', '.room-project'].map(at => page.locator(at).boundingBox()))
       expect(scene.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
       expect(words.x).toBeGreaterThanOrEqual(scene.x + scene.width)
-      await expect(page.getByRole('link', { name: 'Read case study' })).toBeInViewport({ ratio: .5, timeout: 1000 })
+      await expect(page.getByRole('link', { name: 'How I built it' })).toBeInViewport({ ratio: .5, timeout: 1000 })
     }, `${width}x${height}`).toPass({ timeout: 10_000 })
   }
   await page.getByRole('button', { name: 'Projects' }).click()

@@ -257,7 +257,7 @@ function ProjectDetail({ project, onNavigate }) {
         {project.gallery && <ProjectGallery gallery={project.gallery} />}
 
         <section>
-          <h2 className="display-heading mb-5 text-3xl">Case study</h2>
+          <h2 className="display-heading mb-5 text-3xl">How I built it</h2>
           <CaseStudy steps={project.caseStudy} />
         </section>
 

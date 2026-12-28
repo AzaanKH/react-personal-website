@@ -488,7 +488,7 @@ describe('room page', () => {
     renderRoom()
     await user.click(screen.getByRole('button', { name: /The PC$/ }))
     const pcGames = interests.games.filter((game) => game.platform === 'steam' || game.platform === 'pc')
-    expect(within(card('The PC')).getByText(`Favourites I play on it · ${pcGames.length}`)).toBeInTheDocument()
+    expect(within(card('The PC')).getByText(`Games I play on PC · ${pcGames.length}`)).toBeInTheDocument()
     await user.click(within(card('The PC')).getByRole('button', { name: /DOOM Eternal/ }))
     expect(screen.queryByRole('button', { name: /Secrets 1\/6/ })).toBeNull()
     await user.click(within(card('DOOM Eternal')).getByRole('button', { name: 'PC games' }))

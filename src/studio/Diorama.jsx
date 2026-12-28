@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Plus, RotateCcw } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
 import { usePageEntered } from '../lib/pageEntered'
+import RouteLink from '../components/RouteLink'
 import SecretsHud from '../components/room/SecretsHud'
 import LookMenu from './LookMenu'
 import RoomLoading from './RoomLoading'
@@ -9,7 +10,7 @@ import SceneLabel from './SceneLabel'
 import SeasonalStudio from './SeasonalStudio'
 import ClayCollection from './ClayCollection'
 import { collections, collectionHash, collectionLocation } from './collections'
-import { OBJECTS, SHELF_GROUPS, WALLS, objectById } from '../data/room'
+import { BLOG, OBJECTS, SHELF_GROUPS, WALLS, objectById } from '../data/room'
 import { getProject, openFacts, projects } from '../data/projects'
 import { usePrefersReducedMotion } from '../lib/motion'
 import { screenOf } from './framing'
@@ -41,26 +42,40 @@ function ObjectMark({ id, phone }) {
   return <Icon size={16} aria-hidden="true" />
 }
 
-// The map's four labels. They're dots until the room has swung (`waiting`), then their names
+const pins = [...WALLS, BLOG]
+
+// The map's labels. They're dots until the room has swung (`waiting`), then their names
 // pop out. Pointing at one, or at its row in the list (`pointing`), opens it, one at a time.
 // While a project is pointed at (`lit`), its own label takes the place of "Projects".
-function OverviewPins({ visible, waiting, pointing, lit, onGo, ...dragThrough }) {
+function OverviewPins({ visible, waiting, pointing, lit, onGo, onNavigate, ...dragThrough }) {
   const [near, setNear] = useState(null)
   const open = near ?? pointing
-  return WALLS.map(({ id, name, short, hint }) => (
-    <button type="button" key={id} className="area-pin wall-label" data-wall={id} {...pointerOnly} {...dragThrough}
-      data-state={!visible || lit && id === 'desk' ? 'off' : open === id ? 'open' : waiting ? 'dot' : 'name'}
-      onClick={() => {
+  return pins.map(({ id, name, short, hint }) => {
+    const props = {
+      ...pointerOnly, ...dragThrough,
+      className: 'area-pin wall-label',
+      'data-wall': id,
+      'data-state': !visible || lit && id === 'desk' ? 'off' : open === id ? 'open' : waiting ? 'dot' : 'name',
+      onPointerEnter: event => { if (event.pointerType === 'mouse') setNear(id) },
+      onPointerLeave: () => setNear(null),
+      style: { visibility: visible ? 'visible' : 'hidden' },
+    }
+    const label = (
+      <>
+        <SceneLabel small name={short ? <>{short}<span className="label-rest">{name.slice(short.length)}</span></> : name} />
+        <SceneLabel name={name} detail={hint} />
+      </>
+    )
+    if (id === BLOG.id) {
+      return <RouteLink key={id} to="blog" onNavigate={onNavigate} draggable={false} {...props}>{label}</RouteLink>
+    }
+    return (
+      <button type="button" key={id} {...props} onClick={() => {
         setNear(null)
         onGo(id)
-      }}
-      onPointerEnter={event => { if (event.pointerType === 'mouse') setNear(id) }}
-      onPointerLeave={() => setNear(null)}
-      style={{ visibility: visible ? 'visible' : 'hidden' }}>
-      <SceneLabel small name={short ? <>{short}<span className="label-rest">{name.slice(short.length)}</span></> : name} />
-      <SceneLabel name={name} detail={hint} />
-    </button>
-  ))
+      }}>{label}</button>
+    )
+  })
 }
 
 // The projects' names under their screens, in the close-up of all five. On the map, only the
@@ -86,7 +101,7 @@ function ProjectPins({ visible, view, lit, setLit, onOpen, ...dragThrough }) {
 // The room's scene: its map, each wall's controls, and the toolbar. `still` moves to the
 // next view without flying.
 function Stage({
-  webgl, season, onBuild, dark, sky, festive, onGo, view, onOpen, onOpenProject, openProject, play, onStill,
+  webgl, season, onBuild, dark, sky, festive, onGo, onNavigate, view, onOpen, onOpenProject, openProject, play, onStill,
   lit, setLit, group, browse, inside, toggleInside, highlight, previewItem, pointing, setInside, gameDay, phone, still = false, drive,
 }) {
   const football = view === 'screen' && group === 'football'
@@ -196,7 +211,7 @@ function Stage({
             }}
             onLostPointerCapture={() => engine.current?.end()} />
           {setLit && <ProjectPins visible={screensShow} view={view} lit={lit} setLit={setLit} onOpen={onOpenProject} {...dragThrough} />}
-          <OverviewPins visible={view === 'home'} waiting={due && status !== 'static'} pointing={pointing} lit={screensShow && lit} onGo={onGo} {...dragThrough} />
+          <OverviewPins visible={view === 'home'} waiting={due && status !== 'static'} pointing={pointing} lit={screensShow && lit} onGo={onGo} onNavigate={onNavigate} {...dragThrough} />
           {SHELF_GROUPS.filter(item => item.id !== 'keepsakes').map(({ id, label }) => (
             <button type="button" key={id} data-wall={id} className="area-pin" {...pointerOnly} {...dragThrough}
               style={{ visibility: ready && view === 'shelf' ? 'visible' : 'hidden' }}
@@ -378,7 +393,7 @@ export function RoomOverview({ onOpen, onNavigate }) {
         if (opened.project) opened.close()
         else if (inside) toggleInside()
       }}>
-      <StudioScene inside={inside} setInside={setInside} gameDay={gameDay} toggleInside={toggleInside} highlight={highlight} previewItem={previewItem} pointing={pointing}
+      <StudioScene onNavigate={onNavigate} inside={inside} setInside={setInside} gameDay={gameDay} toggleInside={toggleInside} highlight={highlight} previewItem={previewItem} pointing={pointing}
         view={view} group={group} browse={browse} onGo={select} onOpen={onOpen} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} {...projectProps} />
       <ClayCollection inside={inside} highlight={highlight} setHighlight={setHighlight} setPointing={setPointing}
         view={view} group={group} expandMovies={location.expandMovies} browse={browse} select={select} onOpen={onOpen} onNavigate={onNavigate} football={football}

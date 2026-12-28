@@ -3,21 +3,21 @@
 // label, or null for one that's left to the list beside the map.
 //
 // A label that only just overlaps an earlier one moves clear of it, up, down or sideways,
-// whichever is nearest (on a phone's narrow map, Window sits against Desk). When the room is
+// whichever is nearest (on a phone’s narrow map, Seattle sits against Projects). When the room is
 // turned edge-on they'd have to go too far, so they're left out.
 const TALL = 44
 
-function arrange(labels, order, far, width, height) {
+function arrange(labels, order, far, width, height, margin) {
   const places = labels.map(() => null)
   const placed = []
   for (const i of order) {
     const { halfWidth } = labels[i]
-    const fits = ([x, y]) => x >= halfWidth && x <= width - halfWidth && y >= TALL / 2 && y <= height - TALL / 2
+    const fits = ([x, y]) => x >= halfWidth - margin && x <= width - halfWidth + margin && y >= TALL / 2 && y <= height - TALL / 2
     const at = [
-      Math.min(width - halfWidth, Math.max(halfWidth, labels[i].x)),
+      Math.min(width - halfWidth + margin, Math.max(halfWidth - margin, labels[i].x)),
       Math.min(height - TALL / 2, Math.max(TALL / 2, labels[i].y)),
     ]
-    const overlaps = ([x, y]) => placed.filter(p => p.halfWidth + halfWidth - Math.abs(p.x - x) > .01 && Math.abs(p.y - y) < TALL)
+    const overlaps = ([x, y]) => placed.filter(p => p.halfWidth + halfWidth - Math.abs(p.x - x) > .01 && Math.abs(p.y - y) < TALL - .01)
     const away = ([x, y]) => Math.abs(x - at[0]) + Math.abs(y - at[1])
     const hits = overlaps(at)
     const spot = !hits.length ? at : hits.flatMap(p => [
@@ -30,13 +30,15 @@ function arrange(labels, order, far, width, height) {
   return places
 }
 
-export function placeLabels(labels, width, height) {
+export function placeLabels(labels, width, height, margin = 0) {
   const order = labels.map((_, i) => i)
-  const usual = arrange(labels, order, 24, width, height)
-  // The map of a small phone, or of any on its side, is this narrow, and the first to be placed can leave the last
-  // no room. Another order, or a longer way, may show more of them.
-  if (width >= 280 || !usual.includes(null)) return usual
+  const usual = arrange(labels, order, 24, width, height, margin)
+  // On a phone, placing the first label can leave the last one no room.
+  // Try other orders and allow a longer move before leaving a label out.
+  // Only the full set of five needs the extra room on wider phones.
+  const narrow = labels.length === 5 ? 420 : 280
+  if (width >= narrow || !usual.includes(null)) return usual
   const missing = places => places.filter(place => !place).length
-  return [24, 44].flatMap(far => order.map(first => arrange(labels, [first, ...order.filter(i => i !== first)], far, width, height)))
+  return [24, 44].flatMap(far => order.map(first => arrange(labels, [first, ...order.filter(i => i !== first)], far, width, height, margin)))
     .reduce((best, places) => (missing(places) < missing(best) ? places : best), usual)
 }

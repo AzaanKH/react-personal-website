@@ -78,10 +78,9 @@ export function objectPositions() {
     controller: [-3.18,1.67,-1.81],
     headset: [-.11,1.064,-.799],
     pc: [-3.245,.74,-1.463],
-    reading: [1.91,.86,1.18],
+    blog: [1.91,1.22,1.18],
     books: onShelf(-1.45, 2.04, .4),
-    games: onShelf(.74, .095, .4),
-    movies: onShelf(-1.2, .095, .4),
+    favorites: onShelf(0, .095, .4),
     consoles: [2.33,.43,-2.11],
   }
   for (const [id, { from, to, scale }] of Object.entries(gearPlaces)) points[id] = points[id].map((value, i) => to[i] + (value - from[i]) * scale)

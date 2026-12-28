@@ -77,6 +77,30 @@ function CurrentBook({ read, book, ...actions }) {
   )
 }
 
+function Covers({ items, group, game, ...actions }) {
+  return (
+    <div className="shelf-covers" data-group={group}>
+      {items.map(item => {
+        const { stage, kicker } = withGameDay(item, game)
+        const image = stage.thumbnail ?? (stage.views ? stage.views[0].base + '-640.webp' : stage.src)
+        return (
+          <ObjectButton key={item.id} item={item} {...actions}>
+            <span className="shelf-art">
+              <img src={image} alt="" onError={event => {
+                const img = event.currentTarget
+                if (stage.fallbackSrc && img.src !== stage.fallbackSrc) img.src = stage.fallbackSrc
+                else img.hidden = true
+              }} />
+            </span>
+            <span>{item.title}</span>
+            {kicker !== item.kicker && <span className="shelf-kicker">{kicker}</span>}
+          </ObjectButton>
+        )
+      })}
+    </div>
+  )
+}
+
 function Shelf({ group, ...actions }) {
   const read = useCurrentRead()
   const game = useGameDay()
@@ -86,38 +110,25 @@ function Shelf({ group, ...actions }) {
   return (
     <div role="group" aria-label={active.label} data-browse={group} className="shelf-gallery">
       {group === 'books' && read && <CurrentBook read={read} book={book} {...actions} />}
-      {active.title && (
-        <div className="shelf-favorites">
-          <h3>{active.title}</h3>
-          {group === 'movies' ? (
-            <a href="#all-movies">All {interests.movies.length} on TV <ArrowRight size={15} aria-hidden="true" /></a>
-          ) : (
+      {group === 'favorites' ? (
+        <>
+          <div className="shelf-favorites">
+            <h3>The Dark Knight trilogy</h3>
+            <a href="#all-movies">All {interests.movies.length} movies <ArrowRight size={15} aria-hidden="true" /></a>
+          </div>
+          <Covers group="movies" items={items.filter(item => item.source.startsWith('movies:'))} game={game} {...actions} />
+          <div className="shelf-favorites">
+            <h3>Games I love</h3>
             <div>
               <a href="#view-screen">Consoles <ArrowRight size={15} aria-hidden="true" /></a>
               <a href="#gaming">PC games <ArrowRight size={15} aria-hidden="true" /></a>
             </div>
-          )}
-        </div>
+          </div>
+          <Covers group="games" items={items.filter(item => item.source.startsWith('games:'))} game={game} {...actions} />
+        </>
+      ) : (
+        <Covers group={group} items={items.filter(item => item !== book)} game={game} {...actions} />
       )}
-      <div className="shelf-covers" data-group={group}>
-        {items.filter(item => item !== book).map(item => {
-          const { stage, kicker } = withGameDay(item, game)
-          const image = stage.thumbnail ?? (stage.views ? stage.views[0].base + '-640.webp' : stage.src)
-          return (
-            <ObjectButton key={item.id} item={item} {...actions}>
-              <span className="shelf-art">
-                <img src={image} alt="" onError={event => {
-                  const img = event.currentTarget
-                  if (stage.fallbackSrc && img.src !== stage.fallbackSrc) img.src = stage.fallbackSrc
-                  else img.hidden = true
-                }} />
-              </span>
-              <span>{item.title}</span>
-              {kicker !== item.kicker && <span className="shelf-kicker">{kicker}</span>}
-            </ObjectButton>
-          )
-        })}
-      </div>
     </div>
   )
 }

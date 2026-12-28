@@ -233,7 +233,7 @@
   /* Allow room between Reset and the duo on short phones. */
   .mobile-room .clay-overview[data-focus=shelf] .seasonal-studio .model { min-width: min(100%, 242px) }
   .mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: none }
-  /* The map is under 200px wide, and its four labels have to fit. */
+  /* The smallest map is 205px wide, and all five labels have to fit. */
   .mobile-room .wall-label .label-rest { display: none }
   .mobile-room .wall-label[data-wall=desk] .scene-label[data-small] b { font-size: 13px }
   .mobile-room .mobile-room-bar h1 { font-size: 1.75rem }

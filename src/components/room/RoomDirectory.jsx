@@ -1,6 +1,6 @@
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { openFacts, projects } from '../../data/projects'
-import { WALLS } from '../../data/room'
+import { BLOG, WALLS } from '../../data/room'
 import { collectionHash } from '../../studio/collections'
 import AreaIcon from '../../studio/AreaIcon'
 import ProjectIcon from '../projects/ProjectIcon'
@@ -50,6 +50,10 @@ export default function RoomDirectory({ select, setPointing, lit, setLit, onOpen
             <AreaIcon id={id} size={18} />{name}
           </a>
         ))}
+        <RouteLink to="blog" onNavigate={onNavigate}
+          onPointerEnter={mouse(() => setPointing(BLOG.id))} onPointerLeave={() => setPointing(null)}>
+          <AreaIcon id={BLOG.id} size={18} />{BLOG.name}
+        </RouteLink>
       </nav>
     </div>
   )
