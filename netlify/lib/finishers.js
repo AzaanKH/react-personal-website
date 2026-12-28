@@ -1,4 +1,4 @@
-// How many people have found all six secrets in the room (/room). One number in Netlify
+// How many people have found all six secrets in the room. One number in Netlify
 // Blobs, plus a marker per visitor per day so the same person can't run it up.
 //
 // The free plan's two platform rate-limit rules are already used (contact, steam-proxy),

@@ -12,11 +12,11 @@ vi.mock('../../src/studio/camera', () => ({
 describe('room collections', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
-    window.history.replaceState(null, '', '/room')
+    window.history.replaceState(null, '', '/')
   })
 
   it('opens all seven consoles and waits for a choice, including on the still view', async () => {
-    window.history.replaceState(null, '', '/room#view-screen')
+    window.history.replaceState(null, '', '/#view-screen')
     const onOpen = vi.fn()
     render(<RoomOverview onOpen={onOpen} />)
     const consoles = within(screen.getByRole('group', { name: 'Consoles' }))
@@ -35,6 +35,22 @@ describe('room collections', () => {
     expect(screen.getByRole('group', { name: 'Books' })).toBeInTheDocument()
   })
 
+  it('turns the notebook from About to the blog, and a link opens it there', () => {
+    window.history.replaceState(null, '', '/#blog')
+    const { unmount } = render(<RoomOverview />)
+    expect(screen.getByRole('link', { name: 'All posts' })).toHaveAttribute('href', '/blog')
+    unmount()
+    window.history.replaceState(null, '', '/')
+    render(<RoomOverview />)
+    fireEvent.click(screen.getByRole('link', { name: 'About & blog' }))
+    expect(window.location.hash).toBe('#view-notebook')
+    expect(screen.getByRole('link', { name: 'More about me' })).toHaveAttribute('href', '/about')
+    fireEvent.click(screen.getByRole('button', { name: 'Blog' }))
+    expect(window.location.hash).toBe('#blog')
+    expect(screen.queryByRole('link', { name: 'More about me' })).toBeNull()
+    expect(screen.getByRole('link', { name: /How my portfolio became a room/ })).toHaveAttribute('href', '/blog/how-my-portfolio-became-a-room')
+  })
+
   it('offers every shelf object from the image labels or the shelf filters', async () => {
     vi.stubGlobal('WebGL2RenderingContext', class {})
     const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
@@ -46,7 +62,7 @@ describe('room collections', () => {
       fireEvent.click(image.querySelector('[data-wall=shelf]'))
       const filters = within(screen.getByRole('group', { name: 'Browse the shelf' }))
       const seen = []
-      for (const name of ['Books', 'Games', 'Movies', 'Keepsakes']) {
+      for (const name of ['Books', 'Favorites', 'Keepsakes']) {
         const target = name === 'Keepsakes'
           ? filters.getByRole('button', { name })
           : image.querySelector(`[data-wall="${name.toLowerCase()}"]`)
@@ -81,7 +97,7 @@ describe('room collections', () => {
       await user.click(screen.getByRole('button', { name: 'Room overview' }))
       expect(focus).toHaveBeenLastCalledWith('home', false, false)
       expect(screen.getByRole('button', { name: 'Enter room' })).toBeInTheDocument()
-      await vi.waitFor(() => expect(screen.getByRole('link', { name: /The shelf/ })).toHaveFocus())
+      await vi.waitFor(() => expect(screen.getByRole('link', { name: 'Shelf' })).toHaveFocus())
     } finally {
       context.mockRestore()
     }
@@ -117,7 +133,7 @@ describe('room collections', () => {
   it('uses one caption and links pointer previews to the matching shelf row in both directions', async () => {
     vi.stubGlobal('WebGL2RenderingContext', class {})
     const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
-    window.history.replaceState(null, '', '/room#view-shelf')
+    window.history.replaceState(null, '', '/#view-shelf')
     try {
       const { container } = render(<RoomOverview />)
       await screen.findByRole('button', { name: 'Enter room' })
@@ -128,7 +144,7 @@ describe('room collections', () => {
       // Passing over an object must not silently switch the visitor's collection.
       expect(screen.getByRole('button', { name: 'Books' })).toHaveAttribute('aria-pressed', 'true')
       fireEvent.pointerOut(pin, { pointerType: 'mouse' })
-      fireEvent.click(screen.getByRole('button', { name: 'Movies' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Favorites' }))
       fireEvent.pointerOver(pin, { pointerType: 'mouse' })
       expect(container.querySelector('[data-inspect=dark-knight-rises]')).toHaveAttribute('data-highlight')
       fireEvent.pointerOut(pin, { pointerType: 'mouse' })

@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
-import RoomPage from '../../src/pages/RoomPage'
+import HomePage from '../../src/pages/HomePage'
 import { BOOKS, CURRENT_READ, OBJECTS, SECRETS, WALLS, gameObject, mediaObject, objectById, withCurrentRead } from '../../src/data/room'
+import { projects } from '../../src/data/projects'
 import status from '../../src/data/status.json'
 import modelCredits from '../../src/data/modelCredits.json'
 import interests from '../../src/data/interests.json'
@@ -18,7 +19,7 @@ function stubNetwork() {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
 }
 
-const renderRoom = () => render(<RoomPage onNavigate={vi.fn()} />)
+const renderRoom = () => render(<HomePage onNavigate={vi.fn()} />)
 
 describe('room data', () => {
   it('puts every object on a real wall, with a line and a stage', () => {
@@ -147,43 +148,43 @@ describe('room page', () => {
   const closeCard = (name) => userEvent.setup().click(within(card(name)).getByRole('button', { name: 'Close' }))
 
   it('renders one h1 and a crawlable room directory on the server', () => {
-    const html = renderToString(<RoomPage onNavigate={() => {}} />)
+    const html = renderToString(<HomePage onNavigate={() => {}} />)
     expect(html.match(/<h1/g)).toHaveLength(1)
-    for (const wall of WALLS) expect(html).toContain(`href="#${wall.id}"`)
+    for (const { slug } of projects) expect(html).toContain(`href="/projects/${slug}"`)
+    for (const id of ['screen', 'shelf', 'window']) expect(html).toContain(`href="#view-${id}"`)
     for (const group of ['movies', 'shows', 'anime', 'football', 'gaming']) expect(html).toContain(`href="#${group}"`)
   })
 
   it('loads only the chosen area, including without WebGL', () => {
     renderRoom()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    const map = screen.getByRole('navigation', { name: 'Walls' })
     expect(document.querySelector('.clay-selection')).toBeNull()
-    for (const wall of WALLS) {
-      const link = within(map).getByRole('link', { name: new RegExp(escape(wall.title)) })
-      expect(link).toHaveAttribute('href', `#${wall.id}`)
+    for (const { id, name, title } of WALLS.filter(({ id }) => id !== 'desk')) {
+      const link = screen.getByRole('link', { name })
+      expect(link).toHaveAttribute('href', `#view-${id}`)
       fireEvent.click(link)
       expect(document.querySelectorAll('.clay-selection')).toHaveLength(1)
-      expect(document.getElementById(wall.id)).toContainElement(screen.getByRole('heading', { level: 2, name: wall.title }))
-      expect(window.location.hash).toBe('#view-' + wall.id)
-      fireEvent.click(within(map).getByRole('button', { name: 'Room overview' }))
+      expect(document.getElementById(id)).toContainElement(screen.getByRole('heading', { level: 2, name: title }))
+      expect(window.location.hash).toBe('#view-' + id)
+      fireEvent.click(screen.getByRole('button', { name: 'Room overview' }))
     }
     expect(window.location.hash).toBe('')
   })
 
   it.each(['football', 'gaming'])('opens the collection behind #%s', id => {
-    window.history.replaceState(null, '', '/room#' + id)
+    window.history.replaceState(null, '', '/#' + id)
     renderRoom()
-    expect(document.getElementById(id === 'gaming' ? 'desk' : 'screen')).toContainElement(document.getElementById(id))
+    expect(document.getElementById('screen')).toContainElement(document.getElementById(id))
     expect(document.querySelectorAll('.clay-selection')).toHaveLength(1)
   })
 
   it('keeps every physical object accessible with keyboard buttons in its area', () => {
     renderRoom()
     const ids = new Set()
-    for (const wall of WALLS) {
-      fireEvent.click(screen.getByRole('link', { name: new RegExp(escape(wall.title)) }))
+    for (const wall of WALLS.filter(({ id }) => id !== 'desk')) {
+      fireEvent.click(screen.getByRole('link', { name: wall.name }))
       const filters = [...document.querySelectorAll('.shelf-filters button')]
-      for (const filter of wall.id === 'shelf' ? filters : filters.slice(0, 1)) {
+      for (const filter of wall.id === 'shelf' ? filters : filters.slice(0, 2)) {
         fireEvent.click(filter)
         for (const item of document.querySelectorAll('[data-object]')) {
           const { title } = objectById(item.dataset.object)
@@ -199,7 +200,7 @@ describe('room page', () => {
 
   it('opens a card with the line, and opening a console finds a secret', async () => {
     const user = userEvent.setup()
-    window.history.replaceState(null, '', '/room#screen')
+    window.history.replaceState(null, '', '/#screen')
     renderRoom()
     await user.click(screen.getByRole('button', { name: /DS$/ }))
     expect(within(card('DS')).getByText(/Pokémon Diamond/, { selector: 'blockquote' })).toBeInTheDocument()
@@ -213,7 +214,7 @@ describe('room page', () => {
 
   it('opens a card from a poster, and leaves a modifier click to the link', async () => {
     const user = userEvent.setup()
-    window.history.replaceState(null, '', '/room#anime')
+    window.history.replaceState(null, '', '/#anime')
     renderRoom()
     const entry = interests.anime[0]
     const poster = screen.getByRole('link', { name: entry.title })
@@ -230,7 +231,7 @@ describe('room page', () => {
 
   it('finds the trilogy secret after all three films on the movie shelf, and the cheat code', async () => {
     const user = userEvent.setup()
-    window.history.replaceState(null, '', '/room#movies')
+    window.history.replaceState(null, '', '/#movies')
     renderRoom()
     const movies = within(screen.getByRole('region', { name: 'Movies' }))
     for (const id of ['batman-begins', 'dark-knight', 'dark-knight-rises']) {
@@ -349,7 +350,7 @@ describe('room page', () => {
       return Response.json(posts === 1 ? { count: 4, counted: true } : { count: 4, counted: false })
     }))
     await act(async () => {
-      render(<StrictMode><RoomPage onNavigate={vi.fn()} /></StrictMode>)
+      render(<StrictMode><HomePage onNavigate={vi.fn()} /></StrictMode>)
     })
     expect(posts).toBe(1)
     expect(JSON.parse(localStorage.getItem('room_finished_v1'))).toEqual({ count: 4, counted: true })
@@ -371,7 +372,7 @@ describe('room page', () => {
     const user = userEvent.setup()
     renderRoom()
     await user.click(screen.getByRole('button', { name: /Show me around/ }))
-    expect(await screen.findByText('This is my room')).toBeInTheDocument()
+    expect(await screen.findByText('Start with a project')).toBeInTheDocument()
   })
 
   it('gives no object an id that is also an id on the page, so /room#<id> is never ambiguous', () => {
@@ -382,16 +383,16 @@ describe('room page', () => {
   it('opens an object’s card from a deep link, over its wall, and drops the hash on close', async () => {
     const scrollIntoView = vi.fn()
     Element.prototype.scrollIntoView = scrollIntoView
-    window.history.replaceState(null, '', '/room#ddia')
+    window.history.replaceState(null, '', '/#ddia')
     renderRoom()
     const dialog = card('Designing Data-Intensive Applications')
     expect(within(dialog).getByText('Currently reading')).toBeInTheDocument()
     expect(within(dialog).getByText(`${status.reading.progress}% through`)).toBeInTheDocument()
     expect(scrollIntoView.mock.contexts).toContain(document.querySelector('.clay-overview'))
     expect(document.getElementById('shelf')).toBeInTheDocument()
-    expect(screen.queryByText('This is my room')).toBeNull()
+    expect(screen.queryByText('Start with a project')).toBeNull()
     await closeCard('Designing Data-Intensive Applications')
-    expect(window.location.pathname).toBe('/room')
+    expect(window.location.pathname).toBe('/')
     expect(window.location.hash).toBe('#view-shelf')
     // No button opened it, so focus lands on the book on the shelf.
     expect(document.activeElement).toHaveAttribute('data-object', 'ddia')
@@ -399,10 +400,10 @@ describe('room page', () => {
   })
 
   it('keeps the query string when it drops a card’s hash', async () => {
-    window.history.replaceState(null, '', '/room?ref=home#ddia')
+    window.history.replaceState(null, '', '/?ref=home#ddia')
     renderRoom()
     await closeCard('Designing Data-Intensive Applications')
-    expect(window.location.pathname + window.location.search + window.location.hash).toBe('/room?ref=home#view-shelf')
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe('/?ref=home#view-shelf')
   })
 
   it('opens a card when the hash changes on an open page, and Back closes it', () => {
@@ -414,18 +415,18 @@ describe('room page', () => {
     })
     renderRoom()
     expect(document.querySelector('dialog')).toBeNull()
-    changeHash('/room#ddia')
+    changeHash('/#ddia')
     expect(card('Designing Data-Intensive Applications')).toBeInTheDocument()
     expect(scrollIntoView.mock.contexts).toContain(document.querySelector('.clay-overview'))
     expect(document.getElementById('shelf')).toBeInTheDocument()
-    changeHash('/room')
+    changeHash('/')
     expect(document.querySelector('dialog')).toBeNull()
-    expect(document.querySelector('.clay-directory')).toBeInTheDocument()
+    expect(document.querySelector('.room-directory')).toBeInTheDocument()
     delete Element.prototype.scrollIntoView
   })
 
   it('drops the hash when a URL-opened card hands off to another, so Back leaves the new one', async () => {
-    window.history.replaceState(null, '', '/room#switch')
+    window.history.replaceState(null, '', '/#switch')
     const user = userEvent.setup()
     renderRoom()
     const consoleCard = card('Switch')
@@ -442,11 +443,11 @@ describe('room page', () => {
   })
 
   it('leaves a card the visitor opened when the hash changes', async () => {
-    window.history.replaceState(null, '', '/room#screen')
+    window.history.replaceState(null, '', '/#screen')
     renderRoom()
     await userEvent.setup().click(screen.getByRole('button', { name: /DS$/ }))
     act(() => {
-      window.history.replaceState(null, '', '/room#gaming')
+      window.history.replaceState(null, '', '/#gaming')
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
     expect(card('DS')).toBeInTheDocument()
@@ -455,7 +456,7 @@ describe('room page', () => {
   it('hands focus back to the shelf after following a book hash on the room page', async () => {
     renderRoom()
     act(() => {
-      window.history.replaceState(null, '', '/room#ddia')
+      window.history.replaceState(null, '', '/#ddia')
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
     await closeCard('Designing Data-Intensive Applications')
@@ -473,7 +474,7 @@ describe('room page', () => {
 
   it('finds the extra-life secret after three taps on the Galaxy 2 cover', async () => {
     const user = userEvent.setup()
-    window.history.replaceState(null, '', '/room#shelf-games')
+    window.history.replaceState(null, '', '/#shelf-games')
     renderRoom()
     await user.click(screen.getByRole('button', { name: 'Super Mario Galaxy 2' }))
     const cover = screen.getByRole('button', { name: /cover\. Tap it/ })
@@ -483,11 +484,11 @@ describe('room page', () => {
 
   it('lists the PC’s games on its card, without counting it as a console', async () => {
     const user = userEvent.setup()
-    window.history.replaceState(null, '', '/room#desk')
+    window.history.replaceState(null, '', '/#gaming')
     renderRoom()
     await user.click(screen.getByRole('button', { name: /The PC$/ }))
     const pcGames = interests.games.filter((game) => game.platform === 'steam' || game.platform === 'pc')
-    expect(within(card('The PC')).getByText(`Favourites I play on it · ${pcGames.length}`)).toBeInTheDocument()
+    expect(within(card('The PC')).getByText(`Games I play on PC · ${pcGames.length}`)).toBeInTheDocument()
     await user.click(within(card('The PC')).getByRole('button', { name: /DOOM Eternal/ }))
     expect(screen.queryByRole('button', { name: /Secrets 1\/6/ })).toBeNull()
     await user.click(within(card('DOOM Eternal')).getByRole('button', { name: 'PC games' }))
@@ -496,7 +497,7 @@ describe('room page', () => {
 
   it('opens a game from a console and returns focus to its cover', async () => {
     const user = userEvent.setup()
-    window.history.replaceState(null, '', '/room#screen')
+    window.history.replaceState(null, '', '/#screen')
     renderRoom()
     await user.click(screen.getByRole('button', { name: /Wii U$/ }))
     const cover = within(card('Wii U')).getByRole('button', { name: /Splatoon/ })
@@ -518,7 +519,7 @@ describe('room page', () => {
       return Response.json({ response: { players: [{}] }, _metadata: { timestamp: Date.now() } })
     }))
     const user = userEvent.setup()
-    window.history.replaceState(null, '', '/room#gaming')
+    window.history.replaceState(null, '', '/#gaming')
     renderRoom()
     const recent = (await screen.findByRole('heading', { level: 4, name: 'Recently played' })).parentElement.parentElement
     await user.click(within(recent).getByRole('link', { name: 'ELDEN RING' }))

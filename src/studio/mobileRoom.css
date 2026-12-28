@@ -6,8 +6,7 @@
   --area-bar: 60px;
   padding: 0 0 28px;
 }
-.mobile-room-bar, .mobile-room-guide, .mobile-back, .mobile-room-bar h1,
-.mobile-directory a, .mobile-choices {
+.mobile-room-bar, .mobile-back, .mobile-room-bar h1, .mobile-choices {
   display: flex;
   align-items: center;
 }
@@ -41,42 +40,55 @@
 }
 .mobile-room-bar .room-chip svg { color: var(--color-accent) }
 .mobile-room-bar .room-chip[aria-expanded=true] { color: var(--color-accent); background: transparent }
-.mobile-room-guide { justify-content: space-between; color: var(--muted); font-size: 14px; margin-top: -8px }
-.mobile-room-guide button, .mobile-back { color: var(--color-accent); min-height: 44px; font-weight: 600 }
+.mobile-back { color: var(--color-accent); min-height: 44px; font-weight: 600 }
 .mobile-back { font-size: 14px; gap: 5px }
 .mobile-back + h1 { font-size: 1.75rem; border-left: 1px solid var(--hairline); padding-left: 12px }
 .room-page .mobile-room .clay-overview { margin: 0; gap: 10px }
 .mobile-room .clay-overview[data-focus=home] .model-toolbar {
-  gap: 6px;
+  gap: 8px;
   margin: 6px auto 0;
-  padding: 0 4px;
+  padding: 0;
 }
-.mobile-room .model-toolbar > :not(.model-reset, .enter-room, .model-replay, .look-menu, span) { display: none }
-.mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: flex; margin-right: auto; font-size: 13px }
+.mobile-room .model-toolbar > :not(.model-reset, .enter-room, .model-replay, .look-menu, .tour-button) { display: none }
 /* The same size as the map, so going inside moves nothing below it. */
 .mobile-room .clay-overview[data-inside][data-focus=home] .model-view { aspect-ratio: 10.6/9.1 }
 .mobile-room .clay-overview .model-toolbar button { min-width: 44px; height: 44px }
+/* Round icons, so the room isn't competing with a row of buttons. */
 .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-detail {
-  background: transparent;
-  border-color: var(--hairline);
-  box-shadow: none;
-  color: var(--color-text);
-  padding-inline: 14px;
-  font-size: 13px;
+  flex: none;
+  gap: 0;
+  width: auto;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 22px;
 }
-.mobile-room .clay-overview[data-focus=home] .enter-room svg { display: block; flex: none; color: var(--color-accent) }
+.mobile-room .clay-overview[data-focus=home] .model-toolbar :is(.enter-room, .tour-button, .model-reset) {
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--hairline);
+  box-shadow: none;
+}
+.mobile-room .clay-overview[data-focus=home] .model-toolbar .model-detail svg { display: block; flex: none; width: 18px; height: 18px; color: var(--color-accent); stroke: currentColor }
+.mobile-room .clay-overview[data-focus=home] .model-toolbar .look-button { width: 44px; padding: 0; font-size: 0 }
+.mobile-room .clay-overview[data-focus=home] .model-toolbar .look-button .look-wheel { width: 18px; height: 18px }
+/* The door's name shows for a while, and all the time inside, where it's the way out. */
+.enter-room b { max-width: 0; overflow: hidden; font-weight: 500; opacity: 0; transition: max-width .35s var(--ease-out), margin .35s var(--ease-out), opacity .2s }
+.enter-room b[data-shown] { max-width: 96px; margin-left: 8px; opacity: 1 }
+/* Reset comes once the room has been turned. */
+.mobile-room .clay-overview[data-focus=home] .model-toolbar .model-reset { transition: opacity .2s, visibility .2s }
+.mobile-room .clay-overview[data-focus=home] .model-toolbar .model-reset[data-idle] { visibility: hidden; opacity: 0 }
 /* Under the toolbar, over the list, so the room stays in view. */
 .mobile-room .look-panel { scroll-margin:calc(var(--header) + var(--area-bar) + 6px) 0 calc(var(--bottom) + 10px); right:0; translate:none; bottom:auto; top:calc(100% + 8px); width:min(348px, 89vw); transform-origin:top right }
 /* Keep reset opposite the plushies, including in a short landscape viewport. */
 .mobile-room .clay-overview[data-focus=shelf] .model-toolbar { right: auto; left: 8px }
-.mobile-room .clay-overview[data-focus=desk] .clay-pin {
+.mobile-room .clay-overview[data-focus=screen] .clay-pin:not([data-bank]) {
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
   padding: 0;
 }
-.mobile-room .clay-overview[data-focus=desk] .clay-pin::after { content: ''; position: absolute; inset: -7px }
+.mobile-room .clay-overview[data-focus=screen] .clay-pin:not([data-bank])::after { content: ''; position: absolute; inset: -7px }
 .mobile-room .clay-pin[data-keepsake] { min-width: 44px; min-height: 44px }
 .keepsake-label {
   position: absolute;
@@ -109,21 +121,8 @@
 .mobile-room .clay-pin[data-bank=consoles] { display: none }
 .mobile-room [data-focus=screen] .area-pin[data-wall=consoles] { display: flex }
 .mobile-destinations { width: 100%; min-width: 0 }
-.mobile-directory { border-top: 1px solid var(--hairline) }
-.mobile-directory a {
-  min-height: 58px;
-  gap: 14px;
-  padding: 9px 4px;
-  border-bottom: 1px solid var(--hairline);
-  line-height: 1.3;
-}
-.mobile-directory strong { font-size: 16px; font-weight: 600 }
-.mobile-directory small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px }
-.mobile-directory svg { flex: none; color: var(--color-accent) }
-.mobile-directory svg:last-child { margin-left: auto; color: var(--muted) }
-@media (hover: hover) and (pointer: fine) {
-  .mobile-directory a:hover strong { color: var(--color-accent) }
-}
+.mobile-room .wall-label::after { width: 17px; height: 17px; left: calc(50% - 8.5px); top: calc(50% - 8.5px) }
+.room-page > .mobile-room:first-child:has(> .home-intro) { padding-bottom: 8px }
 .mobile-collection {
   container-type: inline-size;
   min-width: 0;
@@ -166,8 +165,6 @@
 .mobile-collection [data-group=keepsakes] .shelf-art { aspect-ratio: 4/3 }
 .mobile-collection .shelf-covers[data-group=books] { grid-template-columns: repeat(2, minmax(0,1fr)) }
 .mobile-collection .media-credit { margin-top: 20px }
-.mobile-collection .desk-activity { margin-top: 12px }
-.mobile-collection .desk-activity .shelf-kicker { letter-spacing: .04em }
 .mobile-collection .room-project-row .clay-project { gap: 8px }
 @container (max-width: 320px) {
   .mobile-collection .room-project-row .clay-project > svg:first-child { display: none }
@@ -179,25 +176,26 @@
 .mobile-collection > section { padding-top: 20px }
 .mobile-collection > .room-strip-foot { margin-top: 16px }
 @media (max-width: 370px) {
-  .mobile-directory a { gap: 10px }
   .mobile-room .look-panel fieldset label { font-size: 11px }
-  .mobile-directory small { font-size: 12px }
-  .mobile-back + h1 svg, .mobile-room .clay-overview[data-focus=home] .enter-room svg { display: none }
+  .mobile-back + h1 svg { display: none }
   .mobile-room-bar { gap: 7px }
   .mobile-room-bar .room-chip { font-size: 12px; padding: 0 }
-  .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-reset { margin-right: auto }
-  .mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: none }
-  .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-detail { flex: none; width: auto; padding-inline: 14px }
 }
 /* The room runs from edge to edge, past the page's margins, on any phone tall enough. The map
-   leaves space for its toolbar and the first of the four areas below it (its labels lead to
-   all four), and a close-up for the start of its collection. */
+   leaves space for the projects and the areas below it, and a close-up for the start of
+   its collection. */
 @media (orientation: portrait) {
   /* Edge to edge as well, like the bar above it. That covers a border, so the line is drawn. */
   .mobile-choices { border-bottom: 0; padding-bottom: 1px; border-image: linear-gradient(var(--color-bg), var(--color-bg)) fill 0 / 0 / 0 100vw }
   .mobile-choices::after { content: ''; position: absolute; inset: auto 0 0; height: 1px; background: var(--hairline) }
   .mobile-room .clay-overview .seasonal-studio, .mobile-room .clay-overview .seasonal-studio .model { width: 100% }
   .mobile-room .clay-overview { --stage: min(100vw, 640px, max(300px, (100svh - var(--header) - 262px) * 1.16)) }
+  .mobile-room .clay-overview[data-focus=home] { --stage: min(100vw, 640px, max(255px, (100svh - var(--header) - 280px) * 1.16)) }
+  /* The controls take the empty corners either side of the room's front one, over the picture. */
+  .mobile-room .clay-overview[data-focus=home] .model { position: relative }
+  .mobile-room .clay-overview[data-focus=home] .model-toolbar { position: absolute; inset: auto 0 0; margin: 0; pointer-events: none }
+  .mobile-room .clay-overview[data-focus=home] .model-toolbar > * { pointer-events: auto }
+  .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-reset { margin-right: auto }
   .mobile-room .clay-overview .model-stage { width: var(--stage); margin-inline: calc((100% - var(--stage)) / 2) }
   .mobile-room .clay-overview:not([data-focus=home]) .model-toolbar { right: calc((100% - var(--stage)) / 2 + 8px) }
   /* An open project keeps its first button in view: the picture loses some of the wall above its
@@ -212,7 +210,7 @@
   .mobile-room .clay-overview[data-focus=shelf] .model-toolbar { right: auto; left: calc((100% - var(--stage)) / 2 + 8px) }
 }
 /* With no height for an open project's words as well, its buttons come before them. */
-@media (orientation: portrait) and (max-height: 659px) {
+@media (orientation: portrait) and (max-height: 659px), (orientation: landscape) and (max-height: 500px) {
   .mobile-collection .room-project > :is(p, figure) { order: 1 }
 }
 @media (orientation: portrait) and (max-width: 640px) and (min-height: 660px) {
@@ -246,26 +244,15 @@
   .mobile-room .clay-overview[data-project] .model-toolbar { top: auto; bottom: 8px }
   /* Allow room between Reset and the duo on short phones. */
   .mobile-room .clay-overview[data-focus=shelf] .seasonal-studio .model { min-width: min(100%, 242px) }
-  .mobile-room .clay-overview[data-focus=home] .model-toolbar span { display: none }
+  /* The smallest map is 205px wide, and all five labels have to fit. */
+  .mobile-room .wall-label .label-rest { display: none }
+  .mobile-room .wall-label[data-wall=desk] .scene-label[data-small] b { font-size: 13px }
   .mobile-room .mobile-room-bar h1 { font-size: 1.75rem }
-  /* Over the list, so the room beside it starts at the top. */
-  .mobile-room .mobile-room-guide { width: calc(50% - 8px); margin: 0 0 0 auto; position: relative; z-index: 1 }
-  .mobile-room .clay-overview[data-focus=home] { margin-top: -44px; transition: margin .25s cubic-bezier(.4,0,.2,1) }
-  .mobile-room .mobile-destinations { padding-top: 44px; transition: padding .25s cubic-bezier(.4,0,.2,1) }
-  .mobile-room:has(.room-tour:not([data-leaving])) .clay-overview { margin-top: 0 }
-  .mobile-room:has(.room-tour:not([data-leaving])) .mobile-destinations { padding-top: 0 }
-  .room-page .mobile-room .clay-overview[data-focus=home] .seasonal-studio .model { width: min(100%, max(205px, (100dvh - 156px) * 1.16)) }
-  .mobile-directory a { gap: 9px; padding: 5px 2px; min-height: 50px }
-  .mobile-directory small { font-size: 12px }
+  .room-page .mobile-room .clay-overview[data-focus=home] { margin-top: 8px }
+  .room-page .mobile-room .clay-overview[data-focus=home] .seasonal-studio .model { width: min(100%, max(205px, (100dvh - 192px) * 1.16)) }
   .mobile-choices button { font-size: 13px }
 }
 /* The phone tour shares the directory's column so the room stays unobstructed. */
-/* It folds away rather than vanishing, so the room under it doesn't jump. max-height is
-   its real height (the 44px button), so the fold starts at once, and the curve is gentler
-   than the site's ease-out, which folded most of it in two frames and jolted the room up.
-   Same length as the tour panel growing below. */
-.mobile-room-guide { max-height: 44px; transition: max-height .25s cubic-bezier(.4,0,.2,1), margin .25s cubic-bezier(.4,0,.2,1), opacity .15s ease, visibility .25s }
-.mobile-room:has(.room-tour:not([data-leaving])) .mobile-room-guide { max-height: 0; margin-block: 0; opacity: 0; visibility: hidden; overflow: hidden }
 .mobile-room .room-tour {
   position: static;
   width: 100%;
@@ -273,6 +260,7 @@
   margin-bottom: 12px;
   box-shadow: none;
   scroll-margin-top: calc(var(--header) + var(--area-bar));
+  scroll-margin-bottom: 8px;
 }
 .mobile-room .room-tour-target { animation: none; outline-offset: 2px }
 .mobile-room .model-view.room-tour-target { outline-offset: -2px }
@@ -298,7 +286,6 @@
     margin-inline: auto;
     width: min(100%, max(192px, (100svh - var(--header) - var(--area-bar) - 56px) * 1.16));
   }
-  .mobile-room .clay-overview:has(.room-tour) .model-toolbar span { display: none }
   .mobile-room .clay-overview:has(.room-tour) .model-toolbar { justify-content: center }
 }
 /* Keep the camera's native proportions. Frame the live window as a panorama
@@ -380,3 +367,37 @@
 .mobile-posters li:only-child > :first-child { width: 84px; flex: none }
 .mobile-posters li:only-child > div:last-child { margin-top: 0 }
 .mobile-posters li:only-child .poster-title { font-size: 17px }
+/* Before the app starts, a phone has the desktop's HTML (usePhoneLayout knows no screen on the
+   server). Put its parts where MobileRoom draws them, so nothing jumps as it takes over. */
+@media (orientation: portrait) and (max-width: 760px) {
+  .room-page:not(:has(.mobile-room)) {
+    .page-shell:first-child { padding-top: 14px }
+    .room-header { display: block }
+    .room-header h1 { font-size: clamp(1.75rem, 8.6vw, 2.5rem); line-height: 32px; height: 32px }
+    .home-intro { margin: 14px 0 0; font-size: clamp(13px, 3.6vw, 14.5px); line-height: 1.4 }
+    .room-guide, .secrets-slot { display: none }
+    .clay-overview { --stage: min(100vw, 640px, max(255px, (100svh - var(--header) - 280px) * 1.16)); margin-top: 4px; gap: 10px }
+    .clay-overview .model { width: 100%; margin: 0 }
+    .model-stage { width: var(--stage); margin-inline: calc((100% - var(--stage)) / 2) }
+    .clay-overview .model { position: relative }
+    .model-toolbar { position: absolute; inset: auto 0 0 }
+  }
+}
+/* On its side: only where roomLocation.js chooses the phone layout, not in a short window on a
+   computer, which keeps the desktop's. */
+@media (orientation: landscape) and (min-width: 620px) and (max-width: 760px) and (max-height: 500px),
+  (orientation: landscape) and (min-width: 620px) and (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
+  .room-page:not(:has(.mobile-room)) {
+    padding-top: 0; /* <main> still has the header's */
+    .page-shell:first-child { padding-top: 8px }
+    .room-header { display: block }
+    .room-header h1 { font-size: 1.75rem; line-height: 32px; height: 32px }
+    .home-intro { margin: 8px 0 0; font-size: 14.5px; line-height: 1.4 }
+    .room-guide, .secrets-slot { display: none }
+    .clay-overview { margin-top: 8px; gap: 10px }
+    .clay-overview .seasonal-studio .model { width: min(100%, max(205px, (100dvh - 192px) * 1.16)) }
+  }
+}
+@media (orientation: portrait) and (min-width: 360px) and (max-width: 760px) {
+  .room-page:not(:has(.mobile-room)) .home-intro span { display: block }
+}

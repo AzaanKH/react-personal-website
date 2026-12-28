@@ -6,6 +6,10 @@ All notable changes and improvements to this project are documented in this file
 
 ## [Unreleased] - Tailwind 4, Motion 14, live reading status, sun and game day
 
+### Changed
+- The notebook on the ottoman is "About & blog": the camera goes to it, it opens, and its page turns between About and the latest posts. `/#blog` links to the posts in it.
+- Home and the Room are one page. The room is Home, each of the five projects has its own screen in it, and the list beside it leads with them. The PC, keyboard, controller and headset moved to the TV under "My setup". `/room` and its links go to the same places on Home. On phones the room is a little shorter, so all five projects show on a tall phone without scrolling.
+
 ### Added
 - Sunrise and sunset: the window caption counts down to the next one, Home's weather icon turns to a moon after dark, and the lamp in the 3D room comes on after sunset. Same Open-Meteo call, two more fields.
 - Seahawks games, from the Sleeper schedule already used for fantasy: in the season Home's status reads "Waiting for the next Seahawks game", and "Watching the Seahawks game" while one is on; on game day the cap on the shelf glows, with a "Game day" / "Game on" card.
@@ -16,6 +20,7 @@ All notable changes and improvements to this project are documented in this file
 - The phone menu works as soon as the page shows, instead of once React has started.
 - Faster first load: each page's own styles are in its HTML, both fonts come from this site instead of Google, the shelf uses small copies of the cap and helmet, Home's second screenshot waits, and pictures, models and fonts are cached.
 - Tailwind CSS 3.4 → 4.3 via `@tailwindcss/vite`. `tailwind.config.js` and `postcss.config.js` are gone; the theme and the v3 behaviours the site relies on (class-based dark mode, hover only on fine pointers, gray-200 borders, pointer cursor on buttons) are at the top of `src/index.css`. Renamed utilities updated (`flex-shrink-0` → `shrink-0`, `rounded` → `rounded-sm`, `outline-none` → `outline-hidden`, `backdrop-blur-sm` → `backdrop-blur-xs`, …).
+- The 3D room draws once for changes that land together, such as posters arriving or Home setting its screens, instead of once for each.
 - Smaller pictures in small places: console-game covers (not on wide phones), newer Steam games' shelf tiles and the stills on /projects download a copy near the size they're shown at, about a third of the bytes. A game's card still loads the large cover on sharp screens.
 - Motion 12 → 14 (no API changes needed: the removed APIs were internal, and `@emotion/is-prop-valid` was never used).
 - `npm audit`: 0 findings (was 6, all dev-only: Vite, jsdom's undici, zod, cross-spawn, source-map-js, postcss-selector-parser).
@@ -24,7 +29,9 @@ All notable changes and improvements to this project are documented in this file
 - A connection that drops while a page loads no longer leaves it dead until a manual reload: once the site answers, a lost stylesheet is put back in place, and a lost script reloads the page once, unless someone is writing in the contact form.
 - Text typed into the contact form before the app starts is kept, with the cursor and the scroll where they were.
 - Layout shift (measured on Slow 4G with the cache off, at phone and desktop widths): page titles no longer drop 4px when the italic font arrives (it's preloaded, and both fonts have metric-matched fallbacks); contact errors no longer push the form and Send button down; the Send button and Show/Hide toggles keep one width as their labels change; fantasy lineup rows no longer grow when player names load; Home's weather line no longer moves when the temperature arrives; the NotchRouter demo's caption bar no longer wraps on phones.
+- PC games in the Room: a returning visitor sees the shelves saved last time at once, with their date, while new data loads.
 - Contact's Send button keeps its press scale on mouse devices (in Tailwind 4 the hover scale utility would have overridden `.press`).
+- Turning a small tablet, or resizing a window, across the Room's phone breakpoint keeps the 3D room instead of building it again behind the loading lamp.
 - After the first, 3D cards in the Room open without a stall: they share one WebGL renderer instead of each setting up its own.
 - Room cards are centred again (Tailwind 4's preflight had zeroed the dialog's auto margin).
 - Worst-case data (dev-only switch, `?data=worst`): a long Hardcover title or author list no longer pushes the reading corner under the nav (title two lines, authors one); the two corners no longer overlap at 640px; translators are no longer listed as authors; a failed weather request no longer leaves a gap in the weather line; the progress bar keeps a usable width under a short title; room object cards in a row share one height; spine labels are kept to 30 characters by a test.

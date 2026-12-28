@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { openFacts, projects } from '../../src/data/projects'
+import { projects } from '../../src/data/projects'
 import { draftDemo } from '../../src/studio/draftDemo'
 import { projectDemo } from '../../src/studio/projectDemos'
 
@@ -21,9 +21,9 @@ afterEach(() => vi.restoreAllMocks())
 
 const picture = { naturalWidth: 2000, naturalHeight: 1250 }
 const texture = () => ({ image: picture, dispose() {} })
-const screenFor = ({ slug, featured }) => featured?.screens ? draftDemo(texture(), picture, picture) : projectDemo(texture(), slug)
+const screenFor = ({ slug, inRoom }) => inRoom.screens ? draftDemo(texture(), picture, picture) : projectDemo(texture(), slug)
 // NotchRouter plays on the MacBook (studio/macbook.js) instead.
-const onMonitor = projects.filter(project => openFacts(project).view !== 'laptop')
+const onScreens = projects.filter(({ slug }) => slug !== 'notchrouter')
 
 // Everything drawn since the screen was last covered.
 function lastFrame(run) {
@@ -32,11 +32,11 @@ function lastFrame(run) {
   return calls.slice()
 }
 
-describe.each(onMonitor.map(project => [project.slug, project]))('the demo for %s', (_, project) => {
+describe.each(onScreens.map(project => [project.slug, project]))('the demo for %s', (_, project) => {
   it('plays once, for under five seconds, and stops on the frame a link opens on', () => {
     const played = screenFor(project)
-    played.start?.()
-    played.play(true)
+    played.start()
+    played.play()
     let frames = 0
     let last
     const looks = new Set()

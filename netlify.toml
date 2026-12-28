@@ -29,16 +29,22 @@
   to = "/index.html"
   status = 200
 
-# Gaming moved into Interests, and Interests into the room. Listed before the SPA
-# routes; must match `aliases` in routes.js.
+# Gaming moved into Interests, Interests into the room, and the room became Home. The browser
+# carries a fragment over (/room#ddia goes to /#ddia). Listed before the SPA routes; must
+# match `aliases` in routes.js.
 [[redirects]]
   from = "/gaming"
-  to = "/room#gaming"
+  to = "/#gaming"
   status = 301
 
 [[redirects]]
   from = "/interests"
-  to = "/room"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/room"
+  to = "/"
   status = 301
 
 [[redirects]]
@@ -55,11 +61,6 @@
 
 [[redirects]]
   from = "/about"
-  to = "/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/room"
   to = "/index.html"
   status = 200
 
@@ -97,8 +98,8 @@
     Cache-Control = "public, max-age=31536000, immutable"
 
 # Fonts never change under the same name. The Room's pictures and models can, so a changed
-# one may take a day to show. Each folder is named: "/room/*" would match the /room page
-# too, and "/projects/*" the case studies, which must be fresh after every deploy.
+# one may take a day to show. Each folder is named: "/projects/*"
+# would match the case studies too, which must be fresh after every deploy.
 [[headers]]
   for = "/fonts/*"
   [headers.values]

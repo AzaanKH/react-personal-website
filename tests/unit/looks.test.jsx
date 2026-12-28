@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { StudioContext } from '../../src/studio/context'
 import LookMenu from '../../src/studio/LookMenu'
 import { LOOKS, readLook, readSeason, saveLook, SEASONS } from '../../src/studio/looks'
@@ -28,9 +28,9 @@ describe('the room’s looks', () => {
 
   it('lets the URL override the look and the sky, and ignores names it doesn’t know', () => {
     saveLook({ look: 'pixel', moving: true })
-    window.history.replaceState(null, '', '/room?look=anime&sky=snow')
+    window.history.replaceState(null, '', '/?look=anime&sky=snow')
     expect(readLook()).toMatchObject({ look: 'anime', sky: 'snow' })
-    window.history.replaceState(null, '', '/room?look=manga&sky=frogs')
+    window.history.replaceState(null, '', '/?look=manga&sky=frogs')
     expect(readLook()).toMatchObject({ look: 'pixel', sky: undefined })
     localStorage.setItem('room_look_v1', '{oops')
     expect(readLook().look).toBe('clay')
@@ -38,9 +38,9 @@ describe('the room’s looks', () => {
 
   it('doesn’t save a look that only came from the URL', () => {
     saveLook({ look: 'anime' })
-    window.history.replaceState(null, '', '/room?look=pixel')
+    window.history.replaceState(null, '', '/?look=pixel')
     saveLook({ moving: false })
-    window.history.replaceState(null, '', '/room')
+    window.history.replaceState(null, '', '/')
     expect(readLook()).toMatchObject({ look: 'anime', moving: false })
   })
 
@@ -48,7 +48,7 @@ describe('the room’s looks', () => {
     expect(Object.keys(TREE).sort()).toEqual([...SEASONS].sort())
     expect(TREE.winter).toMatchObject({ leaves: [], falls: 0 })
     expect(readSeason()).toBe('auto')
-    window.history.replaceState(null, '', '/room?season=fall')
+    window.history.replaceState(null, '', '/?season=fall')
     expect(readSeason()).toBe('fall')
   })
 
@@ -70,6 +70,31 @@ describe('the room’s looks', () => {
     await userEvent.click(button)
     await userEvent.click(screen.getByRole('button', { name: 'Outside' }))
     expect(screen.queryByRole('radio')).toBeNull()
+  })
+
+  it('shines once, after the room’s swing, and never once a style is chosen', async () => {
+    // A fresh copy: it remembers for the whole page load.
+    vi.resetModules()
+    const { default: Fresh } = await import('../../src/studio/LookMenu')
+    const { StudioContext: Context } = await import('../../src/studio/context')
+    const menu = (props) => <Context value={{ look: 'clay', setLook() {} }}><Fresh {...props} /></Context>
+    const button = () => screen.getByRole('button', { name: 'Style: Clay' })
+
+    saveLook({ look: 'clay' })
+    const chosen = render(menu())
+    expect(button()).not.toHaveAttribute('data-shine')
+    chosen.unmount()
+    localStorage.clear()
+
+    const first = render(menu({ waiting: true }))
+    expect(button()).not.toHaveAttribute('data-shine')
+    first.rerender(menu())
+    expect(button()).toHaveAttribute('data-shine')
+    await userEvent.click(button())
+    expect(button()).not.toHaveAttribute('data-shine')
+    first.unmount()
+    render(menu())
+    expect(button()).not.toHaveAttribute('data-shine')
   })
 
   it('offers to stop only the looks that move', async () => {

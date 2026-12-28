@@ -134,6 +134,7 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .model-view canvas.loaded { opacity:1; cursor:grab }
 /* Night lighting is lavender and pink (model.js illuminate); matched on an iPhone. */
 .model-poster[data-dim] { filter:brightness(.64) saturate(1.1) hue-rotate(-35deg) }
+.model-canvas[data-lit] canvas.loaded { cursor:pointer }
 .model-view canvas:active { cursor:grabbing }
 .model-toolbar { position:relative; gap:3px; justify-content:center; color:var(--muted); margin-top:4px }
 
@@ -144,6 +145,7 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .area-pin[data-wall=shelf] { left:22%; top:57% }
 .area-pin[data-wall=screen] { left:78%; top:47% }
 .area-pin[data-wall=desk] { left:48%; top:41% }
+.area-pin[data-wall=notebook] { left:57%; top:74% }
 .area-pin[data-wall=window] { left:21%; top:22% }
 .area-pin {
   position:absolute; transform:translate(-50%,-50%); z-index:1; cursor:pointer; touch-action:pan-y;
@@ -152,8 +154,7 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .model-view [data-wall][hidden] { display:none }
 .model-view:is(:has(canvas:active),[data-turning]) .area-pin { opacity:0 }
 
-/* The room's labels (SceneLabel.jsx), on Home and in the Room. --k is one pixel, for Home's
-   scaled canvas. The colours stay the same in both themes, like the room, and the round marks on
+/* The room's labels (SceneLabel.jsx). The colours stay the same in both themes, like the room, and the round marks on
    objects share them. The blueprint draws them as part of its sheet. */
 .seasonal-studio {
   --label-bg:#000; --label-ink:#ffb59d; --label-note:#d6d3d1; --label-dot:#ff9676; --label-halo:#ff967638;
@@ -165,21 +166,21 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 }
 .model-view { --ease-pop:cubic-bezier(.25,1.45,.45,1) }
 .scene-label {
-  display:flex; align-items:center; gap:calc(9 * var(--k, 1px)); width:max-content;
-  padding:calc(9 * var(--k, 1px)) calc(16 * var(--k, 1px)) calc(9 * var(--k, 1px)) calc(11 * var(--k, 1px));
-  border-radius:calc(17 * var(--k, 1px)); background:var(--label-bg); white-space:nowrap; text-align:left; box-shadow:var(--label-edge),0 6px 22px #0006;
+  display:flex; align-items:center; gap:9px; width:max-content;
+  padding:9px 16px 9px 11px;
+  border-radius:17px; background:var(--label-bg); white-space:nowrap; text-align:left; box-shadow:var(--label-edge),0 6px 22px #0006;
 }
-.scene-label b { font-size:calc(14 * var(--k, 1px)); line-height:1.2; font-weight:600; color:var(--label-ink) }
-.scene-label small { display:block; font-size:calc(12 * var(--k, 1px)); font-weight:500; color:var(--label-note) }
-.scene-label i,:is(.home-ping,.wall-label)::after {
-  width:calc(12 * var(--k, 1px)); height:calc(12 * var(--k, 1px)); border-radius:50%; background:var(--label-dot);
+.scene-label b { font-size:14px; line-height:1.2; font-weight:600; color:var(--label-ink) }
+.scene-label small { display:block; font-size:12px; font-weight:500; color:var(--label-note) }
+.scene-label i,.wall-label::after {
+  width:12px; height:12px; border-radius:50%; background:var(--label-dot);
 }
-.scene-label i { flex:none; margin:calc(4 * var(--k, 1px)); box-shadow:0 0 0 calc(5 * var(--k, 1px)) var(--label-halo) }
+.scene-label i { flex:none; margin:4px; box-shadow:0 0 0 5px var(--label-halo) }
 /* The dot a label shrinks to. */
-:is(.home-ping,.wall-label)::after {
-  content:''; border:calc(2.5 * var(--k, 1px)) solid #fff; box-shadow:0 1px 5px #0006; scale:0; transition:scale .3s var(--ease-out);
+.wall-label::after {
+  content:''; border:2.5px solid #fff; box-shadow:0 1px 5px #0006; scale:0; transition:scale .3s var(--ease-out);
 }
-:is(.home-ping,.wall-label)[data-state=dot]::after { scale:1 }
+.wall-label[data-state=dot]::after { scale:1 }
 /* One line, for the Room. */
 .scene-label[data-small] { gap:6px; padding:7px 12px 7px 8px; box-shadow:var(--label-edge),0 3px 12px #0005 }
 .scene-label[data-small] b { font-size:13px; line-height:1.25 }
@@ -195,14 +196,23 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
   .scene-label[data-small] b { font-size:12px }
 }
 
-/* The map's four labels (OverviewPins in Diorama.jsx): a dot until the room has swung, then
+/* The map's labels (OverviewPins in Diorama.jsx): a dot until the room has swung, then
    its name, and its second line while pointed at. The names pop out from left to right;
    only that change waits, so its delay is on the name's scale and the dot's. */
-.wall-label { transition:opacity .18s,visibility .18s }
+.wall-label { min-width:44px; transition:opacity .18s,visibility .18s }
 .wall-label[data-wall=shelf] { --wait:70ms }
 .wall-label[data-wall=desk] { --wait:140ms }
+.wall-label[data-wall=notebook] { --wait:175ms }
+/* The notebook sits just below its label on a large map. */
+@container (min-width:600px) {
+  .wall-label[data-wall=notebook]::before { content:''; position:absolute; inset:50% 0 auto; height:5cqw }
+}
 .wall-label[data-wall=screen] { --wait:210ms }
 .wall-label[data-state=open] { z-index:2 }
+/* Projects is the label that leads. */
+.wall-label[data-wall=desk] .scene-label[data-small] { background:var(--label-on) }
+.wall-label[data-wall=desk] .scene-label[data-small] b { font-size:15px; color:var(--label-on-ink) }
+.wall-label[data-wall=desk] .scene-label[data-small] i { background:var(--label-on-ink); box-shadow:none }
 .wall-label[data-state=off] { opacity:0; pointer-events:none }
 .wall-label::after { position:absolute; left:calc(50% - 6px); top:calc(50% - 6px); transition-delay:var(--wait, 0ms) }
 .wall-label .scene-label { transition:scale .5s var(--ease-pop) var(--wait, 0ms),transform .4s var(--ease-pop),opacity .16s }
@@ -411,20 +421,10 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
   }
   .clay-pin:hover { background:var(--label-on); color:var(--label-on-ink) }
 }
-.clay-directory a {
-  display:flex; align-items:center; width:100%; gap:1rem; text-align:left;
-  padding:14px 0; border-top:1px solid var(--hairline); color:var(--color-accent);
-}
-.clay-directory small { font-size:14px }
-.clay-directory a:last-child { border-bottom:1px solid var(--hairline) }
-.clay-directory a span { flex:1; color:var(--muted); font-size:14px; line-height:1.58 }
-.clay-directory strong { display:block; font-size:18px; letter-spacing:-.02em; margin-bottom:4px; color:var(--color-text) }
-@media (hover:hover) and (pointer:fine) {
-  .clay-directory a:hover strong { color:var(--color-accent) }
-}
 .clay-tabs { display:flex; justify-content:space-between; gap:2px; border-bottom:1px solid var(--hairline); padding-bottom:14px }
 .clay-tabs button,.clay-project { display:flex; align-items:center; gap:6px; min-height:44px; font-size:14px; font-weight:500 }
 .clay-tabs button { padding:0 7px; border-radius:10px }
+.clay-tabs svg { flex:none }
 .clay-tabs .clay-back { color:var(--color-accent); white-space:nowrap }
 @media (hover:hover) and (pointer:fine) {
   .clay-tabs button:hover,.clay-items :is(button,a):hover { background:var(--color-border-subtle) }
@@ -482,12 +482,9 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 }
 .room-project-pair { margin-block:28px 48px }
 .room-project-pair h3 { font-weight:600; font-size:20px; margin-bottom:6px }
-.monitor-link { display:grid; place-items:center }
 /* Let the panel adapt to its own width in both the split and inside views. */
 @container (min-width:500px) {
-  .clay-directory a { padding-block:clamp(18px,3.2cqw,28px) }
-  .clay-directory strong { font-size:clamp(20px,3.4cqw,26px) }
-  .clay-directory small, .clay-project small { font-size:clamp(15px,2.4cqw,18px) }
+  .clay-project small { font-size:clamp(15px,2.4cqw,18px) }
   .clay-tabs button, .clay-project, .shelf-filters button, .clay-items :is(button,a) {
     font-size:clamp(15px,2.5cqw,18px);
   }
@@ -502,8 +499,8 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 @container (max-width:560px) {
   .clay-tabs [data-view] svg { display:none }
 }
-@container (max-width:410px) {
-  .clay-tabs { display:grid; grid-template-columns:repeat(4,auto) }
+@container (max-width:460px) {
+  .clay-tabs { display:grid; grid-template-columns:repeat(5,auto) }
   .clay-tabs .clay-back { grid-column:1 / -1; justify-self:start }
 }
 .clay-selection .room-window { --room-muted:var(--muted); margin-bottom:16px }
@@ -517,10 +514,6 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
   .clay-collection { width:100% }
   .clay-overview .model-toolbar { margin-top:4px }
   .clay-pin { width:24px; height:24px; padding:4px }
-  .clay-directory { display:grid; grid-template-columns:1fr 1fr; gap:8px }
-  .clay-directory a { border:1px solid var(--hairline); border-radius:12px; gap:9px; padding:14px 12px }
-  .clay-directory a small,.clay-directory a > svg:last-child { display:none }
-  .clay-directory a strong { margin:0; font-size:14px; line-height:1.25 }
   .clay-tabs { padding-bottom:6px }
   .clay-tabs button { min-width:44px; justify-content:center }
   .clay-selection h2 { font-size:2rem; margin:14px 0 6px }
@@ -531,9 +524,6 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 }
 @media(max-width:370px) {
   .clay-overview .model-toolbar span { display:none }
-  .clay-directory a { padding:12px 7px; gap:6px }
-  .clay-directory a svg { width:17px; flex:none }
-  .clay-directory a strong { font-size:12px }
   .clay-tabs button,.shelf-filters button { font-size:12px; padding-inline:4px }
   .clay-items[data-browse] button { font-size:14px }
 }
@@ -602,6 +592,21 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 .look-panel label:has(input[type=radio]:checked) { background:var(--color-border-subtle); color:var(--color-accent) }
 .look-panel label:has(:focus-visible) { outline:2px solid var(--color-accent); outline-offset:-2px }
 @media (hover:hover) and (pointer:fine) { .look-panel fieldset label:hover { color:var(--color-accent) } }
+/* The button: a ring and a wheel in the styles' colours, so it doesn't pass for one more plain
+   control. The light goes round them once (LookMenu.jsx). */
+@property --look-turn { syntax:'<angle>'; inherits:true; initial-value:0deg }
+.look-button { --look-colours:conic-gradient(from var(--look-turn),#e0805c,#ff9dbd,#ffd35c,#a0c069,#5b9be6,#e0805c) }
+.clay-overview .model-toolbar .look-menu .look-button {
+  position:relative; display:inline-flex; align-items:center; gap:7px; border:1.5px solid transparent; color:var(--color-text);
+  background:linear-gradient(var(--color-bg),var(--color-bg)) padding-box,var(--look-colours) border-box;
+}
+.clay-overview .model-toolbar .look-menu .look-button[aria-expanded=true] { color:var(--color-accent) }
+.model-toolbar .look-button .look-wheel { display:block; flex:none; width:16px; height:16px; margin:0; border-radius:50%; background:var(--look-colours) }
+@media (prefers-reduced-motion:no-preference) {
+  .look-button[data-shine] { animation:look-turn 2.4s cubic-bezier(.45,0,.3,1) .3s both,look-glow 2.4s ease-out .3s both }
+}
+@keyframes look-turn { to { --look-turn:720deg } }
+@keyframes look-glow { 25%,55% { box-shadow:-5px 0 16px #ff9dbd8c,5px 0 16px #5b9be68c } }
 /* A dab of each style's colours. */
 .model-toolbar .look-panel i { display:block; flex:none; width:22px; height:22px; margin:0; border-radius:50%; box-shadow:inset 0 0 0 1px #0002 }
 .look-panel i[data-look=clay] { background:linear-gradient(135deg,#ecc7ad 50%,#c4613f 0) }
@@ -731,8 +736,6 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
     position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden;
   }
   .clay-items[data-browse] button { min-height:44px; padding-block:5px; font-size:14px }
-  .clay-overview .clay-directory a { padding:12px 8px }
-  .clay-directory a small { display:none }
 }
 
 /* The secrets counter at the end of the room's controls: a clay key holding an accent

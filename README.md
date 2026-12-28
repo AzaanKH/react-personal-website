@@ -1,14 +1,14 @@
 # Azaan Khalfe - Portfolio Website
 
-A minimal, animated portfolio built with React featuring client-side routing, a Room page (an explorable room, flat or in 3D) with live Sleeper fantasy football and Steam data plus movie/show/anime/game poster shelves, weather display, and dark mode. Designed around an "Architectural Minimalism" aesthetic — terracotta accent, bone/ink palette, Space Grotesk typography.
+A minimal, animated portfolio built with React featuring client-side routing, an explorable 3D room as its home page with live Sleeper fantasy football and Steam data plus movie/show/anime/game poster shelves, weather display, and dark mode. Designed around an "Architectural Minimalism" aesthetic — terracotta accent, bone/ink palette, Space Grotesk typography.
 
 **Live:** [azaankhalfe.netlify.app](https://azaankhalfe.netlify.app)
 
 ## Features
 
-- **Client-side routing** — real URLs (`/projects`, `/room`, `/contact`; `/interests` and `/gaming` redirect to `/room`) with history support, per-page titles/canonical URLs, and focus moved to the new page heading
-- **Five styles for the room** — clay, anime, storybook, pixel and blueprint, picked in the Room and kept on Home
-- **Projects in the room** — Home's two featured projects open on the 3D desk: one on a monitor, one in the MacBook's notch
+- **Client-side routing** — real URLs (`/projects`, `/blog`, `/contact`; `/room`, `/interests` and `/gaming` redirect to Home) with history support, per-page titles/canonical URLs, and focus moved to the new page heading
+- **Five styles for the room** — clay, anime, storybook, pixel and blueprint, picked from the room's Style button
+- **Projects in the room** — all five open on their own screens in the 3D room, on two monitors, two wall screens and a MacBook
 - **Fixed header** — page links in the bar, collapsing behind a Menu button on phones
 - **Steam integration** — recently played games, "now playing" state, manual refresh, partial-failure reporting
 - **Dark/Light/System theme** — three-way cycle, persisted, applied before first paint (no flash)
@@ -48,7 +48,7 @@ npm run verify       # check + the browser suite, then the manual checks this ch
 npm run verify -- --changed   # only the browser specs that cover the changed files
 npm run test:e2e     # the browser suite alone (builds first when needed)
 npm run shots        # screenshots of every page, light and dark
-npm run looks -- "room anime"   # the Room and Home in each style and sky
+npm run looks -- "home anime"   # Home and its projects in each style and sky
 npm run health       # known weak spots: machine, project, packages, live services, CI
 npm run test:live    # just the live services, on the deployed site
 TEST_BASE_URL=http://localhost:8888 npm run test:live   # ...against netlify dev
@@ -95,7 +95,7 @@ my-portfolio/
 │   │   ├── blog/                  # MDX elements, figures, interactive post components
 │   │   ├── interests/             # Fantasy, gaming, and poster shelf parts of the Room
 │   │   └── projects/              # Architecture flow, notch demo
-│   ├── pages/                     # Home, Projects, Room, Blog, BlogPost, About, Contact
+│   ├── pages/                     # Home (the room), Projects, Blog, BlogPost, About, Contact
 │   ├── posts/                     # Blog posts (<slug>.mdx)
 │   ├── hooks/                     # useSteamData, useSleeper, useDarkMode, useWeather
 │   ├── lib/

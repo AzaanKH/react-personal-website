@@ -5,13 +5,11 @@
 // public/projects/ holds the screenshots, so a slug must never match a folder or file
 // name there (Netlify would have two things to serve at one path).
 //
-// `featured` puts a project on Home: a one-line summary and one measured outcome, as a
-// sentence (`result`) and as a number (`stat`, with `short` on its card and `measure`
-// in the panel). They must match the case study and the résumé. `view` is where it lives in the
-// room (studio/framing.js), and `screens` the monitor's two screenshots (studio/draftDemo.js).
-//
-// `inRoom` is what the others say when they're opened in the Room, and `demo`, for all of
-// them, describes what the screen there plays. `openFacts` puts the two together.
+// `inRoom` is what a project says on Home, in the room (openFacts): `subtitle` under its name
+// in the list, then a one-line `summary` and one measured outcome (`stat` and `measure`) once
+// it's open. The numbers must match the case study and the résumé. `demo` describes what its
+// screen plays, and `screens` are the screenshots the Draft Assistant's is made of
+// (studio/draftDemo.js).
 export const projects = [
   {
     // Copy, facts, and status come from the project's portfolio handoff, updated for the
@@ -24,18 +22,13 @@ export const projects = [
     name: 'Fantasy Draft Assistant',
     short: 'Estimates who will be available at your next pick',
     description: 'The assistant recommends a player and estimates who will still be available at my next pick.',
-    featured: {
-      summary: 'Live fantasy draft advice, beside your league’s draft room',
-      result: 'I rebuilt multi-tab saving with IndexedDB, cutting lost changes from 3,893 to zero in a 9,000-change stress test.',
-      stat: '3,893 → 0',
-      short: 'lost changes',
-      measure: 'lost changes in a 9,000-change stress test',
-      name: 'Draft Assistant',
-      view: 'monitor',
-      screens: ['/projects/fantasy-draft-assistant/assistant.webp', '/projects/fantasy-draft-assistant/assistant-compare.webp'],
-    },
     inRoom: {
       subtitle: 'Who can I wait to draft?',
+      name: 'Draft Assistant',
+      summary: 'See who to draft now and who might still be available at your next pick',
+      stat: '3,893 → 0',
+      measure: 'lost updates in a test with 9,000 changes across two tabs',
+      screens: ['/projects/fantasy-draft-assistant/assistant.webp', '/projects/fantasy-draft-assistant/assistant-compare.webp'],
       demo: 'A cursor presses Compare top 4, and the four best available players appear side by side. The top two, Saquon Barkley and Kyren Williams, fill the screen.',
     },
     highlight: 'In this draft, four teams need a running back. Saquon Barkley has a 33% chance of lasting until my next pick.',
@@ -197,18 +190,12 @@ export const projects = [
     name: 'NotchRouter',
     short: 'Shows coding requests in your Mac’s notch',
     description: 'NotchRouter shows when a coding agent needs my attention, right in the Mac’s notch. I can check a request and jump back to the session that sent it.',
-    featured: {
-      summary: 'Coding agent activity in your Mac’s notch',
-      result: 'I cut its CPU use from 20–27% to 0–1% while agents run.',
-      stat: '20–27% → 0–1%',
-      short: 'CPU use',
-      name: 'NotchRouter',
-      view: 'laptop',
-    },
     inRoom: {
-      subtitle: 'Coding agent activity on your Mac',
+      subtitle: 'Coding alerts in your Mac’s notch',
+      summary: 'See when a coding agent needs your approval and jump back to its session',
+      stat: '20–27% → 0–1%',
       measure: 'CPU use while agents run',
-      demo: 'The MacBook opens, and Claude Code asks for a review in its notch.',
+      demo: 'On the MacBook, the notch grows as Claude Code asks for a review.',
       recording: { src: '/room/clips/notchrouter-loop.mp4', poster: '/room/clips/notchrouter-poster.webp', width: 908, height: 568, label: 'NotchRouter’s panel opening over the notch' },
     },
     highlight: 'An approval request takes priority over music, downloads and my focus timer.',
@@ -304,9 +291,9 @@ export const projects = [
     inRoom: {
       subtitle: 'Who starts this week?',
       name: 'Start/Sit',
-      summary: 'Weekly fantasy projections for two players, with a likely range for each',
+      summary: 'Compare two players’ likely scores for this week',
       stat: '74.3%',
-      measure: 'of running back matchups called right, in weeks held out of training, leaving out finishes within 3 points and projections under 5',
+      measure: 'accuracy on running back matchups in test weeks. Both players were projected for 5+ points and finished at least 3 points apart.',
       demo: 'Two likely score ranges appear. Kyren Williams projects 18.7 points, 3.1 more than James Cook, so he starts.',
     },
     highlight: 'On weeks held out of training, the predictor picked the higher-scoring running back 74.3% of the time. Using the last three games alone got 68.3%.',
@@ -401,9 +388,9 @@ export const projects = [
     short: 'Helps AI assistants find local setup problems',
     description: 'When a dev server won’t start, an AI assistant can use this MCP server to find what’s occupying the port, inspect Docker containers and check Python environments.',
     inRoom: {
-      subtitle: 'Local environments for AI assistants',
+      subtitle: 'What’s using port 3000?',
       name: 'DevEnv MCP',
-      summary: 'Lets an AI assistant inspect ports, containers and Python environments',
+      summary: 'An AI assistant can find which app is using a port and ask before stopping it',
       stat: '5.1 → 1.2 seconds',
       measure: 'to list Python environments',
       demo: 'An assistant finds that node is using port 3000, then waits for confirmation before stopping it.',
@@ -503,9 +490,9 @@ export const projects = [
     short: 'Keeps data in sync across servers',
     description: 'I built a key-value store that keeps accepting writes when a majority of its servers can reach each other. Multi-Paxos gives them a shared order for every command.',
     inRoom: {
-      subtitle: 'Keeping replicas in agreement',
+      subtitle: 'Keeping servers in sync',
       name: 'Paxos',
-      summary: 'A key-value store that keeps accepting writes while most of its servers can reach each other',
+      summary: 'A key-value store that accepts writes as long as most servers can reach each other',
       stat: '3 of 5',
       measure: 'servers are enough to commit a write',
       demo: 'Five servers split into groups of three and two. The three agree and save a write; the two wait.',
@@ -599,5 +586,5 @@ export const projects = [
 
 export const getProject = (slug) => projects.find((project) => project.slug === slug)
 
-// What an open project says beside its screen, on Home and in the Room.
-export const openFacts = ({ name, featured, inRoom }) => ({ name, ...featured, ...inRoom })
+// What a project says in the room.
+export const openFacts = ({ name, inRoom }) => ({ name, ...inRoom })

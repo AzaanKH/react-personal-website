@@ -1,16 +1,15 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import RoomPage from '../../src/pages/RoomPage'
+import HomePage from '../../src/pages/HomePage'
 import { objectById, objectsOnWall, roomCard } from '../../src/data/room'
 import interests from '../../src/data/interests.json'
-import { SteamStatus } from '../../src/components/room/LiveBits'
 
 describe('desktop room collections', () => {
   it('features the current book and opens the plushies from Keepsakes', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
-    window.history.replaceState(null, '', '/room#view-shelf')
-    render(<RoomPage />)
+    window.history.replaceState(null, '', '/#view-shelf')
+    render(<HomePage />)
     const book = screen.getByRole('button', { name: /Currently reading.*Designing Data-Intensive Applications/ })
     expect(book).toHaveTextContent('Currently reading')
     expect(book.querySelector('img')).toHaveAttribute('src', '/room/books/ddia-2.webp')
@@ -24,8 +23,8 @@ describe('desktop room collections', () => {
 
   it('focuses the card itself after a tap, and Close after a keyboard open', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
-    window.history.replaceState(null, '', '/room#view-shelf')
-    render(<RoomPage />)
+    window.history.replaceState(null, '', '/#view-shelf')
+    render(<HomePage />)
     const user = userEvent.setup()
     const book = screen.getByRole('button', { name: /Currently reading.*Designing Data-Intensive Applications/ })
 
@@ -44,8 +43,8 @@ describe('desktop room collections', () => {
 
   it('shows just one TV collection and expands to all its posters', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
-    window.history.replaceState(null, '', '/room#view-screen')
-    render(<RoomPage />)
+    window.history.replaceState(null, '', '/#view-screen')
+    render(<HomePage />)
     for (const [label, id] of [['Movies','movies'], ['TV shows','shows'], ['Anime','anime']]) {
       fireEvent.click(screen.getByRole('button', { name: label }))
       const area = within(screen.getByRole('region', { name: label }))
@@ -70,20 +69,5 @@ describe('desktop room collections', () => {
     const devices = [...objectsOnWall('screen').map(item => [item.platform]), objectById('pc').games.platforms]
     for (const list of devices) expect(games.some(game => list.includes(game.platform))).toBe(true)
     for (const game of games) expect(devices.filter(list => list.includes(game.platform))).toHaveLength(1)
-  })
-
-  it.each([true, false])('distinguishes a live Steam game from recent activity (live = %s)', async live => {
-    const player = live ? { gameid: '699', gameextrainfo: 'Playing today' } : {}
-    const recent = { name: 'Last weekend', appid: 123, playtime_2weeks: 60 }
-    vi.stubGlobal('fetch', vi.fn(async url => Response.json({
-      response: url.includes('profile') ? { players: [player] } : { games: [recent] },
-    })))
-    const onOpen = vi.fn()
-    render(<SteamStatus onOpen={onOpen} />)
-    const title = live ? 'Playing today' : 'Last weekend'
-    const game = await screen.findByRole('button', { name: new RegExp(title) })
-    expect(game).toHaveTextContent(live ? 'Now playing' : 'Recently played')
-    fireEvent.click(game)
-    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ title }))
   })
 })

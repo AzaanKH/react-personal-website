@@ -45,4 +45,25 @@ describe('loadNflPlayers', () => {
     await expect(loadNflPlayers()).rejects.toThrow('502')
     await expect(loadNflPlayers()).resolves.toEqual({ 1: ['A', 'QB', 'KC'] })
   })
+
+  it('gives up on a request that hangs, so the next lineup opened asks again', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const controller = new AbortController()
+      setTimeout(() => controller.abort(new DOMException('Timed out', 'TimeoutError')), ms)
+      return controller.signal
+    })
+    vi.stubGlobal('fetch', vi.fn()
+      .mockImplementationOnce((_, { signal } = {}) => new Promise((_, reject) => {
+        signal?.addEventListener('abort', () => reject(signal.reason))
+      }))
+      .mockImplementationOnce(() => playersResponse({ 1: ['A', 'QB', 'KC'] })))
+
+    const failed = vi.fn()
+    loadNflPlayers().catch(failed)
+    await vi.advanceTimersByTimeAsync(60 * 1000)
+    expect(failed).toHaveBeenCalledOnce()
+    await expect(loadNflPlayers()).resolves.toEqual({ 1: ['A', 'QB', 'KC'] })
+    vi.restoreAllMocks()
+  })
 })

@@ -13,17 +13,12 @@ for (const theme of ['light', 'dark']) {
   test.describe(`${theme} theme`, () => {
     test.use({ theme, reducedMotion: 'reduce' })
 
-    // Home again with each project open, which covers the page with its own colours.
-    const opened = ['draft-assistant', 'notchrouter'].map((slug) => ({ name: `home with ${slug} open`, path: '/', open: slug }))
-    const inRoom = ['start-sit', 'notchrouter'].map((slug) => ({ name: `the Room with ${slug} open`, path: `/room#${slug}` }))
-    for (const target of [...PAGES, ...opened, ...inRoom]) {
+    // Home again close up: the projects' list, one open, and what's by the TV.
+    const closer = ['projects', 'notchrouter', 'gaming'].map((place) => ({ name: `home at #${place}`, path: `/#${place}` }))
+    for (const target of [...PAGES, ...closer]) {
       test(`${target.name} has no serious accessibility violations`, async ({ page }) => {
         await gotoPage(page, target.path)
         await page.waitForLoadState('load')
-        if (target.open) {
-          await page.locator('.model-view canvas.loaded').waitFor({ timeout: 30_000 })
-          await page.locator(`.home-card[data-slug=${target.open}]`).click()
-        }
         // Entrances finish (reduced motion makes most instant) before colours are read.
         await page.waitForTimeout(600)
 

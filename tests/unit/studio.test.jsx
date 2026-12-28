@@ -1,12 +1,12 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
 import { projects } from '../../src/data/projects'
 import { OBJECTS, WALLS } from '../../src/data/room'
-import { frame, objectPositions, overviewZoom, views } from '../../src/studio/framing'
+import { frame, objectPositions, overviewZoom, screenOf, views } from '../../src/studio/framing'
 import { studios } from '../../src/studio/studioDecor'
 
 describe('personal studio', () => {
@@ -32,17 +32,14 @@ describe('personal studio', () => {
     }
   })
 
-  it('frames every wall and object, including the two copies of the current book', () => {
+  it('frames every wall and object, including the notebook', () => {
     const points = objectPositions()
     for (const wall of WALLS) expect(views[wall.id]).toBeDefined()
-    for (const { featured } of projects) if (featured) expect(views[featured.view]).toBeDefined()
-    expect(views.macbook).toBeDefined()
-    expect(points.laptop).toHaveLength(3)
-    for (const { id } of [...WALLS, ...OBJECTS]) {
+    for (const project of projects) expect(views[screenOf(project)]).toBeDefined()
+    for (const id of [...[...WALLS, ...OBJECTS].map(({ id }) => id), ...projects.map(screenOf)]) {
       expect(points[id]).toHaveLength(3)
       expect(points[id].every(Number.isFinite)).toBe(true)
     }
-    expect(points.reading).not.toEqual(points.ddia)
   })
 
   it.each(Object.keys(studios))('has a still fallback for %s', season => {
@@ -63,7 +60,7 @@ describe('personal studio', () => {
     localStorage.setItem('weather_cache', JSON.stringify({ timestamp: Date.now(), data: { temp: 80 } }))
     render(<App />)
     expect(document.querySelector('.model-poster')).toHaveAttribute('src', '/room/studio/summer.webp')
-    expect(fetch).not.toHaveBeenCalled()
+    expect(fetch.mock.calls.filter(([url]) => url.includes('weather'))).toEqual([])
   })
 
   it('keeps the seasonal still and links if a WebGL context cannot be created', async () => {
@@ -74,7 +71,7 @@ describe('personal studio', () => {
       render(<App />)
       await waitFor(() => expect(document.querySelector('.model-poster')).toHaveAttribute('src', '/room/studio/summer.webp'))
       expect(document.querySelector('.model-view')).not.toHaveAttribute('data-loading')
-      expect(screen.getByRole('link', { name: 'Explore room' })).toHaveAttribute('href', '/room')
+      expect(screen.getByRole('link', { name: /Paxos/ })).toHaveAttribute('href', '/projects/paxos')
     } finally {
       context.mockRestore()
     }
@@ -117,12 +114,10 @@ describe('personal studio', () => {
     expect(document.querySelector('.seasonal-studio')).toHaveAttribute('data-sky', 'rain')
     await user.selectOptions(selector, 'spring')
     expect(document.querySelector('.model-poster')).toHaveAttribute('src', '/room/studio/spring.webp')
-    const room = screen.getByRole('link', { name: 'Explore room' })
-    expect(room).toHaveAttribute('href', '/room')
-    await user.click(room)
-    await screen.findByRole('navigation', { name: 'Walls' })
-    expect(screen.getByRole('combobox', { name: 'Studio season' })).toHaveValue('spring')
-    expect(window.location.pathname).toBe('/room')
+    await user.click(within(screen.getByRole('navigation', { name: 'Around the room' })).getByRole('link', { name: 'About & blog' }))
+    await user.click(screen.getByRole('link', { name: 'More about me' }))
+    await user.click(screen.getByRole('link', { name: 'AK Home' }))
+    expect(await screen.findByRole('combobox', { name: 'Studio season' })).toHaveValue('spring')
     expect(window.location.search).toBe('')
   })
 })

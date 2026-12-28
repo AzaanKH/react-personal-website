@@ -1,18 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'motion/react'
 import { EASE_OUT } from '../../lib/motion'
 
 // The guided tour only opens when a visitor chooses “Show me around”.
 const STEPS = [
-  { target: 'walls', title: 'This is my room', text: 'Choose an area, then select an object to see its story. Use Room overview to come back.' },
-  { target: 'secrets', title: 'Six secrets', text: 'They’re hidden around the room. Find all six to join the people who have.' },
+  { target: 'projects', title: 'Start with a project', text: 'Pick a screen to see the project in action and find out how I built it.' },
+  { target: 'walls', title: 'Look around', text: 'The shelf holds a few favorites. The TV has the full library. The notebook on the ottoman is about me, and has my blog.' },
+  { target: 'secrets', title: 'Six secrets', text: 'I hid six surprises in the room. Check here to see which ones you’ve found.' },
   { target: 'inside', title: 'Enter room', text: 'Look around from inside the studio. Choose an area to move closer, or exit to return to the overview.' },
 ]
 
 const PHONE_STEPS = [
-  { target: 'walls', title: 'Explore the room', text: 'Tap a label or a row to explore. Tap Room to come back.' },
+  { target: 'projects', title: 'Start with a project', text: 'Each one has a screen in my room. Tap it to see what it does.' },
+  { target: 'walls', title: 'Explore the room', text: 'Tap the shelf for my favorites, the TV for the full library or the notebook for my blog and more about me.' },
   { target: 'secrets', title: 'Six secrets', text: 'Explore the room to find all six. Check your progress here.' },
-  { target: 'inside', title: 'Switch views', text: 'Tap Inside view and drag to look around. Tap Outside view to return.' },
+  { target: 'inside', title: 'Switch views', text: 'The door takes you inside, where you can drag to look around. Tap Outside view to return.' },
 ]
 
 const RING_CLASS = 'room-tour-target'
@@ -44,7 +46,8 @@ function StepText({ step, ref }) {
 // bottom first. flow-root keeps the panel's bottom margin inside the measured height (it
 // collapsed through once the height went auto, and the directory jumped 12px). The curve
 // matches the guide row's, so the room and the directory move evenly.
-function PhonePanel({ dialog, children }) {
+// `onOpen` runs once it has its height.
+function PhonePanel({ dialog, onOpen, children }) {
   const present = useIsPresent()
   return (
     <m.div
@@ -53,6 +56,7 @@ function PhonePanel({ dialog, children }) {
       animate={{ opacity: 1, height: 'auto' }}
       exit={{ opacity: 0, height: 0 }}
       transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+      onAnimationComplete={() => { if (present) onOpen() }}
     >
       <div {...dialog} data-leaving={present ? undefined : ''}>{children}</div>
     </m.div>
@@ -78,18 +82,25 @@ export default function RoomTour({ phone, triggerRef }) {
     return () => window.removeEventListener('room-tour', replay)
   }, [phone])
 
+  // On phones the tour sits between the room and the list, or beside the room in landscape.
+  // The step about the projects goes to the top, with the projects below it. The rest are about
+  // what's above them, so they go to the bottom: a short phone hasn't room for much else.
+  function bringIntoView() {
+    const target = phone ? panel.current : document.querySelector(`[data-tour="${current?.target}"]`)
+    const block = !phone ? 'nearest' : current?.target === 'projects' ? 'start' : 'end'
+    target?.scrollIntoView?.({ block, behavior: reducedMotion ? 'auto' : 'smooth' })
+  }
+  const showStep = useEffectEvent(bringIntoView)
+
   // Ring the step's target and bring it into view.
   useEffect(() => {
     if (!current) return
     const element = document.querySelector(`[data-tour="${current.target}"]`)
     if (!element) return
     element.classList.add(RING_CLASS)
-    // On phones the tour sits below the room, beside it in landscape.
-    // The room stays visible while the new instructions scroll into reach.
-    const target = phone ? panel.current : element
-    target?.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' })
+    showStep()
     return () => element.classList.remove(RING_CLASS)
-  }, [current, reducedMotion, run, phone])
+  }, [current, run])
 
   // Restore focus once the exiting card uncovers the trigger.
   const restoreFocus = () => {
@@ -132,7 +143,8 @@ export default function RoomTour({ phone, triggerRef }) {
   return (
     <AnimatePresence onExitComplete={restoreFocus}>
       {current && (phone ? (
-        <PhonePanel key="tour" dialog={dialog}>{body}</PhonePanel>
+        // The page may have been too short to scroll until the panel had its height.
+        <PhonePanel key="tour" dialog={dialog} onOpen={bringIntoView}>{body}</PhonePanel>
       ) : (
         <m.div
           key="tour"

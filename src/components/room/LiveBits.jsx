@@ -2,10 +2,8 @@ import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { m, useReducedMotion } from 'motion/react'
 import useWeather from '../../hooks/useWeather'
-import { useSteamData } from '../../hooks/useSteamData'
 import { findSecret } from '../../lib/roomSecrets'
-import { formatHours, steamHeader, tileSources } from '../../lib/posters'
-import { gameObject } from '../../data/room'
+import { tileSources } from '../../lib/posters'
 import { useSeattleClock } from '../../lib/seattleTime'
 import { sunLabel, sunPhase } from '../../lib/sun'
 
@@ -106,38 +104,5 @@ export function GameShelf({ games, onOpen, label }) {
         </m.li>
       ))}
     </ul>
-  )
-}
-
-// ---------------------------------------------------------------------------------
-// A live Steam session wins even if it isn't in the recent-games response yet.
-const STEAM_ENDPOINTS = ['profile', 'recent']
-
-export function SteamStatus({ onOpen }) {
-  const { steamData: { profile, recentGames = [] } } = useSteamData(STEAM_ENDPOINTS)
-  const live = profile?.gameextrainfo
-  const game = live ? recentGames.find(item => String(item.appid) === String(profile.gameid)) : recentGames[0]
-  const title = live || game?.name
-  if (!title) return null
-  const appid = live ? Number(profile.gameid) : game.appid
-  const art = (live && profile.gameart) || game?.art
-  const details = (
-    <>
-      {appid > 0 && <img src={art?.header ?? steamHeader(appid)} alt="" onError={e => { e.currentTarget.hidden = true }} />}
-      <span>
-        <span className="shelf-kicker">{live ? 'Now playing' : 'Recently played'} · Steam</span>
-        <strong>{title}</strong>
-        {game?.playtime_2weeks > 0 && <small>{formatHours(game.playtime_2weeks)} in the last two weeks</small>}
-      </span>
-    </>
-  )
-  if (!appid) return <div className="desk-activity">{details}</div>
-  return (
-    <button type="button" className="desk-activity" aria-haspopup="dialog"
-      onClick={() => onOpen(gameObject({ title, appid, art, platform: 'steam',
-        minutes2w: game?.playtime_2weeks, minutesTotal: game?.playtime_forever }))}>
-      {details}
-      <ArrowRight size={17} aria-hidden="true" />
-    </button>
   )
 }

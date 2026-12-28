@@ -1,34 +1,7 @@
 import RouteLink from '../components/RouteLink'
+import { education, experience } from '../data/about'
 
 // Facts and wording follow public/Azaan_Resume.pdf. Update both together.
-const experience = [
-  {
-    role: 'Software Engineer Intern (Contract)',
-    org: 'Microsoft',
-    place: 'Redmond, WA',
-    dates: 'Oct 2024 – Jan 2025',
-    points: [
-      'Built Azure services to keep two business systems in sync.',
-      'Added monitoring and automated tests covering more than 90% of the main integration workflows.',
-    ],
-  },
-  {
-    role: 'Teaching Assistant',
-    org: 'University of Washington',
-    place: 'Seattle, WA',
-    dates: 'Apr 2024 – Jun 2024',
-    points: [
-      'Taught browser engineering and web architecture to at least 24 students.',
-      'Wrote course materials and graded at least 200 assignments.',
-    ],
-  },
-]
-
-const education = [
-  { degree: 'Master of Computer Science', school: 'Arizona State University', dates: 'Expected 2027' },
-  { degree: 'B.S. in Computer Science', school: 'University of Washington', dates: 'June 2024' },
-]
-
 const skills = [
   { label: 'Languages', items: 'Python, Java, C#, TypeScript, JavaScript, SQL, Go' },
   { label: 'Frameworks', items: 'React, Next.js, Flask, FastAPI, .NET, Node.js, Pydantic, asyncio, XGBoost' },

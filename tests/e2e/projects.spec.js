@@ -2,35 +2,37 @@
 // picture a row shows. All three depend on scrolling, media queries or CSS animations.
 import { expect, expectNoSidewaysScroll, gotoPage, isPhone, test } from './support.js'
 
-test('a card on Home opens its project in the room, and Back returns to the card', async ({ page }) => {
+test('a project opens in the room, and Back returns to its row on Home', async ({ page }) => {
   test.slow() // Home draws the 3D room
   await gotoPage(page, '/')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  const card = page.locator('.home-card[data-slug=notchrouter]')
-  await card.click()
-  const title = page.getByRole('heading', { level: 2, name: /Mac’s notch/ })
+  const row = page.locator('.room-directory [data-project=notchrouter]')
+  await row.click()
+  const title = page.getByRole('heading', { level: 2, name: 'NotchRouter' })
   await expect(title).toBeFocused()
   await expect(title).toBeInViewport({ ratio: 1 })
-  await expect(page).toHaveURL(/\/$/)
-  await expectNoSidewaysScroll(page, 'the open notch')
+  await expect(page).toHaveURL(/#notchrouter$/)
+  await expectNoSidewaysScroll(page, 'an open project')
 
   // Back from the case study lands on the project it was opened from.
-  await page.getByRole('link', { name: 'Read case study' }).click()
+  await page.getByRole('link', { name: 'How I built it' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('NotchRouter')
   await page.goBack()
   await expect(title).toBeFocused()
 
-  await page.getByRole('button', { name: 'Draft Assistant' }).click()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Fantasy Draft Assistant')
-  await expect(page.getByRole('button', { name: 'NotchRouter' })).toBeInViewport({ ratio: 1 })
+  // The next project replaces it, so one more Back is the whole room again.
+  await page.getByRole('button', { name: 'Start/Sit' }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Start/Sit Predictor')
   await page.goBack()
-  await expect(page.locator('.home-card[data-slug=draft-assistant]')).toBeFocused()
-  await expect(page.locator('.home-card[data-slug=draft-assistant]')).toBeInViewport({ ratio: 1 })
+  const next = page.locator('.room-directory [data-project=start-sit]')
+  await expect(next).toBeFocused()
+  await expect(next).toBeInViewport({ ratio: 1 })
+  await expect(page).toHaveURL(/:\d+\/$/)
 })
 
-test('a project in the Room opens on its screen, plays, and Back returns to its row', async ({ page }) => {
+test('a project in the close-up opens on its screen, plays, and Back returns to its row', async ({ page }) => {
   test.slow()
-  await gotoPage(page, '/room#desk-projects')
+  await gotoPage(page, '/#projects')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
   const row = page.locator('[data-project=paxos]')
   await row.click()
@@ -39,17 +41,17 @@ test('a project in the Room opens on its screen, plays, and Back returns to its 
   await expect(page).toHaveURL(/#paxos$/)
   // Its screen and the way on are both in view, on phones too.
   await expect(page.locator('.model-stage')).toBeInViewport({ ratio: .9 })
-  await expect(page.getByRole('link', { name: 'Read case study' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('link', { name: 'How I built it' })).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible()
   await expectNoSidewaysScroll(page, 'an open project')
 
-  await page.getByRole('link', { name: 'Read case study' }).click()
+  await page.getByRole('link', { name: 'How I built it' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paxos Replicated State Machine')
   await page.goBack()
   await expect(title).toBeFocused()
   await page.goBack()
   await expect(row).toBeFocused()
-  await expect(page).toHaveURL(/#desk-projects$/)
+  await expect(page).toHaveURL(/#projects$/)
 })
 
 // Short windows, with Safari's bars taken off. The left monitor's picture reaches from .17 to
@@ -60,13 +62,13 @@ for (const slug of ['paxos', 'start-sit']) {
     test.skip(!isPhone(testInfo), 'Phones only')
     test.slow()
     await page.setViewportSize({ width: 375, height: 548 })
-    await gotoPage(page, `/room#${slug}`)
+    await gotoPage(page, `/#${slug}`)
     await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
     for (const [width, height] of [[375, 548], [390, 664], [402, 681]]) {
       await page.setViewportSize({ width, height })
       // ResizeObserver lays the scene out again after the size changes.
       await expect(async () => {
-        await expect(page.getByRole('link', { name: 'Read case study' })).toBeInViewport({ ratio: 1, timeout: 1000 })
+        await expect(page.getByRole('link', { name: 'How I built it' })).toBeInViewport({ ratio: 1, timeout: 1000 })
         const scene = await page.locator('.model-view').boundingBox()
         const seen = await page.locator('.model-stage').boundingBox()
         const replay = await page.getByRole('button', { name: 'Replay' }).boundingBox()
@@ -77,41 +79,38 @@ for (const slug of ['paxos', 'start-sit']) {
   })
 }
 
-// Home once its dots are out and the room is still. Each test starts here rather than after
-// another's movement: without a GPU (CI) the room takes many seconds to settle.
-async function homeWithDots(page) {
-  await gotoPage(page, '/')
-  const dot = page.locator('.home-ping[data-wall=monitor]')
-  await expect(dot).toHaveAttribute('data-state', 'dot', { timeout: 40_000 })
-  return async () => {
-    const box = await dot.boundingBox()
-    return { x: box.x + box.width / 2, y: box.y + box.height - 13 }
+// The screens can be pressed as well as their labels. Each engine handles that once: a mouse
+// in Chromium on the desktop layout, a finger in WebKit on the phone's.
+test('a screen in the room opens its project, and a drag across it turns the room', async ({ page }, testInfo) => {
+  test.skip(!['desktop-chromium', 'iphone-webkit'].includes(testInfo.project.name), 'Once in each engine')
+  test.slow()
+  const phone = isPhone(testInfo)
+  await gotoPage(page, '/#projects')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  const label = page.locator('.wall-label[data-wall=screen-paxos]')
+  await expect(label).toHaveAttribute('data-state', 'name')
+  // Its label hangs from the bottom of the screen, whose middle is this far above it.
+  const middle = async () => {
+    const box = await label.boundingBox()
+    const { width } = await page.locator('.model-view').boundingBox()
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 - width * .1 }
   }
-}
-
-// The dots answer a mouse, which each engine handles once: Chromium on the desktop layout,
-// WebKit on the phone's.
-const oncePerEngine = (testInfo) => test.skip(!['desktop-chromium', 'iphone-webkit'].includes(testInfo.project.name), 'Once in each engine')
-
-test('a dot in the room opens its project', async ({ page }, testInfo) => {
-  oncePerEngine(testInfo)
-  test.slow()
-  const { x, y } = await (await homeWithDots(page))()
-  await page.mouse.click(x, y)
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Fantasy Draft Assistant')
-})
-
-test('a drag that starts on a dot turns the room', async ({ page }, testInfo) => {
-  oncePerEngine(testInfo)
-  test.slow()
-  const centre = await homeWithDots(page)
-  const { x, y } = await centre()
-  await page.mouse.move(x, y)
-  await page.mouse.down()
-  await page.mouse.move(x + 90, y, { steps: 12 })
-  await page.mouse.up()
-  await expect.poll(async () => Math.abs((await centre()).x - x)).toBeGreaterThan(5)
-  await expect(page.locator('.home-page')).not.toHaveAttribute('data-open')
+  const { x, y } = await middle()
+  if (!phone) {
+    await page.mouse.move(x, y)
+    await expect(label).toHaveAttribute('data-state', 'open')
+    await expect(page.locator('[data-project=paxos]')).toHaveCount(1)
+    await page.mouse.down()
+    await page.mouse.move(x + 90, y, { steps: 12 })
+    await page.mouse.up()
+    await expect.poll(async () => Math.abs((await middle()).x - x)).toBeGreaterThan(5)
+    await expect(page).toHaveURL(/#projects$/)
+    await page.getByRole('button', { name: 'Reset view' }).click()
+    await expect.poll(async () => Math.abs((await middle()).x - x)).toBeLessThan(2)
+    await page.mouse.click(x, y)
+  } else await page.touchscreen.tap(x, y)
+  await expect(page).toHaveURL(/#paxos$/)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Paxos Replicated State Machine')
 })
 
 test('Back and Forward return to where each page was scrolled', async ({ page }) => {
@@ -148,54 +147,36 @@ test('Trace fills the current step’s bar on a page opened directly', async ({ 
   expect(filled).toBeLessThan(0.5)
 })
 
-test('Home shows its projects without scrolling', async ({ page }, testInfo) => {
-  test.slow()
+test('Home shows the room and all its projects without scrolling', async ({ page }, testInfo) => {
+  test.skip(isPhone(testInfo), 'room.spec.js checks phones')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await gotoPage(page, '/')
-  if (!isPhone(testInfo)) {
-    // At 1440x900 the room's wall starts 38% of the way across, beside the intro.
-    const textEnds = await page.locator('.home-intro').evaluate((intro) => {
-      const range = document.createRange()
-      range.selectNodeContents(intro)
-      return Math.max(...[...range.getClientRects()].map((line) => line.right)) / innerWidth
-    })
-    expect(textEnds).toBeLessThan(0.36)
+  for (const [width, height] of [[1440, 900], [1280, 720]]) {
+    await page.setViewportSize({ width, height })
+    await expect(page.locator('.room-directory nav')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.model-toolbar')).toBeInViewport({ ratio: 1 })
   }
-  await expect(page.locator('.home-card').last()).toBeInViewport({ ratio: 1 })
-  const hidden = await page.locator('#main').evaluate((main) => main.scrollHeight - main.clientHeight)
-  expect(hidden).toBeLessThanOrEqual(1)
 })
 
-// This checks where things end up, so reduced motion skips the flights: without a GPU (CI)
-// drawing them takes longer than the test is allowed.
 test('on a phone on its side, an open project stays clear of its controls', async ({ page }, testInfo) => {
   test.skip(!isPhone(testInfo), 'Phones only')
   test.slow()
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  const sizes = [{ width: 874, height: 291 }, { width: 667, height: 325 }]
-  await page.setViewportSize(sizes[0])
-  await gotoPage(page, '/')
+  await page.setViewportSize({ width: 874, height: 291 })
+  await gotoPage(page, '/#draft-assistant')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  const box = (selector) => page.locator(selector).boundingBox()
-  const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-  for (const size of sizes) {
-    await page.setViewportSize(size)
-    // The name is below the header, and the cards are below the buttons.
+  for (const [width, height] of [[874, 291], [667, 325]]) {
+    await page.setViewportSize({ width, height })
+    // The scene and the words sit side by side under the bar, with the way on in view.
     await expect(async () => {
-      expect((await box('h1')).y).toBeGreaterThanOrEqual((await box('header')).height)
-      expect(overlap(await box('.home-words .home-keys'), await box('.home-cards'))).toBe(false)
-    }, `${size.width}x${size.height}`).toPass({ timeout: 10_000 })
-    for (const [slug, panel] of [['draft-assistant', '.home-panel'], ['notchrouter', '.home-notch']]) {
-      await page.locator(`.home-card[data-slug=${slug}]`).click()
-      const back = page.getByRole('button', { name: 'Back to room' })
-      await expect(back).toBeInViewport({ ratio: 1 })
-      await expect(page.locator(panel).getByRole('button')).toBeInViewport({ ratio: 1 })
-      await expect(async () => {
-        expect(overlap(await box('.home-back'), await box(panel))).toBe(false)
-      }).toPass()
-      await back.click()
-      await expect(back).toBeHidden()
-    }
+      const [bar, scene, words] = await Promise.all(['.mobile-room-bar', '.model-stage', '.room-project'].map(at => page.locator(at).boundingBox()))
+      expect(scene.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
+      expect(words.x).toBeGreaterThanOrEqual(scene.x + scene.width)
+      await expect(page.getByRole('link', { name: 'How I built it' })).toBeInViewport({ ratio: .5, timeout: 1000 })
+    }, `${width}x${height}`).toPass({ timeout: 10_000 })
   }
+  await page.getByRole('button', { name: 'Projects' }).click()
+  await expect(page.locator('.mobile-collection [data-project=draft-assistant]')).toBeFocused()
 })
 
 test('a narrow window shows pictures in the rows, not under the cursor', async ({ page }, testInfo) => {

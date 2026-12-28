@@ -2,14 +2,14 @@
 // closing it drops the object hash, and old URLs land on the right collection.
 // (jsdom covers the logic in tests/unit/room*.test.jsx; this covers the native <dialog>,
 // focus, and history, which jsdom only imitates.)
-import { expect, gotoPage, test } from './support.js'
+import { expect, gotoPage, test, watchShifts } from './support.js'
 import interests from '../../src/data/interests.json' with { type: 'json' }
 
 // The 3D scene renders in software here, so the page is slow to answer.
 test.beforeEach(() => test.slow())
 
 test('a deep link opens the object card, and closing it or Back drops the hash', async ({ page }) => {
-  await gotoPage(page, '/room#ddia')
+  await gotoPage(page, '/room#ddia') // the room's address before it was Home
   const card = page.locator('dialog[open]')
   await expect(card).toBeVisible()
   await expect(card).toContainText('Designing Data-Intensive Applications')
@@ -17,7 +17,7 @@ test('a deep link opens the object card, and closing it or Back drops the hash',
   await page.keyboard.press('Escape')
   await expect(card).toHaveCount(0)
   // Closing restores the wall's collection hash (#view-shelf), never the object's.
-  await expect(page).toHaveURL(/\/room(#(?!ddia$).*)?$/)
+  await expect(page).toHaveURL(/:\d+\/#view-shelf$/)
 
   await page.evaluate(() => { window.location.hash = 'ddia' })
   await expect(card).toBeVisible()
@@ -25,10 +25,341 @@ test('a deep link opens the object card, and closing it or Back drops the hash',
   await expect(card).toHaveCount(0)
 })
 
+test('a returning visitor sees the saved Steam shelves first, and new ones move nothing', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Counts layout shifts, which only Chromium reports')
+  // None are in the new answer: a game that changes place in its row counts as a shift too.
+  const old = [{ appid: 2379780, name: 'Balatro', playtime_2weeks: 60, playtime_forever: 600 }, { appid: 504230, name: 'Celeste', playtime_2weeks: 30, playtime_forever: 300 }]
+  await page.addInitScript(watchShifts)
+  await page.addInitScript((games) => {
+    // The app gives up on Steam after 10s, and drawing the 3D on a slow machine can take longer.
+    AbortSignal.timeout = () => new AbortController().signal
+    const timestamp = Date.now() - 26 * 60 * 60 * 1000
+    for (const endpoint of ['recent', 'games']) localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response: { games } }, timestamp }))
+  }, old)
+  // Steam answers only once the saved shelves have been seen.
+  let answer
+  const held = new Promise((resolve) => { answer = resolve })
+  await page.route('**/api/steam?*', async (route) => {
+    await held
+    return route.continue()
+  })
+
+  await gotoPage(page, '/#gaming')
+  const games = page.locator('#gaming')
+  // My PC games, the third shelf, isn't Steam's.
+  const shelves = games.locator('.mobile-posters').filter({ hasNotText: 'My PC games' })
+  await expect(shelves.getByRole('link', { name: 'Celeste' })).toHaveCount(2)
+  await page.waitForTimeout(500)
+  await page.evaluate(() => { window.__shifts = [] })
+
+  answer()
+  await expect(shelves.getByRole('link', { name: 'ELDEN RING' })).toHaveCount(2)
+  await page.waitForTimeout(500)
+  // The right-aligned status counts for a hair as its words change. A shelf that moves, 0.03.
+  const shifts = await page.evaluate(() => window.__shifts)
+  expect(shifts.reduce((sum, shift) => sum + shift.value, 0), JSON.stringify(shifts)).toBeLessThan(0.001)
+})
+
+// Positions, not layout shifts: those leave out what moves just after a tap or a scroll. The
+// date, the time, "Refreshing" and the notice each wrapped the header at their own widths.
+for (const [width, textSize] of [[390, '100%'], [402, '100%'], [390, '130%'], [1280, '100%']]) {
+  test(`the PC games shelves stay put whatever the header says, at ${width}px and ${textSize} text`, async ({ page, isMobile }) => {
+    test.skip(isMobile !== width < 700, 'Phone widths on phones, the side panel on desktop')
+    const now = new Date('2026-07-02T11:30:00-07:00')
+    const games = (...names) => ({ games: names.map((name, index) => ({ appid: 900000 + index, name, playtime_2weeks: 60, playtime_forever: 600 - index })) })
+    await page.setViewportSize({ width, height: 800 })
+    await page.clock.setFixedTime(now)
+    await page.addInitScript(([response, timestamp, size]) => {
+      AbortSignal.timeout = () => new AbortController().signal
+      for (const endpoint of ['recent', 'games']) localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response }, timestamp }))
+      document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = size })
+    }, [games('Celeste', 'Balatro'), now.getTime() - 26 * 60 * 60 * 1000, textSize])
+    let release
+    const hold = () => new Promise((resolve) => { release = resolve })
+    let held = hold()
+    await page.route('**/api/steam?*', async (route) => {
+      const answer = await held
+      const endpoint = new URL(route.request().url()).searchParams.get('endpoint')
+      if (answer === 'fail' && endpoint === 'games') return route.fulfill({ status: 504, json: { error: 'Steam API timed out' } })
+      const response = endpoint === 'profile' ? { players: [{}] } : games('Hades', 'Tunic')
+      return route.fulfill({ json: { response, _metadata: { timestamp: now.toISOString() } } })
+    })
+
+    await gotoPage(page, '/#gaming')
+    const section = page.locator('#gaming')
+    const status = section.getByRole('status')
+    const tops = () => section.evaluate((element) => {
+      const from = element.getBoundingClientRect().top
+      return [...element.querySelectorAll('.mobile-posters')].map((shelf) => shelf.getBoundingClientRect().top - from)
+    })
+    await expect(status).toHaveText('Updated Jul 1')
+    await page.evaluate(() => document.fonts.ready)
+    const before = await tops()
+    expect(before).toHaveLength(3)
+
+    release()
+    await expect(status).toHaveText(/^Updated 11:30\sAM$/)
+    expect.soft(await tops(), 'fresh answers').toEqual(before)
+
+    held = hold()
+    await section.getByRole('button', { name: 'Refresh' }).click()
+    await expect(status).toHaveText('Refreshing Steam data…')
+    expect.soft(await tops(), 'refreshing').toEqual(before)
+
+    release('fail')
+    await expect(status).toContainText('could not be loaded')
+    expect.soft(await tops(), 'the failure notice').toEqual(before)
+  })
+}
+
+// What a shelf draws can change its height: a lone game has its own layout, a title can take two
+// lines, and with no games there's no shelf.
+const LONG = 'The Lord of the Rings: The Battle for Middle-earth'
+for (const [change, saved, fresh] of [
+  ['one game becomes three', ['Celeste'], ['Hades', LONG, 'Tunic']],
+  ['two games become one', ['Celeste', 'Balatro'], ['Hades']],
+  ['titles get longer', ['Celeste', 'Balatro'], [LONG, 'Tunic']],
+  ['none are left', ['Celeste', 'Balatro'], []],
+  ['the only one goes', ['Celeste'], []],
+]) {
+  test(`the saved PC games shelves stay put when ${change}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Phones and the desktop panel share the layout')
+    const games = (names) => ({ games: names.map((name, index) => ({ appid: 900000 + index, name, playtime_2weeks: 60, playtime_forever: 600 - index })) })
+    await page.addInitScript(([recent, library]) => {
+      AbortSignal.timeout = () => new AbortController().signal
+      const save = (endpoint, response) => localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response }, timestamp: Date.now() - 26 * 60 * 60 * 1000 }))
+      save('recent', recent)
+      save('games', library)
+    }, [games(saved), games(['Celeste'])])
+    let answer
+    const held = new Promise((resolve) => { answer = resolve })
+    await page.route('**/api/steam?*', async (route) => {
+      await held
+      const endpoint = new URL(route.request().url()).searchParams.get('endpoint')
+      const response = { profile: { players: [{}] }, recent: games(fresh), games: games(['Portal', 'Tunic']) }[endpoint]
+      return route.fulfill({ json: { response, _metadata: { timestamp: new Date().toISOString() } } })
+    })
+
+    await gotoPage(page, '/#gaming')
+    const section = page.locator('#gaming')
+    const tops = () => section.evaluate((element) => [...element.querySelectorAll('.mobile-posters')]
+      .map((shelf) => [shelf.querySelector('h4').textContent, shelf.getBoundingClientRect().top - element.getBoundingClientRect().top]))
+    await expect(section.getByRole('link', { name: 'Celeste' }).first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const before = await tops()
+    expect(before).toHaveLength(3)
+
+    answer()
+    await expect(section.getByRole('link', { name: 'Portal' })).toBeVisible()
+    expect(await tops()).toEqual(before)
+    const recent = section.locator('.mobile-posters').filter({ hasText: 'Recently played' })
+    await expect(recent.getByRole('link', { name: 'Balatro' })).toHaveCount(0)
+    await expect(recent.getByTitle('No games to show')).toHaveCount(fresh.length ? 0 : 1)
+  })
+}
+
+test('the PC games header fits a small phone at twice the text size', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'A phone width')
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.route('**/api/steam?*', (route) => route.fulfill({ status: 504, json: { error: 'Steam API timed out' } }))
+  await page.addInitScript(() => {
+    for (const endpoint of ['recent', 'games']) localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response: { games: [{ appid: 900000, name: 'Celeste', playtime_forever: 60 }] } }, timestamp: Date.now() - 26 * 60 * 60 * 1000 }))
+    document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' })
+  })
+  await gotoPage(page, '/#gaming')
+  const section = page.locator('#gaming')
+  await expect(section.getByRole('status')).toContainText('could not be loaded')
+  const [right, edge] = await section.evaluate((element) => [element.querySelector('[role=status] + button').getBoundingClientRect().right, element.getBoundingClientRect().right])
+  expect(right).toBeLessThanOrEqual(edge)
+})
+
+// The card on top changes in place: positions, for a saved visit and a first one.
+for (const visit of ['returning', 'first']) {
+  test(`the PC games card switches between playing and played without moving anything, on a ${visit} visit`, async ({ page }) => {
+    const LONG_GAME = `${LONG} II Anniversary Edition With Every Expansion`
+    const library = [
+      { appid: 900001, name: 'Portal', playtime_2weeks: 60, playtime_forever: 900, rtime_last_played: Date.parse('2025-03-04T12:00:00Z') / 1000 },
+      { appid: 900002, name: 'Tunic', playtime_2weeks: 60, playtime_forever: 800, rtime_last_played: Date.parse('2025-05-06T12:00:00Z') / 1000 },
+    ]
+    await page.addInitScript(([games, returning]) => {
+      AbortSignal.timeout = () => new AbortController().signal
+      if (returning) for (const endpoint of ['recent', 'games']) localStorage.setItem(`steam_cache_${endpoint}`, JSON.stringify({ data: { response: { games } }, timestamp: Date.now() - 26 * 60 * 60 * 1000 }))
+    }, [library, visit === 'returning'])
+    let release
+    let held
+    const hold = () => { held = new Promise((resolve) => { release = resolve }) }
+    hold()
+    await page.route('**/api/steam?*', async (route) => {
+      const { player, games = library } = await held
+      const endpoint = new URL(route.request().url()).searchParams.get('endpoint')
+      if (endpoint === 'profile' && !player) return route.fulfill({ status: 504, json: { error: 'Steam API timed out' } })
+      return route.fulfill({ json: { response: endpoint === 'profile' ? { players: [player] } : { games }, _metadata: { timestamp: new Date().toISOString() } } })
+    })
+
+    await gotoPage(page, '/#gaming')
+    const section = page.locator('#gaming')
+    const card = section.locator('[data-activity]')
+    const boxes = () => section.evaluate((element) => [element.querySelector('[data-activity]'), ...element.querySelectorAll('.mobile-posters')].map((node) => {
+      const box = node.getBoundingClientRect()
+      return [box.top - element.getBoundingClientRect().top, box.height]
+    }))
+    const refresh = async (answer) => {
+      hold()
+      await section.getByRole('button', { name: 'Refresh' }).click()
+      await expect(section.getByRole('status')).toHaveText('Refreshing Steam data…')
+      release(answer)
+    }
+    const playing = { player: { gameid: '900009', gameextrainfo: LONG_GAME } }
+
+    if (visit === 'returning') await expect(card).toContainText('Tunic')
+    else await expect(section.getByLabel('Loading Steam data')).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    let before = await boxes()
+
+    release(playing)
+    await expect(card).toContainText('Now playing')
+    await expect(card).toContainText(LONG_GAME)
+    const live = await boxes()
+    // A first visit has only the skeleton where the shelves will be.
+    expect.soft(live[0], 'the card, once the answers land').toEqual(before[0])
+    if (visit === 'returning') expect.soft(live, 'played to playing').toEqual(before)
+    before = live
+
+    await refresh({ player: {} })
+    await expect(card).not.toContainText('Now playing')
+    await expect(card).toContainText(LONG_GAME)
+    expect.soft(await boxes(), 'playing to played').toEqual(before)
+
+    await refresh({})
+    await expect(section.getByRole('status')).toContainText('could not be loaded')
+    await expect(card).not.toContainText('Now playing')
+    expect.soft(await boxes(), 'the profile fails').toEqual(before)
+
+    if (visit === 'first') return
+    await refresh({ player: {}, games: [] })
+    await expect(section.getByRole('status')).not.toContainText('Refreshing')
+    expect.soft(await boxes(), 'no games at all').toEqual(before)
+    await expect(section.getByTitle('No games to show')).toHaveCount(2)
+  })
+}
+
+// Its picture shows beside the title where there's room. It can be slow, fail, or change with the game.
+test.describe('the picture in the PC games card', () => {
+  const art = (name) => ({ header: `https://shared.akamai.steamstatic.com/${name}.jpg` })
+  const PORTAL = { appid: 900001, name: 'Portal', art: art('portal'), playtime_2weeks: 60, playtime_forever: 900, rtime_last_played: Date.parse('2025-03-04T12:00:00Z') / 1000 }
+
+  // Steam and each picture answer once released by name; a picture can be told to fail.
+  async function openCard(page, size) {
+    const state = { player: {} }
+    const gates = {}
+    const gate = (name) => (gates[name] ??= Promise.withResolvers())
+    await page.setViewportSize(size)
+    await page.route('https://shared.akamai.steamstatic.com/*.jpg', async (route) => {
+      const ok = await gate(new URL(route.request().url()).pathname.slice(1, -4)).promise
+      return ok
+        ? route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="460" height="215"><rect width="460" height="215"/></svg>' })
+        : route.fulfill({ status: 404, body: '' })
+    })
+    await page.route('**/api/steam?*', async (route) => {
+      await gate('steam').promise
+      const profile = route.request().url().includes('endpoint=profile')
+      return route.fulfill({ json: { response: profile ? { players: [state.player] } : { games: [PORTAL] }, _metadata: { timestamp: new Date().toISOString() } } })
+    })
+    await page.addInitScript(() => { AbortSignal.timeout = () => new AbortController().signal })
+    await gotoPage(page, '/#gaming')
+    const section = page.locator('#gaming')
+    const card = section.locator('[data-activity]')
+    await expect(card).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    return {
+      state, section, card,
+      release: (name, ok = true) => gate(name).resolve(ok),
+      loaded: () => expect.poll(() => card.locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0),
+      // The card's height, its title's left edge, and the shelves' tops.
+      place: () => section.evaluate((element) => {
+        const from = element.getBoundingClientRect()
+        const box = (selector) => element.querySelector(selector).getBoundingClientRect()
+        return {
+          height: box('[data-activity]').height,
+          title: box('[data-activity] .display-heading').left - from.left,
+          shelves: [...element.querySelectorAll('.mobile-posters')].map((shelf) => shelf.getBoundingClientRect().top - from.top),
+        }
+      }),
+    }
+  }
+
+  for (const [width, height] of [[844, 390], [740, 360]]) {
+    for (const ok of [true, false]) {
+      test(`moves nothing at ${width}x${height} when it ${ok ? 'arrives late' : 'fails'}`, async ({ page, isMobile }) => {
+        test.skip(!isMobile, 'A phone held sideways')
+        const { card, release, loaded, place } = await openCard(page, { width, height })
+        const loading = await place()
+        release('steam')
+        await expect(card).toContainText('Portal')
+        const before = await place()
+        expect.soft(before, 'the loading card').toMatchObject({ height: loading.height, title: loading.title })
+        release('portal', ok)
+        if (ok) await loaded()
+        else await expect(card.locator('img:visible')).toHaveCount(0)
+        expect(await place()).toEqual(before)
+      })
+    }
+  }
+
+  test('keeps the title in place on a tablet when the game changes', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'A tablet held sideways')
+    const { state, section, card, release, loaded, place } = await openCard(page, { width: 1180, height: 820 })
+    release('steam')
+    release('portal')
+    await expect(card).toContainText('Portal')
+    await loaded()
+    const before = await place()
+    const play = async (player) => {
+      state.player = player
+      await section.getByRole('button', { name: 'Refresh' }).click()
+      await expect(card).toContainText(player.gameextrainfo)
+    }
+
+    await play({ gameid: '900002', gameextrainfo: 'Tunic', gameart: art('tunic') })
+    expect.soft(await place(), 'while the next picture loads').toEqual(before)
+    release('tunic')
+    await loaded()
+    expect.soft(await place(), 'once it has').toEqual(before)
+
+    await play({ gameid: '900003', gameextrainfo: 'Celeste', gameart: art('celeste') })
+    release('celeste', false)
+    await expect(card.locator('img:visible')).toHaveCount(0)
+    expect.soft(await place(), 'after one that fails').toEqual(before)
+
+    await play({ gameextrainfo: 'Not on Steam' })
+    expect(await place(), 'with no picture to ask for').toEqual(before)
+  })
+})
+
+test('the PC games card keeps its size when Steam has nothing to say', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Phones and the desktop panel share the layout')
+  let release
+  const held = new Promise((resolve) => { release = resolve })
+  await page.route('**/api/steam?*', async (route) => {
+    await held
+    return route.fulfill({ json: { response: {} } })
+  })
+  await page.addInitScript(() => { AbortSignal.timeout = () => new AbortController().signal })
+  await gotoPage(page, '/#gaming')
+  const card = page.locator('[data-activity]')
+  await expect(card).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const size = () => card.evaluate((element) => [element.offsetTop, element.offsetHeight])
+  const before = await size()
+  release()
+  await expect(card).toContainText('No recent games to show')
+  expect(await size()).toEqual(before)
+})
+
 // The next two follow words and links, the same in every browser, and phones draw the least.
 test('the Shelf and book card show the same progress only on the current read', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone-chromium', 'The same in every browser')
-  await gotoPage(page, '/room#view-shelf')
+  await gotoPage(page, '/#view-shelf')
   const feature = page.locator('.shelf-feature')
   await expect(feature).toContainText('42% through')
   await expect(page.locator('.shelf-covers .book-progress')).toHaveCount(0)
@@ -43,11 +374,11 @@ test('the Shelf and book card show the same progress only on the current read', 
 
 test('the Shelf links from favorites to the full TV library and game collections', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone-chromium', 'The same in every browser')
-  await gotoPage(page, '/room#shelf-movies')
+  await gotoPage(page, '/#shelf-movies')
   const shelf = page.locator('.shelf-gallery')
-  await expect(shelf.getByRole('heading', { name: 'My favorite movies' })).toBeVisible()
-  await expect(shelf.locator('.shelf-covers button')).toHaveCount(3)
-  await shelf.getByRole('link', { name: `All ${interests.movies.length} on TV` }).click()
+  await expect(shelf.getByRole('heading', { name: 'The Dark Knight trilogy' })).toBeVisible()
+  await expect(shelf.locator('[data-group=movies] button')).toHaveCount(3)
+  await shelf.getByRole('link', { name: `All ${interests.movies.length} movies` }).click()
   await expect(page).toHaveURL(/#all-movies$/)
   const library = page.getByRole('region', { name: 'Movies' })
   await expect(library.getByRole('heading', { name: 'Movie library' })).toBeVisible()
@@ -56,8 +387,8 @@ test('the Shelf links from favorites to the full TV library and game collections
   await expect(library.getByRole('link')).toHaveCount(3)
   await page.goBack()
   await expect(page).toHaveURL(/#shelf-movies$/)
-  await page.getByRole('button', { name: 'Games', exact: true }).click()
-  await expect(shelf.getByRole('heading', { name: 'My favorite games' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Favorites', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(shelf.getByRole('heading', { name: 'Games I love' })).toBeVisible()
   await expect(shelf.getByRole('link', { name: 'Consoles' })).toHaveAttribute('href', '#view-screen')
   await expect(shelf.getByRole('link', { name: 'PC games' })).toHaveAttribute('href', '#gaming')
 })
@@ -107,8 +438,8 @@ test('late weather leaves the live Home camera alone and a reload uses the cache
   await expect(canvas).toBeVisible({ timeout: 30_000 })
   const studio = page.locator('.seasonal-studio')
   const initial = await studio.getAttribute('data-season')
-  await page.locator('.home-card[data-slug=draft-assistant]').click()
-  const back = page.getByRole('button', { name: 'Back to room' })
+  await page.locator('.room-directory [data-project=draft-assistant]').click()
+  const back = page.getByRole('button', { name: 'Back to projects' })
   await expect(back).toBeVisible()
   const first = await canvas.elementHandle()
   const cold = initial === 'summer'
@@ -132,7 +463,7 @@ test('reloading another page keeps the first Home rotation hint', async ({ page 
   // The swing lasts under two seconds, which a slow machine can spend between two looks at it.
   await page.evaluate(() => {
     window.swung = 0
-    new MutationObserver(changes => { window.swung += changes.filter(({ target }) => target.matches('.home-page .model-view[data-peek]')).length })
+    new MutationObserver(changes => { window.swung += changes.filter(({ target }) => target.matches('.model-view[data-peek]')).length })
       .observe(document.body, { subtree: true, attributeFilter: ['data-peek'] })
   })
   await page.getByRole('link', { name: 'AK Home' }).click()
@@ -153,7 +484,7 @@ test('the map’s labels: named after the swing, opened by their row, and dragge
     }
     look()
   })
-  await gotoPage(page, '/room')
+  await gotoPage(page, '/')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
   // As drawn: a transparent or shrunken label still counts as visible to Playwright.
   const drawn = (wall, part) => page.locator(`.wall-label[data-wall=${wall}] .scene-label${part}`).evaluate(el => {
@@ -162,16 +493,17 @@ test('the map’s labels: named after the swing, opened by their row, and dragge
   })
   const [small, full] = ['[data-small]', ':not([data-small])']
   const shown = '1 1 none'
-  for (const wall of ['window', 'shelf', 'desk', 'screen']) {
+  for (const wall of ['window', 'shelf', 'desk', 'screen', 'notebook']) {
     await expect.poll(() => drawn(wall, small), { timeout: 15_000 }).toBe(shown)
     expect(await drawn(wall, full)).toBe('0 0.4 none')
   }
   expect(await page.evaluate(() => [...window.dots])).toEqual(['0 0'])
   const desk = page.locator('.wall-label[data-wall=desk]')
-  await page.locator('.clay-directory [data-view=desk]').hover()
-  await expect(desk).toHaveAttribute('data-state', 'open')
-  await expect.poll(() => drawn('desk', full)).toBe(shown)
-  await expect.poll(() => drawn('desk', small)).toBe('0 1 none')
+  const shelf = page.locator('.wall-label[data-wall=shelf]')
+  await page.locator('.room-directory [data-view=shelf]').hover()
+  await expect(shelf).toHaveAttribute('data-state', 'open')
+  await expect.poll(() => drawn('shelf', full)).toBe(shown)
+  await expect.poll(() => drawn('shelf', small)).toBe('0 1 none')
   await expect(page.locator('.wall-label[data-state=open]')).toHaveCount(1)
 
   await page.mouse.move(2, 2)
@@ -184,18 +516,17 @@ test('the map’s labels: named after the swing, opened by their row, and dragge
   await page.mouse.up()
   await expect(desk).toHaveCSS('opacity', '1')
   await expect.poll(async () => Math.abs((await desk.boundingBox()).x - before.x)).toBeGreaterThan(20)
-  await expect(page).toHaveURL(/\/room$/)
+  await expect(page).toHaveURL(/:\d+\/$/)
 
   // Picking one fades them rather than cutting them off, on the Shelf too.
   await page.getByRole('button', { name: 'Reset view' }).click()
-  const shelf = page.locator('.wall-label[data-wall=shelf]')
   await expect(shelf).toHaveCSS('opacity', '1')
   await shelf.click()
   await expect(shelf).toHaveCSS('transition-property', 'opacity, visibility')
   await expect(shelf).toHaveCSS('visibility', 'hidden')
 })
 
-test('Home and the Room hand one 3D room between them, without the lamp', async ({ page }, testInfo) => {
+test('both layouts, and a visit after another page, hand on one 3D room without the lamp', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'WebGL startup once in Chromium')
   await gotoPage(page, '/')
   const canvas = page.locator('.model-view canvas.loaded')
@@ -207,33 +538,57 @@ test('Home and the Room hand one 3D room between them, without the lamp', async 
     new MutationObserver(() => { window.lampSeen ||= Boolean(document.querySelector('.room-loading')) })
       .observe(document.body, { childList: true, subtree: true })
   })
-  const nav = page.getByRole('navigation')
-  await nav.getByRole('link', { name: 'Room', exact: true }).click()
-  await expect(page.locator('.room-page .model-view canvas.loaded')).toBeVisible()
-  expect(await first.evaluate(el => Boolean(el.closest('.room-page')))).toBe(true)
+  // Across the phone breakpoint, as turning a small tablet does.
+  const { width, height } = page.viewportSize()
+  await page.setViewportSize({ width: 700, height })
+  await expect(page.locator('.mobile-room canvas.loaded')).toBeVisible()
+  expect(await first.evaluate(el => Boolean(el.closest('.mobile-room')))).toBe(true)
+  await page.setViewportSize({ width, height })
+  await expect(page.locator('.mobile-room')).toHaveCount(0)
+  await expect(canvas).toBeVisible()
+  // Out through the notebook to the blog: coming back should restore the same room.
+  await page.locator('.wall-label[data-wall=notebook]').click()
+  await page.getByRole('button', { name: 'Blog', exact: true }).click()
+  await expect(page).toHaveURL(/#blog$/)
+  await page.getByRole('link', { name: 'All posts' }).click()
+  await expect(page).toHaveURL(/\/blog$/)
+  await expect(canvas).toHaveCount(0)
   await page.getByRole('link', { name: 'AK Home' }).click()
-  await expect(page.locator('.home-page .model-view canvas.loaded')).toBeVisible()
-  expect(await first.evaluate(el => Boolean(el.closest('.home-page')))).toBe(true)
+  await expect(canvas).toBeVisible()
+  expect(await first.evaluate(el => el.isConnected)).toBe(true)
   expect(await page.evaluate(() => window.lampSeen)).toBe(false)
 })
 
 test('the room has the space, and what is around it stays in view', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await gotoPage(page, '/room')
+  await gotoPage(page, '/')
   const main = page.locator('#main')
   const scene = page.locator('.model-view')
   if (isMobile) {
-    // From edge to edge, with the page no wider for it.
-    const width = page.viewportSize().width
-    await expect.poll(async () => Math.round((await scene.boundingBox()).width)).toBe(width)
-    expect(await main.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
-    await expect(page.locator('.mobile-directory a').first()).toBeInViewport({ ratio: 1 })
+    // From edge to edge on a tall phone, with the page no wider for it. Everything Home offers is
+    // in view, down to the areas, on a short one too.
+    const { width } = page.viewportSize()
+    const areas = page.locator('.room-directory nav')
+    const rows = page.locator('.room-directory [data-project]')
+    for (const height of [900, 740, 664, 553]) {
+      await page.setViewportSize({ width, height })
+      if (height >= 740) await expect.poll(async () => Math.round((await scene.boundingBox()).width)).toBe(width)
+      // The labels follow the room to its new size a frame later.
+      await expect.poll(() => main.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+      await expect(rows.last(), `The last project at ${height}px`).toBeInViewport({ ratio: .99 })
+      await expect(areas, `The areas at ${height}px`).toBeInViewport({ ratio: .99 })
+    }
+    // A finger's width each, the room's controls too.
+    const small = await page.locator('.room-directory :is(a, button), .model-toolbar button, .wall-label').evaluateAll(all => all
+      .filter(element => element.checkVisibility({ visibilityProperty: true }))
+      .filter(element => element.offsetHeight < 44 || element.offsetWidth < 44).map(element => element.textContent))
+    expect(small).toEqual([])
     return
   }
   // Going closer or inside once scrolled this row under the header.
   const browse = page.getByText('Browse all collections')
   const guide = page.getByRole('button', { name: 'Show me around' })
-  for (const target of ['.clay-directory [data-view=screen]', '.clay-back', '.enter-room']) {
+  for (const target of ['.room-directory [data-view=screen]', '.clay-back', '.enter-room']) {
     await page.locator(target).click()
     await expect(browse).toBeInViewport({ ratio: 1 })
     await expect(guide).toBeInViewport({ ratio: 1 })
@@ -244,7 +599,7 @@ test('the room has the space, and what is around it stays in view', async ({ pag
 
 test('the Minion duo opens from Keepsakes alongside the original trio', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await gotoPage(page, '/room#shelf-keepsakes')
+  await gotoPage(page, '/#shelf-keepsakes')
   const duo = page.getByRole('button', { name: 'Minion duo' })
   await expect(duo).toBeVisible()
   const trio = page.getByRole('button', { name: 'Minion trio' })
@@ -304,7 +659,7 @@ test('3D cards share one WebGL context, and a lost one is replaced for the next 
     }
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await gotoPage(page, '/room#shelf-keepsakes')
+  await gotoPage(page, '/#shelf-keepsakes')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
   const contexts = () => page.evaluate(() => window.__contexts)
   const room = await contexts()
@@ -344,7 +699,7 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
   test(`the trio respects ${reducedMotion} and can be paused after turning`, async ({ page, browserName, isMobile }) => {
     test.skip(browserName !== 'chromium' || isMobile, 'Check the rendered WebGL frames once on Chromium')
     await page.emulateMedia({ reducedMotion })
-    await gotoPage(page, '/room#minions')
+    await gotoPage(page, '/#minions')
     const card = page.getByRole('dialog', { name: 'Minion trio' })
     const canvas = card.locator('.room-stage-canvas[data-status=ready]')
     await expect(canvas).toBeVisible({ timeout: 30_000 })
@@ -381,40 +736,126 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
   })
 }
 
-test('all four labels fit on the map on small phones, each with its own tap area', async ({ page, isMobile }) => {
+test('the Home link shows the whole room from its top', async ({ page, isMobile }) => {
+  // Windows short enough to scroll.
+  await page.setViewportSize(isMobile ? { width: 390, height: 664 } : { width: 800, height: 600 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await gotoPage(page, '/')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await page.locator('.enter-room').click()
+  await expect(page.locator('.clay-overview')).toHaveAttribute('data-inside', 'true')
+  if (!isMobile) await page.locator('.enter-room').click() // the list isn't shown inside
+  await page.locator('.room-directory [data-project=paxos]').click()
+  await expect(page.locator('.room-project')).toBeVisible()
+  await page.locator('#main').evaluate(main => main.scrollTo(0, 200))
+  await page.locator('header a[href="/"]').first().click()
+  await expect(page.locator('.clay-overview')).toHaveAttribute('data-focus', 'home')
+  await expect(page.locator('.clay-overview')).not.toHaveAttribute('data-inside')
+  await expect.poll(() => page.locator('#main').evaluate(main => main.scrollTop)).toBe(0)
+})
+
+test('the tour keeps what it talks about in view', async ({ page, isMobile }) => {
+  await page.setViewportSize(isMobile ? { width: 320, height: 568 } : { width: 1280, height: 720 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await gotoPage(page, isMobile ? '/' : '/#view-screen')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: isMobile ? 'Quick tour' : 'Show me around' }).click()
+  const tour = page.locator('.room-tour')
+  await expect(tour).toContainText('Start with a project')
+  // From a close-up it goes to the whole room first.
+  await expect(page.locator('.room-directory [data-project]').first()).toBeInViewport({ ratio: .99 })
+  await tour.getByRole('button', { name: 'Next' }).click()
+  if (isMobile) await expect(page.locator('.model-view')).toBeInViewport({ ratio: .7 })
+  await tour.getByRole('button', { name: 'Next' }).click()
+  await tour.getByRole('button', { name: 'Next' }).click()
+  await expect(page.locator('.enter-room')).toBeInViewport({ ratio: 1 })
+  await expect(tour).toBeInViewport({ ratio: .95 })
+})
+
+test('a short window on a computer keeps its own layout', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones have theirs')
+  await page.setViewportSize({ width: 1100, height: 480 })
+  await gotoPage(page, '/')
+  await expect(page.locator('h1')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText('Browse all collections')).toBeVisible()
+  // Opening the tallest project once left its way back under the header.
+  await page.setViewportSize({ width: 800, height: 600 })
+  await page.locator('.room-directory [data-project=notchrouter]').click()
+  await expect(page.locator('.room-project-back')).toBeVisible()
+  await page.waitForTimeout(300)
+  const header = await page.locator('header').first().boundingBox()
+  expect((await page.locator('.clay-tabs').boundingBox()).y).toBeGreaterThanOrEqual(header.y + header.height - 1)
+})
+
+test('all five labels fit on the map on small phones, each with its own tap area', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The desktop map is wider')
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await gotoPage(page, '/room')
+  await gotoPage(page, '/')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  // Upright only: on its side a small phone's map is too narrow for four, with the list beside it.
-  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 844]]) {
+  // Include the short landscape layout, where the map shares a row with the list.
+  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 844], [750, 292]]) {
     await page.setViewportSize({ width, height })
     // ResizeObserver places the labels after the viewport changes.
-    await expect.poll(() => page.locator('.wall-label').evaluateAll(labels => {
+    await expect.poll(() => page.locator('.wall-label:not([data-state=off])').evaluateAll(labels => {
       const boxes = labels.map(label => ({ wall: label.dataset.wall, box: label.getBoundingClientRect() })).filter(({ box }) => box.width)
       const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top + .5 || b.bottom <= a.top + .5
       return boxes.map(({ wall }) => wall).concat(boxes.flatMap((one, i) => boxes.slice(i + 1)
         .filter(other => !apart(one.box, other.box)).map(other => `${one.wall} overlaps ${other.wall}`)))
-    }), { message: `Map at ${width} × ${height}` }).toEqual(['screen', 'shelf', 'desk', 'window'])
+    }), { message: `Map at ${width} × ${height}` }).toEqual(['desk', 'screen', 'shelf', 'window', 'notebook'])
   }
 })
 
-test('a phone on its side still names all four areas on its map', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'Phones only')
-  await page.setViewportSize({ width: 750, height: 292 }) // an iPhone 17's, less its safe areas
+test('on its side, the dock keeps to its half of the screen', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone-chromium', 'The same rules in every browser')
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  // Pixel's room is the smallest.
-  await gotoPage(page, '/room?look=pixel')
+  await page.setViewportSize({ width: 667, height: 375 })
+  await gotoPage(page, '/')
+  await expect(page.locator('.mobile-room')).toBeVisible()
+  const spills = () => page.locator('.room-directory').evaluate(directory => {
+    const { left, right } = directory.getBoundingClientRect()
+    const names = [...directory.querySelectorAll('li a')].map(link => link.getBoundingClientRect())
+    return names.some((box, i) => box.left < left - 1 || box.right > right + 1 || i && box.left < names[i - 1].right - .5)
+  })
+  for (const tour of [false, true]) {
+    if (tour) await page.getByRole('button', { name: 'Quick tour' }).click()
+    for (const [width, height] of [[568, 320], [620, 375], [667, 375], [844, 390]]) {
+      await page.setViewportSize({ width, height })
+      await expect.poll(spills, `${width} × ${height}${tour ? ' with the tour' : ''}`).toBe(false)
+    }
+  }
+})
+
+test('the door is named on the map, however long the visitor was elsewhere', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone-chromium', 'The same timer in every browser')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await gotoPage(page, '/#shelf')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator('.wall-label[data-state=name]:visible')).toHaveCount(4)
+  await page.waitForTimeout(4500) // longer than the name stays
+  await page.locator('.mobile-back').click()
+  const name = page.locator('.enter-room b')
+  await expect(name).toHaveAttribute('data-shown')
+  await expect(name).not.toHaveAttribute('data-shown', { timeout: 10_000 })
+})
+
+test('the smallest maps still name all five labels', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Phones only')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  // An iPhone 17's window less its safe areas, where Pixel's room is the smallest, and the
+  // smallest upright, where Anime's once lost Window.
+  for (const [look, width, height] of [['pixel', 750, 292], ['anime', 320, 568]]) {
+    await page.setViewportSize({ width, height })
+    await gotoPage(page, `/?look=${look}`)
+    await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('.wall-label[data-state=name]:visible'), look).toHaveCount(5)
+  }
 })
 
 test('a finger on a label scrolls the page up and down, and turns the room sideways', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone-chromium', 'Real touches need Chromium’s devtools protocol')
-  await page.setViewportSize({ width: 375, height: 600 }) // short enough to scroll
-  await gotoPage(page, '/room')
+  await page.setViewportSize({ width: 375, height: 480 }) // short enough to scroll
+  await gotoPage(page, '/')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(4, { timeout: 15_000 })
+  await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(5, { timeout: 15_000 })
   await page.evaluate(() => {
     window.hid = 0
     new MutationObserver(() => { window.hid += document.querySelector('[data-turning]') ? 1 : 0 })
@@ -443,21 +884,31 @@ test('a finger on a label scrolls the page up and down, and turns the room sidew
   let last
   await expect.poll(async () => last === (last = await scrolled()), { intervals: [200] }).toBe(true)
   await page.locator('#main').evaluate(main => { main.scrollTop = 0 })
+  // Reset has something to do only once the room has turned.
+  const reset = page.getByRole('button', { name: 'Reset view' })
+  await expect(reset).toBeHidden()
   await swipe(90, 6)
   await expect.poll(() => page.evaluate(() => window.hid)).toBe(1)
   await expect(page.locator('.model-view')).not.toHaveAttribute('data-turning')
   await expect(desk).toHaveCSS('opacity', '1')
   expect(await scrolled()).toBeLessThan(10)
+  // It follows the door, and leaves the focus on the room as it goes.
+  await page.locator('.enter-room').focus()
+  await page.keyboard.press('Tab')
+  await expect(reset).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(reset).toBeHidden()
+  await expect(page.locator('.model-view canvas')).toBeFocused()
   // From the very edge of the screen, the swipe is Safari's.
   await desk.evaluate(label => { label.style.translate = `${-label.getBoundingClientRect().left}px 0` })
   await swipe(90, 6, 12)
   expect(await page.evaluate(() => window.hid)).toBe(1)
-  await expect(page).toHaveURL(/\/room$/)
+  await expect(page).toHaveURL(/:\d+\/$/)
 })
 
 test('inside the room, a drag past the end eases back to the TV', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone-chromium', 'The camera is the same everywhere')
-  await gotoPage(page, '/room')
+  await gotoPage(page, '/')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
   await page.locator('.enter-room').click()
   const tv = page.locator('.wall-label[data-wall=screen]')
@@ -470,7 +921,8 @@ test('inside the room, a drag past the end eases back to the TV', async ({ page 
   }
   await rest()
   const box = await page.locator('.model-view canvas').boundingBox()
-  const y = box.y + box.height * .93
+  // Above the controls in the corners.
+  const y = box.y + box.height * .78
   const pull = async () => {
     await page.mouse.move(box.x + box.width - 40, y)
     await page.mouse.down()
@@ -489,16 +941,16 @@ test('inside the room, a drag past the end eases back to the TV', async ({ page 
 
 // iOS Safari has already drawn the page it swipes back to, so the first frame after that has
 // to match it: no flight back from the close-up, and nothing in its old place.
-for (const { name, url, open, ready, marks } of [
-  { name: 'Home', url: '/', open: '.home-card[data-slug=notchrouter]', ready: '.home-ping[data-state=dot]', marks: '.home-ping' },
-  { name: 'the Room’s map', url: '/room', open: '.mobile-directory [data-view=desk]', ready: '.wall-label[data-state=name]', marks: '.wall-label' },
-]) {
-  test(`a swipe back to ${name} lands in one frame`, async ({ page, isMobile }) => {
+const ready = '.wall-label[data-state=name]'
+const marks = '.wall-label'
+for (const [from, open] of [['a project', '[data-project=paxos]'], ['the shelf', '[data-view=shelf]']]) {
+  test(`a swipe back from ${from} lands in one frame`, async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Only touch screens swipe back')
     test.slow() // Draws the 3D room twice
-    await gotoPage(page, url)
+    await gotoPage(page, '/')
     await expect(page.locator(ready)).not.toHaveCount(0, { timeout: 40_000 })
-    await page.locator(open).click()
+    await page.locator(`.room-directory ${open}`).tap()
+    await page.mouse.move(1, 1) // or WebKit's stand-in for a finger lights the row it's left on
     await expect(page.locator(ready)).toHaveCount(0)
     await page.evaluate(marks => {
       window.places = () => [...document.querySelectorAll(marks)].map(mark => {
@@ -522,7 +974,7 @@ for (const { name, url, open, ready, marks } of [
 test('the shelf pins and labels stay separate on small phones', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The desktop uses different pins')
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await gotoPage(page, '/room#shelf-keepsakes')
+  await gotoPage(page, '/#shelf-keepsakes')
   const shelf = page.locator('.model-view canvas.loaded')
   await expect(shelf).toBeVisible({ timeout: 30_000 })
   for (const [width, height] of [[320, 568], [375, 667], [667, 320]]) {
@@ -580,9 +1032,9 @@ test('at rest the anime room redraws only its backdrop, and nothing where that i
       }
     }
   })
-  await gotoPage(page, '/room?look=anime&sky=clear')
+  await gotoPage(page, '/?look=anime&sky=clear')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(4, { timeout: 30_000 })
+  await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(5, { timeout: 30_000 })
   await expect.poll(() => page.evaluate(() => window.drawn.at(-1)), { message: 'Draw calls in the last frame' }).toBe(1)
   // Hold each frame up, as a machine without a GPU does.
   const drawnAtRest = () => page.evaluate(async () => {
@@ -613,7 +1065,7 @@ test('at rest the anime room redraws only its backdrop, and nothing where that i
   await page.evaluate(() => { window.hold = 0 })
   const { width, height } = page.viewportSize()
   const drawn = await page.evaluate(() => window.drawn.length)
-  await page.setViewportSize({ width: width - 20, height })
+  await page.setViewportSize({ width: width - 20, height: height - 40 })
   await expect.poll(() => page.evaluate(() => window.drawn.length)).toBeGreaterThan(drawn)
   await expect.poll(drawnAtRest, { message: 'Frames drawn in 1.5 s, switched off' }).toBe(0)
   // On tries again. More than once if a busy test machine stalls the frame it tries.

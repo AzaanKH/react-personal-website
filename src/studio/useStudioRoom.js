@@ -1,31 +1,27 @@
 import { useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useIsPresent, useReducedMotion } from 'motion/react'
+import { useReducedMotion } from 'motion/react'
 import { usePageEntered } from '../lib/pageEntered'
 import { StudioContext } from './context'
 import { canReuseRoom, dropRoom, keepRoom, takeRoom, withdrawRoom } from './keptRoom'
 
 // The 3D room on a page: builds it, or takes the one kept from an earlier page
-// (keptRoom.js), and hands it on when the page leaves. Home (HomeRoom.jsx) and the Room
-// (Diorama.jsx) each lay their own controls over it.
+// (keptRoom.js), and hands it on when the page leaves. Diorama.jsx lays the controls over it.
 //
-// `label` describes the canvas, and `focusable` lets the keyboard reach it. `brief` stops a
-// moving style within five seconds (WCAG 2.2.2), for a page without the switch in LookMenu.jsx.
+// `label` describes the canvas, and `focusable` lets the keyboard reach it.
 // Returns `host`, for the empty element that holds the canvas; `engine` and `canvas` refs;
-// `status`: 'loading', 'ready', or 'static' where WebGL is missing or was lost; and
-// `reused`: whether it was ready from the first frame.
-export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festive, startView, onStill, label, focusable, brief }) {
+// and `status`: 'loading', 'ready', or 'static' where WebGL is missing or was lost.
+export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festive, startView, onStill, label, focusable }) {
   const { look, moving } = useContext(StudioContext)
   const host = useRef()
   const canvas = useRef()
   const engine = useRef()
-  // A room kept from an earlier page, or offered by the page now leaving, is ready
-  // on the first frame.
+  // A room kept from an earlier page, or still shown by what this replaces (the page now
+  // leaving, or the Room's other layout), is ready on the first frame.
   const [reused] = useState(() => webgl && canReuseRoom(season))
   const [status, setStatus] = useState(reused ? 'ready' : webgl ? 'loading' : 'static')
   const ready = status === 'ready'
   const entered = usePageEntered()
-  const present = useIsPresent()
   // This page's room: { engine, canvas, season }, once built or taken.
   const room = useRef(null)
   const keptHere = useEffectEvent(() => reused ? takeRoom(season) : null)
@@ -74,6 +70,7 @@ export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festi
         if (cancelled) return
         if (!element.getContext('webgl2', { antialias: true, alpha: true })) return offline()
         mine = room.current = startRoom(mountRoom, element)
+        keepRoom(mine)
         engine.current = mine.engine
         // WebGL setup can run past the lamp delay. Reveal the drawn canvas
         // before WebKit paints an extra frame of the loading state.
@@ -91,19 +88,11 @@ export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festi
       canvas.current = null
       if (room.current) {
         room.current.engine.detach?.()
-        keepRoom(room.current)
       } else mine?.engine.dispose()
       room.current = null
       element.remove()
     }
   }, [entered, reused, webgl])
-  // The next page renders as this one's exit ends, before this unmounts. Offer the
-  // room while it fades out, so that page knows it can show it from its first frame.
-  useLayoutEffect(() => {
-    if (!room.current) return
-    if (present) withdrawRoom(room.current.engine) // the exit was called off
-    else keepRoom(room.current)
-  }, [present])
   useLayoutEffect(() => {
     const element = canvas.current
     element.className = ready ? 'loaded' : ''
@@ -119,14 +108,10 @@ export default function useStudioRoom({ webgl, season, onBuild, dark, sky, festi
     if (ready) engine.current?.look?.(look)
   }, [ready, look])
   useEffect(() => {
-    if (!ready) return
-    engine.current?.animate?.(moving)
-    if (!moving || !brief) return
-    const timer = setTimeout(() => engine.current?.animate?.(false), 4000)
-    return () => clearTimeout(timer)
-  }, [ready, look, moving, brief])
+    if (ready) engine.current?.animate?.(moving)
+  }, [ready, look, moving])
 
-  return { host, engine, canvas, status, reused }
+  return { host, engine, canvas, status }
 }
 
 // Each surface (Home, the Room's map) shows the peek once per page load, and

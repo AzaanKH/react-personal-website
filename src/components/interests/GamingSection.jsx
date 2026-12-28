@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { useSteamData } from '../../hooks/useSteamData'
-import { PLATFORM_LABELS, formatHours, gamePoster, steamArt, steamHeader, steamStoreUrl } from '../../lib/posters'
+import { PLATFORM_LABELS, formatHours, gamePoster, steamArt, steamStoreUrl } from '../../lib/posters'
+import { isGame } from '../../lib/steamActivity'
 import { gameObject } from '../../data/room'
 import interests from '../../data/interests.json'
 import PosterCard, { PosterShelf } from './PosterCard'
 import Section, { UpdatedAt } from './Section'
+import SteamActivity from './SteamActivity'
 
 const ENDPOINTS = ['profile', 'recent', 'games']
 const SHELF_SIZE = 6
@@ -27,109 +30,127 @@ function SteamPoster({ game, meta, onOpen }) {
   )
 }
 
-function NowPlaying({ player }) {
+// Plain wrapping: paragraphs here are `pretty`, which can take a line more than the same words
+// need, so the reserved copy couldn't promise enough of them.
+const STATUS_CLASSES = 'text-wrap leading-[1.2]'
+// Very large text on a small phone leaves no room for the two side by side.
+const ROW_CLASSES = 'flex flex-col items-start gap-x-3 gap-y-1 [grid-area:1/1] @[12rem]:flex-row @[12rem]:items-center'
+const REFRESH_CLASSES = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 uppercase tracking-[0.12em]'
+
+// On one line with the title (@sm), a narrow section has no room for the time beside the notice.
+function UpdateStatus({ timestamp, failed }) {
+  if (!failed) return <UpdatedAt timestamp={timestamp} dated />
   return (
-    <div className="hairline-card mb-10 flex items-center gap-5 p-4 sm:p-5">
-      {player.gameid && (
-        <img
-          src={player.gameart?.header ?? steamHeader(player.gameid)}
-          alt=""
-          className="hidden h-16 w-auto rounded-md object-cover sm:block"
-          onError={(event) => { event.currentTarget.hidden = true }}
-        />
-      )}
-      <div className="min-w-0">
-        <p className="mb-1.5 flex items-center gap-2 text-[0.7rem] uppercase tracking-[0.2em]" style={{ color: 'var(--color-accent)' }}>
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" style={{ backgroundColor: 'var(--color-accent)' }} />
-            <span className="relative inline-flex h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--color-accent)' }} />
-          </span>
-          Now playing
-        </p>
-        <p className="display-heading truncate text-3xl" style={{ color: 'var(--color-text)' }}>
-          {player.gameextrainfo}
-        </p>
-      </div>
-    </div>
+    <>
+      <span className="@sm:hidden @md:inline"><UpdatedAt timestamp={timestamp} dated /> · </span>
+      Some Steam data could not be loaded.
+    </>
   )
 }
 
+// Unseen copies of the longest status, beside a button's width. They share the real one's
+// grid cell, so the header is as tall as the longest needs whatever it says, at any text
+// size. 12:48 and 28 are wide digits, and the spacing is a margin on top.
+function ReservedStatus() {
+  return [new Date().setHours(0, 48), new Date(2000, 8, 28)].map((timestamp, index) => (
+    <div key={index} aria-hidden="true" className={`invisible ${ROW_CLASSES}`}>
+      <span className={`${STATUS_CLASSES} tracking-[0.02em]`}><UpdateStatus timestamp={timestamp} failed /></span>
+      <span className={REFRESH_CLASSES}><RefreshCw size={12} />Refresh</span>
+    </div>
+  ))
+}
+
+// The games each Steam shelf draws.
+const shelvesOf = ({ recentGames = [], gameLibrary = [] }) => ({
+  recent: recentGames.slice(0, SHELF_SIZE),
+  mostPlayed: gameLibrary
+    .filter((game) => game.playtime_forever > 0 && isGame(game))
+    .sort((a, b) => b.playtime_forever - a.playtime_forever)
+    .slice(0, SHELF_SIZE),
+})
+
 export default function GamingSection({ onOpen, compact, pcOnly = false }) {
   const favorites = pcOnly ? interests.games.filter(game => ['pc', 'steam'].includes(game.platform)) : interests.games
-  const { steamData, loading, error, refreshing, partialFailure, lastUpdated, refetch } = useSteamData(ENDPOINTS)
-  const player = steamData.profile
-  const recentGames = (steamData.recentGames ?? []).slice(0, SHELF_SIZE)
-  const library = steamData.gameLibrary ?? []
-  // Steam counts non-game apps (e.g. Wallpaper Engine) as played; interests.json lists
-  // the ones to leave out. Titles there are only for whoever edits the file.
-  const hidden = new Set((interests.hideFromMostPlayed ?? []).map((app) => app.appid))
-  const mostPlayed = [...library]
-    .filter((game) => game.playtime_forever > 0 && !hidden.has(game.appid))
-    .sort((a, b) => b.playtime_forever - a.playtime_forever)
-    .slice(0, SHELF_SIZE)
-  const libraryMinutes = new Map(library.map((game) => [game.appid, game.playtime_forever]))
+  const { steamData, loading, error, refreshing, partialFailure, errors, lastUpdated, refetch } = useSteamData(ENDPOINTS, { showExpired: true })
+  const latest = shelvesOf(steamData)
+  // Shelves saved on an earlier visit show while the new answers load, and keep their height
+  // when those land. Both or neither: a shelf that wasn't there would push the rest down.
+  const [saved] = useState(() => (loading && latest.recent.length && latest.mostPlayed.length ? { ...latest, lastUpdated } : null))
+  const waiting = loading && !saved
+  // A saved shelf the visitor used before the answers landed stays as it is: swapping its games
+  // would drop keyboard focus. Refresh lets go of it.
+  const [used, setUsed] = useState({})
+  const updated = used.recent || used.mostPlayed ? saved.lastUpdated : lastUpdated
+  const libraryMinutes = new Map(steamData.gameLibrary?.map((game) => [game.appid, game.playtime_forever]))
+
+  const steamShelf = (shelf, title, description, minutes) => {
+    const games = used[shelf] ? saved[shelf] : latest[shelf]
+    if (!games.length && !saved) return null
+    const use = loading && !refreshing && !used[shelf] ? () => setUsed((previous) => ({ ...previous, [shelf]: true })) : undefined
+    return (
+      <PosterShelf
+        compact={compact}
+        title={title}
+        // Unseen, not gone, beside games saved without their hours: nothing moves.
+        description={<span className={games.every((game) => game[minutes] != null) ? '' : 'invisible'}>{description}</span>}
+        level={4}
+        heldCount={saved?.[shelf].length}
+        onFocusCapture={use}
+        onClickCapture={use}
+      >
+        {games.length
+          ? games.map((game) => <SteamPoster key={game.appid} game={game} meta={formatHours(game[minutes])} onOpen={onOpen} />)
+          : [<PosterCard key="none" title="No games to show" />]}
+      </PosterShelf>
+    )
+  }
 
   return (
     <Section
       id="gaming"
       title="Video games"
+      steady
       aside={
-        !loading && (
-          <div className="flex items-center gap-3 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-            <p role="status" aria-live="polite">
-              {refreshing ? 'Refreshing Steam data…' : <UpdatedAt timestamp={lastUpdated} />}
-              {partialFailure && !refreshing && ' · Some Steam data could not be loaded.'}
+        <div className="grid w-full grid-cols-1 items-center text-xs @sm:w-auto" style={{ color: 'var(--color-text-secondary)' }}>
+          <ReservedStatus />
+          <div className={`justify-self-start @sm:justify-self-end ${ROW_CLASSES}`}>
+            <p role="status" aria-live="polite" className={STATUS_CLASSES}>
+              {waiting ? 'Loading Steam data…' : refreshing ? 'Refreshing Steam data…' : error ?? <UpdateStatus timestamp={updated} failed={partialFailure} />}
             </p>
             <button
               type="button"
-              onClick={refetch}
-              disabled={refreshing}
-              className="hover-text inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 uppercase tracking-[0.12em] disabled:cursor-default disabled:opacity-60"
-              style={{ border: '1px solid var(--color-border)' }}
+              onClick={() => { setUsed({}); refetch() }}
+              disabled={waiting || refreshing}
+              className={`hover-text cursor-pointer disabled:cursor-default disabled:opacity-60 ${REFRESH_CLASSES}`}
+              style={{ borderColor: 'var(--color-border)' }}
             >
               <RefreshCw size={12} strokeWidth={1.6} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />
               Refresh
             </button>
           </div>
-        )
+        </div>
       }
     >
-      {player?.gameextrainfo && <NowPlaying player={player} />}
+      <SteamActivity steamData={steamData} errors={errors} loading={loading} />
 
-      {loading ? (
-        <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6" aria-busy="true" aria-label="Loading Steam data">
+      {waiting ? (
+        <div className="mt-[18px] grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6" aria-busy="true" aria-label="Loading Steam data">
           {Array.from({ length: SHELF_SIZE }, (_, i) => (
             <div key={i} className="animate-pulse rounded-[10px]" style={{ aspectRatio: '2 / 3', backgroundColor: 'var(--color-border-subtle)' }} />
           ))}
         </div>
-      ) : error ? (
-        <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-          Steam data is unavailable right now.
-        </p>
       ) : (
         <>
-          {recentGames.length > 0 && (
-            <PosterShelf compact={compact} title="Recently played" description="Last two weeks" level={4}>
-              {recentGames.map((game) => (
-                <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_2weeks)} onOpen={onOpen} />
-              ))}
-            </PosterShelf>
-          )}
-          {mostPlayed.length > 0 && (
-            <PosterShelf compact={compact} title="Most played" description="All time on Steam" level={4}>
-              {mostPlayed.map((game) => (
-                <SteamPoster key={game.appid} game={game} meta={formatHours(game.playtime_forever)} onOpen={onOpen} />
-              ))}
-            </PosterShelf>
-          )}
+          {steamShelf('recent', 'Recently played', 'Last two weeks', 'playtime_2weeks')}
+          {steamShelf('mostPlayed', 'Most played', 'All time on Steam', 'playtime_forever')}
         </>
       )}
 
       {favorites.length > 0 && (
         <PosterShelf
           compact={compact}
-          title="Favorites"
-          description={pcOnly ? 'On PC' : 'Across every platform'}
+          title={pcOnly ? 'My PC games' : 'Favorites'}
+          description={pcOnly ? 'Steam and other platforms' : 'Across every platform'}
           level={4}
           rotate
           reverse

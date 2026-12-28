@@ -1,18 +1,28 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import { Palette } from 'lucide-react'
 import { usePrefersReducedMotion } from '../lib/motion'
 import useDismiss from '../lib/useDismiss'
 import { StudioContext } from './context'
-import { LOOKS } from './looks'
+import { choseLook, LOOKS } from './looks'
+
+// Once per page load, and never for someone who has already chosen a style.
+let shone = false
 
 // The Style button in the Room's toolbar: how the room is drawn (looks.js), and a switch for
 // the styles that keep moving. Its choices are kept for the next visit.
 //
 // `paused`: this machine is too slow for the moving, so it has stopped by itself. The switch
 // keeps to what the visitor chose, and a note beside it says why nothing moves.
-export default function LookMenu({ paused = false }) {
+//
+// The button wears every style's colours, and light runs round it once to say it's there. That
+// comes after the room's own swing (`waiting`), so the two don't compete.
+export default function LookMenu({ paused = false, waiting = false }) {
   const { look, moving, setLook } = useContext(StudioContext)
   const [open, setOpen] = useState(false)
+  const [shines, setShines] = useState(() => !shone && !choseLook())
+  const stopShining = () => {
+    shone = true
+    setShines(false)
+  }
   const holder = useDismiss(open, setOpen)
   const button = useRef(null)
   const panel = useRef(null)
@@ -30,9 +40,10 @@ export default function LookMenu({ paused = false }) {
       setOpen(false)
       button.current.focus()
     }}>
-      <button type="button" ref={button} className="model-detail" aria-expanded={open} aria-controls="look-panel"
-        aria-label={`Style: ${name}`} onClick={() => setOpen(value => !value)}>
-        <Palette aria-hidden="true" />Style
+      <button type="button" ref={button} className="model-detail look-button" data-shine={shines && !waiting ? '' : undefined} aria-expanded={open} aria-controls="look-panel"
+        aria-label={`Style: ${name}`} onAnimationEnd={stopShining}
+        onClick={() => { stopShining(); setOpen(value => !value) }}>
+        <i className="look-wheel" aria-hidden="true" />Style
       </button>
       {open && (
         <div id="look-panel" ref={panel} className="look-panel">

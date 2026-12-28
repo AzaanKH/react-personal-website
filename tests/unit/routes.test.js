@@ -15,7 +15,7 @@ import {
 describe('parseLocation', () => {
   it.each([
     ['/', { page: 'home', slug: null }],
-    ['/interests//', { page: 'room', slug: null }],
+    ['/room//', { page: 'home', slug: null }],
     ['/blog', { page: 'blog', slug: null }],
     ['/blog/my-post/', { page: 'blog', slug: 'my-post' }],
     ['/projects', { page: 'projects', slug: null }],
@@ -38,7 +38,7 @@ describe('parseLocation', () => {
 
   it('round-trips to the canonical path', () => {
     expect(locationPath(parseLocation('/blog/my-post/'))).toBe('/blog/my-post')
-    expect(locationPath(parseLocation('/gaming'))).toBe('/room')
+    expect(locationPath(parseLocation('/gaming'))).toBe('/')
     expect(locationPath(parseLocation('/projects/paxos/'))).toBe('/projects/paxos')
   })
 })

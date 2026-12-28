@@ -6,6 +6,10 @@
 const CACHE_KEY = 'nfl_players_v1'
 export const PLAYERS_TTL_MS = 24 * 60 * 60 * 1000
 
+// The function gives Sleeper 20 s, once a day when no copy is cached, and a slow link needs some
+// more. Without a limit, a request that hung was shared by every lineup opened after it.
+export const PLAYERS_TIMEOUT_MS = 30 * 1000
+
 // Only the in-flight request is shared (so opening both lineups at once fetches once).
 // It's cleared when it settles: after that, freshness is decided by the localStorage TTL.
 let request = null
@@ -32,7 +36,7 @@ export function loadNflPlayers() {
   const cached = readCache()
   if (cached) return Promise.resolve(cached)
 
-  request ??= fetch('/api/nfl-players')
+  request ??= fetch('/api/nfl-players', { signal: AbortSignal.timeout(PLAYERS_TIMEOUT_MS) })
     .then((response) => {
       if (!response.ok) throw new Error(`Player names unavailable (${response.status})`)
       return response.json()

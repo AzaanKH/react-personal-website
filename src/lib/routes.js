@@ -4,6 +4,9 @@ export const SITE_URL = 'https://azaankhalfe.netlify.app'
 export const routes = {
   home: {
     path: '/',
+    // Old URLs that still resolve here: Interests and Gaming were folded into the room, and the
+    // room became Home. netlify.toml 301s them too; keep both in sync.
+    aliases: ['/room', '/interests', '/gaming'],
     label: 'Home',
     title: 'Azaan Khalfe | Software Engineer',
     description:
@@ -14,17 +17,7 @@ export const routes = {
     label: 'Projects',
     title: 'Projects | Azaan Khalfe',
     description:
-      'Explore Azaan Khalfe’s developer tools, fantasy football apps and Paxos implementation through demos, case studies and interactive architecture diagrams.',
-  },
-  room: {
-    path: '/room',
-    // Old URLs that still resolve here: Interests and Gaming were folded into the room.
-    // netlify.toml 301s them too; keep both in sync.
-    aliases: ['/interests', '/gaming'],
-    label: 'Room',
-    title: 'Azaan’s Room | Azaan Khalfe',
-    description:
-      'Explore Azaan Khalfe’s 3D room. Browse projects on the desk monitor, check his fantasy football score by the TV and pick up books, games and keepsakes on the shelf.',
+      'See how Azaan Khalfe built developer tools, fantasy football apps and a distributed key-value store. Each project includes a demo or an interactive diagram.',
   },
   blog: {
     path: '/blog',

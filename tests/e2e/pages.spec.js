@@ -112,6 +112,31 @@ test('reduced motion starts on the saved page color before the main stylesheet a
   await expect(page.locator('#main > div').first()).toHaveCSS('will-change', 'auto')
 })
 
+// A phone gets the desktop's HTML, and the app then draws its own layout (mobileRoom.css).
+test('Home’s HTML on a phone puts things where the app does', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone-chromium', 'The same rules in every browser')
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const places = () => page.evaluate(() => Object.fromEntries(
+    ['h1', '.home-intro a', '.model-view', '.room-directory h2', '[data-project=paxos]'].map((selector) => {
+      const { x, y } = document.querySelector(selector).getBoundingClientRect()
+      return [selector, [x, y]]
+    })))
+  for (const [width, height] of [[390, 664], [320, 568], [844, 390]]) {
+    await page.setViewportSize({ width, height })
+    await page.route('**/*.js', (route) => route.abort())
+    await page.goto('/', { waitUntil: 'load' })
+    const before = await places()
+    await page.unroute('**/*.js')
+    await page.goto('/', { waitUntil: 'load' })
+    await page.locator('.mobile-room').waitFor()
+    const after = await places()
+    for (const [selector, place] of Object.entries(after)) {
+      place.forEach((at, i) => expect(Math.abs(at - before[selector][i]), `${selector} at ${width}px`).toBeLessThanOrEqual(4))
+    }
+  }
+})
+
 test('unknown paths get the 404 page', async ({ request }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'No browser involved')
   const missing = await request.get('/this-page-does-not-exist')

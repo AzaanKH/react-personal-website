@@ -11,7 +11,7 @@ npm run verify     # check + the browser suite, then lists the manual checks thi
 npm run verify -- --changed   # mid-change: only the browser specs covering the changed files
 npm run test:e2e -- room.spec.js -g "deep link"   # one browser test; builds first if dist/ is old
 npm run shots      # screenshots of every page, light and dark
-npm run looks -- "room anime"   # the Room and Home in each style and sky, filtered
+npm run looks -- "home anime"   # Home and its projects in each style and sky, filtered
 npm run health     # every known weak spot: machine, project, packages, live services, CI
 npm run phone      # serve a build on the LAN for a real phone
 npm run test:live  # health's live group: every service the site uses (TEST_BASE_URL to override)
@@ -29,7 +29,7 @@ Claude Code loads these when you open a matching file. Other agents: read the on
 | `.claude/rules/routing.md` | Routes, prerendering, history, header, `netlify.toml`, CSP |
 | `.claude/rules/home-projects.md` | Home, the project pages, their pictures |
 | `.claude/rules/blog.md` | Posts, drafts, the reading rail |
-| `.claude/rules/room.md` | The Room, the 3D scene, cards, secrets |
+| `.claude/rules/room.md` | The room (which is Home), the 3D scene, cards, secrets |
 | `.claude/rules/interests.md` | Fantasy football, Steam, poster shelves |
 | `.claude/rules/functions.md` | Netlify Functions, rate limits, the contact form |
 | `.claude/rules/styling.md` | Colours, fonts, themes, mobile CSS, Tailwind 4 traps |
@@ -46,7 +46,7 @@ Claude Code loads these when you open a matching file. Other agents: read the on
 - ESLint includes the React Compiler rules: calling `setState` synchronously in an effect body is an error. Derive the value, or set it in a callback.
 - Keep dependencies lean: no `clsx` or `tailwind-merge`, no `node-fetch` or `dotenv` (Node has `fetch` and `--env-file`), no carousel or component-kit libraries.
 - lucide-react has no brand icons; GitHub and LinkedIn are in `components/BrandIcons.jsx`.
-- About's facts (`pages/AboutPage.jsx`) follow `public/Azaan_Resume.pdf`. Update both together.
+- About's facts (`src/data/about.js`, also in the room's notebook) follow `public/Azaan_Resume.pdf`. Update both together.
 
 ## Page conventions
 
@@ -58,7 +58,7 @@ Claude Code loads these when you open a matching file. Other agents: read the on
 - `tests/setup.js` skips animations, stubs `matchMedia` and `ResizeObserver`, and clears storage and the URL before each test. Stub network calls with `vi.stubGlobal('fetch', ...)`; it resets itself.
 - Every browser test fails on an uncaught error, a console error or a CSP violation. WebKit runs only where the machine can launch it; CI always runs it.
 - Local unit and browser runs use half the CPUs. `E2E_CPUS`, `E2E_WORKERS` and `E2E_WEBKIT=0/1` override that. `E2E_GPU=1` draws the 3D on the Windows GPU, much faster, but WSL has gone down during such runs.
-- Home and the Room draw 3D, which is most of the browser suite's time. Test what every page shares (the header, the theme) on `/about`. Run a check that can't differ between browsers in one project.
+- Home draws 3D, which is most of the browser suite's time. Test what every page shares (the header, the theme) on `/about`. Run a check that can't differ between browsers in one project.
 - A test earns its place by failing when the site breaks. Don't assert on data, a constant or an initial state.
 - Something that broke without anyone noticing gets a check in `scripts/health.js`.
 - `tests/unit/agentDocs.test.js` fails when these docs name a file or npm script that no longer exists. Fix the doc in the same change.

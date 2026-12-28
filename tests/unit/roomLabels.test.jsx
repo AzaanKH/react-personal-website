@@ -27,7 +27,7 @@ describe('the Room’s labels', () => {
     engine.start.mockReset().mockReturnValue(true)
     engine.drag.mockClear()
     onScreen = undefined
-    window.history.replaceState(null, '', '/room')
+    window.history.replaceState(null, '', '/')
     // The peek plays once per page load, so each test loads the page's modules afresh.
     vi.resetModules()
     ;({ RoomOverview } = await import('../../src/studio/Diorama'))
@@ -35,8 +35,8 @@ describe('the Room’s labels', () => {
   afterEach(() => context.mockRestore())
 
   const label = wall => document.querySelector(`.wall-label[data-wall=${wall}]`)
-  const states = () => ['window', 'shelf', 'desk', 'screen'].map(wall => label(wall).dataset.state)
-  const all = state => [state, state, state, state]
+  const states = () => ['window', 'shelf', 'desk', 'screen', 'notebook'].map(wall => label(wall).dataset.state)
+  const all = state => Array(5).fill(state)
   async function open() {
     render(<RoomOverview onOpen={vi.fn()} />)
     await waitFor(() => expect(onScreen).toBeTypeOf('function'))
@@ -67,14 +67,14 @@ describe('the Room’s labels', () => {
   it('opens one at a time, from the label or its row, and hides them all on a wall', async () => {
     await open()
     onScreen(false)
-    const row = screen.getByRole('link', { name: /The shelf/ })
+    const row = screen.getByRole('link', { name: 'Shelf' })
     fireEvent.pointerEnter(row, { pointerType: 'mouse' })
-    expect(states()).toEqual(['name', 'open', 'name', 'name'])
+    expect(states()).toEqual(['name', 'open', 'name', 'name', 'name'])
     fireEvent.pointerEnter(label('desk'), { pointerType: 'mouse' })
-    expect(states()).toEqual(['name', 'name', 'open', 'name'])
+    expect(states()).toEqual(['name', 'name', 'open', 'name', 'name'])
     fireEvent.pointerLeave(label('desk'))
     fireEvent.pointerEnter(label('window'), { pointerType: 'touch' })
-    expect(states()).toEqual(['name', 'open', 'name', 'name'])
+    expect(states()).toEqual(['name', 'open', 'name', 'name', 'name'])
 
     fireEvent.click(row)
     expect(states()).toEqual(all('off'))
