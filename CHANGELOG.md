@@ -18,6 +18,7 @@ All notable changes and improvements to this project are documented in this file
 
 ### Changed
 - The phone menu works as soon as the page shows, instead of once React has started.
+- Home downloads about 240 KB less: the Draft Assistant's full screenshots wait until someone points at it or opens it, and its screen shows a small copy until then.
 - Faster first load: each page's own styles are in its HTML, both fonts come from this site instead of Google, the shelf uses small copies of the cap and helmet, Home's second screenshot waits, and pictures, models and fonts are cached.
 - Tailwind CSS 3.4 → 4.3 via `@tailwindcss/vite`. `tailwind.config.js` and `postcss.config.js` are gone; the theme and the v3 behaviours the site relies on (class-based dark mode, hover only on fine pointers, gray-200 borders, pointer cursor on buttons) are at the top of `src/index.css`. Renamed utilities updated (`flex-shrink-0` → `shrink-0`, `rounded` → `rounded-sm`, `outline-none` → `outline-hidden`, `backdrop-blur-sm` → `backdrop-blur-xs`, …).
 - The 3D room draws once for changes that land together, such as posters arriving or Home setting its screens, instead of once for each.

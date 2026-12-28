@@ -330,9 +330,9 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   illuminate()
   attach()
   shelfArt.load()
-  // The Draft Assistant's screenshots are 230 KB, so they wait for the room to settle, or for
-  // someone to open it. With data saving on, only for that.
-  const later = navigator.connection?.saveData ? 0 : setTimeout(() => screens.loadDraft().then(soon), 1500)
+  // The Draft Assistant's screenshots are 260 KB, so they wait for someone to point at it or
+  // open it. A small picture stands in once the room has settled, unless data saving is on.
+  const later = navigator.connection?.saveData ? 0 : setTimeout(() => screens.loadResting().then(soon), 1500)
   // No render loop at rest. Stop as soon as the camera reaches the requested view.
   function move() {
     cancelAnimationFrame(frame)

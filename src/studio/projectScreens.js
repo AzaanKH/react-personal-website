@@ -38,7 +38,17 @@ export function createProjectScreens() {
   }
 
   const [draft] = projects.filter(project => openFacts(project).screens)
-  // The Draft Assistant's is two screenshots. Until they arrive, or if they don't, its name.
+  // The Draft Assistant's is two screenshots, for when it's opened. Until then a small picture
+  // of how its demo ends, and before that, or if neither arrives, its name.
+  async function loadResting() {
+    const screen = screens.get(draft.slug)
+    const picture = await loadPicture(openFacts(draft).resting)
+    if (!picture || screen.pictures) return
+    screen.demo = null
+    screen.map.dispose()
+    screen.map.image = picture
+    screen.map.needsUpdate = true
+  }
   async function loadDraft() {
     const screen = screens.get(draft.slug)
     if (screen.pictures) return true
@@ -55,6 +65,7 @@ export function createProjectScreens() {
   return {
     holders: Object.fromEntries([...screens].map(([slug, { holder }]) => [slug, holder])),
     picture,
+    loadResting,
     loadDraft,
     faces: () => [...screens.values()].map(({ face }) => face).filter(Boolean),
     // Once the site's fonts are in, or the pictures are drawn in the ones that stood in.
@@ -70,7 +81,10 @@ export function createProjectScreens() {
       else demo?.end()
     },
     play: () => screens.get(open)?.demo?.play(),
-    point(slug) { lit = slug },
+    point(slug) {
+      lit = slug
+      if (slug === draft.slug) loadDraft()
+    },
     // One frame. False once everything has settled.
     step(dt, still) {
       let moving = Boolean(screens.get(open)?.demo?.step(dt))
