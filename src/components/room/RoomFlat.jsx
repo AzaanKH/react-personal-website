@@ -26,7 +26,7 @@ export function WindowStrip({ onNavigate, phone = false }) {
       <SeattleWindow compact phone={phone} />
       <div className="room-window-side">
         <p className="room-label room-label--accent">Hi, I’m Azaan</p>
-        <p className="room-panel-blurb">Software engineer in Bellevue, WA: developer tools, intelligent systems, and web apps.{!phone && ' Click the window to look again.'}</p>
+        <p className="room-panel-blurb">I’m a software engineer in Bellevue. I took these photos just across the lake in Seattle.{!phone && ' Click the photo to see the next one.'}</p>
         <div className="room-contact">
           <RouteLink to="contact" onNavigate={onNavigate} className="room-cta">
             Write to me

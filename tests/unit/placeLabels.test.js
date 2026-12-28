@@ -15,6 +15,13 @@ describe('the map’s labels', () => {
     expect(placeLabels([label(100, 100), label(102, 101)], 400, 340)).toEqual([[100, 100], null])
   })
 
+  it('uses the margins of a landscape phone to keep the notebook on the map', () => {
+    const labels = [label(101, 68, 44), label(142, 90, 25), label(64, 99), label(61, 64, 38), label(113, 116, 31)]
+    const places = placeLabels(labels, 205, 176, 25)
+    expect(places).not.toContain(null)
+    expect(clear(labels, places)).toBe(true)
+  })
+
   it('make room for the last one on a small map', () => {
     // Window has nowhere to go at the left edge, but Desk can move right.
     const labels = [label(150, 90, 24), label(45, 95), label(85, 45, 30), label(36, 45, 36)]

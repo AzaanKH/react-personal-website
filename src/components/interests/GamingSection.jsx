@@ -149,8 +149,8 @@ export default function GamingSection({ onOpen, compact, pcOnly = false }) {
       {favorites.length > 0 && (
         <PosterShelf
           compact={compact}
-          title="Favorites"
-          description={pcOnly ? 'On PC' : 'Across every platform'}
+          title={pcOnly ? 'My PC games' : 'Favorites'}
+          description={pcOnly ? 'Steam and other platforms' : 'Across every platform'}
           level={4}
           rotate
           reverse

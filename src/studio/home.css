@@ -5,6 +5,7 @@
 .home-intro a { font-weight:600; white-space:nowrap; color:var(--color-accent); text-underline-offset:4px }
 
 /* components/room/RoomDirectory.jsx */
+.room-directory { container-type:inline-size }
 .room-directory h2 { font:600 15px/1.3 var(--font-body); color:var(--color-text) }
 .room-directory li + li { border-top:1px solid var(--hairline) }
 .room-directory li a {
@@ -21,7 +22,7 @@
 .room-directory .room-directory-rest { display:flex; align-items:center; min-height:44px; margin-top:8px; color:var(--muted) }
 .room-directory-head { display:flex; align-items:center; justify-content:space-between }
 .room-directory-head button { min-height:44px; font-size:14px; font-weight:600; color:var(--color-accent) }
-.room-directory nav { display:grid; grid-template-columns:repeat(3,auto); gap:8px }
+.room-directory nav { display:grid; grid-template-columns:repeat(4,auto); gap:8px }
 .room-directory nav a {
   display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0 8px;
   border:1px solid var(--hairline); border-radius:12px; font-size:14px; font-weight:600; white-space:nowrap;
@@ -40,9 +41,14 @@
 .mobile-room .home-intro { margin:0 0 4px; font-size:clamp(13px,3.6vw,14.5px); line-height:1.4 }
 /* A line each on any phone 360px or wider, and one line on its side. */
 @media (orientation:portrait) and (min-width:360px) { .mobile-room .home-intro span { display:block } }
-@media (max-width:350px) {
+@container (max-width:405px) {
   .room-directory nav { gap:6px }
-  .room-directory nav a { gap:5px; padding:0 5px; font-size:13px }
+  .room-directory nav a { gap:4px; padding:0 4px; font-size:13px }
+  .room-directory nav svg { width:16px }
+}
+@container (max-width:335px) {
+  .room-directory nav svg { display:none }
+  .room-directory nav a { min-width:44px }
 }
 /* Without JavaScript there's only the picture of the room, so only its links that go somewhere:
    the projects, to their case studies. */

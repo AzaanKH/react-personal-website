@@ -35,8 +35,8 @@ describe('the Room’s labels', () => {
   afterEach(() => context.mockRestore())
 
   const label = wall => document.querySelector(`.wall-label[data-wall=${wall}]`)
-  const states = () => ['window', 'shelf', 'desk', 'screen'].map(wall => label(wall).dataset.state)
-  const all = state => [state, state, state, state]
+  const states = () => ['window', 'shelf', 'desk', 'screen', 'blog'].map(wall => label(wall).dataset.state)
+  const all = state => Array(5).fill(state)
   async function open() {
     render(<RoomOverview onOpen={vi.fn()} />)
     await waitFor(() => expect(onScreen).toBeTypeOf('function'))
@@ -69,12 +69,12 @@ describe('the Room’s labels', () => {
     onScreen(false)
     const row = screen.getByRole('link', { name: 'Shelf' })
     fireEvent.pointerEnter(row, { pointerType: 'mouse' })
-    expect(states()).toEqual(['name', 'open', 'name', 'name'])
+    expect(states()).toEqual(['name', 'open', 'name', 'name', 'name'])
     fireEvent.pointerEnter(label('desk'), { pointerType: 'mouse' })
-    expect(states()).toEqual(['name', 'name', 'open', 'name'])
+    expect(states()).toEqual(['name', 'name', 'open', 'name', 'name'])
     fireEvent.pointerLeave(label('desk'))
     fireEvent.pointerEnter(label('window'), { pointerType: 'touch' })
-    expect(states()).toEqual(['name', 'open', 'name', 'name'])
+    expect(states()).toEqual(['name', 'open', 'name', 'name', 'name'])
 
     fireEvent.click(row)
     expect(states()).toEqual(all('off'))

@@ -30,6 +30,8 @@ export function collectionLocation() {
     return { view: object.wall, group }
   }
   const hash = window.location.hash
+  // The two former shelf filters now share one row of cases in the room.
+  if (hash === '#shelf-games' || hash === '#shelf-movies') return { view: 'shelf', group: 'favorites' }
   if (hash === '#all-movies') return { view: 'screen', group: 'movies', expandMovies: true }
   // A project open on its screen (useRoomProject.js).
   const project = projects.find(({ slug }) => hash === '#' + slug)

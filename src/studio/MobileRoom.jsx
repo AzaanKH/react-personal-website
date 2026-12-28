@@ -152,7 +152,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
       </div>
       {!area && <HomeIntro />}
       <div className="clay-overview" data-focus={view} data-project={opened.project ? '' : undefined} data-inside={inside || undefined} data-swiped={swiped || undefined}>
-        <StudioScene phone inside={inside} setInside={goInside} toggleInside={() => goInside(!inside)} still={swiped}
+        <StudioScene phone onNavigate={onNavigate} inside={inside} setInside={goInside} toggleInside={() => goInside(!inside)} still={swiped}
           gameDay={game?.status === 'complete' ? undefined : game?.team}
           view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen} pointing={pointing}
           lit={lit} setLit={setLit} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} />

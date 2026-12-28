@@ -31,7 +31,7 @@ describe('project links', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Paxos Replicated State Machine' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: /case study/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /how I built it/i })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1, name: 'Projects' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'NotchRouter' })).toBeNull()
     expect(document.title).toBe('Paxos Replicated State Machine | Projects | Azaan Khalfe')
@@ -93,7 +93,7 @@ describe('project links', () => {
     render(<App />)
 
     await screen.findByRole('heading', { level: 1, name: 'Projects' })
-    expect(screen.queryByRole('heading', { level: 2, name: /case study/i })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2, name: /how I built it/i })).toBeNull()
     expect(document.title).toBe(routes.projects.title)
   })
 })

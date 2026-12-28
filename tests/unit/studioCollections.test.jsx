@@ -46,7 +46,7 @@ describe('room collections', () => {
       fireEvent.click(image.querySelector('[data-wall=shelf]'))
       const filters = within(screen.getByRole('group', { name: 'Browse the shelf' }))
       const seen = []
-      for (const name of ['Books', 'Games', 'Movies', 'Keepsakes']) {
+      for (const name of ['Books', 'Favorites', 'Keepsakes']) {
         const target = name === 'Keepsakes'
           ? filters.getByRole('button', { name })
           : image.querySelector(`[data-wall="${name.toLowerCase()}"]`)
@@ -128,7 +128,7 @@ describe('room collections', () => {
       // Passing over an object must not silently switch the visitor's collection.
       expect(screen.getByRole('button', { name: 'Books' })).toHaveAttribute('aria-pressed', 'true')
       fireEvent.pointerOut(pin, { pointerType: 'mouse' })
-      fireEvent.click(screen.getByRole('button', { name: 'Movies' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Favorites' }))
       fireEvent.pointerOver(pin, { pointerType: 'mouse' })
       expect(container.querySelector('[data-inspect=dark-knight-rises]')).toHaveAttribute('data-highlight')
       fireEvent.pointerOut(pin, { pointerType: 'mouse' })

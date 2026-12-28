@@ -17,7 +17,7 @@ export const routes = {
     label: 'Projects',
     title: 'Projects | Azaan Khalfe',
     description:
-      'Explore Azaan Khalfe’s developer tools, fantasy football apps and Paxos implementation through demos, case studies and interactive architecture diagrams.',
+      'See how Azaan Khalfe built developer tools, fantasy football apps and a distributed key-value store. Each project includes a demo or an interactive diagram.',
   },
   blog: {
     path: '/blog',

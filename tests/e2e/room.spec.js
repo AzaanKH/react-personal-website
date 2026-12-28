@@ -46,8 +46,8 @@ test('a returning visitor sees the saved Steam shelves first, and new ones move 
 
   await gotoPage(page, '/#gaming')
   const games = page.locator('#gaming')
-  // Favorites, the third shelf, isn't Steam's.
-  const shelves = games.locator('.mobile-posters').filter({ hasNotText: 'Favorites' })
+  // My PC games, the third shelf, isn't Steam's.
+  const shelves = games.locator('.mobile-posters').filter({ hasNotText: 'My PC games' })
   await expect(shelves.getByRole('link', { name: 'Celeste' })).toHaveCount(2)
   await page.waitForTimeout(500)
   await page.evaluate(() => { window.__shifts = [] })
@@ -376,9 +376,9 @@ test('the Shelf links from favorites to the full TV library and game collections
   test.skip(testInfo.project.name !== 'phone-chromium', 'The same in every browser')
   await gotoPage(page, '/#shelf-movies')
   const shelf = page.locator('.shelf-gallery')
-  await expect(shelf.getByRole('heading', { name: 'My favorite movies' })).toBeVisible()
-  await expect(shelf.locator('.shelf-covers button')).toHaveCount(3)
-  await shelf.getByRole('link', { name: `All ${interests.movies.length} on TV` }).click()
+  await expect(shelf.getByRole('heading', { name: 'The Dark Knight trilogy' })).toBeVisible()
+  await expect(shelf.locator('[data-group=movies] button')).toHaveCount(3)
+  await shelf.getByRole('link', { name: `All ${interests.movies.length} movies` }).click()
   await expect(page).toHaveURL(/#all-movies$/)
   const library = page.getByRole('region', { name: 'Movies' })
   await expect(library.getByRole('heading', { name: 'Movie library' })).toBeVisible()
@@ -387,8 +387,8 @@ test('the Shelf links from favorites to the full TV library and game collections
   await expect(library.getByRole('link')).toHaveCount(3)
   await page.goBack()
   await expect(page).toHaveURL(/#shelf-movies$/)
-  await page.getByRole('button', { name: 'Games', exact: true }).click()
-  await expect(shelf.getByRole('heading', { name: 'My favorite games' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Favorites', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(shelf.getByRole('heading', { name: 'Games I love' })).toBeVisible()
   await expect(shelf.getByRole('link', { name: 'Consoles' })).toHaveAttribute('href', '#view-screen')
   await expect(shelf.getByRole('link', { name: 'PC games' })).toHaveAttribute('href', '#gaming')
 })
@@ -493,7 +493,7 @@ test('the map’s labels: named after the swing, opened by their row, and dragge
   })
   const [small, full] = ['[data-small]', ':not([data-small])']
   const shown = '1 1 none'
-  for (const wall of ['window', 'shelf', 'desk', 'screen']) {
+  for (const wall of ['window', 'shelf', 'desk', 'screen', 'blog']) {
     await expect.poll(() => drawn(wall, small), { timeout: 15_000 }).toBe(shown)
     expect(await drawn(wall, full)).toBe('0 0.4 none')
   }
@@ -546,7 +546,9 @@ test('both layouts, and a visit after another page, hand on one 3D room without 
   await page.setViewportSize({ width, height })
   await expect(page.locator('.mobile-room')).toHaveCount(0)
   await expect(canvas).toBeVisible()
-  await page.getByRole('link', { name: 'About', exact: true }).click()
+  // The notebook is a real link, so coming back should restore the same room.
+  await page.locator('.wall-label[data-wall=blog]').click()
+  await expect(page).toHaveURL(/\/blog$/)
   await expect(canvas).toHaveCount(0)
   await page.getByRole('link', { name: 'AK Home' }).click()
   await expect(canvas).toBeVisible()
@@ -782,13 +784,13 @@ test('a short window on a computer keeps its own layout', async ({ page, isMobil
   expect((await page.locator('.clay-tabs').boundingBox()).y).toBeGreaterThanOrEqual(header.y + header.height - 1)
 })
 
-test('all four labels fit on the map on small phones, each with its own tap area', async ({ page, isMobile }) => {
+test('all five labels fit on the map on small phones, each with its own tap area', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The desktop map is wider')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await gotoPage(page, '/')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  // Upright only: on its side a small phone's map is too narrow for four, with the list beside it.
-  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 844]]) {
+  // Include the short landscape layout, where the map shares a row with the list.
+  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 844], [750, 292]]) {
     await page.setViewportSize({ width, height })
     // ResizeObserver places the labels after the viewport changes.
     await expect.poll(() => page.locator('.wall-label:not([data-state=off])').evaluateAll(labels => {
@@ -796,11 +798,11 @@ test('all four labels fit on the map on small phones, each with its own tap area
       const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top + .5 || b.bottom <= a.top + .5
       return boxes.map(({ wall }) => wall).concat(boxes.flatMap((one, i) => boxes.slice(i + 1)
         .filter(other => !apart(one.box, other.box)).map(other => `${one.wall} overlaps ${other.wall}`)))
-    }), { message: `Map at ${width} × ${height}` }).toEqual(['desk', 'screen', 'shelf', 'window'])
+    }), { message: `Map at ${width} × ${height}` }).toEqual(['desk', 'screen', 'shelf', 'window', 'blog'])
   }
 })
 
-test('the smallest maps still name all four areas', async ({ page, isMobile }) => {
+test('the smallest maps still name all five labels', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Phones only')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   // An iPhone 17's window less its safe areas, where Pixel's room is the smallest, and the
@@ -809,7 +811,7 @@ test('the smallest maps still name all four areas', async ({ page, isMobile }) =
     await page.setViewportSize({ width, height })
     await gotoPage(page, `/?look=${look}`)
     await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-    await expect(page.locator('.wall-label[data-state=name]:visible'), look).toHaveCount(4)
+    await expect(page.locator('.wall-label[data-state=name]:visible'), look).toHaveCount(5)
   }
 })
 
@@ -818,7 +820,7 @@ test('a finger on a label scrolls the page up and down, and turns the room sidew
   await page.setViewportSize({ width: 375, height: 600 }) // short enough to scroll
   await gotoPage(page, '/')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(4, { timeout: 15_000 })
+  await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(5, { timeout: 15_000 })
   await page.evaluate(() => {
     window.hid = 0
     new MutationObserver(() => { window.hid += document.querySelector('[data-turning]') ? 1 : 0 })
@@ -986,7 +988,7 @@ test('at rest the anime room redraws only its backdrop, and nothing where that i
   })
   await gotoPage(page, '/?look=anime&sky=clear')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(4, { timeout: 30_000 })
+  await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(5, { timeout: 30_000 })
   await expect.poll(() => page.evaluate(() => window.drawn.at(-1)), { message: 'Draw calls in the last frame' }).toBe(1)
   // Hold each frame up, as a machine without a GPU does.
   const drawnAtRest = () => page.evaluate(async () => {

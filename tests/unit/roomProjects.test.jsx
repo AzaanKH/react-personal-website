@@ -32,7 +32,7 @@ describe('projects in the room', () => {
   it('returns from About and Projects to the original Window, including after reading a case study', async () => {
     const user = userEvent.setup()
     render(<App />)
-    await user.click(screen.getByRole('link', { name: 'Window' }))
+    await user.click(screen.getByRole('link', { name: 'Seattle' }))
     const photo = screen.getByRole('button', { name: /view from Kerry Park/i })
     await user.click(photo)
     const label = photo.getAttribute('aria-label')
@@ -46,10 +46,10 @@ describe('projects in the room', () => {
     await screen.findByRole('navigation', { name: 'Project index' })
     expect(back()).toHaveAttribute('href', '/#view-window')
     await user.click(back())
-    expect(await screen.findByRole('region', { name: 'Out the window' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Seattle from Kerry Park' })).toBeInTheDocument()
     expect(window.location.hash).toBe('#view-window')
     expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Out the window' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Seattle from Kerry Park' })).toHaveFocus()
     expect(screen.queryByRole('link', { name: 'Back to room' })).toBeNull()
   })
 
@@ -61,7 +61,7 @@ describe('projects in the room', () => {
       const user = userEvent.setup()
       render(<App />)
       await user.click(screen.getByRole('link', { name: /NotchRouter/ }))
-      await user.click(await screen.findByRole('link', { name: 'Read case study' }))
+      await user.click(await screen.findByRole('link', { name: 'How I built it' }))
       await screen.findByRole('heading', { level: 1, name: 'NotchRouter' })
       await user.click(screen.getByRole('link', { name: 'Back to room' }))
       expect(await screen.findByRole('heading', { level: 2, name: 'NotchRouter' })).toBeInTheDocument()
@@ -76,7 +76,7 @@ describe('projects in the room', () => {
   it('connects the book about distributed systems to the Paxos case study', async () => {
     window.history.replaceState(null, '', '/#ddia')
     render(<App />)
-    const link = within(screen.getByRole('dialog')).getByRole('link', { name: 'My Paxos case study' })
+    const link = within(screen.getByRole('dialog')).getByRole('link', { name: 'My Paxos project' })
     expect(link).toHaveAttribute('href', '/projects/paxos')
     await userEvent.setup().click(link)
     expect(await screen.findByRole('heading', { level: 1, name: 'Paxos Replicated State Machine' })).toBeInTheDocument()
@@ -106,7 +106,7 @@ describe('projects in the room', () => {
       for (const mock of [engine.focus, engine.point, engine.demo]) mock.mockReset()
     })
     afterEach(() => context.mockRestore())
-    const row = name => within(screen.getByRole('navigation', { name: 'Project case studies' })).getByRole('button', { name })
+    const row = name => within(screen.getByRole('navigation', { name: 'Project details' })).getByRole('button', { name })
     const title = name => screen.findByRole('heading', { level: 2, name })
 
     const home = async () => {
@@ -157,7 +157,7 @@ describe('projects in the room', () => {
       expect(window.location.hash).toBe('#draft-assistant')
       expect(engine.focus).toHaveBeenLastCalledWith('screen-draft-assistant', false, false)
       expect(engine.demo).toHaveBeenLastCalledWith(projects[0], true)
-      expect(screen.getByRole('link', { name: 'Read case study' })).toHaveAttribute('href', '/projects/draft-assistant')
+      expect(screen.getByRole('link', { name: 'How I built it' })).toHaveAttribute('href', '/projects/draft-assistant')
 
       await user.click(screen.getByRole('button', { name: 'NotchRouter' }))
       await title('NotchRouter')

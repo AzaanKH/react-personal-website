@@ -25,7 +25,7 @@ export const BOOKS = [
   { id: 'sdi-1', title: 'System Design Interview, Vol. 1', by: 'Alex Xu', edition: '2nd edition', cover: 'system-design-interview-1', line: 'It taught me the building blocks that go into system design, and how to reason through the trade offs between them.', spine: { label: 'System Design Interview', bg: '#2f3466', fg: '#f4f1e8' } },
   { id: 'sdi-2', title: 'System Design Interview, Vol. 2', by: 'Alex Xu and Sahn Lam', cover: 'system-design-interview-2', line: 'The first volume was a great introduction. This one takes apart systems millions of people use every day, and how they work fascinates me.', spine: { label: 'System Design Interview 2', bg: '#1f9e76', fg: '#f4f1e8' } },
   { id: 'coding-patterns', title: 'Coding Interview Patterns', by: 'Alex Xu and Shaun Gunawardane', cover: 'coding-interview-patterns', spine: { label: 'Coding Interview Patterns', bg: '#f0712d', fg: '#2a1a10' } },
-  { id: 'ddia', link: { page: 'projects', slug: 'paxos', label: 'My Paxos case study' }, title: 'Designing Data-Intensive Applications', by: 'Martin Kleppmann and Chris Riccomini', edition: '2nd edition', cover: 'ddia-2', line: 'Distributed systems was one of my favorite subjects at UW. The chapters on replication and consensus take me back to building a key-value store that had to keep working through a network split.', spine: { label: 'Designing Data-Intensive Apps', bg: '#efede6', fg: '#a3242b' } },
+  { id: 'ddia', link: { page: 'projects', slug: 'paxos', label: 'My Paxos project' }, title: 'Designing Data-Intensive Applications', by: 'Martin Kleppmann and Chris Riccomini', edition: '2nd edition', cover: 'ddia-2', line: 'Distributed systems was one of my favorite subjects at UW. The chapters on replication and consensus take me back to building a key-value store that had to keep working through a network split.', spine: { label: 'Designing Data-Intensive Apps', bg: '#efede6', fg: '#a3242b' } },
   { id: 'k8s-book', title: 'The Kubernetes Book', by: 'Nigel Poulton and Pushkar Joglekar', edition: '2025 edition', cover: 'kubernetes-book-2025', line: 'I wanted to understand how applications scale, how to actually work with Kubernetes, and what all its terminology means.', spine: { label: 'The Kubernetes Book', bg: '#163b5f', fg: '#f4f1e8' } },
   // Dev only: ?data=worst adds worst-case books (src/dev/breakUi.js). Always empty in a build.
   ...(import.meta.env.DEV ? (globalThis.__breakUiBooks ?? []) : []),
@@ -38,11 +38,14 @@ export const CURRENT_READ = readingBook ? { ...readingBook, progress: status.rea
 
 // The room directory and its matching camera views.
 export const WALLS = [
-  { id: 'desk', name: 'Projects', hint: 'Five, each on its own screen', title: 'Projects' },
-  { id: 'screen', name: 'TV & games', short: 'TV', hint: 'Consoles, my setup, movies', title: 'TV and games' },
-  { id: 'shelf', name: 'Shelf', hint: 'Books, keepsakes, favorites', title: 'The shelf' },
-  { id: 'window', name: 'Window', hint: 'Seattle views, contact', title: 'Out the window' },
+  { id: 'desk', name: 'Projects', hint: 'One project per screen', title: 'Projects' },
+  { id: 'screen', name: 'TV & games', short: 'TV', hint: 'Consoles, movies and shows', title: 'TV and games' },
+  { id: 'shelf', name: 'Shelf', hint: 'Books, favorites, keepsakes', title: 'The shelf' },
+  { id: 'window', name: 'Seattle', hint: 'My photos and contact info', title: 'Seattle from Kerry Park' },
 ]
+
+// The notebook opens the blog directly. It has no camera view or collection.
+export const BLOG = { id: 'blog', name: 'Blog', hint: 'Posts about the room and coding tools' }
 
 const MODEL = (file, extra = {}) => ({ type: 'model', src: `/room/models/${file}`, file, ...extra })
 
@@ -84,7 +87,7 @@ export const OBJECTS = [
     stage: { type: 'pc', label: 'The PC, with a button to pull its parts apart' },
     // Its games, listed on the card like a console's (but it's no console: no `platform`,
     // so it doesn't count for the console secret or switch the TV on).
-    games: { platforms: ['steam', 'pc'], label: 'Favourites I play on it' },
+    games: { platforms: ['steam', 'pc'], label: 'Games I play on PC' },
   },
   {
     id: 'keyboard',
@@ -342,8 +345,7 @@ export const MEDIA_SECTIONS = [
 
 export const SHELF_GROUPS = [
   { id: 'books', label: 'Books', matches: item => item.book },
-  { id: 'games', label: 'Games', title: 'My favorite games', matches: item => item.source?.startsWith('games:') },
-  { id: 'movies', label: 'Movies', title: 'My favorite movies', matches: item => item.source?.startsWith('movies:') },
+  { id: 'favorites', label: 'Favorites', matches: item => item.source },
   { id: 'keepsakes', label: 'Keepsakes', matches: item => !item.book && !item.source },
 ]
 
