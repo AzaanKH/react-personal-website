@@ -154,14 +154,13 @@ export default function MobileRoom({ onOpen, onNavigate }) {
       <div className="clay-overview" data-focus={view} data-project={opened.project ? '' : undefined} data-inside={inside || undefined} data-swiped={swiped || undefined}>
         <StudioScene phone onNavigate={onNavigate} inside={inside} setInside={goInside} toggleInside={() => goInside(!inside)} still={swiped}
           gameDay={game?.status === 'complete' ? undefined : game?.team}
-          view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen} pointing={pointing}
+          tourButton={tourButton} view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen} pointing={pointing}
           lit={lit} setLit={setLit} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} />
         {!area ? (
           <div className="mobile-destinations">
             <RoomTour phone triggerRef={tourButton} />
             <RoomDirectory phone select={select} setPointing={setPointing} lit={lit} setLit={setLit}
-              onOpenProject={opened.open && openProject} onNavigate={onNavigate}
-              tour={<button type="button" ref={tourButton} onClick={() => window.dispatchEvent(new Event('room-tour'))}>Quick tour</button>} />
+              onOpenProject={opened.open && openProject} onNavigate={onNavigate} />
           </div>
         ) : opened.project ? (
           <section className="mobile-collection" aria-label={opened.project.name}>

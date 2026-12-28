@@ -20,8 +20,6 @@
 .room-directory li a[data-lit] { background:var(--color-border-subtle) }
 .room-directory li a[data-lit] strong { color:var(--color-accent) }
 .room-directory .room-directory-rest { display:flex; align-items:center; min-height:44px; margin-top:8px; color:var(--muted) }
-.room-directory-head { display:flex; align-items:center; justify-content:space-between }
-.room-directory-head button { min-height:44px; font-size:14px; font-weight:600; color:var(--color-accent) }
 .room-directory nav { display:grid; grid-template-columns:repeat(4,auto); gap:8px }
 .room-directory nav a {
   display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0 8px;
@@ -32,18 +30,37 @@
   .home-intro a:hover { text-decoration:underline }
   .room-directory nav a:hover { color:var(--color-accent); border-color:currentColor }
 }
-/* Five rows and the areas under the room, on one screen: each is a finger's 44px and no more. */
-.room-directory[data-phone] .room-directory-head { min-height:44px; margin-block:-10px -8px }
-.room-directory[data-phone] nav { margin-top:8px }
-.room-directory[data-phone] li a { min-height:44px; padding-block:2px }
-.room-directory[data-phone] li strong { font-size:16px }
-.room-directory[data-phone] li small { font-size:13px }
+/* On a phone, a dock: the projects are icons in one row and the areas quiet links under them, so
+   the screen goes to the room. The conditions are roomLocation.js's, not a class of the phone
+   layout, so that the prerendered page, which is the desktop's, has the dock as well. Its sizes
+   follow the directory (cqw): on its side that is only half the screen. */
+@media (max-width:760px), (pointer:coarse) and (max-height:500px) and (max-width:960px) {
+  .room-directory h2, .room-directory li small { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+  .room-directory .room-directory-rest { display:none }
+  .room-directory { position:relative }
+  .room-directory ul { display:flex; justify-content:space-between; max-width:460px; margin-inline:auto }
+  .room-directory li + li { border-top:0 }
+  .room-directory li a {
+    flex-direction:column; justify-content:flex-start; gap:6px; width:min-content; min-width:clamp(44px,16.8cqw,64px);
+    min-height:86px; margin:0; padding:4px 0; text-align:center;
+  }
+  .room-directory li span { flex:none; line-height:1.2 }
+  .room-directory li strong { font-size:clamp(10.5px,3.5cqw,13px); letter-spacing:-.01em }
+  .room-directory li a > svg:first-child {
+    box-sizing:border-box; width:clamp(44px,16.8cqw,52px); height:52px; padding:14px 0; border:1px solid var(--hairline); border-radius:15px;
+    background:var(--color-surface);
+  }
+  .room-directory li a > svg:last-child { display:none }
+  .room-directory li a[data-lit] { background:none }
+  .room-directory li a[data-lit] > svg { border-color:var(--color-accent) }
+  .room-directory nav { display:flex; justify-content:space-between; gap:0; max-width:460px; margin:8px auto 0; border-top:1px solid var(--hairline) }
+  .room-directory nav a { min-width:44px; padding:0 4px; border:0; color:var(--muted) }
+}
 .mobile-room .home-intro { margin:0 0 4px; font-size:clamp(13px,3.6vw,14.5px); line-height:1.4 }
 /* A line each on any phone 360px or wider, and one line on its side. */
 @media (orientation:portrait) and (min-width:360px) { .mobile-room .home-intro span { display:block } }
 @container (max-width:405px) {
-  .room-directory nav { gap:6px }
-  .room-directory nav a { gap:4px; padding:0 4px; font-size:13px }
+  .room-directory nav a { gap:5px; font-size:13px }
   .room-directory nav svg { width:16px }
 }
 @container (max-width:335px) {

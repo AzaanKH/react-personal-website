@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Plus, RotateCcw } from 'lucide-react'
+import { CircleQuestionMark, DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Plus, RotateCcw } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
 import { usePageEntered } from '../lib/pageEntered'
 import RouteLink from '../components/RouteLink'
@@ -98,11 +98,16 @@ function ProjectPins({ visible, view, lit, setLit, onOpen, ...dragThrough }) {
   })
 }
 
+// The phone's door button says "Inside view" for a while, once per page load, then keeps only
+// its icon.
+const DOOR_NAMED_MS = 4000
+let doorNamed = false
+
 // The room's scene: its map, each wall's controls, and the toolbar. `still` moves to the
 // next view without flying.
 function Stage({
   webgl, season, onBuild, dark, sky, festive, onGo, onNavigate, view, onOpen, onOpenProject, openProject, play, onStill,
-  lit, setLit, group, browse, inside, toggleInside, highlight, previewItem, pointing, setInside, gameDay, phone, still = false, drive,
+  lit, setLit, group, browse, inside, toggleInside, highlight, previewItem, pointing, setInside, gameDay, phone, still = false, drive, tourButton,
 }) {
   const football = view === 'screen' && group === 'football'
   // In-app navigation moves in from the overview; a direct visit opens on the wall.
@@ -164,10 +169,30 @@ function Stage({
   // The first visit to the map swings the room, then names its labels.
   const { peeking, due, skip } = usePeek('room', ready && view === 'home' && !inside, { engine, canvas })
 
+  // Whether the visitor has turned the room since this view opened. A phone's map offers Reset
+  // only then.
+  const place = `${view} ${inside} ${openProject?.slug}`
+  const [turnedAt, setTurnedAt] = useState(null)
+  if (turnedAt && turnedAt !== place) setTurnedAt(null)
+  const turned = turnedAt === place
+
+  const [naming, setNaming] = useState(() => !doorNamed)
+  // The time counts only while the door is there to be read.
+  const doorShows = phone && ready && view === 'home' && !inside && !openProject
+  useEffect(() => {
+    if (!doorShows || due || !naming) return
+    const timer = setTimeout(() => {
+      doorNamed = true
+      setNaming(false)
+    }, DOOR_NAMED_MS)
+    return () => clearTimeout(timer)
+  }, [doorShows, due, naming])
+
   // A drag that began on a label hides them all, as one on the canvas does.
   const [turning, setTurning] = useState(false)
   const dragThrough = useDragThrough(engine, () => {
     skip()
+    setTurnedAt(place)
     setTurning(true)
   }, () => setTurning(false), phone ? atEdge : undefined)
 
@@ -176,6 +201,7 @@ function Stage({
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
       engine.current.turn(event.key === 'ArrowLeft' ? -1 : 1)
+      setTurnedAt(place)
     }
   }
 
@@ -183,6 +209,17 @@ function Stage({
   // Nothing in the room is labelled while a project fills the view.
   const near = openProject ? 'project' : view
   const screensShow = ready && onOpenProject && (near === 'home' || near === 'desk')
+  // After the door on a phone, before it on a computer.
+  const reset = (
+    <button type="button" className="model-reset" title="Reset view" aria-label="Reset view" data-idle={phone && view === 'home' && !turned || undefined}
+      onClick={event => {
+        engine.current.focus(view, inside)
+        // On a phone's map the button leaves, and a keyboard's focus can't stay on it. A tap
+        // moves none: iOS Safari could draw a ring round the room.
+        if (phone && view === 'home' && event.detail === 0) canvas.current.focus({ preventScroll: true })
+        setTurnedAt(null)
+      }}><RotateCcw /></button>
+  )
   return (
     <div className="model" data-project={openProject ? '' : undefined}>
       <div className="model-stage">
@@ -198,7 +235,7 @@ function Stage({
               engine.current?.start(event)
             }}
             onPointerMove={event => {
-              engine.current?.drag(event)
+              if (engine.current?.drag(event)) setTurnedAt(place)
               // The projects' screens can be pressed as well as their labels.
               if (screensShow && event.pointerType === 'mouse') setLit(event.buttons ? null : engine.current?.screenAt?.(event) ?? null)
             }}
@@ -260,14 +297,21 @@ function Stage({
         <span>{inside ? 'Drag to look' : 'Drag to rotate'}</span>
         <button type="button" title="Turn right" aria-label="Turn right" onClick={() => { skip(); engine.current.turn(1) }}><ChevronRight /></button>
         <i />
-        <button type="button" className="model-reset" title="Reset view" aria-label="Reset view" onClick={() => engine.current.focus(view, inside)}><RotateCcw /></button>
+        {!phone && reset}
         {(!phone || view === 'home') && (
           <button type="button" data-tour={ready ? 'inside' : undefined} className="model-detail enter-room"
             onClick={() => { skip(); toggleInside() }}>
-            {inside ? <LogOut /> : <DoorOpen />}{phone ? (inside ? 'Outside view' : 'Inside view') : (inside ? 'Exit room' : 'Enter room')}
+            {inside ? <LogOut /> : <DoorOpen />}
+            {phone ? <b data-shown={inside || naming || undefined}>{inside ? 'Outside view' : 'Inside view'}</b> : inside ? 'Exit room' : 'Enter room'}
           </button>
         )}
         </>}
+        {phone && reset}
+        {/* Before the scene is ready too, like the secrets below. */}
+        {phone && view === 'home' && (
+          <button type="button" ref={tourButton} className="model-detail tour-button" style={{ visibility: 'visible' }} title="Quick tour" aria-label="Quick tour"
+            onClick={() => window.dispatchEvent(new Event('room-tour'))}><CircleQuestionMark /></button>
+        )}
         {ready && (!phone || view === 'home') && <LookMenu paused={paused} waiting={due} />}
         {/* Shown before the scene is ready too, so it works with the static fallback. */}
         {!phone && <div className="secrets-slot" style={{ visibility: 'visible' }} data-tour="secrets"><SecretsHud placement="toolbar" /></div>}

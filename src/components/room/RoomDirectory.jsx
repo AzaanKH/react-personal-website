@@ -9,18 +9,15 @@ import RouteLink from '../RouteLink'
 // What's in the room, beside it on Home (below it on a phone): the projects, then the rest of
 // it. A project's row opens it on its screen (`onOpenProject`). It's a link to the case study
 // for a new tab, and where there is no 3D. `lit` is the project being pointed at, here or in
-// the room. `tour` is the phone's button for the tour. A phone has no heading over the areas, so
-// that everything fits on its screen.
-export default function RoomDirectory({ select, setPointing, lit, setLit, onOpenProject, onNavigate, phone, tour }) {
+// the room. On a phone the projects are a row of icons, like its dock, so that the room gets the
+// screen: their headings and subtitles are there for screen readers only (home.css).
+export default function RoomDirectory({ select, setPointing, lit, setLit, onOpenProject, onNavigate, phone }) {
   const mouse = run => event => { if (event.pointerType === 'mouse') run() }
   const Mark = onOpenProject ? ChevronRight : ArrowUpRight
   return (
-    <div className="room-directory" data-phone={phone || undefined}>
+    <div className="room-directory">
       <section aria-labelledby="room-projects" data-tour="projects">
-        <div className="room-directory-head">
-          <h2 id="room-projects">Projects</h2>
-          {tour}
-        </div>
+        <h2 id="room-projects">Projects</h2>
         <ul>
           {projects.map(project => (
             <li key={project.slug}>

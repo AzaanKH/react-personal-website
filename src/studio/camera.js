@@ -526,6 +526,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       }
       return true
     },
+    // Whether the drag has turned the room.
     drag(e) {
       if (!drag || !canvas.hasPointerCapture(e.pointerId)) return
       if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return
@@ -537,12 +538,13 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
         current.yaw = target.yaw = reduce.matches ? T.MathUtils.clamp(yaw, ...yawRange) : resist(yaw, ...yawRange, YAW_GIVE)
         current.tilt = target.tilt = reduce.matches ? T.MathUtils.clamp(tilt, ...tiltRange) : resist(tilt, ...tiltRange, TILT_GIVE)
         draw()
-        return
+        return true
       }
       target.angle = drag.angle + (drag.x-e.clientX)*.009
       target.pitch = T.MathUtils.clamp(drag.pitch + (e.clientY-drag.y)*.004, target.overview ? .22 : .05, .85)
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(move)
+      return true
     },
     // The project's screen a press that didn't turn the room was on.
     tapScreen(e) {
