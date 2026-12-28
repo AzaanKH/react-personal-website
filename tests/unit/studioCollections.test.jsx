@@ -35,6 +35,22 @@ describe('room collections', () => {
     expect(screen.getByRole('group', { name: 'Books' })).toBeInTheDocument()
   })
 
+  it('turns the notebook from About to the blog, and a link opens it there', () => {
+    window.history.replaceState(null, '', '/#blog')
+    const { unmount } = render(<RoomOverview />)
+    expect(screen.getByRole('link', { name: 'All posts' })).toHaveAttribute('href', '/blog')
+    unmount()
+    window.history.replaceState(null, '', '/')
+    render(<RoomOverview />)
+    fireEvent.click(screen.getByRole('link', { name: 'About & blog' }))
+    expect(window.location.hash).toBe('#view-notebook')
+    expect(screen.getByRole('link', { name: 'More about me' })).toHaveAttribute('href', '/about')
+    fireEvent.click(screen.getByRole('button', { name: 'Blog' }))
+    expect(window.location.hash).toBe('#blog')
+    expect(screen.queryByRole('link', { name: 'More about me' })).toBeNull()
+    expect(screen.getByRole('link', { name: /How my portfolio became a room/ })).toHaveAttribute('href', '/blog/how-my-portfolio-became-a-room')
+  })
+
   it('offers every shelf object from the image labels or the shelf filters', async () => {
     vi.stubGlobal('WebGL2RenderingContext', class {})
     const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})

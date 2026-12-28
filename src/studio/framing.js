@@ -38,6 +38,13 @@ export const gearPlaces = {
   headset: { from: [-.32, 1.1, -.866], to: [.48, 2.1, -1.93], scale: 1 },
 }
 
+// The notebook on the ottoman: its middle, how far it's turned, and a page's width and depth.
+export const NOTEBOOK = { x: 1.93, y: .722, z: 1.18, turn: .3, page: [.48, .64] }
+const onOttoman = (x, y, z) => [
+  NOTEBOOK.x + x * Math.cos(NOTEBOOK.turn) + z * Math.sin(NOTEBOOK.turn), NOTEBOOK.y + y,
+  NOTEBOOK.z - x * Math.sin(NOTEBOOK.turn) + z * Math.cos(NOTEBOOK.turn),
+]
+
 // Frame each part of the collection independently of the furniture layout.
 // The camera looks at x,y,z. Angles are in radians from the front (+Z).
 export const views = {
@@ -52,6 +59,8 @@ export const views = {
       : { angle: turn, pitch: .3, zoom: 8.4, x, y, z }]
   })),
   // A little left of the TV's middle: further right, the wall ends.
+  // Almost straight down on the open notebook.
+  notebook: { angle: NOTEBOOK.turn, pitch: 1.17, zoom: 10.1, x: NOTEBOOK.x, y: NOTEBOOK.y, z: NOTEBOOK.z + .015 },
   screen: { angle: .075, pitch: .128, zoom: 2.6, x: 2.14, y: 1.78, z: -2.51 },
   shelf: { angle: 1.49, pitch: .14, zoom: 2.38, x: -3.65, y: 1.62, z: .96 },
 }
@@ -64,6 +73,7 @@ export const insideViews = {
   shelf:  { eye: [-.3, 2.11, 1.18], angle: 1.5, pitch: .12, distance: 2.94, span: 5.1, height: 3.55, left: .88, right: .88 },
   desk:   { eye: [-1.25, 2.65, 1.75], angle: .14, pitch: .335, distance: 3.93, span: 5.85, height: 4.1, left: .88, right: .88 },
   screen: { eye: [1.81, 2.5, .96], angle: -.15, pitch: .228, distance: 3.5, span: 5.18, height: 4.12, left: .88, right: .2 },
+  notebook: { eye: [2.12, 2.07, 1.8], angle: .3, pitch: 1.14, distance: 1.48, span: 1.35, height: 1.05, left: .5, right: .5 },
   window: { eye: [-.48, 3.12, .63], angle: 1.39, pitch: -.204, distance: 3.53, span: 6.09, height: 3.62, left: .88, right: .88 },
 }
 
@@ -78,7 +88,9 @@ export function objectPositions() {
     controller: [-3.18,1.67,-1.81],
     headset: [-.11,1.064,-.799],
     pc: [-3.245,.74,-1.463],
-    blog: [1.91,1.22,1.18],
+    notebook: [1.91,1.22,1.18],
+    'page-about': onOttoman(-.27, .03, .39),
+    'page-blog': onOttoman(.27, .03, .39),
     books: onShelf(-1.45, 2.04, .4),
     favorites: onShelf(0, .095, .4),
     consoles: [2.33,.43,-2.11],

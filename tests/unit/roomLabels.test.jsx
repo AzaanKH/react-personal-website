@@ -35,7 +35,7 @@ describe('the Room’s labels', () => {
   afterEach(() => context.mockRestore())
 
   const label = wall => document.querySelector(`.wall-label[data-wall=${wall}]`)
-  const states = () => ['window', 'shelf', 'desk', 'screen', 'blog'].map(wall => label(wall).dataset.state)
+  const states = () => ['window', 'shelf', 'desk', 'screen', 'notebook'].map(wall => label(wall).dataset.state)
   const all = state => Array(5).fill(state)
   async function open() {
     render(<RoomOverview onOpen={vi.fn()} />)

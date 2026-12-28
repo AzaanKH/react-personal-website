@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
 import { projects } from '../../src/data/projects'
-import { BLOG, OBJECTS, WALLS } from '../../src/data/room'
+import { OBJECTS, WALLS } from '../../src/data/room'
 import { frame, objectPositions, overviewZoom, screenOf, views } from '../../src/studio/framing'
 import { studios } from '../../src/studio/studioDecor'
 
@@ -32,11 +32,11 @@ describe('personal studio', () => {
     }
   })
 
-  it('frames every wall and object, including the blog notebook', () => {
+  it('frames every wall and object, including the notebook', () => {
     const points = objectPositions()
     for (const wall of WALLS) expect(views[wall.id]).toBeDefined()
     for (const project of projects) expect(views[screenOf(project)]).toBeDefined()
-    for (const id of [...[...WALLS, BLOG, ...OBJECTS].map(({ id }) => id), ...projects.map(screenOf)]) {
+    for (const id of [...[...WALLS, ...OBJECTS].map(({ id }) => id), ...projects.map(screenOf)]) {
       expect(points[id]).toHaveLength(3)
       expect(points[id].every(Number.isFinite)).toBe(true)
     }
@@ -114,8 +114,9 @@ describe('personal studio', () => {
     expect(document.querySelector('.seasonal-studio')).toHaveAttribute('data-sky', 'rain')
     await user.selectOptions(selector, 'spring')
     expect(document.querySelector('.model-poster')).toHaveAttribute('src', '/room/studio/spring.webp')
-    await user.click(within(screen.getByRole('navigation', { name: 'Around the room' })).getByRole('link', { name: 'Blog' }))
-    await user.click(screen.getByRole('link', { name: 'Home' }))
+    await user.click(within(screen.getByRole('navigation', { name: 'Around the room' })).getByRole('link', { name: 'About & blog' }))
+    await user.click(screen.getByRole('link', { name: 'More about me' }))
+    await user.click(screen.getByRole('link', { name: 'AK Home' }))
     expect(await screen.findByRole('combobox', { name: 'Studio season' })).toHaveValue('spring')
     expect(window.location.search).toBe('')
   })

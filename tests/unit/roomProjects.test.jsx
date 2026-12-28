@@ -36,7 +36,7 @@ describe('projects in the room', () => {
     const photo = screen.getByRole('button', { name: /view from Kerry Park/i })
     await user.click(photo)
     const label = photo.getAttribute('aria-label')
-    await user.click(screen.getByRole('link', { name: 'About me' }))
+    await user.click(within(screen.getByRole('region', { name: 'Seattle from Kerry Park' })).getByRole('link', { name: 'About me' }))
     const back = () => screen.getByRole('link', { name: 'Back to room' })
     expect(back()).toHaveAttribute('href', '/#view-window')
     await user.click(await screen.findByRole('link', { name: /View projects/i }))
@@ -49,7 +49,7 @@ describe('projects in the room', () => {
     expect(await screen.findByRole('region', { name: 'Seattle from Kerry Park' })).toBeInTheDocument()
     expect(window.location.hash).toBe('#view-window')
     expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Seattle from Kerry Park' })).toHaveFocus()
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Seattle from Kerry Park' })).toHaveFocus())
     expect(screen.queryByRole('link', { name: 'Back to room' })).toBeNull()
   })
 

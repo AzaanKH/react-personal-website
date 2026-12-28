@@ -23,7 +23,7 @@ const APART = {
   ottoman: [0, 1.15, 0], book: [0, 1.95, 0], foreground: [.75, .55, .5], base: [0, -.8, 0], shelves: [1.15, -.75, .3],
 }
 // The labels over the whole room, and the part each belongs to.
-const PARTS = { blog: ['book'], window: ['left'], shelf: ['left', 'shelves'], desk: ['desk'], screen: ['media'], 'screen-start-sit': ['back'], 'screen-paxos': ['back'] }
+const PARTS = { notebook: ['book'], window: ['left'], shelf: ['left', 'shelves'], desk: ['desk'], screen: ['media'], 'screen-start-sit': ['back'], 'screen-paxos': ['back'] }
 const partsOf = id => PARTS[id] ?? (id.startsWith('screen-') ? ['desk'] : [])
 
 // The pixel look's colours: ramps for ink, wood, brick, gold, cream, teal, leaf, sea and dusk.

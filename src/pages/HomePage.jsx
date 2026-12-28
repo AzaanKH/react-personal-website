@@ -195,7 +195,7 @@ function DesktopRoom({ open, onNavigate }) {
               {WALLS.filter(({ id }) => id !== 'desk').map(({ id, title }) => (
                 <div key={id}>
                   <strong>{title}</strong>
-                  {(collections[id].length ? collections[id] : [{ label: 'Photos & contact' }]).map(item => (
+                  {(collections[id].length ? collections[id] : [{ label: id === 'notebook' ? 'About & posts' : 'Photos & contact' }]).map(item => (
                     <a key={item.label} href={collectionHash(id, item.id)} onClick={event => {
                       if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
                         event.currentTarget.closest('details').open = false

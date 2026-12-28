@@ -11,6 +11,7 @@ import { paint } from './art'
 import { gearPlaces } from './framing'
 import { createProjectScreens } from './projectScreens'
 import { macbook } from './macbook'
+import { createNotebook } from './notebook'
 import { seasonDrive } from './seasonDrive'
 
 export function buildRoom(season) {
@@ -66,7 +67,7 @@ export function buildRoom(season) {
     add(shape, x,y,z,color,angle,light)
   }
   function cylinder(x,y,z,top,bottom,h,color,light = false) {
-    add(new T.CylinderGeometry(top,bottom,h,32),x,y,z,color,0,light)
+    add(new T.CylinderGeometry(top,bottom,h,top > .6 ? 72 : 32),x,y,z,color,0,light)
   }
   function ball(x,y,z,w,h,d,color,tilt = 0,angle = 0,light = false) {
     const sphere = new T.SphereGeometry(1,12,10)
@@ -176,11 +177,7 @@ export function buildRoom(season) {
   group = ottoman
   cylinder(1.94,.35,1.18,.64,.61,.5,pop)
   cylinder(1.94,.62,1.18,.66,.66,.12,pop)
-  group = book
-  box(1.91,.731,1.18,.59,.09,.44,ink,.022,.2)
-  box(1.91,.756,1.18,.57,.056,.42,milk,0,.2)
-  box(1.91,.799,1.18,.59,.025,.44,trim,0,.2)
-  box(1.91,.814,1.18,.38,.01,.06,milk,0,.2)
+  const notebook = createNotebook(book, solid, { trim, milk })
   for (const [parent, batch] of batches) {
     for (const [parts, material] of [[batch.solids,solid],[batch.lights,luminous]]) {
       if (!parts.length) continue
@@ -254,7 +251,8 @@ export function buildRoom(season) {
       return
     }
     const home = view === 'home'
-    chair.visible = foreground.visible = ottoman.visible = book.visible = home
+    chair.visible = foreground.visible = home
+    ottoman.visible = book.visible = home || view === 'notebook'
     desk.visible = home || view === 'desk' || view.startsWith('screen-')
     media.visible = home || view === 'screen'
     groups.shelves.visible = home || view === 'shelf' || view === 'window'
@@ -291,5 +289,6 @@ export function buildRoom(season) {
     // Drawn again when the wallpaper on its screen loads.
     openMac: onLoad => macbook(groups.lid, onLoad), lid: groups.lid,
     showSeason,
+    notebook,
   }
 }

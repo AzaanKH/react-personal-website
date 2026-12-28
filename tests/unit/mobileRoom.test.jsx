@@ -6,8 +6,9 @@ import { CURRENT_READ, objectsOnWall } from '../../src/data/room'
 import interests from '../../src/data/interests.json'
 
 const focus = vi.fn()
+const read = vi.fn()
 vi.mock('../../src/studio/camera', () => ({
-  mountRoom: () => ({ light() {}, focus, dispose() {} }),
+  mountRoom: () => ({ light() {}, focus, read, dispose() {} }),
 }))
 
 function renderPhone(hash = '') {
@@ -47,7 +48,7 @@ describe('the room on a phone', () => {
     renderPhone()
     const listed = within(screen.getByRole('region', { name: 'Projects' })).getAllByRole('link')
     expect(listed.map(link => link.getAttribute('href'))).toEqual(projects.map(({ slug }) => '/projects/' + slug))
-    expect(within(areas()).getAllByRole('link').map(link => link.textContent)).toEqual(['TV & games', 'Shelf', 'Seattle', 'Blog'])
+    expect(within(areas()).getAllByRole('link').map(link => link.textContent)).toEqual(['TV & games', 'Shelf', 'Seattle', 'About & blog'])
     expect(screen.queryByRole('button', { name: 'Inside view' })).toBeNull()
     choose('Quick tour')
     const tour = screen.getByRole('dialog', { name: 'Start with a project' })
@@ -270,9 +271,36 @@ describe('the room on a phone', () => {
       act(() => window.history.back())
       await waitFor(() => expect(focus).toHaveBeenLastCalledWith('home', false, true))
       expect(overview).toHaveAttribute('data-swiped')
+      fireEvent.click(within(areas()).getByRole('link', { name: 'About & blog' }))
+      expect(read).toHaveBeenLastCalledWith('about', false)
+      act(() => window.history.back())
+      await waitFor(() => expect(read).toHaveBeenLastCalledWith(null, true))
       fireEvent.click(shelf())
       expect(focus).toHaveBeenLastCalledWith('shelf', false, false)
       expect(overview).not.toHaveAttribute('data-swiped')
+    } finally {
+      context.mockRestore()
+    }
+  })
+
+  it('turns the notebook only for a choice made on the page', async () => {
+    vi.stubGlobal('WebGL2RenderingContext', class {})
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
+    read.mockClear()
+    try {
+      const { desktop } = renderPhone('#blog')
+      await waitFor(() => expect(read).toHaveBeenLastCalledWith('blog', true))
+      choose('About me')
+      expect(read).toHaveBeenLastCalledWith('about', false)
+      choose('Blog')
+      expect(read).toHaveBeenLastCalledWith('blog', false)
+      // The other layout finds it as it was.
+      read.mockClear()
+      desktop()
+      await waitFor(() => expect(read).toHaveBeenCalled())
+      expect(read.mock.calls).toEqual([['blog', true]])
+      choose('Room overview')
+      expect(read).toHaveBeenLastCalledWith(null, false)
     } finally {
       context.mockRestore()
     }

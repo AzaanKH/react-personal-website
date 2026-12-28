@@ -13,6 +13,7 @@ export const collections = {
   shelf: SHELF_GROUPS,
   desk: [{ id: 'projects', label: 'Projects' }],
   window: [],
+  notebook: [{ id: 'about', label: 'About me' }, { id: 'blog', label: 'Blog' }],
 }
 
 export function collectionHash(view, group) {

@@ -5,14 +5,14 @@ import { EASE_OUT } from '../../lib/motion'
 // The guided tour only opens when a visitor chooses “Show me around”.
 const STEPS = [
   { target: 'projects', title: 'Start with a project', text: 'Pick a screen to see the project in action and find out how I built it.' },
-  { target: 'walls', title: 'Look around', text: 'The shelf holds a few favorites. The TV has the full library. The notebook on the ottoman opens my blog.' },
+  { target: 'walls', title: 'Look around', text: 'The shelf holds a few favorites. The TV has the full library. The notebook on the ottoman is about me, and has my blog.' },
   { target: 'secrets', title: 'Six secrets', text: 'I hid six surprises in the room. Check here to see which ones you’ve found.' },
   { target: 'inside', title: 'Enter room', text: 'Look around from inside the studio. Choose an area to move closer, or exit to return to the overview.' },
 ]
 
 const PHONE_STEPS = [
   { target: 'projects', title: 'Start with a project', text: 'Each one has a screen in my room. Tap it to see what it does.' },
-  { target: 'walls', title: 'Explore the room', text: 'Tap the shelf for my favorites, the TV for the full library or the notebook for my blog.' },
+  { target: 'walls', title: 'Explore the room', text: 'Tap the shelf for my favorites, the TV for the full library or the notebook for my blog and more about me.' },
   { target: 'secrets', title: 'Six secrets', text: 'Explore the room to find all six. Check your progress here.' },
   { target: 'inside', title: 'Switch views', text: 'The door takes you inside, where you can drag to look around. Tap Outside view to return.' },
 ]

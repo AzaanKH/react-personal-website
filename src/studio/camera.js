@@ -15,7 +15,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   const room = buildRoom(season)
-  const { left, back, enclosure, shelf, lift, isolate, screens, openMac, lid, showSeason } = room
+  const { left, back, enclosure, shelf, lift, isolate, screens, openMac, lid, showSeason, notebook } = room
   const looks = createLooks(renderer, room, season)
   // Turning the camera moves no shadow, so the shadow map is drawn again only when something
   // that casts one has moved, come or gone.
@@ -103,7 +103,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   // How far the head turns and tilts inside the room, and how much further a drag can pull it
   // before it eases back. Turning right lowers the yaw.
   let yawRange = [-insideViews.home.right, insideViews.home.left]
-  const tiltRange = [-.52, .52]
+  let tiltRange = [-.52, .52]
   const YAW_GIVE = .3
   const TILT_GIVE = .15
   let highlighted = null
@@ -237,6 +237,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   function fontLoaded() {
     measureLabels()
     screens.rest()
+    notebook.paint()
     soon()
   }
   // Some looks move a little at rest (petals, torches). Only while on screen, and never
@@ -302,6 +303,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   // leave the drawing to it while it's moving.
   const mac = openMac(soon)
   mac.set('idle', true)
+  notebook.paint()
   let tv // the fantasy season, while the TV shows it
   let screenFrame = 0
   const screenPace = createPace(100)
@@ -311,8 +313,9 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     const macMoving = mac.step(dt)
     const demoMoving = screens.step(dt, reduce.matches)
     const tvMoving = tv?.step(dt, now)
+    const pagesMoving = notebook.step(dt, reduce.matches)
     if (!flying && !peekFrame) draw()
-    screenFrame = macMoving || demoMoving || tvMoving ? requestAnimationFrame(runScreens) : 0
+    screenFrame = macMoving || demoMoving || tvMoving || pagesMoving ? requestAnimationFrame(runScreens) : 0
   }
   function startScreens() {
     if (screenFrame) return
@@ -389,6 +392,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       screens.point(null)
       screens.step(1, true)
       if (tv) tv = showSeason()
+      notebook.set(null)
+      notebook.step(0, true)
       highlighted = null
       lift(null, 1)
       pose(view)
@@ -464,6 +469,15 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       else screens.play()
       startScreens()
       return true
+    },
+    // Opens the notebook at a page, or shuts it. `still` skips the turning.
+    read(page, still) {
+      notebook.set(page)
+      if (still) {
+        notebook.step(0, true)
+        soon()
+      }
+      startScreens()
     },
     // The fantasy season on the TV (seasonDrive.js), played once the camera is there, or shown
     // as it ends. Without one, the TV's game comes back.
@@ -541,7 +555,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
         return true
       }
       target.angle = drag.angle + (drag.x-e.clientX)*.009
-      target.pitch = T.MathUtils.clamp(drag.pitch + (e.clientY-drag.y)*.004, target.overview ? .22 : .05, .85)
+      target.pitch = T.MathUtils.clamp(drag.pitch + (e.clientY-drag.y)*.004, target.overview ? .22 : .05, Math.max(.85, drag.pitch))
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(move)
       return true
@@ -599,6 +613,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       if (inside) {
         const { eye: [eyeX, eyeY, eyeZ], distance, height, span, angle, pitch, left, right } = insideViews[view]
         yawRange = [-right, left]
+        // Never past straight down, where the view would flip over: the notebook is nearly there.
+        tiltRange = [-.52, Math.min(.52, 1.5 - TILT_GIVE - pitch)]
         const position = { eyeX, eyeY, eyeZ, distance, height, span }
         if (!current.inside) Object.assign(current, position)
         Object.assign(target, position, { angle, pitch, inside: 1 })
