@@ -23,6 +23,7 @@ vi.mock('three', async original => ({
 vi.mock('../../src/studio/art', () => ({ paint: () => document.createElement('canvas') }))
 vi.mock('../../src/studio/shelfModels', () => ({ loadKeepsake: () => new Promise(() => {}) }))
 
+import { getProject } from '../../src/data/projects'
 import { mountRoom } from '../../src/studio/camera'
 
 const frames = async count => {
@@ -220,6 +221,18 @@ it('still flies to another view, and leaves the drawing to the flight', async ()
     expect(drawings.count - before).toBe(1)
   })
   expect(drawn).toBeGreaterThan(2)
+})
+
+it.each([
+  ['pointed at', () => { room.point('draft-assistant') }],
+  ['opened', () => { room.demo(getProject('draft-assistant'), true) }],
+])('loads the Draft Assistant’s full screenshots once it’s %s, and a small picture until then', async (_, act) => {
+  const asked = () => posters.map(({ src }) => src).filter(src => src?.includes('/fantasy-draft-assistant/')).map(src => src.split('/').pop())
+  await expect.poll(asked, { timeout: 4000 }).toEqual(['assistant-compare-top-two.webp'])
+  act()
+  expect(asked().slice(1)).toEqual(['assistant.webp', 'assistant-compare.webp'])
+  // Each picture is shared between rooms, so let the next one ask again.
+  for (const picture of posters) if (picture.src?.includes('/fantasy-draft-assistant/')) picture.onerror()
 })
 
 it('starts NotchRouter’s demo over on Replay', async () => {

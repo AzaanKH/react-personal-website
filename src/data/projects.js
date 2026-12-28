@@ -8,8 +8,8 @@
 // `inRoom` is what a project says on Home, in the room (openFacts): `subtitle` under its name
 // in the list, then a one-line `summary` and one measured outcome (`stat` and `measure`) once
 // it's open. The numbers must match the case study and the résumé. `demo` describes what its
-// screen plays, and `screens` are the screenshots the Draft Assistant's is made of
-// (studio/draftDemo.js).
+// screen plays. `screens` are the screenshots the Draft Assistant's is made of
+// (studio/draftDemo.js), and `resting` is the part of them its last frame shows.
 export const projects = [
   {
     // Copy, facts, and status come from the project's portfolio handoff, updated for the
@@ -29,6 +29,7 @@ export const projects = [
       stat: '3,893 → 0',
       measure: 'lost updates in a test with 9,000 changes across two tabs',
       screens: ['/projects/fantasy-draft-assistant/assistant.webp', '/projects/fantasy-draft-assistant/assistant-compare.webp'],
+      resting: '/projects/fantasy-draft-assistant/assistant-compare-top-two.webp',
       demo: 'A cursor presses Compare top 4, and the four best available players appear side by side. The top two, Saquon Barkley and Kyren Williams, fill the screen.',
     },
     highlight: 'In this draft, four teams need a running back. Saquon Barkley has a 33% chance of lasting until my next pick.',
