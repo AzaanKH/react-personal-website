@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { sunLabel, sunPhase } from '../../src/lib/sun'
+import { openingPhoto } from '../../src/lib/windowPhotos'
 import useGameDay, { seattleDate, TEAM, todaysGame } from '../../src/lib/gameDay'
 import { objectById, withGameDay } from '../../src/data/room'
 import { handler as weatherHandler } from '../../netlify/functions/weather'
@@ -10,6 +11,25 @@ const MIN = 60_000
 const rise = Date.UTC(2026, 11, 2, 15, 41)
 const set = Date.UTC(2026, 11, 3, 0, 19)
 const weather = { sunrise: [rise, rise + 24 * 60 * MIN], sunset: [set, set + 24 * 60 * MIN] }
+
+describe('window photo', () => {
+  const at = (time, month = 11) => openingPhoto({ at: time, month }, sunPhase(weather, time), weather.sunset)
+
+  it('suits the time in Seattle', () => {
+    expect(at(rise - MIN)).toBe('kerry-park-skyline')
+    expect(at(rise + MIN)).toBe('lake-union-day')
+    expect(at(set - 31 * MIN)).toBe('lake-union-day')
+    expect(at(set - 30 * MIN)).toBe('south-lake-union-dusk')
+    expect(at(set + 59 * MIN)).toBe('south-lake-union-dusk')
+    expect(at(set + 60 * MIN)).toBe('kerry-park-skyline')
+    expect(at(set + 60 * MIN, 12)).toBe('kerry-park-holiday')
+  })
+
+  it('goes by the hour without a forecast', () => {
+    expect(openingPhoto({ at: rise, hour: 12, month: 6 }, null)).toBe('lake-union-day')
+    expect(openingPhoto({ at: rise, hour: 22, month: 6 }, null)).toBe('kerry-park-skyline')
+  })
+})
 
 describe('sun', () => {
   it('knows whether the sun is up and what comes next', () => {

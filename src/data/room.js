@@ -41,7 +41,7 @@ export const WALLS = [
   { id: 'desk', name: 'Projects', hint: 'Each screen is something I built', title: 'Projects' },
   { id: 'screen', name: 'TV & games', short: 'TV', hint: 'Consoles, movies and shows', title: 'TV and games' },
   { id: 'shelf', name: 'Shelf', hint: 'Books, favorites, keepsakes', title: 'The shelf' },
-  { id: 'window', name: 'Seattle', hint: 'My photos and contact info', title: 'Seattle from Kerry Park' },
+  { id: 'window', name: 'Seattle', hint: 'My photos and contact info', title: 'Around Seattle' },
   { id: 'notebook', name: 'About & blog', short: 'About', hint: 'Who I am and what I write', title: 'About me and my blog' },
 ]
 

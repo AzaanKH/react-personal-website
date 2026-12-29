@@ -12,6 +12,7 @@ import interests from '../../src/data/interests.json'
 import { findSecret, resetRoomSecrets } from '../../src/lib/roomSecrets'
 import { readdirSync } from 'node:fs'
 import path from 'node:path'
+import { PHOTOS } from '../../src/lib/windowPhotos'
 
 const PUBLIC = path.resolve(import.meta.dirname, '../../public')
 
@@ -61,11 +62,11 @@ describe('room data', () => {
 
   it('ships every window photo size', () => {
     const files = new Set(readdirSync(path.join(PUBLIC, 'room')))
-    for (const id of ['skyline', 'holiday', 'closeup']) {
-      for (const w of [800, 1200, 1800, 2400]) {
-        for (const ext of ['avif', 'webp']) expect(files.has(`kerry-park-${id}-${w}.${ext}`), `${id}-${w}.${ext}`).toBe(true)
+    for (const { id, widths } of PHOTOS) {
+      for (const w of widths) {
+        for (const ext of ['avif', 'webp']) expect(files.has(`${id}-${w}.${ext}`), `${id}-${w}.${ext}`).toBe(true)
       }
-      expect(files.has(`kerry-park-${id}-1200.jpg`)).toBe(true)
+      expect(files.has(`${id}-1200.jpg`), id).toBe(true)
     }
   })
 

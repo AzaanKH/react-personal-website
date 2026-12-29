@@ -90,6 +90,7 @@
 /* One mullion, right of the Space Needle so it never cuts through it. */
 .room-window-mullion { position: absolute; top: 0; bottom: 0; left: 72%; width: 8px; background: #3a4056; }
 .room-window-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; font: 400 0.72rem/1.5 var(--room-mono); color: var(--room-muted); }
+.room-window-caption strong { width: 100%; font-weight: 500; color: var(--color-text); }
 
 /* Secrets */
 /* The panel hangs from the header's right edge, so it stays on screen wherever the
