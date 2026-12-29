@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
 import { RoomOverview } from '../studio/Diorama'
-import { collections, collectionHash, collectionLocation } from '../studio/collections'
+import { collectionHash, collectionLocation } from '../studio/collections'
 import RoomOverlay from '../components/room/RoomOverlay'
 import { SecretToast } from '../components/room/SecretsHud'
 import InspectCard from '../components/room/InspectCard'
 import MobileRoom from '../studio/MobileRoom'
 import RoomTour from '../components/room/RoomTour'
 import HomeIntro from '../components/room/HomeIntro'
+import ResumeLink from '../components/room/ResumeLink'
 import { hashObject, usePhoneLayout } from '../lib/roomLocation'
-import { OBJECTS, roomCard, WALLS } from '../data/room'
+import { OBJECTS, roomCard } from '../data/room'
 import { findSecret } from '../lib/roomSecrets'
 import '../components/room/room.css'
 
@@ -184,28 +184,7 @@ function DesktopRoom({ open, onNavigate }) {
           <HomeIntro />
         </div>
         <div className="room-guide">
-          <details className="room-index" onKeyDown={event => {
-            if (event.key === 'Escape') {
-              event.currentTarget.open = false
-              event.currentTarget.querySelector('summary').focus()
-            }
-          }}>
-            <summary>Browse all collections <ChevronDown size={16} aria-hidden="true" /></summary>
-            <nav aria-label="All collections">
-              {WALLS.filter(({ id }) => id !== 'desk').map(({ id, title }) => (
-                <div key={id}>
-                  <strong>{title}</strong>
-                  {(collections[id].length ? collections[id] : [{ label: id === 'notebook' ? 'About & posts' : 'Photos & contact' }]).map(item => (
-                    <a key={item.label} href={collectionHash(id, item.id)} onClick={event => {
-                      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-                        event.currentTarget.closest('details').open = false
-                      }
-                    }}>{item.title ?? item.label}</a>
-                  ))}
-                </div>
-              ))}
-            </nav>
-          </details>
+          <ResumeLink />
           <button type="button" ref={tourButton} onClick={() => {
             // It's about the whole room, so it starts from there.
             onNavigate?.('home')

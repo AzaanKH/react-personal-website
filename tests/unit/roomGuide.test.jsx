@@ -1,20 +1,18 @@
 import { expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import HomePage from '../../src/pages/HomePage'
 
-it('offers a keyboard-accessible collection index without opening the tour', async () => {
+// The labels are the only way from the map to its areas, so they can't be for a mouse alone.
+it('reaches every area from the room’s labels with the keyboard, and comes back to the label', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
   const user = userEvent.setup()
   render(<HomePage />)
-  const summary = screen.getByText('Browse all collections')
-  summary.focus()
+  const labels = within(screen.getByRole('navigation', { name: 'Around the room' })).getAllByRole('button')
+  expect(labels.map(label => label.getAttribute('aria-label'))).toEqual(['Projects', 'TV & games', 'Shelf', 'Seattle', 'About & blog'])
+  labels[2].focus()
   await user.keyboard('{Enter}')
-  const index = within(screen.getByRole('navigation', { name: 'All collections' }))
-  expect(index.getByRole('link', { name: 'TV shows' })).toHaveAttribute('href', '#shows')
-  expect(index.getByRole('link', { name: 'Keepsakes' })).toHaveAttribute('href', '#shelf-keepsakes')
-  fireEvent.keyDown(summary, { key: 'Escape' })
-  expect(summary.closest('details')).not.toHaveAttribute('open')
-  expect(summary).toHaveFocus()
-  expect(screen.queryByText('Start with a project')).toBeNull()
+  expect(await screen.findByRole('heading', { name: 'The shelf' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Room overview' }))
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Shelf' })).toHaveFocus())
 })

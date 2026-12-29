@@ -42,19 +42,24 @@ function ObjectMark({ id, phone }) {
 }
 
 // The map's labels. They're dots until the room has swung (`waiting`), then their names
-// pop out. Pointing at one, or at its row in the list (`pointing`), opens it, one at a time.
+// pop out. Pointing at one, or reaching it with the keyboard, opens it, one at a time. They're the
+// only way from the map to its areas, so they're real buttons, unlike the room's other marks.
 // While a project is pointed at (`lit`), its own label takes the place of "Projects".
-function OverviewPins({ visible, waiting, pointing, lit, onGo, ...dragThrough }) {
+function OverviewPins({ visible, waiting, phone, lit, onGo, ...dragThrough }) {
   const [near, setNear] = useState(null)
-  const open = near ?? pointing
-  return WALLS.map(({ id, name, short, hint }) => {
+  const pins = WALLS.map(({ id, name, short, hint }) => {
     const props = {
-      ...pointerOnly, ...dragThrough,
+      ...dragThrough,
       className: 'area-pin wall-label',
+      'aria-label': name,
+      // A computer has them listed beside the room.
+      'data-tour': phone && id === 'desk' ? 'projects' : undefined,
       'data-wall': id,
-      'data-state': !visible || lit && id === 'desk' ? 'off' : open === id ? 'open' : waiting ? 'dot' : 'name',
+      'data-state': !visible || lit && id === 'desk' ? 'off' : near === id ? 'open' : waiting ? 'dot' : 'name',
       onPointerEnter: event => { if (event.pointerType === 'mouse') setNear(id) },
       onPointerLeave: () => setNear(null),
+      onFocus: event => { if (!phone && event.target.matches(':focus-visible')) setNear(id) },
+      onBlur: () => setNear(null),
       style: { visibility: visible ? 'visible' : 'hidden' },
     }
     const label = (
@@ -70,6 +75,8 @@ function OverviewPins({ visible, waiting, pointing, lit, onGo, ...dragThrough })
       }}>{label}</button>
     )
   })
+  // Always in the page (bindPins), but a landmark only while they show.
+  return <div className="room-areas" role={visible ? 'navigation' : undefined} aria-label={visible ? 'Around the room' : undefined}>{pins}</div>
 }
 
 // The projects' names under their screens, in the close-up of all five. On the map, only the
@@ -101,7 +108,7 @@ let doorNamed = false
 // next view without flying.
 function Stage({
   webgl, season, onBuild, dark, sky, festive, onGo, view, onOpen, onOpenProject, openProject, play, onStill,
-  lit, setLit, group, browse, inside, toggleInside, highlight, previewItem, pointing, setInside, gameDay, phone, still = false, drive, tourButton,
+  lit, setLit, group, browse, inside, toggleInside, highlight, previewItem, setInside, gameDay, phone, still = false, drive, tourButton,
 }) {
   const football = view === 'screen' && group === 'football'
   // In-app navigation moves in from the overview; a direct visit opens on the wall.
@@ -228,7 +235,7 @@ function Stage({
   return (
     <div className="model" data-project={openProject ? '' : undefined}>
       <div className="model-stage">
-        <div className="model-view" data-loading={loading || undefined} data-preview={highlight || undefined} data-peek={peeking || undefined} data-turning={turning || undefined} data-tour={phone && view === 'home' ? 'walls' : undefined}>
+        <div className="model-view" data-loading={loading || undefined} data-preview={highlight || undefined} data-peek={peeking || undefined} data-turning={turning || undefined} data-tour={view === 'home' && !inside ? 'walls' : undefined}>
           {loading && <RoomLoading />}
           {typeof window === 'undefined' && <noscript><img className="model-poster" src="/room/studio/original.webp" alt="" /></noscript>}
           {status === 'static' && <img className="model-poster" data-dim={dark || undefined} src={`/room/studio/${season}.webp`} alt="" />}
@@ -253,7 +260,7 @@ function Stage({
             }}
             onLostPointerCapture={() => engine.current?.end()} />
           {setLit && <ProjectPins visible={screensShow} view={view} lit={lit} setLit={setLit} onOpen={onOpenProject} {...dragThrough} />}
-          <OverviewPins visible={view === 'home'} waiting={due && status !== 'static'} pointing={pointing} lit={screensShow && lit} onGo={onGo} {...dragThrough} />
+          <OverviewPins visible={view === 'home'} waiting={due && status !== 'static'} phone={phone} lit={screensShow && lit} onGo={onGo} {...dragThrough} />
           {SHELF_GROUPS.filter(item => item.id !== 'keepsakes').map(({ id, label }) => (
             <button type="button" key={id} data-wall={id} className="area-pin" {...pointerOnly} {...dragThrough}
               style={{ visibility: ready && view === 'shelf' ? 'visible' : 'hidden' }}
@@ -335,8 +342,6 @@ export function RoomOverview({ onOpen, onNavigate }) {
   const { view } = location
   const group = location.group ?? collections[view]?.[0]?.id
   const [highlight, setHighlight] = useState(null)
-  // The wall whose row in the list the mouse is on.
-  const [pointing, setPointing] = useState(null)
   // The project being pointed at, in the list or in the room.
   const [lit, setLit] = useState(null)
   const [entered, setInside] = useState(false)
@@ -352,8 +357,7 @@ export function RoomOverview({ onOpen, onNavigate }) {
       const next = collectionLocation()
       setLocation(next)
       setHighlight(null)
-      setPointing(null)
-      if (next.view === 'home') setInside(false)
+        if (next.view === 'home') setInside(false)
       else overview.current?.scrollIntoView?.({ block: 'start' })
     }
     function navigate() {
@@ -417,7 +421,6 @@ export function RoomOverview({ onOpen, onNavigate }) {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + hash)
     setLocation({ view: id, group: section, play: true })
     setHighlight(null)
-    setPointing(null)
   }
 
   function browse(id) {
@@ -435,9 +438,11 @@ export function RoomOverview({ onOpen, onNavigate }) {
     requestAnimationFrame(() => {
       // The close-up can be taller than the overview on a short laptop.
       overview.current?.scrollIntoView?.({ block: 'start' })
-      const origin = view === 'home' || view === 'desk' ? '.room-directory a' : `.room-directory [data-view="${view}"]`
-      const target = focusTarget ?? (id === 'home' ? origin : '.clay-tabs [aria-pressed=true]')
-      overview.current?.querySelector(target)?.focus({ preventScroll: true })
+      const target = focusTarget ?? (id === 'home' ? `.wall-label[data-wall="${view}"]` : '.clay-tabs [aria-pressed=true]')
+      const element = overview.current?.querySelector(target)
+      element?.focus({ preventScroll: true })
+      // A label can be out of sight, when the room is turned.
+      if (id === 'home' && document.activeElement !== element) overview.current?.querySelector('.room-directory a')?.focus({ preventScroll: true })
     })
   }
   return (
@@ -447,9 +452,9 @@ export function RoomOverview({ onOpen, onNavigate }) {
         if (opened.project) opened.close()
         else if (inside) toggleInside()
       }}>
-      <StudioScene onNavigate={onNavigate} inside={inside} setInside={setInside} gameDay={gameDay} toggleInside={toggleInside} highlight={highlight} previewItem={previewItem} pointing={pointing}
+      <StudioScene onNavigate={onNavigate} inside={inside} setInside={setInside} gameDay={gameDay} toggleInside={toggleInside} highlight={highlight} previewItem={previewItem}
         view={view} group={group} browse={browse} onGo={select} onOpen={onOpen} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} {...projectProps} />
-      <ClayCollection inside={inside} highlight={highlight} setHighlight={setHighlight} setPointing={setPointing}
+      <ClayCollection inside={inside} highlight={highlight} setHighlight={setHighlight}
         view={view} group={group} expandMovies={location.expandMovies} browse={browse} select={select} onOpen={onOpen} onNavigate={onNavigate} football={football}
         onCloseProject={opened.close} {...projectProps} />
     </div>

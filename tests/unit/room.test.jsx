@@ -147,12 +147,11 @@ describe('room page', () => {
   const card = (name) => screen.getByRole('heading', { level: 2, name }).closest('dialog')
   const closeCard = (name) => userEvent.setup().click(within(card(name)).getByRole('button', { name: 'Close' }))
 
-  it('renders one h1 and a crawlable room directory on the server', () => {
+  it('renders one h1, the projects and the résumé on the server', () => {
     const html = renderToString(<HomePage onNavigate={() => {}} />)
     expect(html.match(/<h1/g)).toHaveLength(1)
     for (const { slug } of projects) expect(html).toContain(`href="/projects/${slug}"`)
-    for (const id of ['screen', 'shelf', 'window']) expect(html).toContain(`href="#view-${id}"`)
-    for (const group of ['movies', 'shows', 'anime', 'football', 'gaming']) expect(html).toContain(`href="#${group}"`)
+    expect(html).toContain('href="/Azaan_Resume.pdf"')
   })
 
   it('loads only the chosen area, including without WebGL', () => {
@@ -160,9 +159,7 @@ describe('room page', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(document.querySelector('.clay-selection')).toBeNull()
     for (const { id, name, title } of WALLS.filter(({ id }) => id !== 'desk')) {
-      const link = screen.getByRole('link', { name })
-      expect(link).toHaveAttribute('href', `#view-${id}`)
-      fireEvent.click(link)
+      fireEvent.click(screen.getByRole('button', { name }))
       expect(document.querySelectorAll('.clay-selection')).toHaveLength(1)
       expect(document.getElementById(id)).toContainElement(screen.getByRole('heading', { level: 2, name: title }))
       expect(window.location.hash).toBe('#view-' + id)
@@ -182,7 +179,7 @@ describe('room page', () => {
     renderRoom()
     const ids = new Set()
     for (const wall of WALLS.filter(({ id }) => id !== 'desk')) {
-      fireEvent.click(screen.getByRole('link', { name: wall.name }))
+      fireEvent.click(screen.getByRole('button', { name: wall.name }))
       const filters = [...document.querySelectorAll('.shelf-filters button')]
       for (const filter of wall.id === 'shelf' ? filters : filters.slice(0, 2)) {
         fireEvent.click(filter)

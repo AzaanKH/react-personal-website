@@ -5,14 +5,15 @@ import { projects } from '../data/projects'
 export const frame = { width: 11.36, height: 9.75 }
 
 // Project the plinth and wall bounds onto the camera axes. Leave a little
-// breathing room around the silhouette, including at the steepest tilt.
-export function overviewZoom(angle, pitch) {
+// breathing room around the silhouette, including at the steepest tilt. `size` is the
+// frame's, for a canvas of another shape, and `fill` how much of its width to use.
+export function overviewZoom(angle, pitch, size = frame, fill = .92) {
   const across = Math.abs(Math.cos(angle))
   const along = Math.abs(Math.sin(angle))
   const width = 8.55 * across + 6.67 * along
   const depth = 8.55 * along + 6.67 * across
   const height = 5.76 * Math.cos(pitch) + depth * Math.sin(pitch)
-  return Math.min(frame.width * .92 / width, frame.height * .92 / height)
+  return Math.min(size.width * fill / width, size.height * .92 / height)
 }
 
 // Each project's screen: the middle of its picture, its size and how far it's turned. Two are
@@ -83,7 +84,8 @@ export function objectPositions() {
     watch: [2.33,1.61,-2.47],
     window: [-3.74,4.26,.66],
     shelf: [-3.24,1.28,.95],
-    desk: [-1.76,3.3,-2.3],
+    // On the desk's front edge, clear of the screens, which can be pressed too.
+    desk: [-1.15,1.35,-1.2],
     keyboard: [-1.94,1.62,-1.98],
     controller: [-3.18,1.67,-1.81],
     headset: [-.11,1.064,-.799],

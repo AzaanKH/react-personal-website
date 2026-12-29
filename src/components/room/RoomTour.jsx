@@ -11,7 +11,7 @@ const STEPS = [
 ]
 
 const PHONE_STEPS = [
-  { target: 'projects', title: 'Start with a project', text: 'Each one has a screen in my room. Tap it to see what it does.' },
+  { target: 'projects', title: 'Start with a project', text: 'Each screen is something I built. Tap one to see what it does.' },
   { target: 'walls', title: 'Explore the room', text: 'Tap the shelf for my favorites, the TV for the full library or the notebook for my blog and more about me.' },
   { target: 'secrets', title: 'Six secrets', text: 'Explore the room to find all six. Check your progress here.' },
   { target: 'inside', title: 'Switch views', text: 'The door takes you inside, where you can drag to look around. Tap Outside view to return.' },
@@ -83,12 +83,10 @@ export default function RoomTour({ phone, triggerRef }) {
   }, [phone])
 
   // On phones the tour sits between the room and the list, or beside the room in landscape.
-  // The step about the projects goes to the top, with the projects below it. The rest are about
-  // what's above them, so they go to the bottom: a short phone hasn't room for much else.
+  // Its steps are about the room above it, so it goes to the bottom of the screen.
   function bringIntoView() {
     const target = phone ? panel.current : document.querySelector(`[data-tour="${current?.target}"]`)
-    const block = !phone ? 'nearest' : current?.target === 'projects' ? 'start' : 'end'
-    target?.scrollIntoView?.({ block, behavior: reducedMotion ? 'auto' : 'smooth' })
+    target?.scrollIntoView?.({ block: phone ? 'end' : 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' })
   }
   const showStep = useEffectEvent(bringIntoView)
 

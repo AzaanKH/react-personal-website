@@ -131,20 +131,34 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   function draw() {
     cancelAnimationFrame(soonFrame)
     soonFrame = 0
-    const { pitch, zoom, x, z, inside: t, yaw, tilt } = current
+    const { zoom, z, inside: t, yaw, tilt } = current
+    // The frame grows to the canvas's shape. A tall one (an upright phone's map) also sees the
+    // room from a little higher and closer to its edges, which fills it better.
+    const aspect = width / height
+    const shape = bounds.width / bounds.height
+    const extent = { width: Math.max(bounds.width, bounds.height * aspect), height: Math.max(bounds.height, bounds.width / aspect) }
+    const tall = T.MathUtils.clamp((shape / aspect - 1) / .15, 0, 1) * current.overview * (1 - t)
+    const pitch = current.pitch + .12 * tall
     const y = current.y - looks.stage.drop * current.overview * (1 - t)
     const angle = current.angle + sway
     const camera = lens = t > 0 ? perspective : ortho
-    const fit = overviewZoom(angle, pitch) / defaultView.zoom
-    const scale = zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, looks.stage.fit, current.overview * (1 - t))
-    const aspect = width / height
+    const fit = overviewZoom(angle, pitch, extent, T.MathUtils.lerp(.92, .985, tall)) / defaultView.zoom
+    // A close-up on a wide canvas (a phone's projects) has space at its sides, so it comes a
+    // little nearer, and to the right, as the wall ends on the left.
+    const near = T.MathUtils.lerp(T.MathUtils.clamp(aspect / shape, 1, 1.2), 1, Math.max(current.overview, t))
+    const x = current.x + (near - 1) * 1.6
+    ortho.right = extent.width / 2
+    ortho.left = -ortho.right
+    ortho.top = extent.height / 2
+    ortho.bottom = -ortho.top
+    const scale = near * zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, looks.stage.fit, current.overview * (1 - t))
     direction.set(Math.sin(angle) * Math.cos(pitch), Math.sin(pitch), Math.cos(angle) * Math.cos(pitch))
     if (t > 0) {
       // Move in from a long lens while matching the outgoing orthographic
       // frame. At t=1 the eye stays fixed and dragging only turns the head.
       const distance = current.distance / Math.max(.001, t)
       const span = Math.max(current.height, current.span / aspect)
-      const size = T.MathUtils.lerp(bounds.height / scale, span, t)
+      const size = T.MathUtils.lerp(extent.height / scale, span, t)
       camera.fov = T.MathUtils.radToDeg(2 * Math.atan(size / (2 * distance)))
       camera.aspect = aspect
       camera.near = Math.max(.035, distance - 14)

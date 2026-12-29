@@ -2,11 +2,15 @@
 // picture a row shows. All three depend on scrolling, media queries or CSS animations.
 import { expect, expectNoSidewaysScroll, gotoPage, isPhone, test } from './support.js'
 
-test('a project opens in the room, and Back returns to its row on Home', async ({ page }) => {
+test('a project opens in the room, and Back returns to its row on Home', async ({ page }, testInfo) => {
   test.slow() // Home draws the 3D room
   await gotoPage(page, '/')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  const row = page.locator('.room-directory [data-project=notchrouter]')
+  // On a phone the rows are one tap further, behind the room's Projects label.
+  const phone = isPhone(testInfo)
+  const list = phone ? '.room-projects' : '.room-directory'
+  if (phone) await page.locator('.wall-label[data-wall=desk]').click()
+  const row = page.locator(`${list} [data-project=notchrouter]`)
   await row.click()
   const title = page.getByRole('heading', { level: 2, name: 'NotchRouter' })
   await expect(title).toBeFocused()
@@ -20,14 +24,14 @@ test('a project opens in the room, and Back returns to its row on Home', async (
   await page.goBack()
   await expect(title).toBeFocused()
 
-  // The next project replaces it, so one more Back is the whole room again.
+  // The next project replaces it, so one more Back is the list again.
   await page.getByRole('button', { name: 'Start/Sit' }).click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Start/Sit Predictor')
   await page.goBack()
-  const next = page.locator('.room-directory [data-project=start-sit]')
+  const next = page.locator(`${list} [data-project=start-sit]`)
   await expect(next).toBeFocused()
   await expect(next).toBeInViewport({ ratio: 1 })
-  await expect(page).toHaveURL(/:\d+\/$/)
+  await expect(page).toHaveURL(phone ? /#projects$/ : /:\d+\/$/)
 })
 
 test('a project in the close-up opens on its screen, plays, and Back returns to its row', async ({ page }) => {
@@ -153,7 +157,7 @@ test('Home shows the room and all its projects without scrolling', async ({ page
   await gotoPage(page, '/')
   for (const [width, height] of [[1440, 900], [1280, 720]]) {
     await page.setViewportSize({ width, height })
-    await expect(page.locator('.room-directory nav')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.room-directory [data-project=paxos]')).toBeInViewport({ ratio: 1 })
     await expect(page.locator('.model-toolbar')).toBeInViewport({ ratio: 1 })
   }
 })

@@ -19,9 +19,8 @@
 
 .room-header { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem; }
 .room-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; }
-.room-guide { display:flex; align-items:center; gap:18px; margin-top:8px; color:var(--color-text-secondary) }
+.room-guide { display:flex; align-items:center; gap:18px; color:var(--color-text-secondary) }
 .room-guide button { display:flex; align-items:center; gap:6px; min-height:44px; font-size:14px; font-weight:500; cursor:pointer }
-.room-guide button:first-child { color:var(--color-accent) }
 @media (hover:hover) and (pointer:fine) {
   .room-guide button:hover { color:var(--color-accent); text-decoration:underline; text-underline-offset:4px }
 }
@@ -29,8 +28,6 @@
   .room-header { align-items:center; gap:4px }
   .room-page .room-header h1 { font-size:clamp(1.85rem,8.5vw,3rem) }
   .room-header .room-chip { padding:0 8px; font-size:11px; gap:4px; letter-spacing:0 }
-  .room-guide { margin-top:0; justify-content:space-between; gap:6px }
-  .room-guide button { font-size:13px }
   .room-page .clay-overview { margin-top:6px; gap:12px }
 }
 

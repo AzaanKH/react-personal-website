@@ -2,7 +2,6 @@
    studio.css, desktopRoom.css and mobileRoom.css. */
 .home-intro { margin-top:10px; font-size:16px; line-height:1.5; color:var(--muted) }
 .home-intro b { font-weight:600; color:var(--color-text) }
-.home-intro a { font-weight:600; white-space:nowrap; color:var(--color-accent); text-underline-offset:4px }
 
 /* components/room/RoomDirectory.jsx */
 .room-directory { container-type:inline-size }
@@ -19,24 +18,16 @@
 .room-directory li a > svg:last-child { color:var(--muted) }
 .room-directory li a[data-lit] { background:var(--color-border-subtle) }
 .room-directory li a[data-lit] strong { color:var(--color-accent) }
-.room-directory .room-directory-rest { display:flex; align-items:center; min-height:44px; margin-top:8px; color:var(--muted) }
-.room-directory nav { display:grid; grid-template-columns:repeat(4,auto); gap:6px }
-.room-directory nav a {
-  display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0 6px;
-  border:1px solid var(--hairline); border-radius:12px; font-size:13px; font-weight:600; white-space:nowrap;
-}
-.room-directory nav svg { color:var(--color-accent) }
-@media (hover:hover) and (pointer:fine) {
-  .home-intro a:hover { text-decoration:underline }
-  .room-directory nav a:hover { color:var(--color-accent); border-color:currentColor }
-}
-/* On a phone, a dock: the projects are icons in one row and the areas quiet links under them, so
-   the screen goes to the room. The conditions are roomLocation.js's, not a class of the phone
-   layout, so that the prerendered page, which is the desktop's, has the dock as well. Its sizes
+.room-resume.on-phone { display:none }
+.room-guide { margin-block:16px 10px }
+.room-guide .room-resume { min-height:44px }
+/* On a phone the screen goes to the room. Upright, only the résumé is under it: the projects are
+   behind the room's Projects label. On its side, or without 3D (data-flat), they're a dock beside
+   or under it, one row of icons. The conditions are roomLocation.js's, not a class of the phone
+   layout, so that the prerendered page, which is the desktop's, matches. Its sizes
    follow the directory (cqw): on its side that is only half the screen. */
 @media (max-width:760px), (pointer:coarse) and (max-height:500px) and (max-width:960px) {
   .room-directory h2, .room-directory li small { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
-  .room-directory .room-directory-rest { display:none }
   .room-directory { position:relative }
   .room-directory ul { display:flex; justify-content:space-between; max-width:460px; margin-inline:auto }
   .room-directory li + li { border-top:0 }
@@ -53,32 +44,24 @@
   .room-directory li a > svg:last-child { display:none }
   .room-directory li a[data-lit] { background:none }
   .room-directory li a[data-lit] > svg { border-color:var(--color-accent) }
-  .room-directory nav { display:flex; justify-content:space-between; gap:0; max-width:460px; margin:8px auto 0; border-top:1px solid var(--hairline) }
-  .room-directory nav a { min-width:44px; padding:0 4px; border:0; color:var(--muted) }
+  .room-resume.on-phone { display:flex; width:max-content; min-width:172px; margin:10px auto 0 }
+}
+@media (max-width:760px) and (orientation:portrait) {
+  .clay-overview:not([data-flat]) .room-directory section { display:none }
 }
 .mobile-room .home-intro { margin:0 0 4px; font-size:clamp(13px,3.6vw,14.5px); line-height:1.4 }
 /* A line each on any phone 360px or wider, and one line on its side. */
 @media (orientation:portrait) and (min-width:360px) { .mobile-room .home-intro span { display:block } }
-@container (max-width:405px) {
-  .room-directory nav a { gap:5px; font-size:13px }
-  .room-directory nav svg { width:16px }
-}
-@container (max-width:335px) {
-  .room-directory nav svg { display:none }
-  .room-directory nav a { min-width:44px }
-}
 /* Without JavaScript there's only the picture of the room, so only its links that go somewhere:
-   the projects, to their case studies. */
+   the résumé, and the projects, to their case studies. */
 @media (scripting:none) {
-  .room-page :is(.area-pin, .model-toolbar, .room-guide, .room-directory-rest, .room-directory nav) { display:none }
+  .room-page :is(.area-pin, .model-toolbar, .room-guide button) { display:none }
+  .room-page .clay-overview .room-directory section { display:block }
 }
-.mobile-room .home-intro a { position:relative }
-.mobile-room .home-intro a::after { content:''; position:absolute; inset:-13px -6px }
 @media (min-width:1000px) and (max-height:800px) {
   .room-directory li a { min-height:48px; padding-block:4px }
   .room-directory li strong { font-size:16px }
   .room-directory li small { font-size:13px }
-  .room-directory .room-directory-rest { margin-top:0 }
 }
 
 /* An open project's number and buttons (components/room/RoomProject.jsx) */
@@ -126,5 +109,3 @@
 .mobile-collection > .notebook-part { padding-top:16px }
 @media (max-width:389px) { .mobile-back + h1:not(:has(svg)) { font-size:1.45rem } }
 @media (max-width:350px) { .title-rest { display:none } }
-/* Too narrow for the icons as well */
-@media (min-width:761px) { @container (max-width:372px) { .room-directory nav svg { display:none } } }

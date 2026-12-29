@@ -42,7 +42,7 @@ describe('room collections', () => {
     unmount()
     window.history.replaceState(null, '', '/')
     render(<RoomOverview />)
-    fireEvent.click(screen.getByRole('link', { name: 'About & blog' }))
+    fireEvent.click(screen.getByRole('button', { name: 'About & blog' }))
     expect(window.location.hash).toBe('#view-notebook')
     expect(screen.getByRole('link', { name: 'More about me' })).toHaveAttribute('href', '/about')
     fireEvent.click(screen.getByRole('button', { name: 'Blog' }))
@@ -97,7 +97,7 @@ describe('room collections', () => {
       await user.click(screen.getByRole('button', { name: 'Room overview' }))
       expect(focus).toHaveBeenLastCalledWith('home', false, false)
       expect(screen.getByRole('button', { name: 'Enter room' })).toBeInTheDocument()
-      await vi.waitFor(() => expect(screen.getByRole('link', { name: 'Shelf' })).toHaveFocus())
+      await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Shelf' })).toHaveFocus())
     } finally {
       context.mockRestore()
     }

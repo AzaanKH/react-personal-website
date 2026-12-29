@@ -20,9 +20,9 @@ export default function useRoomProject(location, setLocation) {
     leaving.current = false
     // Focus returns to the row that opened it, if that's what is showing now. The visit's first
     // Back also makes PageTransition focus the page's heading, before or after this: the
-    // mark tells it to use the row.
+    // mark tells it to use the row. An upright phone's map has no rows, and focuses its heading.
     const row = !project && last.current
-      .map(slug => slug && document.querySelector(`[data-project="${slug}"]`)).find(Boolean)
+      .map(slug => slug && document.querySelector(`[data-project="${slug}"]`)).find(element => element?.checkVisibility?.() ?? element)
     if (row) {
       row.dataset.pageFocus = 'first'
       row.focus()

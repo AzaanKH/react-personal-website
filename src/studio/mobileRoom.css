@@ -182,15 +182,25 @@
   .mobile-room-bar .room-chip { font-size: 12px; padding: 0 }
 }
 /* The room runs from edge to edge, past the page's margins, on any phone tall enough. The map
-   leaves space for the projects and the areas below it, and a close-up for the start of
-   its collection. */
+   leaves space for the résumé below it, and a close-up for the start of its collection. */
 @media (orientation: portrait) {
+  .room-page { --map: clamp(230px, 100svh - var(--header) - 172px - var(--bottom), min(100vw, 640px) * 1.3) }
   /* Edge to edge as well, like the bar above it. That covers a border, so the line is drawn. */
   .mobile-choices { border-bottom: 0; padding-bottom: 1px; border-image: linear-gradient(var(--color-bg), var(--color-bg)) fill 0 / 0 / 0 100vw }
   .mobile-choices::after { content: ''; position: absolute; inset: auto 0 0; height: 1px; background: var(--hairline) }
   .mobile-room .clay-overview .seasonal-studio, .mobile-room .clay-overview .seasonal-studio .model { width: 100% }
   .mobile-room .clay-overview { --stage: min(100vw, 640px, max(300px, (100svh - var(--header) - 262px) * 1.16)) }
-  .mobile-room .clay-overview[data-focus=home] { --stage: min(100vw, 640px, max(255px, (100svh - var(--header) - 280px) * 1.16)) }
+  .mobile-room .clay-overview[data-focus=home] { --stage: min(100vw, 640px); gap: 0 }
+  /* Whatever height the name, the introduction and the résumé leave. The camera fits the room to
+     it (tall in camera.js). */
+  .mobile-room .clay-overview[data-focus=home] .model-view { aspect-ratio: auto; height: var(--map) }
+  .mobile-room .clay-overview[data-flat] { --stage: min(100vw, 640px, max(255px, (100svh - var(--header) - 280px) * 1.16)) }
+  .mobile-room .clay-overview[data-flat][data-focus=home] .model-view { aspect-ratio: 10.6/9.1; height: auto }
+  /* The projects' screens leave room for all five rows of their list. Not from inside, where a
+     picture this wide would cut off the upper ones. */
+  .mobile-room .clay-overview[data-focus=desk]:not([data-project], [data-inside]) .model-view { aspect-ratio: auto; height: clamp(200px, 100svh - var(--header) - var(--area-bar) - 296px, var(--stage) * .8585) }
+  .mobile-room [data-focus=desk] .room-project-row .clay-project { min-height: 54px; padding: 6px 2px; gap: 12px }
+  .mobile-room [data-focus=desk] .room-project-study { display: none }
   /* The controls take the empty corners either side of the room's front one, over the picture. */
   .mobile-room .clay-overview[data-focus=home] .model { position: relative }
   .mobile-room .clay-overview[data-focus=home] .model-toolbar { position: absolute; inset: auto 0 0; margin: 0; pointer-events: none }
@@ -376,7 +386,8 @@
     .room-header h1 { font-size: clamp(1.75rem, 8.6vw, 2.5rem); line-height: 32px; height: 32px }
     .home-intro { margin: 14px 0 0; font-size: clamp(13px, 3.6vw, 14.5px); line-height: 1.4 }
     .room-guide, .secrets-slot { display: none }
-    .clay-overview { --stage: min(100vw, 640px, max(255px, (100svh - var(--header) - 280px) * 1.16)); margin-top: 4px; gap: 10px }
+    .clay-overview { --stage: min(100vw, 640px); margin-top: 4px; gap: 0 }
+    .model-view { aspect-ratio: auto; height: var(--map) }
     .clay-overview .model { width: 100%; margin: 0 }
     .model-stage { width: var(--stage); margin-inline: calc((100% - var(--stage)) / 2) }
     .clay-overview .model { position: relative }

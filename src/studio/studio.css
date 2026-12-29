@@ -196,6 +196,8 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
   .scene-label[data-small] b { font-size:12px }
 }
 
+/* Only a landmark: the labels are placed over the canvas. */
+.room-areas { display:contents }
 /* The map's labels (OverviewPins in Diorama.jsx): a dot until the room has swung, then
    its name, and its second line while pointed at. The names pop out from left to right;
    only that change waits, so its delay is on the name's scale and the dot's. */

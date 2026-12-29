@@ -38,7 +38,7 @@ export const CURRENT_READ = readingBook ? { ...readingBook, progress: status.rea
 
 // The room directory and its matching camera views.
 export const WALLS = [
-  { id: 'desk', name: 'Projects', hint: 'One project per screen', title: 'Projects' },
+  { id: 'desk', name: 'Projects', hint: 'Each screen is something I built', title: 'Projects' },
   { id: 'screen', name: 'TV & games', short: 'TV', hint: 'Consoles, movies and shows', title: 'TV and games' },
   { id: 'shelf', name: 'Shelf', hint: 'Books, favorites, keepsakes', title: 'The shelf' },
   { id: 'window', name: 'Seattle', hint: 'My photos and contact info', title: 'Seattle from Kerry Park' },

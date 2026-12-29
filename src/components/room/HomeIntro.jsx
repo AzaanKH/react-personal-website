@@ -4,8 +4,7 @@ export default function HomeIntro() {
     <p className="home-intro">
       I build developer tools and fantasy football apps.{' '}
       <span>
-        <b>Open to software engineering roles.</b>{' '}
-        <a href="/Azaan_Resume.pdf" target="_blank" rel="noopener noreferrer">View résumé</a>
+        <b>Open to software engineering roles.</b>
       </span>
     </p>
   )

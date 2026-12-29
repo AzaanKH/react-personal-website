@@ -64,21 +64,21 @@ describe('the Room’s labels', () => {
     expect(states()).toEqual(all('name'))
   })
 
-  it('opens one at a time, from the label or its row, and hides them all on a wall', async () => {
+  it('opens one at a time, for a mouse, and hides them all on a wall', async () => {
     await open()
     onScreen(false)
-    const row = screen.getByRole('link', { name: 'Shelf' })
-    fireEvent.pointerEnter(row, { pointerType: 'mouse' })
+    fireEvent.pointerEnter(label('shelf'), { pointerType: 'mouse' })
     expect(states()).toEqual(['name', 'open', 'name', 'name', 'name'])
     fireEvent.pointerEnter(label('desk'), { pointerType: 'mouse' })
     expect(states()).toEqual(['name', 'name', 'open', 'name', 'name'])
     fireEvent.pointerLeave(label('desk'))
     fireEvent.pointerEnter(label('window'), { pointerType: 'touch' })
-    expect(states()).toEqual(['name', 'open', 'name', 'name', 'name'])
+    expect(states()).toEqual(all('name'))
 
-    fireEvent.click(row)
+    fireEvent.pointerEnter(label('shelf'), { pointerType: 'mouse' })
+    fireEvent.click(label('shelf'))
     expect(states()).toEqual(all('off'))
-    // The row left with the mouse still on it.
+    // It left with the mouse still on it.
     fireEvent.click(screen.getByRole('button', { name: 'Room overview' }))
     expect(states()).toEqual(all('name'))
   })

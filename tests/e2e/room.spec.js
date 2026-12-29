@@ -471,7 +471,7 @@ test('reloading another page keeps the first Home rotation hint', async ({ page 
   await expect.poll(() => page.evaluate(() => window.swung), { timeout: 90_000 }).toBe(1)
 })
 
-test('the map’s labels: named after the swing, opened by their row, and dragged to turn the room', async ({ page }, testInfo) => {
+test('the map’s labels: named after the swing, opened by the mouse, and dragged to turn the room', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Mouse only, once in Chromium')
   // What the Desk's label looked like while it was a dot. Without a graphics card the names
   // can be out before a check from here gets an answer, so the page keeps the record.
@@ -500,7 +500,7 @@ test('the map’s labels: named after the swing, opened by their row, and dragge
   expect(await page.evaluate(() => [...window.dots])).toEqual(['0 0'])
   const desk = page.locator('.wall-label[data-wall=desk]')
   const shelf = page.locator('.wall-label[data-wall=shelf]')
-  await page.locator('.room-directory [data-view=shelf]').hover()
+  await shelf.hover()
   await expect(shelf).toHaveAttribute('data-state', 'open')
   await expect.poll(() => drawn('shelf', full)).toBe(shown)
   await expect.poll(() => drawn('shelf', small)).toBe('0 1 none')
@@ -566,18 +566,24 @@ test('the room has the space, and what is around it stays in view', async ({ pag
   const scene = page.locator('.model-view')
   if (isMobile) {
     // From edge to edge on a tall phone, with the page no wider for it. Everything Home offers is
-    // in view, down to the areas, on a short one too.
+    // in view, down to the résumé, on a short one too.
     const { width } = page.viewportSize()
-    const areas = page.locator('.room-directory nav')
-    const rows = page.locator('.room-directory [data-project]')
+    const resume = page.locator('.room-directory').getByRole('link', { name: 'View résumé' })
     for (const height of [900, 740, 664, 553]) {
       await page.setViewportSize({ width, height })
-      if (height >= 740) await expect.poll(async () => Math.round((await scene.boundingBox()).width)).toBe(width)
+      await expect.poll(async () => Math.round((await scene.boundingBox()).width)).toBe(width)
       // The labels follow the room to its new size a frame later.
       await expect.poll(() => main.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
-      await expect(rows.last(), `The last project at ${height}px`).toBeInViewport({ ratio: .99 })
-      await expect(areas, `The areas at ${height}px`).toBeInViewport({ ratio: .99 })
+      await expect(resume, `The résumé at ${height}px`).toBeInViewport({ ratio: .99 })
     }
+    // One tap on Projects shows all five, under their screens.
+    await page.setViewportSize({ width, height: 664 })
+    const projects = page.locator('.wall-label[data-wall=desk]')
+    await projects.tap()
+    await expect(page.locator('.room-projects [data-project]')).toHaveCount(5)
+    await expect(page.locator('.room-projects [data-project]').last()).toBeInViewport({ ratio: .99 })
+    await page.locator('.mobile-back').tap()
+    await expect(projects).toBeVisible()
     // A finger's width each, the room's controls too.
     const small = await page.locator('.room-directory :is(a, button), .model-toolbar button, .wall-label').evaluateAll(all => all
       .filter(element => element.checkVisibility({ visibilityProperty: true }))
@@ -586,11 +592,11 @@ test('the room has the space, and what is around it stays in view', async ({ pag
     return
   }
   // Going closer or inside once scrolled this row under the header.
-  const browse = page.getByText('Browse all collections')
+  const resume = page.locator('.room-guide .room-resume')
   const guide = page.getByRole('button', { name: 'Show me around' })
-  for (const target of ['.room-directory [data-view=screen]', '.clay-back', '.enter-room']) {
+  for (const target of ['.wall-label[data-wall=screen]', '.clay-back', '.enter-room']) {
     await page.locator(target).click()
-    await expect(browse).toBeInViewport({ ratio: 1 })
+    await expect(resume).toBeInViewport({ ratio: 1 })
     await expect(guide).toBeInViewport({ ratio: 1 })
     await expect(page.locator('.model-toolbar')).toBeInViewport({ ratio: 1 })
     expect(await main.evaluate(element => element.scrollTop)).toBe(0)
@@ -745,7 +751,8 @@ test('the Home link shows the whole room from its top', async ({ page, isMobile 
   await page.locator('.enter-room').click()
   await expect(page.locator('.clay-overview')).toHaveAttribute('data-inside', 'true')
   if (!isMobile) await page.locator('.enter-room').click() // the list isn't shown inside
-  await page.locator('.room-directory [data-project=paxos]').click()
+  if (isMobile) await page.locator('.wall-label[data-wall=desk]').click()
+  await page.locator(isMobile ? '.room-projects [data-project=paxos]' : '.room-directory [data-project=paxos]').click()
   await expect(page.locator('.room-project')).toBeVisible()
   await page.locator('#main').evaluate(main => main.scrollTo(0, 200))
   await page.locator('header a[href="/"]').first().click()
@@ -763,7 +770,7 @@ test('the tour keeps what it talks about in view', async ({ page, isMobile }) =>
   const tour = page.locator('.room-tour')
   await expect(tour).toContainText('Start with a project')
   // From a close-up it goes to the whole room first.
-  await expect(page.locator('.room-directory [data-project]').first()).toBeInViewport({ ratio: .99 })
+  await expect(page.locator(isMobile ? '.wall-label[data-wall=desk]' : '.room-directory [data-project] >> nth=0')).toBeInViewport({ ratio: .99 })
   await tour.getByRole('button', { name: 'Next' }).click()
   if (isMobile) await expect(page.locator('.model-view')).toBeInViewport({ ratio: .7 })
   await tour.getByRole('button', { name: 'Next' }).click()
@@ -777,7 +784,7 @@ test('a short window on a computer keeps its own layout', async ({ page, isMobil
   await page.setViewportSize({ width: 1100, height: 480 })
   await gotoPage(page, '/')
   await expect(page.locator('h1')).toBeInViewport({ ratio: 1 })
-  await expect(page.getByText('Browse all collections')).toBeVisible()
+  await expect(page.locator('.room-guide .room-resume')).toBeVisible()
   // Opening the tallest project once left its way back under the header.
   await page.setViewportSize({ width: 800, height: 600 })
   await page.locator('.room-directory [data-project=notchrouter]').click()
@@ -852,7 +859,7 @@ test('the smallest maps still name all five labels', async ({ page, isMobile }) 
 
 test('a finger on a label scrolls the page up and down, and turns the room sideways', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone-chromium', 'Real touches need Chromium’s devtools protocol')
-  await page.setViewportSize({ width: 375, height: 480 }) // short enough to scroll
+  await page.setViewportSize({ width: 375, height: 390 }) // short enough to scroll
   await gotoPage(page, '/')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('.wall-label[data-state=name]')).toHaveCount(5, { timeout: 15_000 })
@@ -941,15 +948,15 @@ test('inside the room, a drag past the end eases back to the TV', async ({ page 
 
 // iOS Safari has already drawn the page it swipes back to, so the first frame after that has
 // to match it: no flight back from the close-up, and nothing in its old place.
-const ready = '.wall-label[data-state=name]'
+const ready = '.room-areas .wall-label[data-state=name]'
 const marks = '.wall-label'
-for (const [from, open] of [['a project', '[data-project=paxos]'], ['the shelf', '[data-view=shelf]']]) {
+for (const [from, open] of [['the projects', 'desk'], ['the shelf', 'shelf']]) {
   test(`a swipe back from ${from} lands in one frame`, async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Only touch screens swipe back')
     test.slow() // Draws the 3D room twice
     await gotoPage(page, '/')
     await expect(page.locator(ready)).not.toHaveCount(0, { timeout: 40_000 })
-    await page.locator(`.room-directory ${open}`).tap()
+    await page.locator(`.wall-label[data-wall=${open}]`).tap()
     await page.mouse.move(1, 1) // or WebKit's stand-in for a finger lights the row it's left on
     await expect(page.locator(ready)).toHaveCount(0)
     await page.evaluate(marks => {
