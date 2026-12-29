@@ -77,6 +77,8 @@
 /* Reset comes once the room has been turned. */
 .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-reset { transition: opacity .2s, visibility .2s }
 .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-reset[data-idle] { visibility: hidden; opacity: 0 }
+/* Back from a close-up by a swipe, it's gone at once: Safari has already drawn the page without it. */
+.mobile-room .clay-overview[data-focus=home][data-swiped] .model-toolbar .model-reset { transition: none }
 /* Under the toolbar, over the list, so the room stays in view. */
 .mobile-room .look-panel { scroll-margin:calc(var(--header) + var(--area-bar) + 6px) 0 calc(var(--bottom) + 10px); right:0; translate:none; bottom:auto; top:calc(100% + 8px); width:min(348px, 89vw); transform-origin:top right }
 /* It only fades in: LookMenu.jsx scrolls to it as it opens, and scaled down it measured short. */
@@ -234,6 +236,8 @@
    opens above it, from the room's left edge. */
 @media (orientation: landscape) and (max-height: 500px) {
   .mobile-room .look-menu { position: static }
+  /* Over the column beside it, which the panel reaches into. Under the bar above. */
+  .mobile-room .clay-overview .seasonal-studio:has(.look-panel) { z-index: 3 }
   .mobile-room .look-panel { left: 0; right: auto; top: auto; bottom: calc(100% + 6px); transform-origin: bottom left }
   /* One row: with Safari's tab bar there's no height for two. */
   .mobile-room .look-panel:has(.look-moving) { display: flex; width: min(440px, 89vw) }

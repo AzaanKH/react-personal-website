@@ -921,11 +921,33 @@ test('inside the room on a phone, the labels stay clear of the buttons', async (
   await page.locator('.enter-room').click()
   await expect(page.locator('.clay-overview')).toHaveAttribute('data-inside')
   await expect(page.locator('.wall-label[data-wall=notebook]')).toBeVisible()
-  await expect.poll(() => page.evaluate(() => {
+  const covered = () => page.evaluate(() => {
     const boxes = selector => [...document.querySelectorAll(selector)].filter(el => el.checkVisibility({ visibilityProperty: true })).map(el => el.getBoundingClientRect())
     const buttons = boxes('.model-toolbar button')
     return boxes('.wall-label').filter(a => buttons.some(b => a.left < b.right && b.left < a.right && a.top < b.bottom - .5 && b.top < a.bottom - .5)).length
-  })).toBe(0)
+  })
+  await expect.poll(covered).toBe(0)
+  // A small turn doesn't lose the one that starts at the edge.
+  const { x, y, width } = await page.locator('.model-view').boundingBox()
+  await page.mouse.move(x + width / 2, y + 60)
+  await page.mouse.down()
+  await page.mouse.move(x + width / 2 + 18, y + 60, { steps: 4 })
+  await page.mouse.up()
+  await expect(page.locator('.wall-label[data-wall=notebook]')).toBeVisible()
+  await expect.poll(covered).toBe(0)
+})
+
+test('on its side, the Moving scenery switch can be pressed', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'A phone held sideways')
+  await page.setViewportSize({ width: 750, height: 340 })
+  await gotoPage(page, '/')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Style: Clay' }).click()
+  await page.getByRole('radio', { name: 'Anime' }).check({ force: true })
+  const moving = page.getByRole('switch', { name: 'Moving scenery' })
+  await expect(moving).toBeChecked()
+  await moving.click()
+  await expect(moving).not.toBeChecked()
 })
 
 test('on its side, the dock keeps to its half of the screen', async ({ page }, testInfo) => {

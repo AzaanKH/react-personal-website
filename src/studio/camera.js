@@ -200,8 +200,10 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       const { element, point, onLeft, label, halfWidth } = pin
       looks.shift(element.dataset.wall, projected.copy(point))
       projected.project(camera)
+      // Inside the room a label waits at the edge for a little, as About & blog starts there.
+      const past = label ? .15 * t : 0
       element.hidden = Math.abs(projected.z) > 1 || (onLeft && !left.visible)
-        || Math.abs(projected.x) > .95 || Math.abs(projected.y) > .94
+        || Math.abs(projected.x) > .95 + past || Math.abs(projected.y) > .94 + past
       pin.x = (projected.x + 1) * width / 2
       pin.y = (1 - projected.y) * height / 2
       if (label && !element.hidden && element.style.visibility === 'visible') labels.push({ pin, x: pin.x, y: pin.y, halfWidth })
