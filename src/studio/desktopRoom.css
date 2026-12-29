@@ -131,9 +131,10 @@
     /* Into the page's right margin too. */
     .model-view { aspect-ratio:auto; width:calc(100% + max(0px, (100vw - var(--page-width)) / 2 - 24px)); height:max(380px, 100dvh - var(--header) - 20px) }
     .model-view canvas:focus-visible { outline-offset:-4px }
-    /* An open label stands clear of what it moves: the books, the city's lights, the notebook. */
-    .wall-label[data-wall=shelf] .scene-label:not([data-small]) { top:calc(50% + 4.4cqw) }
-    .wall-label[data-wall=window] .scene-label:not([data-small]) { top:calc(50% - 4.4cqw) }
+    /* An open label stands clear of what it moves: the books, the city's lights, the notebook.
+       No further than 46px, where it still touches its button, or the pointer couldn't reach it. */
+    .wall-label[data-wall=shelf] .scene-label:not([data-small]) { top:calc(50% + min(4.4cqw, 46px)) }
+    .wall-label[data-wall=window] .scene-label:not([data-small]) { top:calc(50% - min(4.4cqw, 46px)) }
     .wall-label[data-wall=notebook] .scene-label:not([data-small]) { top:calc(50% - 1.4cqw) }
     .clay-collection { align-self:end; padding-block:24px 26px }
 

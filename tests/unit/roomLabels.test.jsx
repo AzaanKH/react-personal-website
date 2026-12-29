@@ -61,6 +61,13 @@ describe('the Room’s labels', () => {
     expect(engine.stir).toHaveBeenLastCalledWith()
   })
 
+  it('moves the helmet when the book being read isn’t on the shelf', async () => {
+    fetch.mockImplementation(async () => Response.json({ reading: { title: 'Another book' } }))
+    await open()
+    fireEvent.pointerEnter(label('shelf'), { pointerType: 'mouse' })
+    await waitFor(() => expect(engine.stir).toHaveBeenLastCalledWith('shelf', 'helmet'))
+  })
+
   it('names them at once when the swing won’t play', async () => {
     await open()
     onScreen(false)

@@ -85,6 +85,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   }
   pose(initialView)
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const computer = window.matchMedia('(min-width: 1000px)')
   let frame
   // Whether a page is showing the room, whether it's on screen, and the frames drawn at rest.
   let attached = false
@@ -142,12 +143,14 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     const extent = { width: Math.max(bounds.width, bounds.height * aspect), height: Math.max(bounds.height, bounds.width / aspect) }
     const tall = T.MathUtils.clamp((shape / aspect - 1) / .15, 0, 1) * current.overview * (1 - t)
     const wide = T.MathUtils.clamp((aspect / shape - 1) / .06, 0, 1) * current.overview * (1 - t)
-    const low = looks.stage.fit === 1 ? wide : 0
+    const low = computer.matches && looks.stage.fit === 1 ? wide : 0
     const pitch = current.pitch + .12 * tall - Math.min(.14, Math.max(0, current.pitch - .2)) * low
     const y = current.y - looks.stage.drop * current.overview * (1 - t)
     const angle = current.angle + sway
     const camera = lens = t > 0 ? perspective : ortho
-    const fit = overviewZoom(angle, pitch, extent, T.MathUtils.lerp(.92, .985, Math.max(tall, low)), T.MathUtils.lerp(.92, low ? .985 : .96, wide)) / defaultView.zoom
+    // A computer's map has its corners free, so the room can come nearer the top and bottom.
+    const roomy = T.MathUtils.lerp(.92, .96, T.MathUtils.clamp((width - 640) / 120, 0, 1))
+    const fit = overviewZoom(angle, pitch, extent, T.MathUtils.lerp(.92, .985, Math.max(tall, low)), T.MathUtils.lerp(roomy, .985, low)) / defaultView.zoom
     // A close-up on a wide canvas (a phone's projects) has space at its sides, so it comes a
     // little nearer, and to the right, as the wall ends on the left.
     const near = T.MathUtils.lerp(T.MathUtils.clamp(aspect / shape, 1, 1.2), 1, Math.max(current.overview, t))
@@ -489,6 +492,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     },
     // Moves something in the area whose label is pointed at (model.js). On the shelf it's `id`.
     stir(area = null, id = null) {
+      if (!attached) return
       stir.set(area, id)
       startScreens()
     },

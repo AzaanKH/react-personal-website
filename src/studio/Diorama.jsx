@@ -104,10 +104,9 @@ const DOOR_NAMED_MS = 4000
 let doorNamed = false
 
 // Moves something in the area whose label is pointed at. On the shelf it's the book being read,
-// which the note beside the map names, or a favorite if that book isn't there.
-const [favorite] = OBJECTS.filter(item => item.source)
+// which the note beside the map names, or the helmet if that book isn't there.
 function Stir({ engine, area }) {
-  const id = useCurrentRead()?.id ?? favorite.id
+  const id = useCurrentRead()?.id ?? 'helmet'
   useEffect(() => {
     const room = engine.current
     room?.stir?.(area, id)
@@ -277,7 +276,7 @@ function Stage({
               if (bank) browse(bank)
             }}
             onLostPointerCapture={() => engine.current?.end()} />
-          {ready && near && view === 'home' && !inside && <Stir engine={engine} area={near} />}
+          {ready && !phone && near && view === 'home' && !inside && <Stir engine={engine} area={near} />}
           {setLit && <ProjectPins visible={screensShow} view={view} lit={lit} setLit={setLit} onOpen={onOpenProject} {...dragThrough} />}
           <OverviewPins visible={view === 'home'} waiting={due && status !== 'static'} phone={phone} lit={screensShow && lit} near={near} setNear={setNear} onGo={onGo} {...dragThrough} />
           {SHELF_GROUPS.filter(item => item.id !== 'keepsakes').map(({ id, label }) => (
