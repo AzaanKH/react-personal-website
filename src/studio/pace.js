@@ -86,3 +86,7 @@ export function createStamina(tell) {
     },
   }
 }
+
+// One frame of whatever comes forward as it's pointed at, from 0 to 1 and back.
+export const approach = (amount, goal, dt) => (Math.abs(goal - amount) < .01 ? goal
+  : amount + (goal - amount) * (1 - Math.exp(-dt / .07)))

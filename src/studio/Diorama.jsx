@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { CircleQuestionMark, DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Plus, RotateCcw } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
+import useCurrentRead from '../lib/currentRead'
 import { usePageEntered } from '../lib/pageEntered'
 import SecretsHud from '../components/room/SecretsHud'
 import LookMenu from './LookMenu'
@@ -101,6 +102,19 @@ function ProjectPins({ visible, view, lit, setLit, onOpen, ...dragThrough }) {
 // its icon.
 const DOOR_NAMED_MS = 4000
 let doorNamed = false
+
+// Moves something in the area whose label is pointed at. On the shelf it's the book being read,
+// which the note beside the map names, or a favorite if that book isn't there.
+const [favorite] = OBJECTS.filter(item => item.source)
+function Stir({ engine, area }) {
+  const id = useCurrentRead()?.id ?? favorite.id
+  useEffect(() => {
+    const room = engine.current
+    room?.stir?.(area, id)
+    return () => room?.stir?.()
+  }, [engine, area, id])
+  return null
+}
 
 // The room's scene: its map, each wall's controls, and the toolbar. `still` moves to the
 // next view without flying.
@@ -263,6 +277,7 @@ function Stage({
               if (bank) browse(bank)
             }}
             onLostPointerCapture={() => engine.current?.end()} />
+          {ready && near && view === 'home' && !inside && <Stir engine={engine} area={near} />}
           {setLit && <ProjectPins visible={screensShow} view={view} lit={lit} setLit={setLit} onOpen={onOpenProject} {...dragThrough} />}
           <OverviewPins visible={view === 'home'} waiting={due && status !== 'static'} phone={phone} lit={screensShow && lit} near={near} setNear={setNear} onGo={onGo} {...dragThrough} />
           {SHELF_GROUPS.filter(item => item.id !== 'keepsakes').map(({ id, label }) => (

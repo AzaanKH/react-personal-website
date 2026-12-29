@@ -58,6 +58,8 @@ The room is Home: the projects are on its screens and the interests are around i
 - From 1000px wide, the page is one grid (end of `studio/desktopRoom.css`): the room takes the whole height at the right, and the title, the résumé, the tour and the project list share the left column, on the map and in the close-ups, so the picture never changes sides. Close-ups and the inside view hide the title (it's still the `h1`) and keep that row in view.
 - On the map the room fills the window under the header (`roomy` in `studio/camera.js`) and its controls are round icons in the bottom right corner. In a close-up its height leaves 92px for the toolbar. Either way it all fits without scrolling, and nothing scrolls the page on the way in or out.
 - The bottom of the column lists the projects by name. While a label is pointed at, a note on what's behind it (`components/room/AreaNote.jsx`) takes their place, in the same cell so that nothing moves. The tour speaks from there too, so it covers nothing it talks about, and rings the labels rather than the canvas.
+- Something in the area moves as well (`stir` in `studio/model.js`): the book being read slides out, the TV comes forward, the notebook's cover lifts, the city's lights all come on. One small thing each, back when the pointer leaves, and nothing under reduced motion. An open label is moved off it in `desktopRoom.css`.
+- Clay is seen from a little lower on a wide canvas, which makes the whole room about 15% bigger (`low` in `draw`, `studio/camera.js`). The styles with scenery already fill the frame, so they keep the higher view: any closer cuts off their sky and lettering.
 - The map has no turn buttons: drag it, or use the arrow keys with the canvas focused.
 
 ## The page on a phone

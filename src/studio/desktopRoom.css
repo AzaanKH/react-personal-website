@@ -128,8 +128,13 @@
     margin-block:0;
     .seasonal-studio { top:var(--header) }
     .model { position:relative; width:100% }
-    .model-view { aspect-ratio:auto; height:max(380px, 100dvh - var(--header) - 20px) }
+    /* Into the page's right margin too. */
+    .model-view { aspect-ratio:auto; width:calc(100% + max(0px, (100vw - var(--page-width)) / 2 - 24px)); height:max(380px, 100dvh - var(--header) - 20px) }
     .model-view canvas:focus-visible { outline-offset:-4px }
+    /* An open label stands clear of what it moves: the books, the city's lights, the notebook. */
+    .wall-label[data-wall=shelf] .scene-label:not([data-small]) { top:calc(50% + 4.4cqw) }
+    .wall-label[data-wall=window] .scene-label:not([data-small]) { top:calc(50% - 4.4cqw) }
+    .wall-label[data-wall=notebook] .scene-label:not([data-small]) { top:calc(50% - 1.4cqw) }
     .clay-collection { align-self:end; padding-block:24px 26px }
 
     /* The projects, by name. A note on the area being pointed at takes their place, and is in the
@@ -149,7 +154,7 @@
     .room-directory li a[data-lit] { background:none }
 
     /* Round icons. The door says its name when it's pointed at. */
-    .model-toolbar { position:absolute; inset:auto 0 18px; margin:0; gap:10px; justify-content:flex-end; pointer-events:none }
+    .model-toolbar { position:absolute; inset:auto 0 6px; margin:0; gap:10px; justify-content:flex-end; pointer-events:none }
     .model-toolbar > * { pointer-events:auto }
     .model-toolbar > :is([title="Turn left"],[title="Turn right"],span,i) { display:none }
     .model-toolbar .model-reset { margin-right:0; transition:opacity .2s,visibility .2s }

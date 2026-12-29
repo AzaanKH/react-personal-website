@@ -67,6 +67,7 @@ export function buildSetup(parts, setWall, palette, season) {
   box(2.33,1,-2.56,3.76,.17,1.16,ivory,.019)
   box(2.33,1.12,-2.47,1.76,.08,.48,dark,.04)
   box(2.33,1.26,-2.55,.38,.27,.19,dark)
+  setWall('tv')
   box(2.33,2.26,-2.56,3.3,1.92,.13,dark,.047)
   panel('game',2.33,2.26,-2.48,3.16,1.76)
   ball(3.84,1.338,-2.48,.021,.021,.021,'#ff5546',0,0,true)

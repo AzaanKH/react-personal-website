@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const engine = vi.hoisted(() => ({
-  light() {}, focus() {}, turn() {}, dispose() {}, project() {}, start: vi.fn(), drag: vi.fn(), end: vi.fn(), peek: vi.fn(), tapBank() {},
+  light() {}, focus() {}, turn() {}, dispose() {}, project() {}, start: vi.fn(), drag: vi.fn(), end: vi.fn(), peek: vi.fn(), stir: vi.fn(), tapBank() {},
 }))
 vi.mock('../../src/studio/camera', () => ({ mountRoom: () => engine }))
 
@@ -50,6 +50,15 @@ describe('the Room’s labels', () => {
     expect(states()).toEqual(all('dot'))
     await finishPeek()
     expect(states()).toEqual(all('name'))
+  })
+
+  it('slides out the book being read while the shelf is pointed at, and puts it back', async () => {
+    const { CURRENT_READ } = await import('../../src/data/room')
+    await open()
+    fireEvent.pointerEnter(label('shelf'), { pointerType: 'mouse' })
+    expect(engine.stir).toHaveBeenLastCalledWith('shelf', CURRENT_READ.id)
+    fireEvent.pointerLeave(label('shelf'), { pointerType: 'mouse' })
+    expect(engine.stir).toHaveBeenLastCalledWith()
   })
 
   it('names them at once when the swing won’t play', async () => {

@@ -15,7 +15,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   const room = buildRoom(season)
-  const { left, back, enclosure, shelf, lift, isolate, screens, openMac, lid, showSeason, notebook } = room
+  const { left, back, enclosure, shelf, lift, isolate, screens, openMac, lid, showSeason, notebook, stir } = room
   const looks = createLooks(renderer, room, season)
   // Turning the camera moves no shadow, so the shadow map is drawn again only when something
   // that casts one has moved, come or gone.
@@ -134,18 +134,20 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     soonFrame = 0
     const { zoom, z, inside: t, yaw, tilt } = current
     // The frame grows to the canvas's shape. A tall one (an upright phone's map) also sees the
-    // room from a little higher and closer to its edges, which fills it better.
+    // room from a little higher and closer to its edges, which fills it better. A wide one (a
+    // computer's) sees it from lower, where the room is less tall, so all of it can be bigger. Not
+    // in a style with scenery, which would be cut off.
     const aspect = width / height
     const shape = bounds.width / bounds.height
     const extent = { width: Math.max(bounds.width, bounds.height * aspect), height: Math.max(bounds.height, bounds.width / aspect) }
     const tall = T.MathUtils.clamp((shape / aspect - 1) / .15, 0, 1) * current.overview * (1 - t)
-    const pitch = current.pitch + .12 * tall
+    const wide = T.MathUtils.clamp((aspect / shape - 1) / .06, 0, 1) * current.overview * (1 - t)
+    const low = looks.stage.fit === 1 ? wide : 0
+    const pitch = current.pitch + .12 * tall - Math.min(.14, Math.max(0, current.pitch - .2)) * low
     const y = current.y - looks.stage.drop * current.overview * (1 - t)
     const angle = current.angle + sway
     const camera = lens = t > 0 ? perspective : ortho
-    // A computer's map has its corners free, so the room can come nearer the top and bottom.
-    const roomy = T.MathUtils.lerp(.92, .96, T.MathUtils.clamp((width - 640) / 120, 0, 1))
-    const fit = overviewZoom(angle, pitch, extent, T.MathUtils.lerp(.92, .985, tall), roomy) / defaultView.zoom
+    const fit = overviewZoom(angle, pitch, extent, T.MathUtils.lerp(.92, .985, Math.max(tall, low)), T.MathUtils.lerp(.92, low ? .985 : .96, wide)) / defaultView.zoom
     // A close-up on a wide canvas (a phone's projects) has space at its sides, so it comes a
     // little nearer, and to the right, as the wall ends on the left.
     const near = T.MathUtils.lerp(T.MathUtils.clamp(aspect / shape, 1, 1.2), 1, Math.max(current.overview, t))
@@ -332,8 +334,9 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     const demoMoving = screens.step(dt, reduce.matches)
     const tvMoving = tv?.step(dt, now)
     const pagesMoving = notebook.step(dt, reduce.matches)
+    const stirring = stir.step(dt, reduce.matches)
     if (!flying && !peekFrame) draw()
-    screenFrame = macMoving || demoMoving || tvMoving || pagesMoving ? requestAnimationFrame(runScreens) : 0
+    screenFrame = macMoving || demoMoving || tvMoving || pagesMoving || stirring ? requestAnimationFrame(runScreens) : 0
   }
   function startScreens() {
     if (screenFrame) return
@@ -444,6 +447,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       screens.point(null)
       screens.step(1, true)
       if (tv) tv = showSeason()
+      stir.set(null)
+      stir.step(1, true)
       notebook.set(null)
       notebook.step(0, true)
       highlighted = null
@@ -480,6 +485,11 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     // Brings a project's screen forward, as its row or the screen itself is pointed at.
     point(slug = null) {
       screens.point(slug)
+      startScreens()
+    },
+    // Moves something in the area whose label is pointed at (model.js). On the shelf it's `id`.
+    stir(area = null, id = null) {
+      stir.set(area, id)
       startScreens()
     },
     // The project whose screen is under the pointer, or null.

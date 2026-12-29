@@ -189,6 +189,7 @@ export function createNotebook(parent, solid, { trim, milk }) {
   slide.add(leaf)
   const open = { x: 0, v: 0 }, turned = { x: 0, v: 0 }
   const goal = { open: 0, turned: 0 }
+  let peeked = false
   const place = () => {
     slide.position.x = -(1 - open.x) * W / 2
     cover.rotation.z = open.x * Math.PI
@@ -205,8 +206,11 @@ export function createNotebook(parent, solid, { trim, milk }) {
       goal.open = page ? 1 : 0
       goal.turned = page === 'blog' ? 1 : 0
     },
+    // Lifts the shut cover a little, as its label is pointed at.
+    peek(on) { peeked = on },
     step(dt, instant) {
-      const moving = [glide(open, goal.open, dt, instant), glide(turned, goal.turned, dt, instant)].some(Boolean)
+      const cracked = peeked && !instant ? .17 : 0
+      const moving = [glide(open, goal.open || cracked, dt, instant), glide(turned, goal.turned, dt, instant)].some(Boolean)
       if (moving) place()
       return moving
     },
