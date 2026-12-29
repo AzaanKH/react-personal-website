@@ -347,7 +347,7 @@ function Stage({
           <button type="button" ref={tourButton} className="model-detail tour-button" style={{ visibility: 'visible' }} title="Show me around" aria-label="Show me around"
             onClick={() => window.dispatchEvent(new Event('room-tour'))}><CircleQuestionMark /></button>
         )}
-        {ready && (!phone || view === 'home') && <LookMenu paused={paused} waiting={due} />}
+        {ready && (!phone || view === 'home') && <LookMenu paused={paused} waiting={due} warm={id => engine.current?.warm?.(id)} />}
         {/* Shown before the scene is ready too, so it works with the static fallback. */}
         {!phone && <div className="secrets-slot" style={{ visibility: 'visible' }} data-tour="secrets"><SecretsHud placement="toolbar" /></div>}
       </div>

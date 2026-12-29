@@ -604,15 +604,40 @@ test('the room has the space, and what is around it stays in view', async ({ pag
 })
 
 test('a new style comes down over the old one, and leaves nothing behind', async ({ page }) => {
+  // The first style's shaders are compiled before it comes down, or it stalled and then jumped.
+  await page.addInitScript(() => {
+    window.late = 0
+    const { prototype } = WebGL2RenderingContext
+    const { linkProgram } = prototype
+    prototype.linkProgram = function (program) {
+      if (document.querySelector('.look-before')) window.late++
+      linkProgram.call(this, program)
+    }
+  })
+  // The shelf's models bring shaders of their own, whenever they arrive.
+  await page.route('**/room/models/*', () => {})
   await gotoPage(page, '/')
   await expect(page.locator('canvas.loaded')).toBeVisible({ timeout: 30_000 })
   await page.evaluate(() => {
-    new MutationObserver(() => { window.wiped ||= Boolean(document.querySelector('.look-before')) }).observe(document.body, { childList: true, subtree: true })
+    new MutationObserver(() => {
+      if (window.wiped || !document.querySelector('.look-before')) return
+      window.wiped = true
+      window.covered = getComputedStyle(document.querySelector('canvas.loaded')).clipPath
+    }).observe(document.body, { childList: true, subtree: true })
   })
   await page.locator('.look-button').click()
   await page.getByRole('radio', { name: 'Blueprint' }).check({ force: true })
   await expect.poll(() => page.evaluate(() => window.wiped)).toBe(true)
   await expect(page.locator('.look-before, [data-wiping]')).toHaveCount(0, { timeout: 15_000 })
+  // The new style was out of sight until its turn, and is all in sight after it.
+  expect(await page.evaluate(() => window.covered)).toBe('inset(0px 0px 100%)')
+  await expect(page.locator('canvas.loaded')).toHaveCSS('clip-path', 'none')
+  expect(await page.evaluate(() => window.late), 'Shaders compiled during the wipe').toBe(0)
+  // Changing again before the last one is down ends on the last one chosen.
+  for (const name of ['Storybook', 'Clay']) await page.getByRole('radio', { name }).check({ force: true })
+  await expect(page.locator('.seasonal-studio')).toHaveAttribute('data-look', 'clay')
+  await expect(page.locator('.look-before, [data-wiping]')).toHaveCount(0, { timeout: 15_000 })
+  await expect(page.locator('canvas.loaded')).toHaveCSS('clip-path', 'none')
   // Every area can still be reached.
   await expect(page.locator('.room-areas .wall-label[hidden]')).toHaveCount(0)
 })
