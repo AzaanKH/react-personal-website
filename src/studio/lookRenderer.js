@@ -11,8 +11,8 @@ import { inkFragment, inkVertex, pixelScreen, screenVertex, shaders } from './lo
 // How far back to stand, so there's space around the room, and how much lower to look.
 const STAGE = {
   anime: { fit: .8, drop: -.05, broad: { fit: .785, drop: -.36 } },
-  watercolour: { fit: .74, drop: .1, broad: { fit: .76, drop: -.4 } },
-  pixel: { fit: .715, drop: -.5, broad: { fit: .7, drop: -.3 } },
+  watercolour: { fit: .74, drop: .1, broad: { fit: .75, drop: -.4 } },
+  pixel: { fit: .715, drop: -.5, broad: { fit: .688, drop: -.3 } },
   blueprint: { fit: .74, drop: 0, broad: { fit: .755, drop: 0 } },
 }
 // Looks that move a little at rest, in frames a second. Few on purpose: it's how each is
@@ -293,6 +293,8 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       const { fit, drop, broad: to } = STAGE[look] ?? { fit: 1, drop: 0 }
       return to ? { fit: T.MathUtils.lerp(fit, to.fit, broad), drop: T.MathUtils.lerp(drop, to.drop, broad) } : { fit, drop }
     },
+    // Fits the scenery to that view. Before the shadows are checked, as it changes what casts them.
+    squeeze(broad) { built[look]?.squeeze?.(broad) },
     get scenic() { return scenic },
     // Frames a second it wants at rest. While a look arrives it wants them all.
     get lively() {
@@ -370,13 +372,15 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       spot.set(0, 2.29, 0).project(camera)
       uniforms.middle.value.set((spot.x + 1) * size.x / 2, (spot.y + 1) * size.y / 2)
       uniforms.unit.value = camera.isOrthographicCamera ? size.y * camera.zoom / (camera.top - camera.bottom) : size.y / 12
-      // A computer's sheet is wider, as far as there's space, and less tall.
-      const corner = uniforms.corner.value
-      corner.set(T.MathUtils.lerp(SHEET[0], T.MathUtils.clamp(size.x / uniforms.unit.value / 2 - .15, SHEET[0], 7.6), broad), SHEET[1] - .85 * broad)
+      // A computer's sheet is wider and less tall, as far as there's space: turned, the room comes nearer.
+      const { corner: { value: corner }, middle: { value: middle }, unit: { value: unit } } = uniforms
+      corner.set(
+        T.MathUtils.lerp(SHEET[0], Math.min(7.6, Math.min(middle.x, size.x - middle.x) / unit - .15), broad),
+        T.MathUtils.lerp(SHEET[1], Math.min(5.55, Math.min(middle.y, size.y - middle.y) / unit - .1), broad),
+      )
       place(look === 'blueprint' ? spread * settle : 0)
-      const { groups, step, squeeze } = built[look]
+      const { groups, step } = built[look]
       step?.(time)
-      squeeze?.(broad)
       uniforms.broad.value = broad
       groups.outside.visible = spread > .45 && (look !== 'blueprint' || pulled > .92)
       for (const mesh of groups.outside.children) {

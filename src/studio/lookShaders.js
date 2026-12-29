@@ -207,7 +207,7 @@ vec4 backdrop(vec2 p) {
     at.x += sin(time * .12 + i * 2.) * .22;
     float wide = i < 1. ? 4.2 : i < 2. ? 2.4 : i < 3. ? 2.6 : 3.8;
     // Whole, not cut by the picture's edge.
-    at.x = mix(at.x, clamp(at.x, wide * .72 - middle.x / unit, (size.x - middle.x) / unit - wide * .72 - .2), broad);
+    at.x = mix(at.x, max(min(at.x, (size.x - middle.x) / unit - wide * .72 - .2), wide * .72 - middle.x / unit), broad);
     vec4 cloud = heap(q - at, i + 4., wide);
     a = max(a, cloud.a);
     vec3 shade = mix(mix(vec3(.74, .5, .74), vec3(.95, .6, .6), i / 4.), vec3(.24, .22, .5), night);

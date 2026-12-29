@@ -144,13 +144,17 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     const wide = T.MathUtils.clamp((aspect / shape - 1) / .06, 0, 1) * current.overview * (1 - t)
     const low = computer.matches ? wide : 0
     const stage = looks.stage(low)
-    const pitch = current.pitch + .12 * tall - Math.min(.14, Math.max(0, current.pitch - .2)) * low
+    const lower = pitch => pitch + .12 * tall - Math.min(.14, Math.max(0, pitch - .2)) * low
+    const pitch = lower(current.pitch)
     const y = current.y - stage.drop * current.overview * (1 - t)
     const angle = current.angle + sway
     const camera = lens = t > 0 ? perspective : ortho
     // A computer's map has its corners free, so the room can come nearer the top and bottom.
     const roomy = T.MathUtils.lerp(.92, .96, T.MathUtils.clamp((width - 640) / 120, 0, 1))
-    const fit = overviewZoom(angle, pitch, extent, T.MathUtils.lerp(.92, .985, Math.max(tall, low)), T.MathUtils.lerp(roomy, .985, low)) / defaultView.zoom
+    const filled = (angle, pitch) => overviewZoom(angle, pitch, extent, T.MathUtils.lerp(.92, .985, Math.max(tall, low)), T.MathUtils.lerp(roomy, .985, low)) / defaultView.zoom
+    let fit = filled(angle, pitch)
+    // Turned, a room is narrower and could be bigger, but its scenery isn't, and would be cut off.
+    if (stage.fit < 1) fit = T.MathUtils.lerp(fit, Math.min(fit, filled(defaultView.angle, lower(defaultView.pitch))), low)
     // A close-up on a wide canvas (a phone's projects) has space at its sides, so it comes a
     // little nearer, and to the right, as the wall ends on the left.
     const near = T.MathUtils.lerp(T.MathUtils.clamp(aspect / shape, 1, 1.2), 1, Math.max(current.overview, t))
@@ -185,6 +189,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     camera.updateProjectionMatrix()
     left.visible = t > 0 || camera.position.x > 0
     back.visible = t > 0 || camera.position.z > 0
+    looks.squeeze(low)
     castShadows()
     looks.render(camera, width, 1 - current.overview, t, low)
     if (!idleFrame && looks.scenic && looks.lively) wake()
