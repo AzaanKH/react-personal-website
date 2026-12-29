@@ -277,7 +277,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     const tired = going && stamina.tired()
     if (tired) looks.halt()
     idleFrame = going && !tired ? requestAnimationFrame(idle) : 0
-    if (!idleFrame || flying || peekFrame || screenFrame) return stamina.forget()
+    if (!idleFrame || flying || peekFrame || screenFrame || hidden) return stamina.forget()
     if (timing || now - idleLast < 1000 / rate - 4) return
     idleLast = now
     // Not while a look arrives (60): its shaders are still being compiled.
@@ -406,6 +406,9 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   // A new style comes down over the old one, as the site's theme does (index.css): the old one
   // stays on top as a picture, cut away from the top as the new one is let in.
   let wipe
+  // While a new style waits for its first frame. Nothing paces the drawing of a canvas out of
+  // sight, and frame after frame would pile up ahead of the wipe.
+  let hidden = false
   function cover() {
     wipe?.()
     if (!attached || !shown || reduce.matches || !canvas.animate) return
@@ -416,6 +419,9 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     picture.className = 'look-before'
     picture.getContext('2d').drawImage(canvas, 0, 0)
     canvas.after(picture)
+    // The picture is clear around the room, where the new style would show before its turn.
+    canvas.style.clipPath = 'inset(0 0 100% 0)'
+    hidden = true
     const view = canvas.closest('.model-view')
     view?.setAttribute('data-wiping', '')
     let moves = []
@@ -423,9 +429,14 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       wipe = undefined
       for (const move of moves) move.cancel()
       picture.remove()
+      canvas.style.clipPath = ''
+      hidden = false
       view?.removeAttribute('data-wiping')
     }
+    const mine = wipe
     return () => {
+      if (wipe !== mine) return // another style came, or the page left
+      hidden = false
       const timing = { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'both' }
       moves = [
         canvas.animate({ clipPath: ['inset(0 0 100% 0)', 'inset(0)'] }, timing),
@@ -435,6 +446,24 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       moves[1].onfinish = () => done?.()
     }
   }
+  // Once the graphics card has drawn what it was given. A style's first frame can take it a
+  // while, and a wipe started before that was over before it showed.
+  function shownOnCard() {
+    const gl = renderer.getContext()
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+    if (!sync) return Promise.resolve() // the context was lost
+    gl.flush()
+    return new Promise(resolve => {
+      const check = () => {
+        if (gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) return requestAnimationFrame(check)
+        gl.deleteSync(sync)
+        resolve()
+      }
+      requestAnimationFrame(check)
+    })
+  }
+  let wanted = look
+  let disposed = false
   return {
     // Kept between pages (keptRoom.js): detach when a page leaves, then put the camera
     // back to a page's starting view and attach to the next page's controls.
@@ -586,17 +615,29 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       callback(stamina.resting)
       return () => { if (watcher === callback) watcher = undefined }
     },
-    // How the room is drawn (looks.js).
-    look(id) {
-      if (id === look) return
+    // Gets a style ready to be drawn, in case it's chosen. Not while another is coming down,
+    // which it would hold up.
+    async warm(id) {
+      while (!disposed && (wipe || wanted !== look)) await new Promise(resolve => setTimeout(resolve, 100))
+      if (!disposed) await looks.warm(id, ortho)
+    },
+    // How the room is drawn (looks.js). The old style stays until the new one is ready.
+    async look(id) {
+      if (id === wanted) return
+      wanted = id
+      await looks.warm(id, ortho)
+      if (disposed || id !== wanted || id === look) return
       const unveil = cover()
       look = id
       stamina.reset()
       looks.set(look)
       illuminate()
+      if (!attached) return // attach() draws it
       draw()
       wake()
-      unveil?.()
+      if (!unveil) return
+      await shownOnCard()
+      unveil()
     },
     // Whether it took the pointer, which then ends in a lostpointercapture on the canvas.
     start(e) {
@@ -732,6 +773,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       frame = requestAnimationFrame(() => { frame = requestAnimationFrame(move) })
     },
     dispose() {
+      disposed = true
       clearTimeout(later)
       detach()
       stopPeek()

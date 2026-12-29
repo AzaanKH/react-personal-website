@@ -261,6 +261,43 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
     renderer.render(page, camera)
   }
 
+  function wear(id) {
+    look = id
+    if (look !== 'clay' && !kit) build()
+    if (look !== 'clay') built[look] ??= sets[look](season)
+    furnish(look)
+    dress()
+    repaint()
+  }
+  // Compiles what a look is drawn with, while the one on show stays. Off screen even the room's
+  // own materials need programs of their own, so the first look has a dozen to wait for.
+  const warmed = {}
+  function compile(id, camera) {
+    const [before, programs] = [look, new Set()]
+    const add = (target, content, view) => {
+      renderer.setRenderTarget(target)
+      for (const material of renderer.compile(content, view)) programs.add(renderer.properties.get(material).currentProgram)
+    }
+    wear(id)
+    add(kit.lit, scene, camera)
+    for (const { mesh, ink } of meshes) mesh.material = ink
+    add(kit.ink, scene, camera)
+    for (const { mesh, paint } of meshes) mesh.material = paint
+    kit.page.material = material()
+    add(id === 'pixel' ? kit.squares : null, kit.page, kit.camera)
+    if (id === 'pixel') {
+      kit.page.material = material('screen', pixelScreen)
+      add(null, kit.page, kit.camera)
+    }
+    renderer.setRenderTarget(null)
+    wear(before)
+    return new Promise(resolve => {
+      // Neither true nor false once the context is lost.
+      const check = () => [...programs].every(program => program?.isReady() !== false) ? resolve() : setTimeout(check, 10)
+      check()
+    })
+  }
+
   let pulled = 0
   function place(amount) {
     if (amount === pulled) return
@@ -272,16 +309,13 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
   }
   return {
     dress,
+    // Resolves once a look can be drawn without waiting for its shaders.
+    warm: (id, camera) => warmed[id] ??= id === 'clay' || id === look ? Promise.resolve() : compile(id, camera),
     set(id) {
       if (id === look) return
-      look = id
-      if (look !== 'clay' && !kit) build()
-      if (look !== 'clay') built[look] ??= sets[look](season)
       arrived = 0
       settled = false
-      furnish(look)
-      dress()
-      repaint()
+      wear(id)
       if (look !== 'clay') return
       place(0)
       // These are large, and clay doesn't use them. Drawing to one again makes it anew.

@@ -106,7 +106,7 @@ The room is Home: the projects are on its screens and the interests are around i
 - At rest, Anime runs only its last pass over the room as last drawn (`breathe` in `lookRenderer.js`). **Whatever changes the room must end in `draw()`**, or it doesn't show. Pixel's set moves too, so it draws everything.
 - After three slow frames in a row the scenery stops, whatever the switch says (`createStamina` in `studio/pace.js`): without a GPU it held up every click by most of a second. The switch keeps to the visitor's choice, and a note beside it says why nothing moves. Whatever draws the room next tries one frame more, unless the switch is off.
 - Pixel matches its colours on a target with one pixel per square, then blows that up (`pixelScreen`). In GLSL, `smoothstep` with its first edge above its second is undefined: write `1. - smoothstep(low, high, x)`.
-- A new style comes down over a picture of the old one (`cover` in `studio/camera.js`), like the site's theme. The labels hide meanwhile, as each style puts them elsewhere. Reduced motion switches at once.
+- A new style comes down over a picture of the old one (`cover` in `studio/camera.js`), like the site's theme. The labels hide meanwhile, as each style puts them elsewhere. Reduced motion switches at once. Its shaders are compiled first (`warm` in `lookRenderer.js`), from when the panel opens, and the wipe waits for the graphics card to have drawn it: without that, the first change froze and then jumped.
 - Draw through `looks.render`, not `renderer.render`, and call `looks.dress()` after adding a mesh late, or it has no outline.
 - Screens, posters and spines (a basic material with a map) return to their own colours in close-ups, so they stay readable.
 
