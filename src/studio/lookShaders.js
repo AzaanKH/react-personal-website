@@ -55,6 +55,7 @@ uniform vec4 weather; // 1 for rain (x), snow (y), mist (z), and any but a clear
 uniform float near;   // 0 looking at the whole room, 1 in a close-up
 uniform float spread; // 1 outside with the whole room in view: the backdrop is there
 uniform float settle; // 0 to 1 as a look arrives
+uniform float broad;  // 0 to 1 for a computer's lower view, where the surroundings are wider and less tall
 uniform float time;   // seconds, standing still under reduced motion
 uniform vec3 leaf;    // what comes off the anime look's tree, from this colour
 uniform vec3 leafTo;  // to this one
@@ -178,7 +179,7 @@ vec4 heap(vec2 p, float seed, float wide) {
 vec4 backdrop(vec2 p) {
   float r = 5.75 * (.86 + .14 * settle);
   vec2 q = p - vec2(.1, .15);
-  float a = 1. - smoothstep(r - 1.5 / unit, r + 1.5 / unit, length(q));
+  float a = 1. - smoothstep(r - 1.5 / unit, r + 1.5 / unit, length(q * mix(vec2(1.), vec2(.9, 1.1), broad)));
   float h = q.y / r * .5 + .5;
   vec3 dusk = mix(vec3(1., .84, .55), vec3(1., .56, .48), smoothstep(.3, .55, h));
   dusk = mix(dusk, vec3(.6, .42, .78), smoothstep(.55, .78, h));
@@ -205,6 +206,8 @@ vec4 backdrop(vec2 p) {
     vec2 at = i < 1. ? vec2(4.3, 2.2) : i < 2. ? vec2(2.4, 3.9) : i < 3. ? vec2(-5., 1.9) : i < 4. ? vec2(-4.4, -3.5) : vec2(4.6, -3.6);
     at.x += sin(time * .12 + i * 2.) * .22;
     float wide = i < 1. ? 4.2 : i < 2. ? 2.4 : i < 3. ? 2.6 : 3.8;
+    // Whole, not cut by the picture's edge.
+    at.x = mix(at.x, max(min(at.x, (size.x - middle.x) / unit - wide * .72 - .2), wide * .72 - middle.x / unit), broad);
     vec4 cloud = heap(q - at, i + 4., wide);
     a = max(a, cloud.a);
     vec3 shade = mix(mix(vec3(.74, .5, .74), vec3(.95, .6, .6), i / 4.), vec3(.24, .22, .5), night);
@@ -342,7 +345,7 @@ void main() {
   float body = smoothstep(.35, .65, room(vUv + (uv - vUv) * .45 + shaky * 2. * weight / size).a + (grain - .5) * .2);
   body = max(body, seen * room(vUv).a);
   // Sky, washed in loosely behind, with drops off the brush.
-  float sky = length((p - vec2(.2, 1.3)) * vec2(.86, 1.1)) + (clouds(p * .8 + 20.) - .5) * 3.4 + (clouds(p * 3.) - .5) * .5;
+  float sky = length((p - vec2(.2, 1.3 - .3 * broad)) * vec2(.86, mix(1.1, 1.22, broad))) + (clouds(p * .8 + 20.) - .5) * 3.4 + (clouds(p * 3.) - .5) * .5;
   float edge = mix(1.5, 4.9, settle);
   float pool = 1. - smoothstep(edge - .1, edge + .08, sky);
   float rimmed = 1. - smoothstep(0., .55, abs(sky - edge + .12));
@@ -388,7 +391,7 @@ vec4 backdrop(vec2 p, vec2 cell) {
   float r = 5.7 * (.8 + .2 * settle);
   vec2 q = p - vec2(.2, .1);
   // Steps cut out of the round, as a circle has at this size.
-  float a = step(length(q), r);
+  float a = step(length(q * mix(vec2(1.), vec2(.9, 1.08), broad)), r);
   float h = q.y / r * .5 + .5;
   vec3 c = mix(vec3(.98, .72, .5), vec3(.78, .42, .6), smoothstep(.2, .55, h));
   c = mix(c, vec3(.3, .33, .58), smoothstep(.5, 1., h));
@@ -454,7 +457,7 @@ void main() {
     if (d < least) { least = d; best = palette[i]; }
   }
   // Weather is whole squares in the set's own colours, so it goes on last.
-  float whole = step(.6, spread) * step(length(cell * block / unit - middle / unit - vec2(.2, .1)), 5.7);
+  float whole = step(.6, spread) * step(length((cell * block / unit - middle / unit - vec2(.2, .1)) * mix(vec2(1.), vec2(.9, 1.08), broad)), 5.7);
   float tick_ = floor(time * 8.);
   if (weather.x > .5) {
     float column = cell.x + floor(cell.y / 3.);
@@ -500,6 +503,7 @@ void main() {
 
 // A drawing for whoever builds it: white line on blue, hatched where it's in shadow.
 const blueprint = common + /* glsl */`
+uniform vec2 corner; // of the sheet, from its middle
 float rule(float at, float pitch, float width) {
   float d = abs(fract(at / pitch) - .5) * pitch;
   return 1. - smoothstep(width * .5 - .2, width * .5 + .6, abs(d - pitch * .5));
@@ -530,14 +534,14 @@ void main() {
   // The sheet, with a border and a ruled corner for its title.
   vec2 p = onPage();
   float px = 1. / unit;
-  vec2 half_ = vec2(7., 6.4) * vec2(1., .35 + .65 * settle);
+  vec2 half_ = corner * vec2(1., .35 + .65 * settle);
   float edge = max(abs(p.x) - half_.x, abs(p.y) - half_.y);
   vec3 sheet = mix(vec3(.075, .25, .56), vec3(.04, .13, .34), night);
   sheet *= .93 + .14 * clouds(p * .7) + .05 * (hash(floor(at / dpr)) - .5);
   vec2 g = abs(fract(p * 2.) - .5) * .5, G = abs(fract(p * .5) - .5) * 2.;
   sheet += .045 * smoothstep(.25 - 1.6 * px, .25 - .4 * px, max(g.x, g.y)) + .07 * smoothstep(1. - 1.8 * px, 1. - .5 * px, max(G.x, G.y));
   float rule_ = 1. - smoothstep(px, 2.4 * px, abs(edge + .28));
-  vec2 t = p - vec2(4.62, 5.34) * vec2(1., .35 + .65 * settle);
+  vec2 t = p - (corner - vec2(2.38, 1.06)) * vec2(1., .35 + .65 * settle);
   float box_ = max(abs(t.x) - 2.1, abs(t.y) - .78);
   rule_ = max(rule_, 1. - smoothstep(px, 2.2 * px, abs(box_)));
   rule_ = max(rule_, step(box_, 0.) * (1. - smoothstep(px, 2.2 * px, abs(t.y + .08))));

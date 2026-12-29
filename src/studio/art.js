@@ -29,8 +29,15 @@ export function paint(kind, view) {
     g.addColorStop(1, bottom)
     return g
   }
+  // A light, and the glow around it.
+  function halo(x, y, w, h, color) {
+    c.shadowColor = color
+    c.shadowBlur = 40
+    for (let i = 0; i < 3; i++) rect(x, y, w, h, color)
+    c.shadowColor = 'transparent'
+  }
   if (kind === 'skyline') {
-    paintView({ rect, disc, gradient, polygon, rand }, view)
+    paintView({ rect, disc, gradient, polygon, rand, halo }, view)
   } else if (kind === 'shade') {
     const g = c.createRadialGradient(256, 256, 0, 256, 256, 256)
     for (const t of [0, .25, .5, .75, 1]) g.addColorStop(t, `rgba(255,255,255,${(1 - t * t) ** 3})`)

@@ -8,7 +8,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 //
 // A set is { groups, colors, step? }. `groups` hang on parts of the room: on `left` and `back`
 // so they leave with a wall that swings behind the camera, or on `outside`, which is only
-// there while the whole room is in view. `colors` repaints the room's own palette.
+// there while the whole room is in view. `colors` repaints the room's own palette. `squeeze`
+// fits the set to a computer's wide view, by 0 to 1: its tallest parts get shorter, so the room can be bigger.
 
 // Collects shapes by group and finish, so a set is a handful of draw calls.
 function workshop() {
@@ -63,7 +64,8 @@ function workshop() {
         mesh.castShadow = mesh.receiveShadow = !light
         at(place).add(mesh)
       }
-      return { groups, ...extra }
+      // One inside another comes and goes with it.
+      return { groups: Object.fromEntries(Object.entries(groups).filter(([, { parent }]) => !parent)), ...extra }
     },
   }
 }
@@ -236,10 +238,16 @@ function anime(season) {
   })
 }
 
+// Scales a group's height, from the height it stays joined at.
+function shorten(group, by, from) {
+  group.scale.y = by
+  group.position.y = from * (1 - by)
+}
+
 // A treehouse.
 function watercolour() {
   const make = workshop()
-  const { on, box, tube, ball, bar, lay } = make
+  const { on, box, tube, ball, bar, lay, group } = make
   const planks = (w, h, count, colors, upright) => picture(w, h, (c, rand) => {
     const long = upright ? h : w, wide = (upright ? w : h) / count
     for (let i = 0; i < count; i++) {
@@ -264,7 +272,7 @@ function watercolour() {
       ball(cx + Math.cos(a) * out * rx, cy + up * ry, cz + Math.sin(a) * out * rz, s, s * .82, s, leaves[(i * 7 + (i % 3)) % 5], { fine: 10 })
     }
   }
-  on('outside')
+  on('below')
   // The trunk, its roots of branches under the floor, and what grows between them.
   tube(.3, -2.6, .3, 1.5, 1.05, 4.2, bark, { sides: 18 })
   for (let i = 0; i < 9; i++) {
@@ -272,12 +280,16 @@ function watercolour() {
     bar([[.3 + 1.42 * Math.cos(a), -.8, .3 + 1.42 * Math.sin(a)], [.3 + 1.24 * Math.cos(a + .08), -2.6, .3 + 1.24 * Math.sin(a + .08)], [.3 + 1.07 * Math.cos(a + .2), -4.6, .3 + 1.07 * Math.sin(a + .2)]], .1, dark, { steps: 8 })
   }
   for (const [x, z] of [[3.7, 2.8], [-3.7, 2.8], [3.7, -2.4], [.3, 3]]) bar([[.3, -3.3, .3], [x * .5, -1.9, z * .5], [x, -.45, z]], .2, bark)
+  on('outside')
   foliage(3.9, -1.0, 2.9, 1.2, .5, .9, 22, .4)
   foliage(-3.8, -1.05, 2.9, 1.1, .5, .8, 20, .4)
   foliage(4.4, -.9, -1.4, .7, .5, 1.2, 14, .36)
   // A rope ladder.
+  on('below')
   for (const x of [-1.75, -1.15]) bar([[x, .02, 3.36], [x, -.5, 3.5], [x + .06, -2.2, 3.52], [x - .03, -4.1, 3.5]], .03, '#d9bb86')
   for (let i = 0; i < 8; i++) box(-1.44, -.62 - i * .46, 3.51, .68, .065, .13, '#a8744a', { tip: Math.sin(i * 2) * .06 })
+  bar([[2.7, -.1, 3.45], [2.7, -2.1, 3.5]], .02, '#d9bb86', { steps: 2 })
+  on('outside')
   // A lantern on a bough, a bird box, and a bucket on a line.
   bar([[4.1, 3.5, -3.1], [5, 3.9, -2.8], [5.75, 3.7, -2.1]], .1, bark)
   foliage(5.3, 4.05, -2.6, .75, .36, .6, 16, .3)
@@ -287,7 +299,7 @@ function watercolour() {
   box(4.42, 1.7, -2.65, .34, .5, .42, '#c86d4e')
   box(4.45, 2.02, -2.65, .5, .08, .56, dark)
   ball(4.6, 1.72, -2.65, .02, .08, .08, '#2f221c')
-  bar([[2.7, -.1, 3.45], [2.7, -2.1, 3.5]], .02, '#d9bb86', { steps: 2 })
+  on('bucket')
   tube(2.7, -2.32, 3.5, .24, .18, .42, '#6f93a3', { sides: 14 })
   // The crown, over both walls.
   on('left')
@@ -298,7 +310,12 @@ function watercolour() {
   bar([[-4.6, 5.2, -3.4], [-1.6, 5.9, -3.5], [1.4, 5.8, -3.4]], .2, bark)
   foliage(-1.4, 6.0, -3.35, 2.9, .72, .6, 44, .5)
   foliage(1.75, 5.2, -3.3, 1, .5, .5, 14, .4)
+  group('outside').add(group('below'), group('bucket'))
   return make.finish({
+    squeeze(amount) {
+      shorten(group('below'), 1 - .5 * amount, -.45)
+      group('bucket').position.y = .5 * amount * (2.1 - .45)
+    },
     colors: {
       wall: '#8fae83', plaster: '#d8ae78', trim: '#7a5540', wood: '#c08a56', accent: '#4f7f5e', pop: '#dd7450', milk: '#f7ecd0',
       ivory: '#e9d3a6', ash: '#cbb083', walnut: '#6d4732',
@@ -335,7 +352,9 @@ function pixel() {
   on('left')
   tube(-4.35, 2.7, -3.4, .86, .92, 6.6, stone, { sides: 8 })
   tube(-4.35, 6.05, -3.4, 1.05, .93, .44, pale, { sides: 8 })
+  on('tip')
   tube(-4.35, 6.82, -3.4, .03, 1.1, 1.15, '#a83a55', { sides: 8 })
+  on('left')
   for (const [a, y] of [[.4, 5.5], [1.2, 5.5]]) box(-4.35 + .84 * Math.sin(a), y, -3.4 + .84 * Math.cos(a), .2, .46, .2, '#ffd35c', { turn: a, light: true })
   // Banners and torches inside.
   on('back')
@@ -352,8 +371,10 @@ function pixel() {
   box(0, -1.05, 0, 10.2, .34, 8.5, '#2f7fae')
   box(0, -1.42, 0, 10.6, .5, 8.9, '#8a6a4e')
   box(0, -1.9, 0, 9.6, .55, 7.9, '#6d4f42')
+  on('rock')
   box(.3, -2.35, .2, 7.6, .5, 6, '#553c3a')
   box(.4, -2.8, .2, 5.6, .5, 4.3, '#42303a')
+  on('outside')
   for (const [x, z, w, d] of [[0, 4.35, 10.6, .2], [5.2, 0, .2, 8.9]]) box(x, -1.02, z, w, .5, d, '#79a84f')
   for (let i = 0; i < 6; i++) box(-1.95 + i * .34, -.62, 3.95, .3, .12, 1.2, i % 2 ? '#a06a42' : '#8d5a38')
   for (const [x, z, s] of [[2.2, 3.98, .24], [2.85, 4.05, .17], [4.88, -1.4, .2], [-3.6, 4.0, .22]]) {
@@ -388,8 +409,14 @@ function pixel() {
   flag.box(.36, .3, 0, .68, .36, .04, '#ffd35c')
   const pole = flag.finish({}).groups.outside
   pole.position.set(-4.35, 7.7, -3.4)
-  group('left').add(pole)
+  group('tip').add(pole)
+  group('left').add(group('tip'))
+  group('outside').add(group('rock'))
   return make.finish({
+    squeeze(amount) {
+      shorten(group('tip'), 1 - .4 * amount, 6.27)
+      group('rock').visible = amount < .5
+    },
     step(time) {
       const n = Math.floor(time * 4) % 2
       frames.forEach((frame, i) => { frame.visible = i === n })
@@ -420,14 +447,19 @@ function blueprint() {
   for (const [x, z] of [[-3.69, -.6], [.17, -.6]]) guide(x, z, -.8, 1.0)
   guide(1.94, 1.18, -.8, 1.1)
   guide(-1.27, 1.35, -.8, .2)
+  const depth = lettering('3.4 m', { color: white, size: .52, at: [5.4, -1.62, .6] })
   // The title sits in the box the shader rules for it.
   group('outside').add(
     lettering('4.3 m', { color: white, size: .52, at: [-.6, -1.68, 4.25] }),
-    lettering('3.4 m', { color: white, size: .52, at: [5.4, -1.62, .6] }),
+    depth,
     lettering('Azaan’s room', { color: white, size: .58, flat: [4.62, 5.67, -9] }),
     lettering('Scale 1:50', { color: white, size: .44, flat: [4.62, 4.94, -9] }),
   )
-  return make.finish({ colors: {} })
+  return make.finish({
+    // Up along its edge, clear of the room's buttons.
+    squeeze(amount) { depth.userData.at.z = .6 - 2.3 * amount },
+    colors: {},
+  })
 }
 
 export const sets = { anime, watercolour, pixel, blueprint }

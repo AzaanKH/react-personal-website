@@ -1,6 +1,15 @@
 // Draw directly onto the window texture when the weather or daylight changes.
 // The monitor keeps its own wallpaper. No animation loop runs while idle.
-export function paintView({ rect, disc, gradient, polygon, rand }, { season, sky, night, painted }) {
+// `glow` paints only the city's lights, every one of them on, over black. What stands in front of
+// them is black too.
+export function paintView({ rect, disc, gradient, polygon, rand, halo }, { season, sky, night, painted, glow }) {
+  const lit = glow ? halo : rect
+  if (glow) {
+    const [box, circle, shape] = [rect, disc, polygon]
+    rect = (x, y, w, h) => box(x, y, w, h, '#000')
+    disc = (x, y, r) => circle(x, y, r, '#000')
+    polygon = points => shape(points, '#000')
+  }
   const wet = sky === 'rain'
   const gray = sky !== 'clear'
   const summer = season === 'summer'
@@ -41,14 +50,14 @@ export function paintView({ rect, disc, gradient, polygon, rand }, { season, sky
     const x=i*17-8, y=243+rand()*95+x*.17
     rect(x,y,30,385-y, i%2 ? ink : '#494861')
     if (sky === 'snow') rect(x,y,30,6,'#fff')
-    for (let j=0;j<6 && y+10+j*16<380;j++) if (rand()>.36) rect(x+5,y+6+j*16,9,5,'#ffcd75')
+    for (let j=0;j<6 && y+10+j*16<380;j++) if (rand()>.36 || glow) lit(x+5,y+6+j*16,9,5,'#ffcd75')
   }
   // Leave the landmark and boat clear of the two vertical mullions.
   polygon([[204,399],[237,165],[225,333],[225,399]],ink)
   polygon([[275,399],[238,165],[255,399]],ink)
   rect(236,79,5,311,ink)
   polygon([[178,173],[211,155],[267,155],[299,173],[256,190],[218,190]],ink)
-  rect(201,175,75,6,'#ffca6e')
+  lit(201,175,75,6,'#ffca6e')
   if (summer) {
     polygon([[54,430],[102,430],[102,336]],'#fffce1')
     polygon([[109,362],[143,430],[109,430]],'#ff734b')
@@ -64,6 +73,7 @@ export function paintView({ rect, disc, gradient, polygon, rand }, { season, sky
       }
     }
   }
+  if (glow) return
   if (night) rect(0,0,512,512,gradient('#211c5700','#211c5799'))
   if (sky === 'mist') rect(0,0,512,512,'#dcebf89c')
   if (sky === 'snow' || wet) {

@@ -22,6 +22,20 @@ describe('the map’s labels', () => {
     expect(clear(labels, places)).toBe(true)
   })
 
+  it('keeps all five on a wide map, as in the blueprint', () => {
+    const labels = [label(377, 288, 52), label(548, 323, 56), label(246, 355, 36), label(200, 176, 42), label(437, 310, 60)]
+    const places = placeLabels(labels, 745, 612)
+    expect(places).not.toContain(null)
+    expect(clear(labels, places)).toBe(true)
+  })
+
+  it('finds the one order that fits all five, in a short window with the room turned', () => {
+    const labels = [label(431, 217, 52), label(449, 282, 56), label(364, 228, 36), label(390, 85, 42), label(350, 226, 60)]
+    const places = placeLabels(labels, 795, 454)
+    expect(places).not.toContain(null)
+    expect(clear(labels, places)).toBe(true)
+  })
+
   it('make room for the last one on a small map', () => {
     // Window has nowhere to go at the left edge, but Desk can move right.
     const labels = [label(150, 90, 24), label(45, 95), label(85, 45, 30), label(36, 45, 36)]

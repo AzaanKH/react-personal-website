@@ -27,9 +27,10 @@ paths:
 
 ## Home
 
-Home is the room, with the name, one line and the list of what's in it (`components/room/RoomDirectory.jsx`): the projects first, then the other areas. On a computer it fits one screen without scrolling. Everything in the 3D scene, on both layouts, is in `room.md`.
+Home is the room, with the name, one line, a résumé button and the projects (`components/room/RoomDirectory.jsx`). On a computer it fits one screen without scrolling. Everything in the 3D scene, on both layouts, is in `room.md`.
 
-- **The projects are the priority**: they lead the list, their label is the coral one, and each has its own screen in the room. On phones they are a dock under the room, one row of icons that never scrolls sideways, so all five stay in view. Their subtitles are there for screen readers only. The dock's CSS (`src/studio/home.css`) has `roomLocation.js`'s conditions, so the prerendered page gets it too.
+- **The room is the way around, so nothing beside or under it repeats its labels.** The other areas are reached from their labels only. Visitors skipped the room when a second set of links offered them.
+- **The projects are the priority**: their label is the coral one, each has its own screen in the room, and on a computer their names are beside it. On an upright phone the only thing under the room is the résumé, and the projects are one tap away. On its side, or without 3D, a phone has them as a dock, one row of icons with subtitles for screen readers only. That CSS (`src/studio/home.css`) has `roomLocation.js`'s conditions, so the prerendered page gets it too.
 - **Opening a project** flies to its screen and shows `components/room/RoomProject.jsx`. Focus moves to its title, then back to its row. Back from a case study returns to the open project.
 - **Without 3D** (no JavaScript, no WebGL, a lost context) the rows are plain links to the case studies, which is also their `href`.
 - A Home link pressed in a close-up shows the whole room again (`navigateToPage` in `src/App.jsx`).

@@ -27,10 +27,9 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   // shouldn't: Safari had already drawn the map, and the area flashed back over it.
   const [swiped, setSwiped] = useState(false)
   const [entered, setInside] = useState(false)
-  // The area whose row the mouse is on, in a narrow window on a computer.
-  const [pointing, setPointing] = useState(null)
   // The project being pointed at, in the list or in the room.
   const [lit, setLit] = useState(null)
+  const [near, setNear] = useState(null)
   const opened = useRoomProject(location, setLocation)
   const { drive, football, onStill } = useSeasonDrive()
   const inside = entered && !opened.project
@@ -97,7 +96,6 @@ export default function MobileRoom({ onOpen, onNavigate }) {
     window.history.pushState({ ...window.history.state, fromRoomMap: true }, '', collectionHash(id))
     setLocation({ view: id })
     setSwiped(false)
-    setPointing(null)
   }
 
   function back() {
@@ -151,15 +149,15 @@ export default function MobileRoom({ onOpen, onNavigate }) {
         <div data-tour="secrets"><SecretsHud key={view} /></div>
       </div>
       {!area && <HomeIntro />}
-      <div className="clay-overview" data-focus={view} data-project={opened.project ? '' : undefined} data-inside={inside || undefined} data-swiped={swiped || undefined}>
+      <div className="clay-overview" data-focus={view} data-project={opened.project ? '' : undefined} data-inside={inside || undefined} data-swiped={swiped || undefined} data-flat={opened.open ? undefined : ''}>
         <StudioScene phone onNavigate={onNavigate} inside={inside} setInside={goInside} toggleInside={() => goInside(!inside)} still={swiped}
           gameDay={game?.status === 'complete' ? undefined : game?.team}
-          tourButton={tourButton} view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen} pointing={pointing}
-          lit={lit} setLit={setLit} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} />
+          tourButton={tourButton} view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen}
+          near={near} setNear={setNear} lit={lit} setLit={setLit} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} />
         {!area ? (
           <div className="mobile-destinations">
             <RoomTour phone triggerRef={tourButton} />
-            <RoomDirectory phone select={select} setPointing={setPointing} lit={lit} setLit={setLit}
+            <RoomDirectory phone lit={lit} setLit={setLit}
               onOpenProject={opened.open && openProject} onNavigate={onNavigate} />
           </div>
         ) : opened.project ? (

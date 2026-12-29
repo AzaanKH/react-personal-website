@@ -9,6 +9,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint } from './art'
 import { gearPlaces } from './framing'
+import { approach } from './pace'
 import { createProjectScreens } from './projectScreens'
 import { macbook } from './macbook'
 import { createNotebook } from './notebook'
@@ -130,6 +131,8 @@ export function buildRoom(season) {
   groups.shelves.position.set(...shelfOrigin)
   groups.shelves.rotation.y = Math.PI / 2
   left.add(groups.shelves)
+  groups.tv = new T.Group()
+  media.add(groups.tv)
   groups.consoles = new T.Group()
   groups.consoles.position.set(3.03,0,0)
   groups.consoles.rotation.y = -Math.PI / 2
@@ -204,20 +207,43 @@ export function buildRoom(season) {
   tvGlow.position.set(2.26,3.27,-2.22)
   scene.add(tvGlow)
   scene.add(sky,sun,lamp,fill,screen)
+  const skyline = scene.getObjectByName('skyline')
+  // The city with all its lights on, over the one outside. Painted the first time that's asked for.
+  const lights = new T.Mesh(skyline.geometry, new T.MeshBasicMaterial({
+    transparent: true, depthWrite: false,
+    blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+  }))
+  lights.visible = false
+  lights.position.copy(skyline.position).x += .004
+  lights.rotation.copy(skyline.rotation)
+  skyline.parent.add(lights)
+  let scenery // what the window shows, for art.js
+  function brighten(amount) {
+    const { material } = lights
+    lights.visible = studio && amount > .005
+    material.opacity = amount
+    if (!lights.visible || material.map) return
+    material.map = new T.CanvasTexture(paint('skyline', { ...scenery, glow: true }))
+    material.map.colorSpace = T.SRGBColorSpace
+    material.needsUpdate = true
+  }
   let lastView
   function illuminate(night, weather = 'clear', festive = true, look = 'clay') {
     ornaments.visible = festive
-    const skyline = scene.getObjectByName('skyline')
     const painted = look === 'anime' ? 'anime' : 'plain'
     const view = [weather, night, painted].join()
     if (studio && lastView !== view) {
       lastView = view
-      const map = new T.CanvasTexture(paint('skyline', { season, sky: weather, night, painted }))
+      scenery = { season, sky: weather, night, painted }
+      lights.material.map?.dispose()
+      lights.material.map = null
+      brighten(lights.material.opacity * lights.visible)
+      const map = new T.CanvasTexture(paint('skyline', scenery))
       map.colorSpace = T.SRGBColorSpace
       if (skyline.material.map !== textures.get('window')) skyline.material.map.dispose()
       skyline.material.map = map
     }
-    if (skyline) skyline.material.color.set(night ? '#9695ea' : '#ffffff')
+    skyline.material.color.set(night ? '#9695ea' : '#ffffff')
     sky.color.set(night ? '#8da9ff' : '#fff5fa')
     sky.groundColor.set(night ? '#cf83bc' : '#ffceb3')
     sky.intensity = night ? 1.02 : 1.72
@@ -271,16 +297,49 @@ export function buildRoom(season) {
   function lift(id, easing) {
     let moving = false
     for (const prop of props) {
-      const { holder, sideways } = prop
+      const { holder } = prop
       const goal = holder.name === id ? 1 : 0
       if (goal === prop.amount) continue
       const delta = goal - prop.amount
       const amount = Math.abs(delta) < .006 ? goal : prop.amount + delta * easing
       prop.amount = amount
       if (amount !== goal) moving = true
-      holder.position.set(sideways ? amount * .13 : 0, amount * .046, sideways ? 0 : amount * .14)
+      hold(prop)
     }
     return moving
+  }
+  // `amount` is how far a card's object has lifted, and `out` how far it has slid off the shelf.
+  function hold({ holder, sideways, amount, out = 0 }) {
+    holder.position.set(sideways ? amount * .13 : 0, amount * .046, sideways ? 0 : amount * .14 + out * .34)
+  }
+  // What answers on the map as an area's label is pointed at. The notebook's cover is its own.
+  const answers = new Map([
+    ['screen', amount => { groups.tv.position.z = amount * .3 }],
+    ['window', brighten],
+    ...props.map(prop => [prop.holder.name, amount => {
+      prop.out = amount
+      hold(prop)
+    }]),
+  ].map(([id, show]) => [id, { show, amount: 0 }]))
+  let stirred = null
+  const stir = {
+    // An area, and for the shelf, the object that slides out.
+    set(area, id) {
+      stirred = area === 'shelf' ? id : area
+      notebook.peek(area === 'notebook')
+    },
+    // One frame. False once everything has settled.
+    step(dt, still) {
+      let moving = false
+      for (const [id, answer] of answers) {
+        const goal = id === stirred && !still ? 1 : 0
+        if (answer.amount === goal) continue
+        answer.amount = approach(answer.amount, goal, dt)
+        answer.show(answer.amount)
+        moving = true
+      }
+      return moving
+    },
   }
   return {
     scene, left, back, enclosure, lights: { sky, sun, lamp, fill }, lift, palette, solid,
@@ -290,5 +349,6 @@ export function buildRoom(season) {
     openMac: onLoad => macbook(groups.lid, onLoad), lid: groups.lid,
     showSeason,
     notebook,
+    stir,
   }
 }

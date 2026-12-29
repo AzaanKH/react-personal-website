@@ -15,7 +15,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   const room = buildRoom(season)
-  const { left, back, enclosure, shelf, lift, isolate, screens, openMac, lid, showSeason, notebook } = room
+  const { left, back, enclosure, shelf, lift, isolate, screens, openMac, lid, showSeason, notebook, stir } = room
   const looks = createLooks(renderer, room, season)
   // Turning the camera moves no shadow, so the shadow map is drawn again only when something
   // that casts one has moved, come or gone.
@@ -85,6 +85,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   }
   pose(initialView)
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const computer = window.matchMedia('(min-width: 1000px)')
   let frame
   // Whether a page is showing the room, whether it's on screen, and the frames drawn at rest.
   let attached = false
@@ -98,6 +99,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   // Whether it's on its way to another view, and what to do once there.
   let arriving = false
   let onArrival
+  let onLanding // arrive() below
   const pace = createPace(16)
   let drag
   // How far the head turns and tilts inside the room, and how much further a drag can pull it
@@ -131,20 +133,44 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   function draw() {
     cancelAnimationFrame(soonFrame)
     soonFrame = 0
-    const { pitch, zoom, x, z, inside: t, yaw, tilt } = current
-    const y = current.y - looks.stage.drop * current.overview * (1 - t)
+    const { zoom, z, inside: t, yaw, tilt } = current
+    // The frame grows to the canvas's shape. A tall one (an upright phone's map) also sees the
+    // room from a little higher and closer to its edges, which fills it better. A wide one (a
+    // computer's) sees it from lower, where the room is less tall, so all of it can be bigger.
+    const aspect = width / height
+    const shape = bounds.width / bounds.height
+    const extent = { width: Math.max(bounds.width, bounds.height * aspect), height: Math.max(bounds.height, bounds.width / aspect) }
+    const tall = T.MathUtils.clamp((shape / aspect - 1) / .15, 0, 1) * current.overview * (1 - t)
+    const wide = T.MathUtils.clamp((aspect / shape - 1) / .06, 0, 1) * current.overview * (1 - t)
+    const low = computer.matches ? wide : 0
+    const stage = looks.stage(low)
+    const lower = pitch => pitch + .12 * tall - Math.min(.14, Math.max(0, pitch - .2)) * low
+    const pitch = lower(current.pitch)
+    const y = current.y - stage.drop * current.overview * (1 - t)
     const angle = current.angle + sway
     const camera = lens = t > 0 ? perspective : ortho
-    const fit = overviewZoom(angle, pitch) / defaultView.zoom
-    const scale = zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, looks.stage.fit, current.overview * (1 - t))
-    const aspect = width / height
+    // A computer's map has its corners free, so the room can come nearer the top and bottom.
+    const roomy = T.MathUtils.lerp(.92, .96, T.MathUtils.clamp((width - 640) / 120, 0, 1))
+    const filled = (angle, pitch) => overviewZoom(angle, pitch, extent, T.MathUtils.lerp(.92, .985, Math.max(tall, low)), T.MathUtils.lerp(roomy, .985, low)) / defaultView.zoom
+    let fit = filled(angle, pitch)
+    // Turned, a room is narrower and could be bigger, but its scenery isn't, and would be cut off.
+    if (stage.fit < 1) fit = T.MathUtils.lerp(fit, Math.min(fit, filled(defaultView.angle, lower(defaultView.pitch))), low)
+    // A close-up on a wide canvas (a phone's projects) has space at its sides, so it comes a
+    // little nearer, and to the right, as the wall ends on the left.
+    const near = T.MathUtils.lerp(T.MathUtils.clamp(aspect / shape, 1, 1.2), 1, Math.max(current.overview, t))
+    const x = current.x + (near - 1) * 1.6
+    ortho.right = extent.width / 2
+    ortho.left = -ortho.right
+    ortho.top = extent.height / 2
+    ortho.bottom = -ortho.top
+    const scale = near * zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, stage.fit, current.overview * (1 - t))
     direction.set(Math.sin(angle) * Math.cos(pitch), Math.sin(pitch), Math.cos(angle) * Math.cos(pitch))
     if (t > 0) {
       // Move in from a long lens while matching the outgoing orthographic
       // frame. At t=1 the eye stays fixed and dragging only turns the head.
       const distance = current.distance / Math.max(.001, t)
       const span = Math.max(current.height, current.span / aspect)
-      const size = T.MathUtils.lerp(bounds.height / scale, span, t)
+      const size = T.MathUtils.lerp(extent.height / scale, span, t)
       camera.fov = T.MathUtils.radToDeg(2 * Math.atan(size / (2 * distance)))
       camera.aspect = aspect
       camera.near = Math.max(.035, distance - 14)
@@ -163,8 +189,9 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     camera.updateProjectionMatrix()
     left.visible = t > 0 || camera.position.x > 0
     back.visible = t > 0 || camera.position.z > 0
+    looks.squeeze(low)
     castShadows()
-    looks.render(camera, width, 1 - current.overview, t)
+    looks.render(camera, width, 1 - current.overview, t, low)
     if (!idleFrame && looks.scenic && looks.lively) wake()
     const labels = []
     for (const pin of pins) {
@@ -278,6 +305,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   }
   function detach() {
     if (!attached) return
+    wipe?.()
     attached = false
     asked += 1
     stopPeek()
@@ -297,7 +325,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     land()
     pins = []
     arriving = false
-    onArrival = undefined
+    onArrival = onLanding = undefined
   }
   // The projects' screens, one of them the MacBook's. They run apart from the camera, and
   // leave the drawing to it while it's moving.
@@ -314,8 +342,9 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     const demoMoving = screens.step(dt, reduce.matches)
     const tvMoving = tv?.step(dt, now)
     const pagesMoving = notebook.step(dt, reduce.matches)
+    const stirring = stir.step(dt, reduce.matches)
     if (!flying && !peekFrame) draw()
-    screenFrame = macMoving || demoMoving || tvMoving || pagesMoving ? requestAnimationFrame(runScreens) : 0
+    screenFrame = macMoving || demoMoving || tvMoving || pagesMoving || stirring ? requestAnimationFrame(runScreens) : 0
   }
   function startScreens() {
     if (screenFrame) return
@@ -354,8 +383,10 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       land()
       arriving = false
       const then = onArrival
-      onArrival = undefined
+      const landed = onLanding
+      onArrival = onLanding = undefined
       then?.()
+      landed?.()
     }
   }
   function land() {
@@ -371,6 +402,38 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     target.angle += sway
     sway = 0
     settlePeek(false)
+  }
+  // A new style comes down over the old one, as the site's theme does (index.css): the old one
+  // stays on top as a picture, cut away from the top as the new one is let in.
+  let wipe
+  function cover() {
+    wipe?.()
+    if (!attached || !shown || reduce.matches || !canvas.animate) return
+    draw() // or there may be nothing on the canvas to copy
+    const picture = document.createElement('canvas')
+    picture.width = canvas.width
+    picture.height = canvas.height
+    picture.className = 'look-before'
+    picture.getContext('2d').drawImage(canvas, 0, 0)
+    canvas.after(picture)
+    const view = canvas.closest('.model-view')
+    view?.setAttribute('data-wiping', '')
+    let moves = []
+    wipe = () => {
+      wipe = undefined
+      for (const move of moves) move.cancel()
+      picture.remove()
+      view?.removeAttribute('data-wiping')
+    }
+    return () => {
+      const timing = { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'both' }
+      moves = [
+        canvas.animate({ clipPath: ['inset(0 0 100% 0)', 'inset(0)'] }, timing),
+        picture.animate({ clipPath: ['inset(0)', 'inset(100% 0 0 0)'] }, timing),
+      ]
+      const done = wipe
+      moves[1].onfinish = () => done?.()
+    }
   }
   return {
     // Kept between pages (keptRoom.js): detach when a page leaves, then put the camera
@@ -392,6 +455,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       screens.point(null)
       screens.step(1, true)
       if (tv) tv = showSeason()
+      stir.set(null)
+      stir.step(1, true)
       notebook.set(null)
       notebook.step(0, true)
       highlighted = null
@@ -428,6 +493,12 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     // Brings a project's screen forward, as its row or the screen itself is pointed at.
     point(slug = null) {
       screens.point(slug)
+      startScreens()
+    },
+    // Moves something in the area whose label is pointed at (model.js). On the shelf it's `id`.
+    stir(area = null, id = null) {
+      if (!attached) return
+      stir.set(area, id)
       startScreens()
     },
     // The project whose screen is under the pointer, or null.
@@ -518,12 +589,14 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     // How the room is drawn (looks.js).
     look(id) {
       if (id === look) return
+      const unveil = cover()
       look = id
       stamina.reset()
       looks.set(look)
       illuminate()
       draw()
       wake()
+      unveil?.()
     },
     // Whether it took the pointer, which then ends in a lostpointercapture on the canvas.
     start(e) {
@@ -603,9 +676,16 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       else target.angle += sign * Math.PI / 6
       move()
     },
+    // Runs `then` once the camera is where focus() sent it, or now if it's there already. On the
+    // way, draw() hides the labels it can't see yet, and a hidden one can't take the focus.
+    arrive(then) {
+      if (arriving) onLanding = then
+      else then()
+    },
     // `still` jumps there, without the flight.
     focus(view, inside = false, still = false) {
       stopPeek()
+      onLanding = undefined
       isolate(view, inside)
       const pose = views[view]
       current.angle = pose.angle + T.MathUtils.euclideanModulo(current.angle-pose.angle+Math.PI,Math.PI*2)-Math.PI

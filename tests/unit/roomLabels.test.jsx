@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const engine = vi.hoisted(() => ({
-  light() {}, focus() {}, turn() {}, dispose() {}, project() {}, start: vi.fn(), drag: vi.fn(), end: vi.fn(), peek: vi.fn(), tapBank() {},
+  light() {}, focus() {}, turn() {}, dispose() {}, project() {}, start: vi.fn(), drag: vi.fn(), end: vi.fn(), peek: vi.fn(), stir: vi.fn(), tapBank() {},
 }))
 vi.mock('../../src/studio/camera', () => ({ mountRoom: () => engine }))
 
@@ -52,6 +52,22 @@ describe('the Room’s labels', () => {
     expect(states()).toEqual(all('name'))
   })
 
+  it('slides out the book being read while the shelf is pointed at, and puts it back', async () => {
+    const { CURRENT_READ } = await import('../../src/data/room')
+    await open()
+    fireEvent.pointerEnter(label('shelf'), { pointerType: 'mouse' })
+    expect(engine.stir).toHaveBeenLastCalledWith('shelf', CURRENT_READ.id)
+    fireEvent.pointerLeave(label('shelf'), { pointerType: 'mouse' })
+    expect(engine.stir).toHaveBeenLastCalledWith()
+  })
+
+  it('moves the helmet when the book being read isn’t on the shelf', async () => {
+    fetch.mockImplementation(async () => Response.json({ reading: { title: 'Another book' } }))
+    await open()
+    fireEvent.pointerEnter(label('shelf'), { pointerType: 'mouse' })
+    await waitFor(() => expect(engine.stir).toHaveBeenLastCalledWith('shelf', 'helmet'))
+  })
+
   it('names them at once when the swing won’t play', async () => {
     await open()
     onScreen(false)
@@ -64,22 +80,25 @@ describe('the Room’s labels', () => {
     expect(states()).toEqual(all('name'))
   })
 
-  it('opens one at a time, from the label or its row, and hides them all on a wall', async () => {
+  it('opens one at a time, for a mouse, and hides them all on a wall', async () => {
     await open()
     onScreen(false)
-    const row = screen.getByRole('link', { name: 'Shelf' })
-    fireEvent.pointerEnter(row, { pointerType: 'mouse' })
+    fireEvent.pointerEnter(label('shelf'), { pointerType: 'mouse' })
     expect(states()).toEqual(['name', 'open', 'name', 'name', 'name'])
     fireEvent.pointerEnter(label('desk'), { pointerType: 'mouse' })
     expect(states()).toEqual(['name', 'name', 'open', 'name', 'name'])
     fireEvent.pointerLeave(label('desk'))
     fireEvent.pointerEnter(label('window'), { pointerType: 'touch' })
-    expect(states()).toEqual(['name', 'open', 'name', 'name', 'name'])
+    expect(states()).toEqual(all('name'))
 
-    fireEvent.click(row)
+    fireEvent.pointerEnter(label('shelf'), { pointerType: 'mouse' })
+    fireEvent.click(label('shelf'))
     expect(states()).toEqual(all('off'))
-    // The row left with the mouse still on it.
+    // It left with the mouse still on it.
     fireEvent.click(screen.getByRole('button', { name: 'Room overview' }))
+    // The focus comes back to it, which jsdom always takes for the keyboard's.
+    await waitFor(() => expect(label('shelf')).toHaveFocus())
+    fireEvent.blur(label('shelf'))
     expect(states()).toEqual(all('name'))
   })
 

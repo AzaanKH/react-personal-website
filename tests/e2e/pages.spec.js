@@ -118,7 +118,7 @@ test('Home’s HTML on a phone puts things where the app does', async ({ page },
   test.slow()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const places = () => page.evaluate(() => Object.fromEntries(
-    ['h1', '.home-intro a', '.model-view', '.room-directory h2', '[data-project=paxos]'].map((selector) => {
+    ['h1', '.home-intro b', '.model-view', '.room-resume.on-phone', '[data-project=paxos]'].map((selector) => {
       const { x, y } = document.querySelector(selector).getBoundingClientRect()
       return [selector, [x, y]]
     })))

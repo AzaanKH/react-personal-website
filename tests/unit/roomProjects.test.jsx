@@ -24,7 +24,7 @@ describe('projects in the room', () => {
     const links = label => within(screen.getByRole(label === 'Projects' ? 'region' : 'navigation', { name: label }))
       .getAllByRole('link').map(a => a.getAttribute('href'))
     expect(links('Projects')).toEqual(projects.map(project => '/projects/' + project.slug))
-    fireEvent.click(screen.getByRole('link', { name: 'TV & games' }))
+    fireEvent.click(screen.getByRole('button', { name: 'TV & games' }))
     fireEvent.click(screen.getByRole('button', { name: 'Fantasy football' }))
     expect(links('Fantasy football projects')).toEqual(['/projects/draft-assistant', '/projects/start-sit'])
   })
@@ -32,7 +32,7 @@ describe('projects in the room', () => {
   it('returns from About and Projects to the original Window, including after reading a case study', async () => {
     const user = userEvent.setup()
     render(<App />)
-    await user.click(screen.getByRole('link', { name: 'Seattle' }))
+    await user.click(screen.getByRole('button', { name: 'Seattle' }))
     const photo = screen.getByRole('button', { name: /view from Kerry Park/i })
     await user.click(photo)
     const label = photo.getAttribute('aria-label')

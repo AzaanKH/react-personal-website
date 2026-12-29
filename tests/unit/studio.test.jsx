@@ -114,7 +114,7 @@ describe('personal studio', () => {
     expect(document.querySelector('.seasonal-studio')).toHaveAttribute('data-sky', 'rain')
     await user.selectOptions(selector, 'spring')
     expect(document.querySelector('.model-poster')).toHaveAttribute('src', '/room/studio/spring.webp')
-    await user.click(within(screen.getByRole('navigation', { name: 'Around the room' })).getByRole('link', { name: 'About & blog' }))
+    await user.click(within(screen.getByRole('navigation', { name: 'Around the room' })).getByRole('button', { name: 'About & blog' }))
     await user.click(screen.getByRole('link', { name: 'More about me' }))
     await user.click(screen.getByRole('link', { name: 'AK Home' }))
     expect(await screen.findByRole('combobox', { name: 'Studio season' })).toHaveValue('spring')

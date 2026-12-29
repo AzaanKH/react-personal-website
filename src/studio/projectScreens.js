@@ -3,6 +3,7 @@ import { projectScreens as places } from './framing'
 import { draftDemo } from './draftDemo'
 import { projectDemo } from './projectDemos'
 import { loadPicture } from './pictures'
+import { approach } from './pace'
 import { openFacts, projects } from '../data/projects'
 
 // How far the screen being pointed at comes forward. The MacBook's stays on its hinge.
@@ -91,7 +92,7 @@ export function createProjectScreens() {
       for (const screen of screens.values()) {
         const goal = screen.slug === lit && !still ? 1 : 0
         if (screen.amount === goal) continue
-        const amount = Math.abs(goal - screen.amount) < .01 ? goal : screen.amount + (goal - screen.amount) * (1 - Math.exp(-dt / .07))
+        const amount = approach(screen.amount, goal, dt)
         const { turn } = screen.place
         screen.amount = amount
         screen.holder.position.set(Math.sin(turn) * amount * POP, amount * .03, Math.cos(turn) * amount * POP)

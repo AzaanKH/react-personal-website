@@ -19,9 +19,8 @@
 
 .room-header { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem; }
 .room-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; }
-.room-guide { display:flex; align-items:center; gap:18px; margin-top:8px; color:var(--color-text-secondary) }
+.room-guide { display:flex; align-items:center; gap:18px; color:var(--color-text-secondary) }
 .room-guide button { display:flex; align-items:center; gap:6px; min-height:44px; font-size:14px; font-weight:500; cursor:pointer }
-.room-guide button:first-child { color:var(--color-accent) }
 @media (hover:hover) and (pointer:fine) {
   .room-guide button:hover { color:var(--color-accent); text-decoration:underline; text-underline-offset:4px }
 }
@@ -29,8 +28,6 @@
   .room-header { align-items:center; gap:4px }
   .room-page .room-header h1 { font-size:clamp(1.85rem,8.5vw,3rem) }
   .room-header .room-chip { padding:0 8px; font-size:11px; gap:4px; letter-spacing:0 }
-  .room-guide { margin-top:0; justify-content:space-between; gap:6px }
-  .room-guide button { font-size:13px }
   .room-page .clay-overview { margin-top:6px; gap:12px }
 }
 
@@ -242,8 +239,13 @@
 .room-tour-actions { margin-top: 1rem; display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; }
 .room-tour-skip { min-height: 44px; padding: 0 0.5rem; border: 0; background: none; color: var(--room-muted); cursor: pointer; font: 500 0.75rem/1 var(--room-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .room-tour-target { outline: 2px solid var(--room-accent) !important; outline-offset: 6px; border-radius: 1rem; animation: room-tour-ring 1.6s ease-in-out infinite; }
+/* On the room, the labels themselves are marked. */
+:is(.room-areas,.wall-label).room-tour-target { outline:none !important; animation:none }
+:is(.room-areas,.wall-label).room-tour-target .scene-label[data-small] { outline:2px solid var(--color-text); outline-offset:3px; animation:room-tour-label 1.6s ease-in-out infinite }
+.model-toolbar :is(.room-tour-target,.look-menu.room-tour-target) { border-radius:24px; outline-offset:4px }
+@keyframes room-tour-label { 50% { outline-offset:7px } }
 @keyframes room-tour-ring { 50% { outline-offset: 10px; outline-color: #f2a65a66; } }
-@media (prefers-reduced-motion: reduce) { .room-tour-target { animation: none; } .room-game img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .room-tour-target, .room-tour-target .scene-label[data-small] { animation: none; } .room-game img { transition: none; } }
 
 /* Suppress only the ring restored by a touch close, never keyboard focus. */
 button[data-touch-return]:focus,

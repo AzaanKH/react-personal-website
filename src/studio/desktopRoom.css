@@ -1,17 +1,3 @@
-/* A compact alternative to navigating with the camera. */
-.room-index summary {
-  display:flex; align-items:center; gap:6px; min-height:44px;
-  color:var(--color-accent); cursor:pointer; font-size:14px; font-weight:500;
-}
-.room-index summary::-webkit-details-marker { display:none }
-.room-index[open] svg { transform:rotate(180deg) }
-.room-guide:has(.room-index[open]) { align-items:flex-start; flex-wrap:wrap }
-.room-index[open] { flex:1 0 100% }
-.room-index nav { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; padding:16px 0; border-block:1px solid var(--hairline) }
-.room-index strong { display:block; font-size:15px; color:var(--color-text); margin-bottom:4px }
-.room-index a { display:block; width:fit-content; padding:6px 0; font-size:14px }
-@media (hover:hover) and (pointer:fine) { .room-index :is(a,summary):hover { color:var(--color-accent); text-decoration:underline; text-underline-offset:4px } }
-
 .clay-selection .shelf-filters { margin:0 0 12px; gap:2px 6px }
 .clay-collection .clay-tabs button { justify-content:center; min-width:44px }
 .clay-selection .shelf-filters button { white-space:nowrap; scroll-margin-block:calc(var(--header) + 12px) 12px }
@@ -108,38 +94,123 @@
   .shelf-note { display:none }
 }
 
-/* The Room on a computer: the scene takes the whole height, and the title, "Browse all
-   collections" and the tour share the column beside it with the list. The page is the grid, so
-   what's above the list pushes it down when it opens. A close-up has its own heading, so it
-   drops the page's title and keeps that row. */
+/* The Room on a computer: the scene takes the whole height at the right, and what's about it is
+   in the column at its left, on the map and in every close-up, so the picture never changes
+   sides. The page is the grid, so what's above the list pushes it down when it opens. A close-up
+   has its own heading, so it drops the page's title and keeps the row with the résumé. */
 @media (min-width:1000px) and (min-height:501px) {
   .room-page:has(.clay-overview:not([data-inside])) {
-    display:grid; grid-template:auto 1fr / minmax(0,55fr) minmax(0,41fr); column-gap:clamp(24px,3vw,64px);
+    display:grid; grid-template:auto 1fr / minmax(0,41fr) minmax(0,55fr); column-gap:clamp(24px,3vw,64px);
     padding-inline:calc((100% - var(--page-width)) / 2); padding-bottom:20px;
   }
   .room-page:has(.clay-overview:not([data-inside])) > .page-shell:first-child {
-    grid-area:1/2; position:relative; z-index:1; width:auto; margin-inline:0; padding-block:10px 0;
+    grid-area:1/1; position:relative; z-index:1; width:auto; margin-inline:0; padding-block:10px 0;
   }
   .room-page > .page-shell:has(> .clay-overview:not([data-inside])) { display:contents }
   .clay-overview:not([data-inside]) {
     grid-area:1/1/3/3; grid-template:subgrid/subgrid; gap:normal; margin-block:18px 0; scroll-margin-top:calc(var(--header) + 18px);
   }
-  .clay-overview:not([data-inside]) .seasonal-studio { grid-area:1/1/3/2; align-self:start }
-  .clay-overview:not([data-inside]) .clay-collection { grid-area:2/2; align-self:start }
-  .room-page:has(.clay-overview:not([data-inside])) .room-index nav { grid-template-columns:1fr 1fr }
-  .room-page:has(.clay-overview:not([data-inside])) .room-tour { grid-template-columns:1fr; gap:6px }
-  .room-page:has(.clay-overview:not([data-inside])) .room-tour-actions { grid-area:auto }
+  .clay-overview:not([data-inside]) .seasonal-studio { grid-area:1/2/3/3; align-self:start }
+  .clay-overview:not([data-inside]) .clay-collection { grid-area:2/1; align-self:start }
 
-  /* The map: the title and the list are in the middle of the room's height. */
+  /* The map. The room fills the window under the header, with its controls in its empty corner.
+     The shadow under it, and a style's scenery, can pass the edge of the page. */
   .room-page:has(.clay-overview[data-focus=home]:not([data-inside])) {
-    grid-template:auto auto / minmax(0,1fr) clamp(340px,27vw,480px);
+    grid-template:auto 1fr / clamp(280px,21vw,400px) minmax(0,1fr); padding-bottom:0; overflow-x:clip;
+    > .page-shell:first-child { padding-block:26px 0 }
+    .room-header { display:block }
+    .room-header h1 { font-size:clamp(3rem,4.3vw,5rem); white-space:nowrap }
+    .room-guide { gap:16px; white-space:nowrap }
+    .home-intro { max-width:16.5em; font-size:clamp(16px,1vw,19px) }
+    .home-intro span { display:block; margin-top:4px }
   }
-  .room-page:has(.clay-overview[data-focus=home]:not([data-inside])) > .page-shell:first-child { align-self:end; padding-block:18px 14px }
-  .room-page:has(.clay-overview[data-focus=home]:not([data-inside])) .room-header h1 { font-size:clamp(3.2rem,4.5vw,5rem) }
-  .clay-overview[data-focus=home]:not([data-inside]) .model { width:min(100%, max(420px, (100dvh - var(--header) - 92px) * 1.16)) }
+  .clay-overview[data-focus=home]:not([data-inside]) {
+    margin-block:0;
+    .seasonal-studio { top:var(--header) }
+    .model { position:relative; width:100% }
+    /* Into the page's right margin too. */
+    .model-view { aspect-ratio:auto; width:calc(100% + max(0px, (100vw - var(--page-width)) / 2 - 24px)); height:max(380px, 100dvh - var(--header) - 20px) }
+    .model-view canvas:focus-visible { outline-offset:-4px }
+    /* An open label stands clear of what it moves: the books, the city's lights, the notebook.
+       No further than 46px, where it still touches its button, or the pointer couldn't reach it. */
+    .wall-label[data-wall=shelf] .scene-label:not([data-small]) { top:calc(50% + min(4.4cqw, 46px)) }
+    .wall-label[data-wall=window] .scene-label:not([data-small]) { top:calc(50% - min(4.4cqw, 46px)) }
+    .wall-label[data-wall=notebook] .scene-label:not([data-small]) { top:calc(50% - 1.4cqw) }
+    .clay-collection { align-self:end; padding-block:24px 26px }
+
+    /* The projects, by name. A note on the area being pointed at takes their place, and is in the
+       same cell, so the heading stays where it was. */
+    .room-directory { display:grid; > * { grid-area:1/1 } }
+    .area-note { display:block }
+    .area-note + section { opacity:0; pointer-events:none }
+    /* Tabbing to a project brings them back. */
+    .area-note:has(+ section :focus-visible) { display:none }
+    .area-note + section:has(:focus-visible) { opacity:1; pointer-events:auto }
+    .room-directory h2, .area-note-name { margin-bottom:8px; font:500 clamp(30px,2.6vw,46px)/1.1 var(--font-display); letter-spacing:-.025em; color:var(--color-accent) }
+    .room-directory li + li { border:0 }
+    .room-directory li a { display:flex; width:max-content; min-height:clamp(32px,4.2dvh,42px); margin:0; padding:0; border-radius:4px }
+    .room-directory li svg { display:none }
+    .room-directory li strong { font-size:clamp(16px,1.15vw,20px); letter-spacing:-.01em }
+    .room-directory li small { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+    .room-directory li a[data-lit] { background:none }
+
+    /* Round icons. The door says its name when it's pointed at. */
+    .model-toolbar { position:absolute; inset:auto 0 6px; margin:0; gap:10px; justify-content:flex-end; pointer-events:none }
+    .model-toolbar > * { pointer-events:auto }
+    .model-toolbar > :is([title="Turn left"],[title="Turn right"],span,i) { display:none }
+    .model-toolbar .model-reset { margin-right:0; transition:opacity .2s,visibility .2s }
+    .model-toolbar .model-reset[data-idle] { visibility:hidden; opacity:0 }
+    .model-toolbar :is(.model-reset,.enter-room,.look-button), .secrets-slot .secrets-key {
+      display:inline-flex; align-items:center; justify-content:center; gap:0; width:auto; min-width:44px; height:44px; padding:0 12px; border-radius:22px;
+      background:var(--color-bg); color:var(--color-text); border:1px solid var(--color-border); box-shadow:none;
+    }
+    .model-toolbar :is(.model-reset,.enter-room) svg { display:block; flex:none; width:18px; height:18px; color:var(--color-accent) }
+    .enter-room b { max-width:0; overflow:hidden; opacity:0; font-weight:500; font-size:14px; transition:max-width .3s var(--ease-out),margin .3s var(--ease-out),opacity .2s }
+    .enter-room:is(:hover,:focus-visible,.room-tour-target) b { max-width:110px; margin-left:8px; opacity:1 }
+    .model-toolbar .look-button { padding:0; font-size:0 }
+    .model-toolbar .look-button .look-wheel { width:18px; height:18px }
+    .look-panel { left:auto; right:-90px; translate:none; transform-origin:bottom right }
+    .secrets-slot { margin:0 }
+    .secrets-slot .secrets-key { gap:7px; font-weight:500 }
+    .secrets-slot .secrets-key-tile { width:18px; height:18px; background:none; color:var(--color-accent) }
+    .secrets-slot .secrets-key-tile svg { width:18px; height:18px }
+    .secrets-slot .secrets-key .secrets-key-hint { display:none }
+  }
+
+  /* The tour speaks from the projects' place, so it covers nothing it talks about. */
+  .room-page:has(.clay-overview[data-focus=home]:not([data-inside])):has(.room-tour) {
+    > .page-shell:first-child { grid-area:1/1/3/2; display:flex; flex-direction:column }
+    .clay-collection { visibility:hidden }
+    .room-guide { display:flex }
+    .room-tour { display:block; margin-top:auto; padding:24px 0 26px; background:none; border:0; color:var(--color-text) }
+    .room-tour-title { margin:8px 0; font:500 clamp(30px,2.6vw,46px)/1.1 var(--font-display); letter-spacing:-.025em; color:var(--color-accent) }
+    .room-tour-text { font-size:clamp(16px,1.15vw,20px); line-height:1.45; color:var(--color-text-secondary) }
+    .room-tour .room-label { color:var(--color-text-secondary) }
+    .room-tour-actions { justify-content:flex-end; flex-direction:row-reverse; margin-top:18px }
+    .room-tour-skip { color:var(--color-text-secondary) }
+  }
+}
+/* Short windows: the same column, closer together. */
+@media (min-width:1000px) and (min-height:501px) and (max-height:700px) {
+  .room-page:has(.clay-overview[data-focus=home]:not([data-inside])) {
+    > .page-shell:first-child { padding-top:10px }
+    .room-header h1 { font-size:2.75rem }
+    .home-intro { margin-top:6px; line-height:1.35 }
+    .room-guide { margin-top:8px }
+    .clay-collection { padding-block:10px 12px }
+    .room-directory h2, .area-note-name { margin-bottom:4px; font-size:26px }
+    .room-directory li a { min-height:28px }
+    &:has(.room-tour) {
+      .home-intro { display:none }
+      .room-tour { padding:10px 0 12px }
+      .room-tour-title { margin:4px 0; font-size:26px }
+      .room-tour-text { font-size:15px; line-height:1.4 }
+      .room-tour-actions { margin-top:8px }
+    }
+  }
 }
 @media (min-width:1200px) and (min-height:501px) {
-  .room-page:has(.clay-overview:not([data-focus=home],[data-inside])) { grid-template-columns:minmax(0,60fr) minmax(0,37fr) }
+  .room-page:has(.clay-overview:not([data-focus=home],[data-inside])) { grid-template-columns:minmax(0,37fr) minmax(0,60fr) }
 }
 /* Hidden, not removed: it's the page's h1. */
 @media (min-width:761px) {
@@ -155,5 +226,3 @@
   .room-page:has(.clay-overview:not([data-focus=home])) > .page-shell:first-child { padding-top:6px }
   .clay-overview:not([data-focus=home],[data-inside]) { margin-top:4px; scroll-margin-top:calc(var(--header) + 54px) }
 }
-/* The hint would wrap beside a short window's room. */
-@media (min-width:1000px) and (max-height:740px) { .clay-overview[data-focus=home] .model-toolbar > span { display:none } }

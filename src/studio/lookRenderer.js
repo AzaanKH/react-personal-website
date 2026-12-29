@@ -10,13 +10,17 @@ import { inkFragment, inkVertex, pixelScreen, screenVertex, shaders } from './lo
 
 // How far back to stand, so there's space around the room, and how much lower to look.
 const STAGE = {
-  anime: { fit: .8, drop: -.05 }, watercolour: { fit: .74, drop: .1 },
-  pixel: { fit: .715, drop: -.5 }, blueprint: { fit: .74, drop: 0 },
+  anime: { fit: .8, drop: -.05, broad: { fit: .785, drop: -.36 } },
+  watercolour: { fit: .74, drop: .1, broad: { fit: .75, drop: -.4 } },
+  pixel: { fit: .715, drop: -.5, broad: { fit: .688, drop: -.3 } },
+  blueprint: { fit: .74, drop: 0, broad: { fit: .755, drop: 0 } },
 }
 // Looks that move a little at rest, in frames a second. Few on purpose: it's how each is
 // drawn (anime on threes, games in two frames), and it leaves the machine alone.
 const LIVELY = { anime: 12, pixel: 4 }
 
+// The blueprint's sheet, from its middle to its corner.
+const SHEET = [7, 6.4]
 // Where the blueprint pulls the room's parts to: x, y, z.
 const APART = {
   left: [-1.15, .15, 0], back: [0, .35, -1.15], desk: [0, .75, .35], media: [.55, -.25, .75], chair: [0, .5, 1.5],
@@ -130,7 +134,7 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       uniforms: {
         tColor: { value: lit.texture }, tInk: { value: ink.texture }, squares: { value: squares.texture }, size: { value: size },
         dpr: { value: 1 }, weight: { value: 1 }, night: { value: 0 }, near: { value: 0 }, block: { value: 4 },
-        weather: { value: new T.Vector4() }, spread: { value: 1 }, settle: { value: 1 }, falls_: { value: falls },
+        weather: { value: new T.Vector4() }, spread: { value: 1 }, settle: { value: 1 }, broad: { value: 0 }, corner: { value: new T.Vector2() }, falls_: { value: falls },
         leaf: { value: new T.Color().setStyle(leaf, T.LinearSRGBColorSpace) }, leafTo: { value: new T.Color().setStyle(leafTo, T.LinearSRGBColorSpace) }, time: { value: 0 }, middle: { value: new T.Vector2() }, unit: { value: 60 },
         palette: { value: PALETTE.map(hex => new T.Color().setStyle(hex, T.LinearSRGBColorSpace)) },
         evenPalette: { value: PALETTE.map(even) },
@@ -284,7 +288,13 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       for (const part of ['lit', 'ink', 'squares']) kit[part].dispose()
     },
     // How much smaller the whole room is drawn, and how much lower the camera looks.
-    get stage() { return STAGE[look] ?? { fit: 1, drop: 0 } },
+    // `broad`, from 0 to 1, is how much of a computer's lower view it has (draw in camera.js).
+    stage(broad) {
+      const { fit, drop, broad: to } = STAGE[look] ?? { fit: 1, drop: 0 }
+      return to ? { fit: T.MathUtils.lerp(fit, to.fit, broad), drop: T.MathUtils.lerp(drop, to.drop, broad) } : { fit, drop }
+    },
+    // Fits the scenery to that view. Before the shadows are checked, as it changes what casts them.
+    squeeze(broad) { built[look]?.squeeze?.(broad) },
     get scenic() { return scenic },
     // Frames a second it wants at rest. While a look arrives it wants them all.
     get lively() {
@@ -335,7 +345,7 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
     },
     // `width` is the canvas's in CSS pixels, `near` goes from 0 to 1 into a close-up, and
     // `inside` from 0 to 1 into the room.
-    render(camera, width, near, inside) {
+    render(camera, width, near, inside, broad) {
       if (look === 'clay') return renderer.render(scene, camera)
       const { lit, ink, squares, page, size, uniforms } = kit
       renderer.getDrawingBufferSize(size)
@@ -362,16 +372,23 @@ export function createLooks(renderer, { scene, left, back, lights, palette, soli
       spot.set(0, 2.29, 0).project(camera)
       uniforms.middle.value.set((spot.x + 1) * size.x / 2, (spot.y + 1) * size.y / 2)
       uniforms.unit.value = camera.isOrthographicCamera ? size.y * camera.zoom / (camera.top - camera.bottom) : size.y / 12
+      // A computer's sheet is wider and less tall, as far as there's space: turned, the room comes nearer.
+      const { corner: { value: corner }, middle: { value: middle }, unit: { value: unit } } = uniforms
+      corner.set(
+        T.MathUtils.lerp(SHEET[0], Math.min(7.6, Math.min(middle.x, size.x - middle.x) / unit - .15), broad),
+        T.MathUtils.lerp(SHEET[1], Math.min(5.55, Math.min(middle.y, size.y - middle.y) / unit - .1), broad),
+      )
       place(look === 'blueprint' ? spread * settle : 0)
       const { groups, step } = built[look]
       step?.(time)
+      uniforms.broad.value = broad
       groups.outside.visible = spread > .45 && (look !== 'blueprint' || pulled > .92)
       for (const mesh of groups.outside.children) {
         const { lettering, at, flat } = mesh.userData
         if (!lettering) continue
         mesh.quaternion.copy(camera.quaternion)
         mesh.position.copy(at)
-        if (flat) mesh.position.set(0, 2.29, 0).addScaledVector(across, flat[0]).addScaledVector(up, flat[1]).addScaledVector(away, flat[2])
+        if (flat) mesh.position.set(0, 2.29, 0).addScaledVector(across, flat[0] + corner.x - SHEET[0]).addScaledVector(up, flat[1] + corner.y - SHEET[1]).addScaledVector(away, flat[2])
       }
       renderer.setRenderTarget(lit)
       renderer.render(scene, camera)
