@@ -12,6 +12,7 @@ paths:
   - "src/lib/gameDay.js"
   - "src/lib/sun.js"
   - "src/lib/seattleTime.js"
+  - "src/lib/windowPhotos.js"
   - "src/hooks/useWeather.js"
   - "public/room/**"
 ---
@@ -135,5 +136,5 @@ The room runs under the header: HomePage sets `data-room` on `#main`, and the CS
 ## Live details
 
 - **Currently reading** (`lib/currentRead.js`) starts from `status.json`, which is also the fallback when `/api/reading` fails. A null answer leaves every cover in the grid.
-- **Window photos** are shown as shot. They were taken at night, so don't add a fake daylight tint.
+- **Window photos** are shown as shot. `lib/windowPhotos.js` lists them, and picks the one that suits Seattle's time (day, dusk or night) until someone clicks, so don't tint one to match the hour. A photo with no time of its own, or not from Seattle, comes up only by clicking.
 - **Game day** (`lib/gameDay.js`) uses Sleeper's undocumented schedule, which has a date and status but no kickoff time or score. To fake a game in dev, use the break-ui switch.

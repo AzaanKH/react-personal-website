@@ -6,51 +6,45 @@ import { findSecret } from '../../lib/roomSecrets'
 import { tileSources } from '../../lib/posters'
 import { useSeattleClock } from '../../lib/seattleTime'
 import { sunLabel, sunPhase } from '../../lib/sun'
+import { openingPhoto, PHOTOS } from '../../lib/windowPhotos'
 
-// Azaan's own photos from Kerry Park, cropped 3:2 from the full-size originals.
-const PHOTOS = [
-  { id: 'kerry-park-skyline', label: 'the skyline at night' },
-  { id: 'kerry-park-holiday', label: 'the skyline with the Needle’s holiday lights' },
-  { id: 'kerry-park-closeup', label: 'a close-up of the Space Needle’s holiday lights' },
-]
-const WIDTHS = [800, 1200, 1800, 2400]
-const srcSet = (base, ext) => WIDTHS.map((w) => `${base}-${w}.${ext} ${w}w`).join(', ')
+const srcSet = ({ id, widths }, ext) => widths.map((w) => `/room/${id}-${w}.${ext} ${w}w`).join(', ')
 
-// The view from Kerry Park, shown as shot (no fake daylight on a night photo). December
-// opens on the holiday shot. Clicking looks again (the next photo), which finds a secret.
-// The caption keeps Seattle's time, the next sunrise or sunset, and Bellevue's weather.
+// Azaan's photos, shown as shot. It opens on the one that suits the time in Seattle, and
+// follows it until someone clicks. Clicking looks again (the next photo), which finds a secret.
+// The caption has the place, Seattle's time, the next sunrise or sunset, and Bellevue's weather.
 export function SeattleWindow({ className = '', compact = false, phone = false }) {
   const now = useSeattleClock()
   const weather = useWeather()
-  const sun = now ? sunLabel(sunPhase(weather, now.at), now.at) : null
-  const [looks, setLooks] = useState(() => typeof window === 'undefined' ? 0 : window.history.state?.roomPhoto ?? 0)
-  const start = now?.month === 12 ? 1 : 0
-  const photo = PHOTOS[(start + looks) % PHOTOS.length]
+  const phase = now && sunPhase(weather, now.at)
+  const sun = now && sunLabel(phase, now.at)
+  const [chosen, setChosen] = useState(() => typeof window === 'undefined' ? null : window.history.state?.roomPhoto)
+  const opening = openingPhoto(now, phase, weather.sunset)
+  const photo = PHOTOS.find(({ id }) => id === chosen) ?? PHOTOS.find(({ id }) => id === opening)
   const sizes = compact ? '(min-width: 761px) min(44vw, 1024px), 90vw' : '(min-width: 1024px) 720px, 90vw'
-  const base = `/room/${photo.id}`
 
   const swap = () => {
-    const next = (looks + 1) % PHOTOS.length
+    const next = PHOTOS[(PHOTOS.indexOf(photo) + 1) % PHOTOS.length].id
     window.history.replaceState({ ...window.history.state, roomPhoto: next }, '')
-    setLooks(next)
+    setChosen(next)
     findSecret('window')
   }
 
   return (
     <figure className={`room-window ${className}`}>
       <button type="button" className="room-window-pane" onClick={swap}
-        aria-label={phone ? `Next photo from Kerry Park, Seattle. Currently showing ${photo.label}.` : `The view from Kerry Park, Seattle: ${photo.label}. Click to look again.`}>
+        aria-label={phone ? `Next photo. Currently showing ${photo.place}: ${photo.label}.` : `Photo of ${photo.place}: ${photo.label}. Click to look again.`}>
         <picture>
-          <source type="image/avif" srcSet={srcSet(base, 'avif')} sizes={sizes} />
-          <source type="image/webp" srcSet={srcSet(base, 'webp')} sizes={sizes} />
-          <img src={`${base}-1200.jpg`} alt="" width="2400" height="1600" loading="lazy" decoding="async" draggable="false" />
+          <source type="image/avif" srcSet={srcSet(photo, 'avif')} sizes={sizes} />
+          <source type="image/webp" srcSet={srcSet(photo, 'webp')} sizes={sizes} />
+          <img src={`/room/${photo.id}-1200.jpg`} alt="" width="2400" height="1600" loading="lazy" decoding="async" draggable="false" />
         </picture>
         {phone ? (
           <span className="mobile-photo-next" aria-hidden="true">Next photo <ArrowRight size={16} /></span>
         ) : <span className="room-window-mullion" aria-hidden="true" />}
       </button>
       <figcaption className="room-window-caption">
-        {phone && <strong>Kerry Park, Seattle</strong>}
+        <strong>{photo.place}</strong>
         <span>{now ? `${now.label} in Seattle` : 'Seattle'}{sun && ` · ${sun}`}</span>
         {weather.temp != null && <span>{Math.round(weather.temp)}°F in Bellevue · {weather.text}</span>}
       </figcaption>

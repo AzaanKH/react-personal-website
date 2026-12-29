@@ -4,6 +4,7 @@ import HomePage from '../../src/pages/HomePage'
 import { projects } from '../../src/data/projects'
 import { CURRENT_READ, objectsOnWall } from '../../src/data/room'
 import interests from '../../src/data/interests.json'
+import { PHOTOS } from '../../src/lib/windowPhotos'
 
 const focus = vi.fn()
 const read = vi.fn()
@@ -169,15 +170,14 @@ describe('the room on a phone', () => {
     choose('Room')
     expect(window.location.hash).toBe('')
     fireEvent.click(screen.getByRole('button', { name: 'Seattle' }))
-    const photo = button(/Next photo from Kerry Park/)
+    const photo = button(/Next photo/)
     const initial = photo.getAttribute('aria-label')
     const image = photo.querySelector('img')
     const firstSrc = image.src
     fireEvent.click(within(photo).getByText('Next photo'))
     expect(image.src).not.toBe(firstSrc)
     expect(photo).not.toHaveAttribute('aria-label', initial)
-    fireEvent.click(photo)
-    fireEvent.click(photo)
+    for (let left = PHOTOS.length - 1; left > 0; left--) fireEvent.click(photo)
     expect(image.src).toBe(firstSrc)
     expect(screen.getByRole('link', { name: /Write to me/ })).toHaveAttribute('href', '/contact')
     expect(screen.queryByRole('navigation', { name: 'Project details' })).toBeNull()

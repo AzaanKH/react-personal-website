@@ -41,7 +41,7 @@ export const WALLS = [
   { id: 'desk', name: 'Projects', hint: 'Each screen is something I built', title: 'Projects' },
   { id: 'screen', name: 'TV & games', short: 'TV', hint: 'Consoles, movies and shows', title: 'TV and games' },
   { id: 'shelf', name: 'Shelf', hint: 'Books, favorites, keepsakes', title: 'The shelf' },
-  { id: 'window', name: 'Seattle', hint: 'My photos and contact info', title: 'Seattle from Kerry Park' },
+  { id: 'window', name: 'Seattle', hint: 'My photos and contact info', title: 'Around Seattle' },
   { id: 'notebook', name: 'About & blog', short: 'About', hint: 'Who I am and what I write', title: 'About me and my blog' },
 ]
 
@@ -448,7 +448,7 @@ export function gameObject(game) {
 // The six secrets. `hint` shows (blurred) in the secrets list until it's found.
 export const SECRETS = [
   { id: 'console', name: 'Player two', hint: 'Switch on a console.' },
-  { id: 'window', name: 'Holiday lights', hint: 'Look out the window, then look again.' },
+  { id: 'window', name: 'Second look', hint: 'Look out the window, then look again.' },
   { id: 'spin', name: 'Full turn', hint: 'Spin something all the way around.' },
   { id: 'trilogy', name: 'The whole trilogy', hint: 'Watch all three, start to finish.' },
   { id: 'one-up', name: 'Extra life', hint: 'Farm lives the way I used to.' },
