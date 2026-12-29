@@ -163,10 +163,10 @@ export function Collection({ wall, group, expandMovies, phone = false, onNavigat
 export default function ClayCollection({ inside, view, group, browse, select, openProject, onCloseProject, ...actions }) {
   const wall = WALLS.find(w => w.id === view)
   if (!inside && !wall) {
-    const { lit, setLit, onOpenProject, onNavigate } = actions
+    const { lit, setLit, near, onOpenProject, onNavigate } = actions
     return (
       <div className="clay-collection">
-        <RoomDirectory lit={lit} setLit={setLit} onOpenProject={onOpenProject} onNavigate={onNavigate} />
+        <RoomDirectory lit={lit} setLit={setLit} near={near} onOpenProject={onOpenProject} onNavigate={onNavigate} />
       </div>
     )
   }

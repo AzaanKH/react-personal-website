@@ -143,7 +143,9 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     const y = current.y - looks.stage.drop * current.overview * (1 - t)
     const angle = current.angle + sway
     const camera = lens = t > 0 ? perspective : ortho
-    const fit = overviewZoom(angle, pitch, extent, T.MathUtils.lerp(.92, .985, tall)) / defaultView.zoom
+    // A computer's map has its corners free, so the room can come nearer the top and bottom.
+    const roomy = T.MathUtils.lerp(.92, .96, T.MathUtils.clamp((width - 640) / 120, 0, 1))
+    const fit = overviewZoom(angle, pitch, extent, T.MathUtils.lerp(.92, .985, tall), roomy) / defaultView.zoom
     // A close-up on a wide canvas (a phone's projects) has space at its sides, so it comes a
     // little nearer, and to the right, as the wall ends on the left.
     const near = T.MathUtils.lerp(T.MathUtils.clamp(aspect / shape, 1, 1.2), 1, Math.max(current.overview, t))
@@ -293,6 +295,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   }
   function detach() {
     if (!attached) return
+    wipe?.()
     attached = false
     asked += 1
     stopPeek()
@@ -388,6 +391,38 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     target.angle += sway
     sway = 0
     settlePeek(false)
+  }
+  // A new style comes down over the old one, as the site's theme does (index.css): the old one
+  // stays on top as a picture, cut away from the top as the new one is let in.
+  let wipe
+  function cover() {
+    wipe?.()
+    if (!attached || !shown || reduce.matches || !canvas.animate) return
+    draw() // or there may be nothing on the canvas to copy
+    const picture = document.createElement('canvas')
+    picture.width = canvas.width
+    picture.height = canvas.height
+    picture.className = 'look-before'
+    picture.getContext('2d').drawImage(canvas, 0, 0)
+    canvas.after(picture)
+    const view = canvas.closest('.model-view')
+    view?.setAttribute('data-wiping', '')
+    let moves = []
+    wipe = () => {
+      wipe = undefined
+      for (const move of moves) move.cancel()
+      picture.remove()
+      view?.removeAttribute('data-wiping')
+    }
+    return () => {
+      const timing = { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'both' }
+      moves = [
+        canvas.animate({ clipPath: ['inset(0 0 100% 0)', 'inset(0)'] }, timing),
+        picture.animate({ clipPath: ['inset(0)', 'inset(100% 0 0 0)'] }, timing),
+      ]
+      const done = wipe
+      moves[1].onfinish = () => done?.()
+    }
   }
   return {
     // Kept between pages (keptRoom.js): detach when a page leaves, then put the camera
@@ -535,12 +570,14 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     // How the room is drawn (looks.js).
     look(id) {
       if (id === look) return
+      const unveil = cover()
       look = id
       stamina.reset()
       looks.set(look)
       illuminate()
       draw()
       wake()
+      unveil?.()
     },
     // Whether it took the pointer, which then ends in a lostpointercapture on the canvas.
     start(e) {

@@ -603,6 +603,20 @@ test('the room has the space, and what is around it stays in view', async ({ pag
   }
 })
 
+test('a new style comes down over the old one, and leaves nothing behind', async ({ page }) => {
+  await gotoPage(page, '/')
+  await expect(page.locator('canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await page.evaluate(() => {
+    new MutationObserver(() => { window.wiped ||= Boolean(document.querySelector('.look-before')) }).observe(document.body, { childList: true, subtree: true })
+  })
+  await page.locator('.look-button').click()
+  await page.getByRole('radio', { name: 'Blueprint' }).check({ force: true })
+  await expect.poll(() => page.evaluate(() => window.wiped)).toBe(true)
+  await expect(page.locator('.look-before, [data-wiping]')).toHaveCount(0, { timeout: 15_000 })
+  // Every area can still be reached.
+  await expect(page.locator('.room-areas .wall-label[hidden]')).toHaveCount(0)
+})
+
 test('leaving an area returns the focus to its label', async ({ page, isMobile }) => {
   test.skip(isMobile, 'A phone puts it on the heading')
   // From the close-up, where the label is out of sight until the camera is on its way back.
@@ -779,9 +793,17 @@ test('the tour keeps what it talks about in view', async ({ page, isMobile }) =>
   const tour = page.locator('.room-tour')
   await expect(tour).toContainText('Start with a project')
   // From a close-up it goes to the whole room first.
-  await expect(page.locator(isMobile ? '.wall-label[data-wall=desk]' : '.room-directory [data-project] >> nth=0')).toBeInViewport({ ratio: .99 })
+  await expect(page.locator('.wall-label[data-wall=desk]')).toBeInViewport({ ratio: .99 })
+  // On a computer it's beside the room, not over it.
+  if (!isMobile) {
+    const [text, room] = [await tour.boundingBox(), await page.locator('.model-view').boundingBox()]
+    expect(text.x + text.width).toBeLessThanOrEqual(room.x)
+  }
   await tour.getByRole('button', { name: 'Next' }).click()
   if (isMobile) await expect(page.locator('.model-view')).toBeInViewport({ ratio: .7 })
+  await tour.getByRole('button', { name: 'Next' }).click()
+  await expect(tour).toContainText('Change the style')
+  await expect(page.locator('.look-button')).toBeInViewport({ ratio: 1 })
   await tour.getByRole('button', { name: 'Next' }).click()
   await tour.getByRole('button', { name: 'Next' }).click()
   await expect(page.locator('.enter-room')).toBeInViewport({ ratio: 1 })

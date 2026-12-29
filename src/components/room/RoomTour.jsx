@@ -6,6 +6,7 @@ import { EASE_OUT } from '../../lib/motion'
 const STEPS = [
   { target: 'projects', title: 'Start with a project', text: 'Pick a screen to see the project in action and find out how I built it.' },
   { target: 'walls', title: 'Look around', text: 'The shelf holds a few favorites. The TV has the full library. The notebook on the ottoman is about me, and has my blog.' },
+  { target: 'look', title: 'Change the style', text: 'See the room as clay, anime, a storybook, pixel art or a blueprint.' },
   { target: 'secrets', title: 'Six secrets', text: 'I hid six surprises in the room. Check here to see which ones you’ve found.' },
   { target: 'inside', title: 'Enter room', text: 'Look around from inside the studio. Choose an area to move closer, or exit to return to the overview.' },
 ]
@@ -13,6 +14,7 @@ const STEPS = [
 const PHONE_STEPS = [
   { target: 'projects', title: 'Start with a project', text: 'Each screen is something I built. Tap one to see what it does.' },
   { target: 'walls', title: 'Explore the room', text: 'Tap the shelf for my favorites, the TV for the full library or the notebook for my blog and more about me.' },
+  { target: 'look', title: 'Change the style', text: 'The color wheel redraws the room as anime, a storybook, pixel art or a blueprint.' },
   { target: 'secrets', title: 'Six secrets', text: 'Explore the room to find all six. Check your progress here.' },
   { target: 'inside', title: 'Switch views', text: 'The door takes you inside, where you can drag to look around. Tap Outside view to return.' },
 ]
@@ -74,7 +76,7 @@ export default function RoomTour({ phone, triggerRef }) {
 
   useEffect(() => {
     const replay = () => {
-      setSteps((phone ? PHONE_STEPS : STEPS).filter(item => item.target !== 'inside' || document.querySelector('[data-tour=inside]')))
+      setSteps((phone ? PHONE_STEPS : STEPS).filter(item => !['inside', 'look'].includes(item.target) || document.querySelector(`[data-tour=${item.target}]`)))
       setStep(0)
       setRun((value) => value + 1)
     }

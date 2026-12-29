@@ -6,14 +6,15 @@ export const frame = { width: 11.36, height: 9.75 }
 
 // Project the plinth and wall bounds onto the camera axes. Leave a little
 // breathing room around the silhouette, including at the steepest tilt. `size` is the
-// frame's, for a canvas of another shape, and `fill` how much of its width to use.
-export function overviewZoom(angle, pitch, size = frame, fill = .92) {
+// frame's, for a canvas of another shape, and `fill` and `tallFill` how much of its
+// width and height to use.
+export function overviewZoom(angle, pitch, size = frame, fill = .92, tallFill = .92) {
   const across = Math.abs(Math.cos(angle))
   const along = Math.abs(Math.sin(angle))
   const width = 8.55 * across + 6.67 * along
   const depth = 8.55 * along + 6.67 * across
   const height = 5.76 * Math.cos(pitch) + depth * Math.sin(pitch)
-  return Math.min(size.width * fill / width, size.height * .92 / height)
+  return Math.min(size.width * fill / width, size.height * tallFill / height)
 }
 
 // Each project's screen: the middle of its picture, its size and how far it's turned. Two are

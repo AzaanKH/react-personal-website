@@ -72,8 +72,8 @@
 .mobile-room .clay-overview[data-focus=home] .model-toolbar .look-button { width: 44px; padding: 0; font-size: 0 }
 .mobile-room .clay-overview[data-focus=home] .model-toolbar .look-button .look-wheel { width: 18px; height: 18px }
 /* The door's name shows for a while, and all the time inside, where it's the way out. */
-.enter-room b { max-width: 0; overflow: hidden; font-weight: 500; opacity: 0; transition: max-width .35s var(--ease-out), margin .35s var(--ease-out), opacity .2s }
-.enter-room b[data-shown] { max-width: 96px; margin-left: 8px; opacity: 1 }
+.mobile-room .enter-room b { max-width: 0; overflow: hidden; font-weight: 500; opacity: 0; transition: max-width .35s var(--ease-out), margin .35s var(--ease-out), opacity .2s }
+.mobile-room .enter-room b[data-shown] { max-width: 96px; margin-left: 8px; opacity: 1 }
 /* Reset comes once the room has been turned. */
 .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-reset { transition: opacity .2s, visibility .2s }
 .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-reset[data-idle] { visibility: hidden; opacity: 0 }

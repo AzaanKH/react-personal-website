@@ -55,8 +55,10 @@ The room is Home: the projects are on its screens and the interests are around i
 
 ## The page on a computer
 
-- From 1000px wide, the page is one grid (end of `studio/desktopRoom.css`): the room takes the whole height at the left, and the title, the résumé, the tour and the project list share the right column. Close-ups and the inside view hide the title (it's still the `h1`) and keep that row in view.
-- The room's height leaves 92px for its toolbar, so both fit in the window without scrolling, and nothing scrolls the page on the way in or out of a close-up.
+- From 1000px wide, the page is one grid (end of `studio/desktopRoom.css`): the room takes the whole height at the right, and the title, the résumé, the tour and the project list share the left column, on the map and in the close-ups, so the picture never changes sides. Close-ups and the inside view hide the title (it's still the `h1`) and keep that row in view.
+- On the map the room fills the window under the header (`roomy` in `studio/camera.js`) and its controls are round icons in the bottom right corner. In a close-up its height leaves 92px for the toolbar. Either way it all fits without scrolling, and nothing scrolls the page on the way in or out.
+- The bottom of the column lists the projects by name. While a label is pointed at, a note on what's behind it (`components/room/AreaNote.jsx`) takes their place, in the same cell so that nothing moves. The tour speaks from there too, so it covers nothing it talks about, and rings the labels rather than the canvas.
+- The map has no turn buttons: drag it, or use the arrow keys with the canvas focused.
 
 ## The page on a phone
 
@@ -73,7 +75,7 @@ The room is Home: the projects are on its screens and the interests are around i
 - Everything in the room has one kind of label, `studio/SceneLabel.jsx` (`.scene-label` in `studio.css`), black and coral in both themes. The round marks on objects use the same colours (`--label-*`), and the blueprint look sets its own navy and white ones. Buttons keep the site's accent in every look.
 - The map's five labels (`OverviewPins` in `studio/Diorama.jsx`) are dots until the peek is over, then their names pop out. **Anything that skips the peek must also end the wait** (`due` and `skip` from `usePeek`), or they stay dots. Pointing at one, or reaching it with the keyboard, opens its second line (`hint` in `WALLS`), one at a time.
 - They are the only way from the map to its areas, so unlike the marks on objects they are real buttons, in a landmark, and on a computer, leaving an area returns the focus to its label once the camera has landed (`arrive` in `studio/camera.js`): on the way the label is hidden, and can't take it. On a phone it goes to the page's heading. Projects sits on the desk's edge, clear of the screens, which can be pressed too.
-- `studio/labels.js` keeps them off each other. On a map under 280px wide (420px for all five labels) it tries other arrangements before it leaves one out.
+- `studio/labels.js` keeps them off each other. For the map's five, and on a canvas under 280px wide, it tries other arrangements before it leaves one out.
 - Names stay visible at rest: they are the way around the room, and phones have no hover. The labels in the close-ups have no entrance.
 - A drag that begins on a label or a mark turns the room (`useDragThrough`). Spread it on any new button over the canvas. A finger moving up or down is left to the page, and the drag's end is listened for on `window`: iOS Safari can cancel the touch before the canvas has it, which once left all four labels hidden.
 
@@ -102,6 +104,7 @@ The room is Home: the projects are on its screens and the interests are around i
 - At rest, Anime runs only its last pass over the room as last drawn (`breathe` in `lookRenderer.js`). **Whatever changes the room must end in `draw()`**, or it doesn't show. Pixel's set moves too, so it draws everything.
 - After three slow frames in a row the scenery stops, whatever the switch says (`createStamina` in `studio/pace.js`): without a GPU it held up every click by most of a second. The switch keeps to the visitor's choice, and a note beside it says why nothing moves. Whatever draws the room next tries one frame more, unless the switch is off.
 - Pixel matches its colours on a target with one pixel per square, then blows that up (`pixelScreen`). In GLSL, `smoothstep` with its first edge above its second is undefined: write `1. - smoothstep(low, high, x)`.
+- A new style comes down over a picture of the old one (`cover` in `studio/camera.js`), like the site's theme. The labels hide meanwhile, as each style puts them elsewhere. Reduced motion switches at once.
 - Draw through `looks.render`, not `renderer.render`, and call `looks.dress()` after adding a mesh late, or it has no outline.
 - Screens, posters and spines (a basic material with a map) return to their own colours in close-ups, so they stay readable.
 

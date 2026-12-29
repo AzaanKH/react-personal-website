@@ -45,15 +45,13 @@ function ObjectMark({ id, phone }) {
 // pop out. Pointing at one, or reaching it with the keyboard, opens it, one at a time. They're the
 // only way from the map to its areas, so they're real buttons, unlike the room's other marks.
 // While a project is pointed at (`lit`), its own label takes the place of "Projects".
-function OverviewPins({ visible, waiting, phone, lit, onGo, ...dragThrough }) {
-  const [near, setNear] = useState(null)
+function OverviewPins({ visible, waiting, phone, lit, near, setNear, onGo, ...dragThrough }) {
   const pins = WALLS.map(({ id, name, short, hint }) => {
     const props = {
       ...dragThrough,
       className: 'area-pin wall-label',
       'aria-label': name,
-      // A computer has them listed beside the room.
-      'data-tour': phone && id === 'desk' ? 'projects' : undefined,
+      'data-tour': id === 'desk' && visible ? 'projects' : undefined,
       'data-wall': id,
       'data-state': !visible || lit && id === 'desk' ? 'off' : near === id ? 'open' : waiting ? 'dot' : 'name',
       onPointerEnter: event => { if (event.pointerType === 'mouse') setNear(id) },
@@ -76,7 +74,7 @@ function OverviewPins({ visible, waiting, phone, lit, onGo, ...dragThrough }) {
     )
   })
   // Always in the page (bindPins), but a landmark only while they show.
-  return <div className="room-areas" role={visible ? 'navigation' : undefined} aria-label={visible ? 'Around the room' : undefined}>{pins}</div>
+  return <div className="room-areas" data-tour={visible ? 'walls' : undefined} role={visible ? 'navigation' : undefined} aria-label={visible ? 'Around the room' : undefined}>{pins}</div>
 }
 
 // The projects' names under their screens, in the close-up of all five. On the map, only the
@@ -109,6 +107,7 @@ let doorNamed = false
 function Stage({
   webgl, season, onBuild, dark, sky, festive, onGo, view, onOpen, onOpenProject, openProject, play, onStill,
   lit, setLit, group, browse, inside, toggleInside, highlight, previewItem, setInside, gameDay, phone, still = false, drive, tourButton, onHome,
+  near, setNear,
 }) {
   const football = view === 'screen' && group === 'football'
   // In-app navigation moves in from the overview; a direct visit opens on the wall.
@@ -127,7 +126,7 @@ function Stage({
       ? 'Inside Azaan’s studio. Drag or use the left and right arrows to look around.'
       : football && drive.season ? driveLabel(drive.season)
       : 'Azaan’s room in 3D, with a screen for each project',
-    focusable: inside || phone,
+    focusable: inside || phone || view === 'home',
   })
   const ready = status === 'ready'
   const loading = status === 'loading'
@@ -213,9 +212,10 @@ function Stage({
   }, () => setTurning(false), phone ? atEdge : undefined)
 
   function look(event) {
-    if (openProject || !(inside || phone) || !ready || event.altKey || event.metaKey || event.ctrlKey) return
+    if (openProject || !(inside || phone || view === 'home') || !ready || event.altKey || event.metaKey || event.ctrlKey) return
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
+      skip()
       engine.current.turn(event.key === 'ArrowLeft' ? -1 : 1)
       setTurnedAt(place)
     }
@@ -223,23 +223,23 @@ function Stage({
 
   const reduced = usePrefersReducedMotion()
   // Nothing in the room is labelled while a project fills the view.
-  const near = openProject ? 'project' : view
-  const screensShow = ready && onOpenProject && (near === 'home' || near === 'desk')
+  const shows = openProject ? 'project' : view
+  const screensShow = ready && onOpenProject && (shows === 'home' || shows === 'desk')
   // After the door on a phone, before it on a computer.
   const reset = (
-    <button type="button" className="model-reset" title="Reset view" aria-label="Reset view" data-idle={phone && view === 'home' && !turned || undefined}
+    <button type="button" className="model-reset" title="Reset view" aria-label="Reset view" data-idle={view === 'home' && !turned || undefined}
       onClick={event => {
         engine.current.focus(view, inside)
-        // On a phone's map the button leaves, and a keyboard's focus can't stay on it. A tap
+        // On the map the button leaves, and a keyboard's focus can't stay on it. A tap
         // moves none: iOS Safari could draw a ring round the room.
-        if (phone && view === 'home' && event.detail === 0) canvas.current.focus({ preventScroll: true })
+        if (view === 'home' && !inside && event.detail === 0) canvas.current.focus({ preventScroll: true })
         setTurnedAt(null)
       }}><RotateCcw /></button>
   )
   return (
     <div className="model" data-project={openProject ? '' : undefined}>
       <div className="model-stage">
-        <div className="model-view" data-loading={loading || undefined} data-preview={highlight || undefined} data-peek={peeking || undefined} data-turning={turning || undefined} data-tour={view === 'home' && !inside ? 'walls' : undefined}>
+        <div className="model-view" data-loading={loading || undefined} data-preview={highlight || undefined} data-peek={peeking || undefined} data-turning={turning || undefined}>
           {loading && <RoomLoading />}
           {typeof window === 'undefined' && <noscript><img className="model-poster" src="/room/studio/original.webp" alt="" /></noscript>}
           {status === 'static' && <img className="model-poster" data-dim={dark || undefined} src={`/room/studio/${season}.webp`} alt="" />}
@@ -264,7 +264,7 @@ function Stage({
             }}
             onLostPointerCapture={() => engine.current?.end()} />
           {setLit && <ProjectPins visible={screensShow} view={view} lit={lit} setLit={setLit} onOpen={onOpenProject} {...dragThrough} />}
-          <OverviewPins visible={view === 'home'} waiting={due && status !== 'static'} phone={phone} lit={screensShow && lit} onGo={onGo} {...dragThrough} />
+          <OverviewPins visible={view === 'home'} waiting={due && status !== 'static'} phone={phone} lit={screensShow && lit} near={near} setNear={setNear} onGo={onGo} {...dragThrough} />
           {SHELF_GROUPS.filter(item => item.id !== 'keepsakes').map(({ id, label }) => (
             <button type="button" key={id} data-wall={id} className="area-pin" {...pointerOnly} {...dragThrough}
               style={{ visibility: ready && view === 'shelf' ? 'visible' : 'hidden' }}
@@ -284,7 +284,7 @@ function Stage({
               onClick={() => browse(id)}><SceneLabel small name={label} /></button>
           ))}
           {OBJECTS.map(item => {
-            const visible = near === item.wall && (item.wall !== 'screen' || Boolean(item.gear) === (group === 'gaming'))
+            const visible = shows === item.wall && (item.wall !== 'screen' || Boolean(item.gear) === (group === 'gaming'))
             const props = {
               'data-wall': item.id,
               'aria-label': item.title,
@@ -323,7 +323,7 @@ function Stage({
           <button type="button" data-tour={ready ? 'inside' : undefined} className="model-detail enter-room"
             onClick={() => { skip(); toggleInside() }}>
             {inside ? <LogOut /> : <DoorOpen />}
-            {phone ? <b data-shown={inside || naming || undefined}>{inside ? 'Outside view' : 'Inside view'}</b> : inside ? 'Exit room' : 'Enter room'}
+            {phone ? <b data-shown={inside || naming || undefined}>{inside ? 'Outside view' : 'Inside view'}</b> : <b>{inside ? 'Exit room' : 'Enter room'}</b>}
           </button>
         )}
         </>}
@@ -348,6 +348,8 @@ export function RoomOverview({ onOpen, onNavigate }) {
   const [highlight, setHighlight] = useState(null)
   // The project being pointed at, in the list or in the room.
   const [lit, setLit] = useState(null)
+  // The area whose label is being pointed at.
+  const [near, setNear] = useState(null)
   const [entered, setInside] = useState(false)
   const game = useGameDay()
   const gameDay = game?.status === 'complete' ? undefined : game?.team
@@ -471,8 +473,8 @@ export function RoomOverview({ onOpen, onNavigate }) {
         else if (inside) toggleInside()
       }}>
       <StudioScene onNavigate={onNavigate} inside={inside} setInside={setInside} gameDay={gameDay} toggleInside={toggleInside} highlight={highlight} previewItem={previewItem}
-        view={view} group={group} browse={browse} onGo={select} onHome={onHome} onOpen={onOpen} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} {...projectProps} />
-      <ClayCollection inside={inside} highlight={highlight} setHighlight={setHighlight}
+        view={view} group={group} browse={browse} onGo={select} onHome={onHome} near={near} setNear={setNear} onOpen={onOpen} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} {...projectProps} />
+      <ClayCollection inside={inside} near={near} highlight={highlight} setHighlight={setHighlight}
         view={view} group={group} expandMovies={location.expandMovies} browse={browse} select={select} onOpen={onOpen} onNavigate={onNavigate} football={football}
         onCloseProject={opened.close} {...projectProps} />
     </div>

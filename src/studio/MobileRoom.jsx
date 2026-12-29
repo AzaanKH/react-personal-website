@@ -29,6 +29,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
   const [entered, setInside] = useState(false)
   // The project being pointed at, in the list or in the room.
   const [lit, setLit] = useState(null)
+  const [near, setNear] = useState(null)
   const opened = useRoomProject(location, setLocation)
   const { drive, football, onStill } = useSeasonDrive()
   const inside = entered && !opened.project
@@ -152,7 +153,7 @@ export default function MobileRoom({ onOpen, onNavigate }) {
         <StudioScene phone onNavigate={onNavigate} inside={inside} setInside={goInside} toggleInside={() => goInside(!inside)} still={swiped}
           gameDay={game?.status === 'complete' ? undefined : game?.team}
           tourButton={tourButton} view={view} group={group?.id} browse={browse} onGo={select} onOpen={onOpen}
-          lit={lit} setLit={setLit} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} />
+          near={near} setNear={setNear} lit={lit} setLit={setLit} openProject={opened.project} onOpenProject={opened.open && openProject} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} />
         {!area ? (
           <div className="mobile-destinations">
             <RoomTour phone triggerRef={tourButton} />

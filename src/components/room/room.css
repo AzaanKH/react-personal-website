@@ -239,8 +239,13 @@
 .room-tour-actions { margin-top: 1rem; display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; }
 .room-tour-skip { min-height: 44px; padding: 0 0.5rem; border: 0; background: none; color: var(--room-muted); cursor: pointer; font: 500 0.75rem/1 var(--room-mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .room-tour-target { outline: 2px solid var(--room-accent) !important; outline-offset: 6px; border-radius: 1rem; animation: room-tour-ring 1.6s ease-in-out infinite; }
+/* On the room, the labels themselves are marked. */
+:is(.room-areas,.wall-label).room-tour-target { outline:none !important; animation:none }
+:is(.room-areas,.wall-label).room-tour-target .scene-label[data-small] { outline:2px solid var(--color-text); outline-offset:3px; animation:room-tour-label 1.6s ease-in-out infinite }
+.model-toolbar :is(.room-tour-target,.look-menu.room-tour-target) { border-radius:24px; outline-offset:4px }
+@keyframes room-tour-label { 50% { outline-offset:7px } }
 @keyframes room-tour-ring { 50% { outline-offset: 10px; outline-color: #f2a65a66; } }
-@media (prefers-reduced-motion: reduce) { .room-tour-target { animation: none; } .room-game img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .room-tour-target, .room-tour-target .scene-label[data-small] { animation: none; } .room-game img { transition: none; } }
 
 /* Suppress only the ring restored by a touch close, never keyboard focus. */
 button[data-touch-return]:focus,

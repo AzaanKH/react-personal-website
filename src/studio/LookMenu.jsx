@@ -34,7 +34,7 @@ export default function LookMenu({ paused = false, waiting = false }) {
   if (!setLook) return null
   const { name, moves } = LOOKS.find(({ id }) => id === look)
   return (
-    <div className="look-menu" ref={holder} onKeyDown={event => {
+    <div className="look-menu" data-tour="look" ref={holder} onKeyDown={event => {
       if (!open || event.key !== 'Escape') return
       event.stopPropagation()
       setOpen(false)
