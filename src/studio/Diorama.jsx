@@ -344,7 +344,7 @@ function Stage({
         {phone && reset}
         {/* Before the scene is ready too, like the secrets below. */}
         {phone && view === 'home' && (
-          <button type="button" ref={tourButton} className="model-detail tour-button" style={{ visibility: 'visible' }} title="Quick tour" aria-label="Quick tour"
+          <button type="button" ref={tourButton} className="model-detail tour-button" style={{ visibility: 'visible' }} title="Show me around" aria-label="Show me around"
             onClick={() => window.dispatchEvent(new Event('room-tour'))}><CircleQuestionMark /></button>
         )}
         {ready && (!phone || view === 'home') && <LookMenu paused={paused} waiting={due} warm={id => engine.current?.warm?.(id)} />}

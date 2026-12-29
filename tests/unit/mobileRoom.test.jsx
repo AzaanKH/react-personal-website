@@ -50,7 +50,7 @@ describe('the room on a phone', () => {
     expect(listed.map(link => link.getAttribute('href'))).toEqual(projects.map(({ slug }) => '/projects/' + slug))
     expect(within(areas()).getAllByRole('button').map(label => label.getAttribute('aria-label'))).toEqual(['Projects', 'TV & games', 'Shelf', 'Seattle', 'About & blog'])
     expect(screen.queryByRole('button', { name: 'Inside view' })).toBeNull()
-    choose('Quick tour')
+    choose('Show me around')
     const tour = screen.getByRole('dialog', { name: 'Start with a project' })
     // Inside the wrapper that animates its height, right above the list.
     expect(tour.parentElement.nextElementSibling).toHaveClass('room-directory')
@@ -61,9 +61,9 @@ describe('the room on a phone', () => {
     expect(document.querySelector('[data-tour=secrets]')).toHaveClass('room-tour-target')
   })
 
-  it('restores focus to Quick tour after skipping or finishing', async () => {
+  it('restores focus to Show me around after skipping or finishing', async () => {
     renderPhone()
-    const trigger = button('Quick tour')
+    const trigger = button('Show me around')
     fireEvent.click(trigger)
     choose('Skip')
     await waitFor(() => expect(trigger).toHaveFocus())
@@ -308,7 +308,7 @@ describe('the room on a phone', () => {
 
   it('restores the desktop directory and keeps its tour alongside the guide', async () => {
     const { desktop, container } = renderPhone()
-    choose('Quick tour')
+    choose('Show me around')
     desktop()
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(container.querySelectorAll('.clay-collection .room-directory li a')).toHaveLength(projects.length)

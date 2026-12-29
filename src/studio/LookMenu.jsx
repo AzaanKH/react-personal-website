@@ -28,10 +28,14 @@ export default function LookMenu({ paused = false, waiting = false, warm }) {
   const holder = useDismiss(open, setOpen)
   const button = useRef(null)
   const panel = useRef(null)
-  // On a short screen it can open past the edge of the page.
+  const reduced = usePrefersReducedMotion()
+  const { name, moves } = LOOKS.find(({ id }) => id === look)
+  const hasSwitch = Boolean(moves && !reduced)
+  // On a short screen it can open past the edge of the page, and so can the switch's row, which
+  // comes with a style that moves.
   useEffect(() => {
     if (open) panel.current?.scrollIntoView?.({ block: 'nearest' })
-  }, [open])
+  }, [open, hasSwitch])
   // While it's open, one style after another, so the first one chosen doesn't wait for its
   // shaders. Not before the panel has faded in, and with time between them for a tap.
   const getReady = useEffectEvent(id => warm?.(id))
@@ -49,9 +53,7 @@ export default function LookMenu({ paused = false, waiting = false, warm }) {
       clearTimeout(timer)
     }
   }, [open])
-  const reduced = usePrefersReducedMotion()
   if (!setLook) return null
-  const { name, moves } = LOOKS.find(({ id }) => id === look)
   return (
     <div className="look-menu" data-tour="look" ref={holder} onKeyDown={event => {
       if (!open || event.key !== 'Escape') return
@@ -75,7 +77,7 @@ export default function LookMenu({ paused = false, waiting = false, warm }) {
               </label>
             ))}
           </fieldset>
-          {moves && !reduced && (
+          {hasSwitch && (
             <label className="look-moving">
               Moving scenery
               {/* Always here, so a screen reader announces the note when it comes. Not a span:
