@@ -791,7 +791,7 @@ test('the tour keeps what it talks about in view', async ({ page, isMobile }) =>
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await gotoPage(page, isMobile ? '/' : '/#view-screen')
   await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
-  await page.getByRole('button', { name: isMobile ? 'Quick tour' : 'Show me around' }).click()
+  await page.getByRole('button', { name: 'Show me around' }).click()
   const tour = page.locator('.room-tour')
   await expect(tour).toContainText('Start with a project')
   // From a close-up it goes to the whole room first.
@@ -802,7 +802,14 @@ test('the tour keeps what it talks about in view', async ({ page, isMobile }) =>
     expect(text.x + text.width).toBeLessThanOrEqual(room.x)
   }
   await tour.getByRole('button', { name: 'Next' }).click()
-  if (isMobile) await expect(page.locator('.model-view')).toBeInViewport({ ratio: .7 })
+  if (isMobile) {
+    await expect(page.locator('.model-view')).toBeInViewport({ ratio: .7 })
+    // A third line scrolls the roof out of view.
+    expect((await tour.locator('.room-tour-text').last().boundingBox()).height).toBeLessThan(45)
+    // The room keeps to the middle.
+    const { x, width } = await page.locator('.model-view').boundingBox()
+    expect(Math.abs(x + width / 2 - 160)).toBeLessThan(1)
+  }
   await tour.getByRole('button', { name: 'Next' }).click()
   await expect(tour).toContainText('Change the style')
   await expect(page.locator('.look-button')).toBeInViewport({ ratio: 1 })
@@ -867,6 +874,35 @@ test('all five labels fit on the map on small phones, each with its own tap area
   }
 })
 
+test('on a phone, the Style panel shows all of itself, and the switch when it comes', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'A computer’s opens upward')
+  await page.setViewportSize({ width: 402, height: 690 })
+  await gotoPage(page, '/')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Style: Clay' }).click()
+  const panel = page.locator('#look-panel')
+  await expect(panel).toBeInViewport({ ratio: 1 })
+  await panel.getByRole('radio', { name: 'Anime' }).check({ force: true })
+  await expect(panel.locator('.look-moving')).toBeInViewport({ ratio: 1 })
+  await expect(panel).toBeInViewport({ ratio: 1 })
+})
+
+test('inside the room on a phone, the labels stay clear of the buttons', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'A computer’s buttons are below the picture')
+  await page.setViewportSize({ width: 402, height: 714 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await gotoPage(page, '/')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await page.locator('.enter-room').click()
+  await expect(page.locator('.clay-overview')).toHaveAttribute('data-inside')
+  await expect(page.locator('.wall-label[data-wall=notebook]')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => {
+    const boxes = selector => [...document.querySelectorAll(selector)].filter(el => el.checkVisibility({ visibilityProperty: true })).map(el => el.getBoundingClientRect())
+    const buttons = boxes('.model-toolbar button')
+    return boxes('.wall-label').filter(a => buttons.some(b => a.left < b.right && b.left < a.right && a.top < b.bottom - .5 && b.top < a.bottom - .5)).length
+  })).toBe(0)
+})
+
 test('on its side, the dock keeps to its half of the screen', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone-chromium', 'The same rules in every browser')
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -879,7 +915,7 @@ test('on its side, the dock keeps to its half of the screen', async ({ page }, t
     return names.some((box, i) => box.left < left - 1 || box.right > right + 1 || i && box.left < names[i - 1].right - .5)
   })
   for (const tour of [false, true]) {
-    if (tour) await page.getByRole('button', { name: 'Quick tour' }).click()
+    if (tour) await page.getByRole('button', { name: 'Show me around' }).click()
     for (const [width, height] of [[568, 320], [620, 375], [667, 375], [844, 390]]) {
       await page.setViewportSize({ width, height })
       await expect.poll(spills, `${width} × ${height}${tour ? ' with the tour' : ''}`).toBe(false)

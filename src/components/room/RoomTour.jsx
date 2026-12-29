@@ -11,12 +11,13 @@ const STEPS = [
   { target: 'inside', title: 'Enter room', text: 'Look around from inside the studio. Choose an area to move closer, or exit to return to the overview.' },
 ]
 
+// Two lines each at most, 320px wide too: a third scrolls the top of the room out of view.
 const PHONE_STEPS = [
   { target: 'projects', title: 'Start with a project', text: 'Each screen is something I built. Tap one to see what it does.' },
-  { target: 'walls', title: 'Explore the room', text: 'Tap the shelf for my favorites, the TV for the full library or the notebook for my blog and more about me.' },
-  { target: 'look', title: 'Change the style', text: 'The color wheel redraws the room as anime, a storybook, pixel art or a blueprint.' },
+  { target: 'walls', title: 'Explore the room', text: 'Tap the shelf and TV for favorites, or the notebook for more about me.' },
+  { target: 'look', title: 'Change the style', text: 'The color wheel redraws the room as anime, pixel art or a blueprint.' },
   { target: 'secrets', title: 'Six secrets', text: 'Explore the room to find all six. Check your progress here.' },
-  { target: 'inside', title: 'Switch views', text: 'The door takes you inside, where you can drag to look around. Tap Outside view to return.' },
+  { target: 'inside', title: 'Switch views', text: 'The door takes you in. Drag to look around, then tap it to leave.' },
 ]
 
 const RING_CLASS = 'room-tour-target'

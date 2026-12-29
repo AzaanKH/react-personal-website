@@ -79,6 +79,10 @@
 .mobile-room .clay-overview[data-focus=home] .model-toolbar .model-reset[data-idle] { visibility: hidden; opacity: 0 }
 /* Under the toolbar, over the list, so the room stays in view. */
 .mobile-room .look-panel { scroll-margin:calc(var(--header) + var(--area-bar) + 6px) 0 calc(var(--bottom) + 10px); right:0; translate:none; bottom:auto; top:calc(100% + 8px); width:min(348px, 89vw); transform-origin:top right }
+/* It only fades in: LookMenu.jsx scrolls to it as it opens, and scaled down it measured short. */
+@starting-style { .mobile-room .look-panel { scale:1 } }
+/* The page ends with the panel, so this is the space under it. */
+.mobile-room .look-panel::after { content:''; position:absolute; top:100%; width:1px; height:calc(var(--bottom) + 10px); pointer-events:none }
 /* Keep reset opposite the plushies, including in a short landscape viewport. */
 .mobile-room .clay-overview[data-focus=shelf] .model-toolbar { right: auto; left: 8px }
 .mobile-room .clay-overview[data-focus=screen] .clay-pin:not([data-bank]) {
@@ -280,8 +284,9 @@
 .mobile-room .room-tour-actions { margin-top: 6px }
 .mobile-room .room-tour .room-cta { padding-inline: 14px; letter-spacing: .08em }
 @media (orientation: portrait) and (max-height: 590px) {
-  .mobile-room .clay-overview:has(.room-tour) .model-stage {
-    width: min(100%, clamp(220px, (100svh - var(--header) - var(--area-bar) - 196px - var(--bottom)) * 1.16, 270px));
+  /* A smaller room, so its roof stays clear of the bar above when the tour scrolls the page. */
+  .mobile-room .clay-overview:has(.room-tour) {
+    --stage: min(100vw, clamp(220px, (100svh - var(--header) - var(--area-bar) - 196px - var(--bottom)) * 1.16, 270px));
   }
 }
 @media (orientation: landscape) and (min-width: 520px) and (max-height: 500px) {

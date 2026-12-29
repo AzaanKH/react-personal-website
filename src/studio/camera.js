@@ -110,6 +110,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   const TILT_GIVE = .15
   let highlighted = null
   let width, height
+  // How much of the canvas's bottom the page's buttons lie over (an upright phone's map).
+  let covered = 0
   // A one-off swing added on top of the camera's angle (see peek).
   let sway = 0
   let peekFrame = 0
@@ -207,7 +209,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     // In landscape the map can be only 205px wide. Its column has space beside
     // the canvas for the labels, except inside the room where the edges clip.
     const margin = !t && current.overview === 1 ? Math.max(0, (255 - width) / 2) : 0
-    placeLabels(labels, width, height, margin).forEach((place, i) => {
+    // From inside, the room's labels reach the bottom, where the buttons may be.
+    placeLabels(labels, width, height - covered * t, margin).forEach((place, i) => {
       const { pin } = labels[i]
       if (place) [pin.x, pin.y] = place
       else pin.element.hidden = true
@@ -245,10 +248,17 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       if (pin.open) pin.openHalf = pin.open.offsetWidth / 2 + 6
     }
   }
+  function measureCover() {
+    const toolbar = canvas.closest('.model')?.querySelector('.model-toolbar')?.getBoundingClientRect()
+    const view = canvas.getBoundingClientRect()
+    // In a close-up they're along its top.
+    covered = toolbar && toolbar.top > view.top + view.height / 2 ? Math.max(0, view.bottom - toolbar.top) : 0
+  }
   function resize() {
     width = Math.max(1, canvas.clientWidth)
     height = Math.max(1, canvas.clientHeight)
     measureLabels()
+    measureCover()
     const w = Math.max(1, Math.min(1600, Math.round(width*T.MathUtils.clamp(devicePixelRatio,1.5,2))))
     renderer.setSize(w,Math.max(1, Math.round(w * height / width)),false)
     draw()
@@ -691,6 +701,8 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       current.angle = pose.angle + T.MathUtils.euclideanModulo(current.angle-pose.angle+Math.PI,Math.PI*2)-Math.PI
       Object.assign(target, defaultView, pose, { overview: view === 'home' ? 1 : 0 })
       if (inside) {
+        // Going in can move the buttons without changing the canvas's size.
+        measureCover()
         const { eye: [eyeX, eyeY, eyeZ], distance, height, span, angle, pitch, left, right } = insideViews[view]
         yawRange = [-right, left]
         // Never past straight down, where the view would flip over: the notebook is nearly there.
