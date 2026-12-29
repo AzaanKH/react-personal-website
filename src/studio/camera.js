@@ -136,16 +136,16 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     const { zoom, z, inside: t, yaw, tilt } = current
     // The frame grows to the canvas's shape. A tall one (an upright phone's map) also sees the
     // room from a little higher and closer to its edges, which fills it better. A wide one (a
-    // computer's) sees it from lower, where the room is less tall, so all of it can be bigger. Not
-    // in a style with scenery, which would be cut off.
+    // computer's) sees it from lower, where the room is less tall, so all of it can be bigger.
     const aspect = width / height
     const shape = bounds.width / bounds.height
     const extent = { width: Math.max(bounds.width, bounds.height * aspect), height: Math.max(bounds.height, bounds.width / aspect) }
     const tall = T.MathUtils.clamp((shape / aspect - 1) / .15, 0, 1) * current.overview * (1 - t)
     const wide = T.MathUtils.clamp((aspect / shape - 1) / .06, 0, 1) * current.overview * (1 - t)
-    const low = computer.matches && looks.stage.fit === 1 ? wide : 0
+    const low = computer.matches ? wide : 0
+    const stage = looks.stage(low)
     const pitch = current.pitch + .12 * tall - Math.min(.14, Math.max(0, current.pitch - .2)) * low
-    const y = current.y - looks.stage.drop * current.overview * (1 - t)
+    const y = current.y - stage.drop * current.overview * (1 - t)
     const angle = current.angle + sway
     const camera = lens = t > 0 ? perspective : ortho
     // A computer's map has its corners free, so the room can come nearer the top and bottom.
@@ -159,7 +159,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     ortho.left = -ortho.right
     ortho.top = extent.height / 2
     ortho.bottom = -ortho.top
-    const scale = near * zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, looks.stage.fit, current.overview * (1 - t))
+    const scale = near * zoom * T.MathUtils.lerp(1, fit, current.overview) * T.MathUtils.lerp(1, stage.fit, current.overview * (1 - t))
     direction.set(Math.sin(angle) * Math.cos(pitch), Math.sin(pitch), Math.cos(angle) * Math.cos(pitch))
     if (t > 0) {
       // Move in from a long lens while matching the outgoing orthographic
@@ -186,7 +186,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     left.visible = t > 0 || camera.position.x > 0
     back.visible = t > 0 || camera.position.z > 0
     castShadows()
-    looks.render(camera, width, 1 - current.overview, t)
+    looks.render(camera, width, 1 - current.overview, t, low)
     if (!idleFrame && looks.scenic && looks.lively) wake()
     const labels = []
     for (const pin of pins) {
