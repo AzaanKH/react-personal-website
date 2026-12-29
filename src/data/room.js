@@ -448,7 +448,7 @@ export function gameObject(game) {
 // The six secrets. `hint` shows (blurred) in the secrets list until it's found.
 export const SECRETS = [
   { id: 'console', name: 'Player two', hint: 'Switch on a console.' },
-  { id: 'window', name: 'Holiday lights', hint: 'Look out the window, then look again.' },
+  { id: 'window', name: 'Second look', hint: 'Look out the window, then look again.' },
   { id: 'spin', name: 'Full turn', hint: 'Spin something all the way around.' },
   { id: 'trilogy', name: 'The whole trilogy', hint: 'Watch all three, start to finish.' },
   { id: 'one-up', name: 'Extra life', hint: 'Farm lives the way I used to.' },
