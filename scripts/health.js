@@ -250,7 +250,7 @@ const ci = [
 
 // Weak spots no script here can see. Steps are in .claude/skills/verify/SKILL.md.
 const MANUAL = [
-  ['iOS Safari', 'Taps, focus rings, the status bar on a theme switch, fades, leaving the Room. WebKit on Linux behaves differently, so use the iOS Simulator or npm run phone.'],
+  ['iOS Safari', 'Taps, focus rings, the status bar on a theme switch, fades, leaving the Room. WebKit on Linux behaves differently, so run the iOS Safari workflow on GitHub, and use the iOS Simulator or npm run phone for the rest.'],
   ['Frame rate on a real phone', 'The browser suite draws the 3D on the CPU, so it says nothing about smoothness. Open Home, enter the Room, switch styles.'],
   ['The five styles', 'Tests check that they load, not that they look right: npm run looks.'],
   ['Contact email delivery', 'Send yourself one message from the live form after changing a Resend key or address.'],

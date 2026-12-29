@@ -11,6 +11,7 @@ All notable changes and improvements to this project are documented in this file
 - Home and the Room are one page. The room is Home, each of the five projects has its own screen in it, and the list beside it leads with them. The PC, keyboard, controller and headset moved to the TV under "My setup". `/room` and its links go to the same places on Home. On phones the room is a little shorter, so all five projects show on a tall phone without scrolling.
 
 ### Added
+- The iOS Safari workflow: checks the built site in real iPhone Safari, in the iOS Simulator on one of GitHub's Macs. Started by hand.
 - Sunrise and sunset: the window caption counts down to the next one, Home's weather icon turns to a moon after dark, and the lamp in the 3D room comes on after sunset. Same Open-Meteo call, two more fields.
 - Seahawks games, from the Sleeper schedule already used for fantasy: in the season Home's status reads "Waiting for the next Seahawks game", and "Watching the Seahawks game" while one is on; on game day the cap on the shelf glows, with a "Game day" / "Game on" card.
 - The books on the shelf have their own lines.

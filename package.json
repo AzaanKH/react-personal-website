@@ -21,6 +21,7 @@
     "looks": "node scripts/shots.js --looks",
     "serve:dist": "node scripts/serve-dist.js",
     "phone": "node scripts/phone.js",
+    "ios": "node scripts/ios.js",
     "verify": "node scripts/verify.js",
     "check": "npm run lint && npm test && npm run build"
   },

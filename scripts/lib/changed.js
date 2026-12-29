@@ -22,7 +22,7 @@ export function changedFiles(base) {
 // First match wins. A file no rule names runs every spec, so a new area is never skipped.
 export const SPEC_RULES = [
   // Nothing the browser suite loads: it answers functions from fixtures.
-  [/^(tests\/unit|\.claude|\.github|\.agents|netlify)\/|\.md$|^scripts\/(add|e2e|health|phone|shots|verify)\.js$|^scripts\/lib\/(build|catalog|changed|cpuBudget|liveChecks)\.js$/, []],
+  [/^(tests\/unit|\.claude|\.github|\.agents|netlify)\/|\.md$|^scripts\/(add|e2e|health|ios|phone|shots|verify)\.js$|^scripts\/lib\/(build|catalog|changed|cpuBudget|iosSafari|liveChecks)\.js$/, []],
   [/^tests\/e2e\/(shots\.spec|globalSetup|summaryReporter)\.js$/, []],
   [/^src\/(posts|components\/blog|assets\/blog)\/|^src\/pages\/Blog|^src\/lib\/(posts|postMeta)\.js$/, ['a11y', 'layout', 'pages']],
   [/^src\/pages\/(About|Contact)Page\.jsx$|^src\/lib\/contact/, ['a11y', 'layout', 'mobile', 'pages']],
