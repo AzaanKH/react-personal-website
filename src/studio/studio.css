@@ -153,6 +153,7 @@ html[data-initial-theme=dark] [data-theme-icon=dark] { display:block }
 }
 .model-view [data-wall][hidden] { display:none }
 .model-view:is(:has(canvas:active),[data-turning],[data-wiping]) .area-pin { opacity:0 }
+.model-view[data-wiping] .area-pin { pointer-events:none }
 /* The room in its old style, while the new one comes down (cover in camera.js) */
 .model-view canvas.look-before { opacity:1; transition:none; pointer-events:none }
 

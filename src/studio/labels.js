@@ -30,6 +30,9 @@ function arrange(labels, order, far, width, height, margin) {
   return places
 }
 
+const orders = list => (list.length < 2 ? [list]
+  : list.flatMap((first, i) => orders(list.toSpliced(i, 1)).map(rest => [first, ...rest])))
+
 export function placeLabels(labels, width, height, margin = 0) {
   const order = labels.map((_, i) => i)
   const usual = arrange(labels, order, 24, width, height, margin)
@@ -38,6 +41,13 @@ export function placeLabels(labels, width, height, margin = 0) {
   // The full set of five is the map's, whose labels are the only way to its areas.
   if (labels.length < 5 && width >= 280 || !usual.includes(null)) return usual
   const missing = places => places.filter(place => !place).length
-  return [24, 44].flatMap(far => order.map(first => arrange(labels, [first, ...order.filter(i => i !== first)], far, width, height, margin)))
+  const best = [24, 44].flatMap(far => order.map(first => arrange(labels, [first, ...order.filter(i => i !== first)], far, width, height, margin)))
     .reduce((best, places) => (missing(places) < missing(best) ? places : best), usual)
+  if (labels.length < 5 || !missing(best)) return best
+  // Rarely, only one particular order fits all five.
+  for (const next of orders(order)) {
+    const places = arrange(labels, next, 44, width, height, margin)
+    if (!missing(places)) return places
+  }
+  return best
 }

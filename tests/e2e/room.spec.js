@@ -620,10 +620,12 @@ test('a new style comes down over the old one, and leaves nothing behind', async
 test('leaving an area returns the focus to its label', async ({ page, isMobile }) => {
   test.skip(isMobile, 'A phone puts it on the heading')
   // From the close-up, where the label is out of sight until the camera is on its way back.
+  // In a small window: CI draws the flight on its CPU.
+  await page.setViewportSize({ width: 1000, height: 560 })
   await gotoPage(page, '/#view-notebook')
   await expect(page.locator('canvas.loaded')).toBeVisible({ timeout: 30_000 })
   await page.locator('.clay-back').press('Enter')
-  await expect(page.locator('.room-areas [data-wall=notebook]')).toBeFocused({ timeout: 15_000 })
+  await expect(page.locator('.room-areas [data-wall=notebook]')).toBeFocused({ timeout: 40_000 })
 })
 
 test('the Minion duo opens from Keepsakes alongside the original trio', async ({ page, isMobile }) => {
@@ -823,6 +825,28 @@ test('a short window on a computer keeps its own layout', async ({ page, isMobil
   await page.waitForTimeout(300)
   const header = await page.locator('header').first().boundingBox()
   expect((await page.locator('.clay-tabs').boundingBox()).y).toBeGreaterThanOrEqual(header.y + header.height - 1)
+})
+
+test('the shortest window with the column fits the projects and the tour, and tabbing brings the projects back', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones have theirs')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1000, height: 501 })
+  await gotoPage(page, '/')
+  await expect(page.locator('.model-view canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  const rows = page.locator('.room-directory li a')
+  await expect(rows.last()).toBeInViewport({ ratio: 1 })
+  await page.locator('.room-areas [data-wall=shelf]').hover()
+  await expect(page.locator('.area-note')).toBeVisible()
+  await rows.first().focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(rows.first()).toBeFocused()
+  await expect(page.locator('.area-note')).toBeHidden()
+  await page.getByRole('button', { name: 'Show me around' }).click()
+  const next = page.locator('.room-tour').getByRole('button', { name: 'Next' })
+  await next.click()
+  await expect(page.locator('.room-tour')).toContainText('Look around')
+  await expect(next).toBeInViewport({ ratio: 1 })
 })
 
 test('all five labels fit on the map on small phones, each with its own tap area', async ({ page, isMobile }) => {
