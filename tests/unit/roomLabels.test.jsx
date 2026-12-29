@@ -80,6 +80,9 @@ describe('the Room’s labels', () => {
     expect(states()).toEqual(all('off'))
     // It left with the mouse still on it.
     fireEvent.click(screen.getByRole('button', { name: 'Room overview' }))
+    // The focus comes back to it, which jsdom always takes for the keyboard's.
+    await waitFor(() => expect(label('shelf')).toHaveFocus())
+    fireEvent.blur(label('shelf'))
     expect(states()).toEqual(all('name'))
   })
 

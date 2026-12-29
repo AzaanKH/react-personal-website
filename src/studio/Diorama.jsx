@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { CircleQuestionMark, DoorOpen, LogOut, ChevronLeft, ChevronRight, Gamepad2, Headphones, Keyboard, PcCase, Plus, RotateCcw } from 'lucide-react'
 import useGameDay from '../lib/gameDay'
 import { usePageEntered } from '../lib/pageEntered'
@@ -108,7 +108,7 @@ let doorNamed = false
 // next view without flying.
 function Stage({
   webgl, season, onBuild, dark, sky, festive, onGo, view, onOpen, onOpenProject, openProject, play, onStill,
-  lit, setLit, group, browse, inside, toggleInside, highlight, previewItem, setInside, gameDay, phone, still = false, drive, tourButton,
+  lit, setLit, group, browse, inside, toggleInside, highlight, previewItem, setInside, gameDay, phone, still = false, drive, tourButton, onHome,
 }) {
   const football = view === 'screen' && group === 'football'
   // In-app navigation moves in from the overview; a direct visit opens on the wall.
@@ -144,7 +144,11 @@ function Stage({
   })
   useEffect(() => {
     if (ready) aim()
-  }, [ready, view, inside, openProject])
+    // The labels don't show until the room has loaded.
+    if (view !== 'home' || inside || loading || !onHome) return
+    if (ready && engine.current?.arrive) engine.current.arrive(onHome)
+    else onHome()
+  }, [ready, loading, view, inside, openProject, engine, onHome])
   // The notebook opens at the collection being read. If that's what the page came with (a link,
   // Back, or the other layout taking over), it's open already. Before the paint, or its cover
   // would show for a frame.
@@ -434,17 +438,31 @@ export function RoomOverview({ onOpen, onNavigate }) {
 
   function select(id, focusTarget) {
     if (id === 'home') setInside(false)
+    left.current = id === 'home' && !focusTarget ? view : null
     changeArea(id)
     requestAnimationFrame(() => {
       // The close-up can be taller than the overview on a short laptop.
       overview.current?.scrollIntoView?.({ block: 'start' })
-      const target = focusTarget ?? (id === 'home' ? `.wall-label[data-wall="${view}"]` : '.clay-tabs [aria-pressed=true]')
-      const element = overview.current?.querySelector(target)
-      element?.focus({ preventScroll: true })
-      // A label can be out of sight, when the room is turned.
-      if (id === 'home' && document.activeElement !== element) overview.current?.querySelector('.room-directory a')?.focus({ preventScroll: true })
+      const target = focusTarget ?? (id !== 'home' && '.clay-tabs [aria-pressed=true]')
+      if (target) overview.current?.querySelector(target)?.focus({ preventScroll: true })
     })
   }
+  // Back on the map, the focus goes to the label of the area just left, once the camera is there.
+  // Not if the visitor has moved it meanwhile.
+  const left = useRef(null)
+  const onHome = useCallback(() => {
+    const from = left.current
+    left.current = null
+    if (!from) return
+    // The labels fade in, and until that has begun they can't take it.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return
+      const label = overview.current?.querySelector(`.wall-label[data-wall="${from}"]`)
+      label?.focus({ preventScroll: true })
+      // A label can be out of sight, when the room is turned.
+      if (document.activeElement !== label) overview.current?.querySelector('.room-directory a')?.focus({ preventScroll: true })
+    }))
+  }, [])
   return (
     <div className="clay-overview" ref={overview} data-focus={view} data-inside={inside || undefined}
       onKeyDown={e => {
@@ -453,7 +471,7 @@ export function RoomOverview({ onOpen, onNavigate }) {
         else if (inside) toggleInside()
       }}>
       <StudioScene onNavigate={onNavigate} inside={inside} setInside={setInside} gameDay={gameDay} toggleInside={toggleInside} highlight={highlight} previewItem={previewItem}
-        view={view} group={group} browse={browse} onGo={select} onOpen={onOpen} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} {...projectProps} />
+        view={view} group={group} browse={browse} onGo={select} onHome={onHome} onOpen={onOpen} play={opened.play} drive={drive} onStill={() => { opened.onStill(); onStill() }} {...projectProps} />
       <ClayCollection inside={inside} highlight={highlight} setHighlight={setHighlight}
         view={view} group={group} expandMovies={location.expandMovies} browse={browse} select={select} onOpen={onOpen} onNavigate={onNavigate} football={football}
         onCloseProject={opened.close} {...projectProps} />

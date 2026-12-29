@@ -603,6 +603,15 @@ test('the room has the space, and what is around it stays in view', async ({ pag
   }
 })
 
+test('leaving an area returns the focus to its label', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone puts it on the heading')
+  // From the close-up, where the label is out of sight until the camera is on its way back.
+  await gotoPage(page, '/#view-notebook')
+  await expect(page.locator('canvas.loaded')).toBeVisible({ timeout: 30_000 })
+  await page.locator('.clay-back').press('Enter')
+  await expect(page.locator('.room-areas [data-wall=notebook]')).toBeFocused({ timeout: 15_000 })
+})
+
 test('the Minion duo opens from Keepsakes alongside the original trio', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await gotoPage(page, '/#shelf-keepsakes')

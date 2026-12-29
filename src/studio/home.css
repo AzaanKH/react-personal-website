@@ -44,6 +44,7 @@
   .room-directory li a > svg:last-child { display:none }
   .room-directory li a[data-lit] { background:none }
   .room-directory li a[data-lit] > svg { border-color:var(--color-accent) }
+  .room-guide { display:none }
   .room-resume.on-phone { display:flex; width:max-content; min-width:172px; margin:10px auto 0 }
 }
 @media (max-width:760px) and (orientation:portrait) {

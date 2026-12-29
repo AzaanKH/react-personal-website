@@ -98,6 +98,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
   // Whether it's on its way to another view, and what to do once there.
   let arriving = false
   let onArrival
+  let onLanding // arrive() below
   const pace = createPace(16)
   let drag
   // How far the head turns and tilts inside the room, and how much further a drag can pull it
@@ -311,7 +312,7 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
     land()
     pins = []
     arriving = false
-    onArrival = undefined
+    onArrival = onLanding = undefined
   }
   // The projects' screens, one of them the MacBook's. They run apart from the camera, and
   // leave the drawing to it while it's moving.
@@ -368,8 +369,10 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       land()
       arriving = false
       const then = onArrival
-      onArrival = undefined
+      const landed = onLanding
+      onArrival = onLanding = undefined
       then?.()
+      landed?.()
     }
   }
   function land() {
@@ -617,9 +620,16 @@ export function mountRoom(canvas, season, light, initialView = 'home', look = 'c
       else target.angle += sign * Math.PI / 6
       move()
     },
+    // Runs `then` once the camera is where focus() sent it, or now if it's there already. On the
+    // way, draw() hides the labels it can't see yet, and a hidden one can't take the focus.
+    arrive(then) {
+      if (arriving) onLanding = then
+      else then()
+    },
     // `still` jumps there, without the flight.
     focus(view, inside = false, still = false) {
       stopPeek()
+      onLanding = undefined
       isolate(view, inside)
       const pose = views[view]
       current.angle = pose.angle + T.MathUtils.euclideanModulo(current.angle-pose.angle+Math.PI,Math.PI*2)-Math.PI
